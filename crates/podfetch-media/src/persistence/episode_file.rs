@@ -1,4 +1,4 @@
-use crate::files::domain::{EpisodeFile, EpisodeFileRepository};
+use crate::files::domain::{EpisodeFile, EpisodeFileRepository, FileSelection};
 use chrono::NaiveDateTime;
 use common_infrastructure::db::{Database, PersistenceError};
 use common_infrastructure::error::CustomError;
@@ -70,6 +70,47 @@ impl EpisodeFileRepository for DieselEpisodeFileRepository {
             .optional()
             .map_err(PersistenceError::from)?;
         Ok(row.map(Into::into))
+    }
+
+    fn find_by_path(&self, path: &str) -> Result<Option<EpisodeFile>, CustomError> {
+        let row = episode_files::table
+            .filter(
+                episode_files::file_episode_path
+                    .eq(path)
+                    .or(episode_files::file_image_path.eq(path)),
+            )
+            .first::<FileRow>(&mut self.database.connection()?)
+            .optional()
+            .map_err(PersistenceError::from)?;
+        Ok(row.map(Into::into))
+    }
+
+    fn select(&self, selection: &FileSelection) -> Result<Vec<String>, CustomError> {
+        let mut query = episode_files::table
+            .select(episode_files::episode_id)
+            .order(episode_files::episode_id.asc())
+            .into_boxed();
+        query = match selection {
+            FileSelection::Downloaded => query
+                .filter(episode_files::download_location.is_not_null())
+                .filter(episode_files::deleted.eq(false)),
+            FileSelection::DeletedByUser => query.filter(episode_files::deleted.eq(true)),
+            FileSelection::DownloadedBefore(cutoff) => {
+                query.filter(episode_files::download_time.lt(*cutoff))
+            }
+            FileSelection::WithFileAfter { after, limit } => {
+                let query = query
+                    .filter(episode_files::file_episode_path.is_not_null())
+                    .limit(*limit);
+                match after {
+                    Some(after) => query.filter(episode_files::episode_id.gt(after.clone())),
+                    None => query,
+                }
+            }
+        };
+        query
+            .load::<String>(&mut self.database.connection()?)
+            .map_err(|e| PersistenceError::from(e).into())
     }
 
     fn modify(

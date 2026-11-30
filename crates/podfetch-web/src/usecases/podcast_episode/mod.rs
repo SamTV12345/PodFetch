@@ -12,9 +12,11 @@ use podfetch_catalog::persistence::podcast_episode::DieselPodcastEpisodeReposito
 use podfetch_catalog::persistence::podcast_episode::PodcastEpisodeEntity as PodcastEpisode;
 use podfetch_identity::api::Principal;
 use podfetch_listening::domain::episode::{Episode, EpisodeRepository};
+use podfetch_media::files::FileSelection;
 use podfetch_persistence::db::database;
 use podfetch_persistence::db::get_connection;
 use rss::Guid;
+use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::io::Error;
 use std::path::Path;
@@ -44,10 +46,24 @@ impl PodcastEpisodeUseCase {
         })
     }
 
+    /// The episode whose audio or image file is stored at `path`.
     pub fn get_podcast_episodes_by_url(path: &str) -> Result<Option<PodcastEpisode>, CustomError> {
+        let Some(file) = crate::media::episode_files().file_at(path)? else {
+            return Ok(None);
+        };
+        Self::get_podcast_episode_by_internal_id(Self::parse_id(&file.episode_id)?)
+    }
+
+    /// The catalog episodes with these ids (ids that aren't valid are
+    /// skipped: they can't be in the catalog).
+    fn episodes_with_ids(ids: Vec<String>) -> Result<Vec<PodcastEpisode>, CustomError> {
+        let ids: Vec<Uuid> = ids
+            .iter()
+            .filter_map(|id| Uuid::parse_str(id).ok())
+            .collect();
         Self::repo()
-            .find_by_file_path(path)
-            .map(|episode| episode.map(Into::into))
+            .find_by_ids(&ids)
+            .map(|episodes| episodes.into_iter().map(Into::into).collect())
             .map_err(Into::into)
     }
 
@@ -85,26 +101,58 @@ impl PodcastEpisodeUseCase {
             .map_err(Into::into)
     }
 
+    /// The next 100 episodes with an audio file, in id order, after
+    /// `last_podcast_episode_id`.
     pub fn get_nth_page_of_podcast_episodes(
         last_podcast_episode_id: Uuid,
     ) -> Result<Vec<PodcastEpisode>, CustomError> {
-        Self::repo()
-            .get_nth_page(last_podcast_episode_id, 100)
-            .map(|episodes| episodes.into_iter().map(Into::into).collect())
-            .map_err(Into::into)
+        let ids = crate::media::episode_files().select(&FileSelection::WithFileAfter {
+            after: Some(last_podcast_episode_id.to_string()),
+            limit: 100,
+        })?;
+        let mut episodes = Self::episodes_with_ids(ids)?;
+        episodes.sort_by(|a, b| a.id.cmp(&b.id));
+        Ok(episodes)
     }
 
-    /// Inbox listing: non-deleted episodes the user has not triaged yet,
-    /// newest first, regardless of download state.
+    /// Inbox listing: episodes the user has not triaged yet and hasn't
+    /// deleted, newest first, regardless of download state.
     pub fn get_inbox_episodes(
         exclude_episode_ids: &[Uuid],
         last_date: Option<&str>,
         limit: i64,
     ) -> Result<Vec<PodcastEpisode>, CustomError> {
-        Self::repo()
-            .get_inbox_episodes(exclude_episode_ids, last_date, limit)
-            .map(|episodes| episodes.into_iter().map(Into::into).collect())
-            .map_err(Into::into)
+        let wanted = usize::try_from(limit).unwrap_or(0);
+        if wanted == 0 {
+            return Ok(Vec::new());
+        }
+        let deleted: HashSet<String> = crate::media::episode_files()
+            .select(&FileSelection::DeletedByUser)?
+            .into_iter()
+            .collect();
+        // Deleted episodes are left out page by page, so no list of them
+        // has to go into the query.
+        let mut page = Vec::new();
+        let mut cursor = last_date.map(str::to_string);
+        loop {
+            let batch =
+                Self::repo().get_inbox_episodes(exclude_episode_ids, cursor.as_deref(), limit)?;
+            let exhausted = batch.len() < wanted;
+            cursor = batch
+                .last()
+                .map(|episode| episode.date_of_recording.clone());
+            page.extend(
+                batch
+                    .into_iter()
+                    .filter(|episode| !deleted.contains(&episode.id.to_string()))
+                    .map(PodcastEpisode::from),
+            );
+            if exhausted || page.len() >= wanted {
+                break;
+            }
+        }
+        page.truncate(wanted);
+        Ok(page)
     }
 
     /// Archive listing: every downloaded, non-deleted episode, newest first.
@@ -112,8 +160,13 @@ impl PodcastEpisodeUseCase {
         last_date: Option<&str>,
         limit: i64,
     ) -> Result<Vec<PodcastEpisode>, CustomError> {
+        let ids: Vec<Uuid> = crate::media::episode_files()
+            .select(&FileSelection::Downloaded)?
+            .iter()
+            .filter_map(|id| Uuid::parse_str(id).ok())
+            .collect();
         Self::repo()
-            .get_downloaded_episodes_paginated(last_date, limit)
+            .get_page_among(&ids, last_date, limit)
             .map(|episodes| episodes.into_iter().map(Into::into).collect())
             .map_err(Into::into)
     }
@@ -250,12 +303,6 @@ impl PodcastEpisodeUseCase {
         )
     }
 
-    pub fn check_if_downloaded(download_episode_url: &str) -> Result<bool, CustomError> {
-        Self::repo()
-            .check_if_downloaded(download_episode_url)
-            .map_err(Into::into)
-    }
-
     pub fn get_episodes() -> Result<Vec<PodcastEpisode>, CustomError> {
         Self::repo()
             .get_all()
@@ -263,14 +310,18 @@ impl PodcastEpisodeUseCase {
             .map_err(Into::into)
     }
 
+    /// The podcast's episodes downloaded more than `days` days ago.
     pub fn get_podcast_episodes_older_than_days(
         days: i32,
         podcast_id: Uuid,
     ) -> Result<Vec<PodcastEpisode>, CustomError> {
-        Self::repo()
-            .get_episodes_older_than_days(i64::from(days), podcast_id)
-            .map(|episodes| episodes.into_iter().map(Into::into).collect())
-            .map_err(Into::into)
+        let cutoff = chrono::Utc::now().naive_utc() - chrono::Duration::days(i64::from(days));
+        let ids = crate::media::episode_files().select(&FileSelection::DownloadedBefore(cutoff))?;
+        let podcast_id = podcast_id.to_string();
+        Ok(Self::episodes_with_ids(ids)?
+            .into_iter()
+            .filter(|episode| episode.podcast_id == podcast_id)
+            .collect())
     }
 
     pub fn get_episodes_by_podcast_id(id: Uuid) -> Result<Vec<PodcastEpisode>, CustomError> {

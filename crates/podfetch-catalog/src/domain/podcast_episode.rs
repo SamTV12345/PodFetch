@@ -92,18 +92,24 @@ pub trait PodcastEpisodeRepository: Send + Sync {
 
     /// Episodes with any of the given guids.
     fn find_by_guids(&self, guids: &[String]) -> Result<Vec<PodcastEpisode>, Self::Error>;
+    /// The episodes with these ids, in no particular order.
+    fn find_by_ids(&self, ids: &[Uuid]) -> Result<Vec<PodcastEpisode>, Self::Error>;
+    /// One page of the episodes with these ids, newest first, older than
+    /// `last_date` when given.
+    fn get_page_among(
+        &self,
+        ids: &[Uuid],
+        last_date: Option<&str>,
+        limit: i64,
+    ) -> Result<Vec<PodcastEpisode>, Self::Error>;
     fn find_by_guid(&self, guid: &str) -> Result<Option<PodcastEpisode>, Self::Error>;
     fn find_by_podcast_id(&self, podcast_id: Uuid) -> Result<Vec<PodcastEpisode>, Self::Error>;
-    fn find_by_file_path(&self, path: &str) -> Result<Option<PodcastEpisode>, Self::Error>;
     fn update(&self, episode: &PodcastEpisode) -> Result<(), Self::Error>;
     fn delete(&self, id: Uuid) -> Result<(), Self::Error>;
     fn delete_by_podcast_id(&self, podcast_id: Uuid) -> Result<(), Self::Error>;
 
     // Query by URL with LIKE pattern matching
     fn query_by_url_like(&self, url_pattern: &str) -> Result<Option<PodcastEpisode>, Self::Error>;
-
-    // Pagination methods
-    fn get_nth_page(&self, last_id: Uuid, limit: i64) -> Result<Vec<PodcastEpisode>, Self::Error>;
 
     /// One page of a podcast's episodes, newest first, older than
     /// `last_date` when given.
@@ -134,34 +140,16 @@ pub trait PodcastEpisodeRepository: Send + Sync {
     // Get all episodes
     fn get_all(&self) -> Result<Vec<PodcastEpisode>, Self::Error>;
 
-    /// Inbox query: non-deleted episodes whose id is **not** in
-    /// `exclude_episode_ids` (the episodes the user has already triaged),
-    /// newest first — regardless of download state. `last_date` is an exclusive
+    /// Inbox query: episodes whose id is **not** in `exclude_episode_ids`
+    /// (the episodes the user has already triaged), newest first —
+    /// regardless of file state; the media library's "deleted" is the
+    /// caller's to filter. `last_date` is an exclusive
     /// `date_of_recording` cursor for keyset pagination.
     fn get_inbox_episodes(
         &self,
         exclude_episode_ids: &[Uuid],
         last_date: Option<&str>,
         limit: i64,
-    ) -> Result<Vec<PodcastEpisode>, Self::Error>;
-
-    /// Archive query: every downloaded, non-deleted episode, newest first.
-    /// `last_date` is an exclusive `date_of_recording` cursor for keyset
-    /// pagination.
-    fn get_downloaded_episodes_paginated(
-        &self,
-        last_date: Option<&str>,
-        limit: i64,
-    ) -> Result<Vec<PodcastEpisode>, Self::Error>;
-
-    // Check if episode is downloaded
-    fn check_if_downloaded(&self, url: &str) -> Result<bool, Self::Error>;
-
-    // Get episodes older than N days for a podcast
-    fn get_episodes_older_than_days(
-        &self,
-        days: i64,
-        podcast_id: Uuid,
     ) -> Result<Vec<PodcastEpisode>, Self::Error>;
 
     // Get top K episodes per podcast (latest K per podcast)

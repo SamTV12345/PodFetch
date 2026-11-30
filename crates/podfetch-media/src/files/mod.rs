@@ -4,5 +4,5 @@
 pub mod domain;
 pub mod service;
 
-pub use domain::{EpisodeFile, EpisodeFileRepository};
+pub use domain::{EpisodeFile, EpisodeFileRepository, FileSelection};
 pub use service::EpisodeFileService;

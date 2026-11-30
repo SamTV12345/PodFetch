@@ -9,12 +9,12 @@ mod tests {
     };
     use crate::usecases::podcast_episode::PodcastEpisodeUseCase;
     use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
-    use diesel::{ExpressionMethods, RunQueryDsl};
+    use diesel::{ExpressionMethods, QueryDsl, RunQueryDsl};
     use podfetch_catalog::domain::podcast_episode::PodcastEpisodeRepository;
     use podfetch_catalog::persistence::podcast_episode::DieselPodcastEpisodeRepository;
     use podfetch_identity::events::UserDeleted;
     use podfetch_kernel::UserId;
-    use podfetch_media::files::{EpisodeFile, EpisodeFileRepository};
+    use podfetch_media::files::{EpisodeFile, EpisodeFileRepository, FileSelection};
     use podfetch_media::handlers::CLEANUP_ON_USER_DELETED;
     use podfetch_media::persistence::{DieselEpisodeFileRepository, DieselSponsorblockRepository};
     use podfetch_media::sponsorblock::{SkipPreferences, SponsorSegment, SponsorblockRepository};
@@ -627,5 +627,190 @@ mod tests {
         assert!(!exists(&old_path));
         assert_eq!(episode_by_id(&old).download_location, None);
         assert!(exists(&favorite_path));
+    }
+
+    // ── Reads that depend on the file state ─────────────────────────────
+
+    /// An episode recorded at `date`; returns its id.
+    fn episode_dated(podcast_id: &str, key: &str, date: &str) -> String {
+        let id = episode_with(podcast_id, key, &format!("https://example.com/{key}.mp3"));
+        diesel::update(pe::podcast_episodes.filter(pe::id.eq(&id)))
+            .set(pe::date_of_recording.eq(date))
+            .execute(&mut get_connection())
+            .unwrap();
+        id
+    }
+
+    fn ids(
+        episodes: &[podfetch_catalog::persistence::podcast_episode::PodcastEpisodeEntity],
+    ) -> Vec<String> {
+        episodes.iter().map(|e| e.id.clone()).collect()
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn the_media_library_selects_files_by_their_state() {
+        let _ts = handle_test_startup().await;
+        let podcast_id = podcast("selection");
+        let downloaded = episode_with(&podcast_id, "s1", "https://example.com/s1.mp3");
+        let deleted = episode_with(&podcast_id, "s2", "https://example.com/s2.mp3");
+        let old = episode_with(&podcast_id, "s3", "https://example.com/s3.mp3");
+        let files = crate::media::episode_files();
+        files
+            .record_download(
+                &downloaded,
+                Some("Local".into()),
+                chrono::Utc::now().naive_utc(),
+            )
+            .unwrap();
+        files
+            .set_paths(&downloaded, Some("/sel/s1.jpg"), "/sel/s1.mp3")
+            .unwrap();
+        files
+            .record_download(
+                &deleted,
+                Some("Local".into()),
+                chrono::Utc::now().naive_utc(),
+            )
+            .unwrap();
+        files.set_deleted(&deleted, true).unwrap();
+        let long_ago = chrono::NaiveDate::from_ymd_opt(2001, 1, 1)
+            .unwrap()
+            .and_hms_opt(0, 0, 0)
+            .unwrap();
+        files
+            .record_download(&old, Some("Local".into()), long_ago)
+            .unwrap();
+
+        let selected = |selection| files.select(&selection).unwrap();
+        let downloaded_now = selected(FileSelection::Downloaded);
+        assert!(downloaded_now.contains(&downloaded) && downloaded_now.contains(&old));
+        assert!(!downloaded_now.contains(&deleted));
+        assert!(selected(FileSelection::DeletedByUser).contains(&deleted));
+        let before = selected(FileSelection::DownloadedBefore(
+            long_ago + chrono::Duration::days(1),
+        ));
+        assert!(before.contains(&old) && !before.contains(&downloaded));
+        assert_eq!(
+            selected(FileSelection::WithFileAfter {
+                after: Some(Uuid::nil().to_string()),
+                limit: 100_000
+            })
+            .into_iter()
+            .filter(|id| [&downloaded, &deleted, &old].contains(&id))
+            .collect::<Vec<_>>(),
+            std::slice::from_ref(&downloaded)
+        );
+
+        for path in ["/sel/s1.mp3", "/sel/s1.jpg"] {
+            assert_eq!(
+                PodcastEpisodeUseCase::get_podcast_episodes_by_url(path)
+                    .unwrap()
+                    .map(|e| e.id),
+                Some(downloaded.clone()),
+                "{path}"
+            );
+        }
+        assert!(
+            PodcastEpisodeUseCase::get_podcast_episodes_by_url("/sel/none.mp3")
+                .unwrap()
+                .is_none()
+        );
+    }
+
+    /// The inbox leaves out what users deleted, even when a whole page of
+    /// the newest episodes is deleted.
+    #[tokio::test]
+    #[serial]
+    async fn the_inbox_fills_its_page_past_deleted_episodes() {
+        let _ts = handle_test_startup().await;
+        let podcast_id = podcast("inbox-deleted");
+        let day = |d: u32| format!("2999-01-0{d}T00:00:00Z");
+        let e: Vec<String> = (1..=5)
+            .map(|d| episode_dated(&podcast_id, &format!("in{d}"), &day(d)))
+            .collect();
+        // The two newest are deleted.
+        for id in &e[3..] {
+            crate::media::episode_files().set_deleted(id, true).unwrap();
+        }
+
+        let first = PodcastEpisodeUseCase::get_inbox_episodes(&[], None, 2).unwrap();
+        assert_eq!(ids(&first), [e[2].clone(), e[1].clone()]);
+        let next = PodcastEpisodeUseCase::get_inbox_episodes(&[], Some(&day(2)), 2).unwrap();
+        assert_eq!(ids(&next)[0], e[0]);
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn the_archive_lists_downloaded_episodes_newest_first() {
+        let _ts = handle_test_startup().await;
+        let podcast_id = podcast("archive");
+        let day = |d: u32| format!("2998-01-0{d}T00:00:00Z");
+        let older = episode_dated(&podcast_id, "ar1", &day(1));
+        let newer = episode_dated(&podcast_id, "ar2", &day(2));
+        let deleted = episode_dated(&podcast_id, "ar3", &day(3));
+        let _pending = episode_dated(&podcast_id, "ar4", &day(4));
+        let files = crate::media::episode_files();
+        for id in [&older, &newer, &deleted] {
+            files
+                .record_download(id, Some("Local".into()), chrono::Utc::now().naive_utc())
+                .unwrap();
+        }
+        files.set_deleted(&deleted, true).unwrap();
+
+        let page = PodcastEpisodeUseCase::get_downloaded_episodes_paginated(None, 2).unwrap();
+        assert_eq!(ids(&page), [newer.clone(), older.clone()]);
+        let next =
+            PodcastEpisodeUseCase::get_downloaded_episodes_paginated(Some(&day(2)), 1).unwrap();
+        assert_eq!(ids(&next), [older]);
+    }
+
+    /// Paging among many ids works across the chunks the query is split
+    /// into.
+    #[tokio::test]
+    #[serial]
+    async fn a_page_among_many_ids_spans_the_chunks() {
+        let _ts = handle_test_startup().await;
+        let podcast_id = podcast("chunks");
+        let a = episode_dated(&podcast_id, "ch1", "2997-01-01T00:00:00Z");
+        let b = episode_dated(&podcast_id, "ch2", "2997-01-02T00:00:00Z");
+        let c = episode_dated(&podcast_id, "ch3", "2997-01-03T00:00:00Z");
+        let mut many: Vec<Uuid> = (0..1200).map(|_| Uuid::now_v7()).collect();
+        many[10] = Uuid::parse_str(&a).unwrap();
+        many[700] = Uuid::parse_str(&c).unwrap();
+        many[1199] = Uuid::parse_str(&b).unwrap();
+
+        let page = DieselPodcastEpisodeRepository::new(database())
+            .get_page_among(&many, None, 2)
+            .unwrap();
+
+        let page: Vec<String> = page.iter().map(|e| e.id.to_string()).collect();
+        assert_eq!(page, [c.clone(), b.clone()]);
+        let all = DieselPodcastEpisodeRepository::new(database())
+            .find_by_ids(&many)
+            .unwrap();
+        assert_eq!(all.len(), 3);
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn the_rescan_pages_through_episodes_with_files() {
+        let _ts = handle_test_startup().await;
+        let podcast_id = podcast("rescan-pages");
+        let first = episode_with(&podcast_id, "rp1", "https://example.com/rp1.mp3");
+        let second = episode_with(&podcast_id, "rp2", "https://example.com/rp2.mp3");
+        let without = episode_with(&podcast_id, "rp3", "https://example.com/rp3.mp3");
+        let files = crate::media::episode_files();
+        files.set_paths(&first, None, "/rp/1.mp3").unwrap();
+        files.set_paths(&second, None, "/rp/2.mp3").unwrap();
+
+        let page = PodcastEpisodeUseCase::get_nth_page_of_podcast_episodes(
+            Uuid::parse_str(&first).unwrap(),
+        )
+        .unwrap();
+
+        assert_eq!(page.first().map(|e| e.id.clone()), Some(second));
+        assert!(!ids(&page).contains(&without));
+        assert!(page.windows(2).all(|w| w[0].id < w[1].id), "in id order");
     }
 }

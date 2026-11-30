@@ -1,7 +1,7 @@
 use crate::domain::podcast_episode::{
     EpisodeFilter, NewPodcastEpisode, PodcastEpisode, PodcastEpisodeRepository,
 };
-use chrono::{Duration, NaiveDateTime, Utc};
+use chrono::NaiveDateTime;
 use common_infrastructure::db::{Database, PersistenceError};
 use diesel::prelude::*;
 use diesel::{
@@ -99,15 +99,9 @@ macro_rules! entity_columns {
     };
 }
 
-/// Episodes not deleted by the user (no file row counts as not deleted).
-macro_rules! not_deleted {
-    () => {
-        episode_files::deleted
-            .nullable()
-            .is_null()
-            .or(episode_files::deleted.nullable().eq(false))
-    };
-}
+/// Ids per query when selecting by a list of ids: well below the bind
+/// parameter limit of SQLite and Postgres.
+const ID_CHUNK: usize = 500;
 
 /// An episode with its file state, as the web layer works with it. Read
 /// through [`with_files!`] / [`entity_columns!`]; written to
@@ -467,26 +461,54 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         Ok(found)
     }
 
+    fn find_by_ids(&self, ids: &[Uuid]) -> Result<Vec<PodcastEpisode>, Self::Error> {
+        let conn = &mut self.database.connection()?;
+        let mut found = Vec::new();
+        for chunk in ids.chunks(ID_CHUNK) {
+            let chunk: Vec<String> = chunk.iter().map(ToString::to_string).collect();
+            let rows = with_files!()
+                .select(entity_columns!())
+                .filter(podcast_episodes::id.eq_any(chunk))
+                .load::<PodcastEpisodeEntity>(conn)?;
+            found.extend(rows.into_iter().map(Into::into));
+        }
+        Ok(found)
+    }
+
+    fn get_page_among(
+        &self,
+        ids: &[Uuid],
+        last_date: Option<&str>,
+        limit: i64,
+    ) -> Result<Vec<PodcastEpisode>, Self::Error> {
+        let conn = &mut self.database.connection()?;
+        // Each chunk yields its newest `limit`; the page is the newest
+        // `limit` of those.
+        let mut found: Vec<PodcastEpisodeEntity> = Vec::new();
+        for chunk in ids.chunks(ID_CHUNK) {
+            let chunk: Vec<String> = chunk.iter().map(ToString::to_string).collect();
+            let mut query = with_files!()
+                .select(entity_columns!())
+                .filter(podcast_episodes::id.eq_any(chunk))
+                .order(podcast_episodes::date_of_recording.desc())
+                .limit(limit)
+                .into_boxed();
+            if let Some(last_date) = last_date {
+                query = query.filter(podcast_episodes::date_of_recording.lt(last_date));
+            }
+            found.extend(query.load::<PodcastEpisodeEntity>(conn)?);
+        }
+        found.sort_by(|a, b| b.date_of_recording.cmp(&a.date_of_recording));
+        found.truncate(usize::try_from(limit).unwrap_or(0));
+        Ok(found.into_iter().map(Into::into).collect())
+    }
+
     fn find_by_podcast_id(&self, podcast_id: Uuid) -> Result<Vec<PodcastEpisode>, Self::Error> {
         with_files!()
             .select(entity_columns!())
             .filter(podcast_episodes::podcast_id.eq(podcast_id.to_string()))
             .load::<PodcastEpisodeEntity>(&mut self.database.connection()?)
             .map(|entities| entities.into_iter().map(Into::into).collect())
-            .map_err(Into::into)
-    }
-
-    fn find_by_file_path(&self, path: &str) -> Result<Option<PodcastEpisode>, Self::Error> {
-        with_files!()
-            .select(entity_columns!())
-            .filter(
-                episode_files::file_episode_path
-                    .eq(path)
-                    .or(episode_files::file_image_path.eq(path)),
-            )
-            .first::<PodcastEpisodeEntity>(&mut self.database.connection()?)
-            .optional()
-            .map(|opt| opt.map(Into::into))
             .map_err(Into::into)
     }
 
@@ -527,18 +549,6 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
             .first::<PodcastEpisodeEntity>(&mut self.database.connection()?)
             .optional()
             .map(|opt| opt.map(Into::into))
-            .map_err(Into::into)
-    }
-
-    fn get_nth_page(&self, last_id: Uuid, limit: i64) -> Result<Vec<PodcastEpisode>, Self::Error> {
-        with_files!()
-            .select(entity_columns!())
-            .filter(podcast_episodes::id.gt(last_id.to_string()))
-            .filter(episode_files::file_episode_path.is_not_null())
-            .order(podcast_episodes::id.asc())
-            .limit(limit)
-            .load::<PodcastEpisodeEntity>(&mut self.database.connection()?)
-            .map(|entities| entities.into_iter().map(Into::into).collect())
             .map_err(Into::into)
     }
 
@@ -626,7 +636,6 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         // downloaded-but-not-yet-triaged episodes show up here too.
         let mut query = with_files!()
             .select(entity_columns!())
-            .filter(not_deleted!())
             .filter(podcast_episodes::id.ne_all(exclude))
             .order(podcast_episodes::date_of_recording.desc())
             .limit(limit)
@@ -637,55 +646,6 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         }
 
         query
-            .load::<PodcastEpisodeEntity>(&mut self.database.connection()?)
-            .map(|entities| entities.into_iter().map(Into::into).collect())
-            .map_err(Into::into)
-    }
-
-    fn get_downloaded_episodes_paginated(
-        &self,
-        last_date: Option<&str>,
-        limit: i64,
-    ) -> Result<Vec<PodcastEpisode>, Self::Error> {
-        let mut query = with_files!()
-            .select(entity_columns!())
-            .filter(episode_files::download_location.is_not_null())
-            .filter(not_deleted!())
-            .order(podcast_episodes::date_of_recording.desc())
-            .limit(limit)
-            .into_boxed();
-
-        if let Some(last_date_str) = last_date {
-            query = query.filter(podcast_episodes::date_of_recording.lt(last_date_str));
-        }
-
-        query
-            .load::<PodcastEpisodeEntity>(&mut self.database.connection()?)
-            .map(|entities| entities.into_iter().map(Into::into).collect())
-            .map_err(Into::into)
-    }
-
-    fn check_if_downloaded(&self, url: &str) -> Result<bool, Self::Error> {
-        let result = with_files!()
-            .select(entity_columns!())
-            .filter(episode_files::download_location.is_not_null())
-            .filter(podcast_episodes::url.eq(url))
-            .first::<PodcastEpisodeEntity>(&mut self.database.connection()?)
-            .optional()
-            .map_err(PersistenceError::from)?;
-        Ok(result.is_some())
-    }
-
-    fn get_episodes_older_than_days(
-        &self,
-        days: i64,
-        podcast_id: Uuid,
-    ) -> Result<Vec<PodcastEpisode>, Self::Error> {
-        let cutoff = Utc::now().naive_utc() - Duration::days(days);
-        with_files!()
-            .select(entity_columns!())
-            .filter(episode_files::download_time.lt(cutoff))
-            .filter(podcast_episodes::podcast_id.eq(podcast_id.to_string()))
             .load::<PodcastEpisodeEntity>(&mut self.database.connection()?)
             .map(|entities| entities.into_iter().map(Into::into).collect())
             .map_err(Into::into)
