@@ -11,7 +11,6 @@
 use crate::app_state::AppState;
 use crate::audiobookshelf_api::auth_middleware::AuthenticatedUser;
 use crate::audiobookshelf_api::mapping::podcast::map_podcast;
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase as PodcastEpisodeService;
 use axum::Json;
 use axum::extract::State;
 use chrono::DateTime;
@@ -144,7 +143,7 @@ pub async fn create_podcast(
         })?;
     let podcast: podfetch_catalog::domain::podcast::Podcast = inserted.into();
     let episodes: Vec<crate::episodes::PodcastEpisodeEntity> =
-        PodcastEpisodeService::get_episodes_by_podcast_id(podcast.id)?;
+        state.episodes.get_episodes_by_podcast_id(podcast.id)?;
     Ok(Json(map_podcast(&podcast, &episodes, &library.id)))
 }
 

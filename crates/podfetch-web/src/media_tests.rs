@@ -7,7 +7,6 @@ mod tests {
     use crate::test_support::tests::{
         app_state, change_episode_files, episode_by_id, handle_test_startup, process_events,
     };
-    use crate::usecases::podcast_episode::PodcastEpisodeUseCase;
     use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
     use diesel::{ExpressionMethods, QueryDsl, RunQueryDsl};
     use podfetch_catalog::domain::podcast_episode::PodcastEpisodeRepository;
@@ -313,14 +312,18 @@ mod tests {
         });
 
         crate::media::episode_files().clear_download(&id).unwrap();
-        PodcastEpisodeUseCase::update_deleted(&id, true).unwrap();
+        crate::media::episode_files()
+            .set_deleted(&id, true)
+            .unwrap();
         let deleted = episode_by_id(&id);
         assert!(deleted.deleted);
         assert_eq!(deleted.file_episode_path, None);
         assert_eq!(deleted.download_location, None);
         assert_eq!(deleted.download_time, None);
 
-        PodcastEpisodeUseCase::update_deleted(&id, false).unwrap();
+        crate::media::episode_files()
+            .set_deleted(&id, false)
+            .unwrap();
         assert!(!episode_by_id(&id).deleted);
         assert_eq!(file_rows(), 0);
     }
@@ -379,7 +382,9 @@ mod tests {
         let podcast_id = podcast("auto");
         episode_with(&podcast_id, "wanted", "http://127.0.0.1:9/wanted.mp3");
         let deleted = episode_with(&podcast_id, "deleted", "http://127.0.0.1:9/deleted.mp3");
-        PodcastEpisodeUseCase::update_deleted(&deleted, true).unwrap();
+        crate::media::episode_files()
+            .set_deleted(&deleted, true)
+            .unwrap();
 
         crate::podcast_events::publish(
             &app_state().event_bus,
@@ -622,7 +627,7 @@ mod tests {
             });
         }
 
-        PodcastEpisodeUseCase::cleanup_old_episodes(&app_state().media.library, 1);
+        crate::media::cleanup_old_episodes(&app_state().media.library, 1);
 
         assert!(!exists(&old_path));
         assert_eq!(episode_by_id(&old).download_location, None);
@@ -702,7 +707,8 @@ mod tests {
 
         for path in ["/sel/s1.mp3", "/sel/s1.jpg"] {
             assert_eq!(
-                PodcastEpisodeUseCase::get_podcast_episodes_by_url(path)
+                crate::episodes::episodes()
+                    .get_podcast_episodes_by_url(path)
                     .unwrap()
                     .map(|e| e.id),
                 Some(downloaded.clone()),
@@ -710,7 +716,8 @@ mod tests {
             );
         }
         assert!(
-            PodcastEpisodeUseCase::get_podcast_episodes_by_url("/sel/none.mp3")
+            crate::episodes::episodes()
+                .get_podcast_episodes_by_url("/sel/none.mp3")
                 .unwrap()
                 .is_none()
         );
@@ -732,9 +739,13 @@ mod tests {
             crate::media::episode_files().set_deleted(id, true).unwrap();
         }
 
-        let first = PodcastEpisodeUseCase::get_inbox_episodes(&[], None, 2).unwrap();
+        let first = crate::episodes::episodes()
+            .get_inbox_episodes(&[], None, 2)
+            .unwrap();
         assert_eq!(ids(&first), [e[2].clone(), e[1].clone()]);
-        let next = PodcastEpisodeUseCase::get_inbox_episodes(&[], Some(&day(2)), 2).unwrap();
+        let next = crate::episodes::episodes()
+            .get_inbox_episodes(&[], Some(&day(2)), 2)
+            .unwrap();
         assert_eq!(ids(&next)[0], e[0]);
     }
 
@@ -756,10 +767,13 @@ mod tests {
         }
         files.set_deleted(&deleted, true).unwrap();
 
-        let page = PodcastEpisodeUseCase::get_downloaded_episodes_paginated(None, 2).unwrap();
+        let page = crate::episodes::episodes()
+            .get_downloaded_episodes_paginated(None, 2)
+            .unwrap();
         assert_eq!(ids(&page), [newer.clone(), older.clone()]);
-        let next =
-            PodcastEpisodeUseCase::get_downloaded_episodes_paginated(Some(&day(2)), 1).unwrap();
+        let next = crate::episodes::episodes()
+            .get_downloaded_episodes_paginated(Some(&day(2)), 1)
+            .unwrap();
         assert_eq!(ids(&next), [older]);
     }
 
@@ -802,10 +816,9 @@ mod tests {
         files.set_paths(&first, None, "/rp/1.mp3").unwrap();
         files.set_paths(&second, None, "/rp/2.mp3").unwrap();
 
-        let page = PodcastEpisodeUseCase::get_nth_page_of_podcast_episodes(
-            Uuid::parse_str(&first).unwrap(),
-        )
-        .unwrap();
+        let page = crate::episodes::episodes()
+            .get_nth_page_of_podcast_episodes(Uuid::parse_str(&first).unwrap())
+            .unwrap();
 
         assert_eq!(page.first().map(|e| e.id.clone()), Some(second));
         assert!(!ids(&page).contains(&without));
@@ -854,5 +867,35 @@ mod tests {
         assert_eq!(with_file.name, "co2", "catalog fields come along");
         assert!(!without.is_downloaded() && !without.deleted);
         assert_eq!(without.file_episode_path, None);
+    }
+
+    /// An episode's track number is its position by recording date,
+    /// counting from 1.
+    #[tokio::test]
+    #[serial]
+    async fn track_numbers_follow_the_recording_date() {
+        let _ts = handle_test_startup().await;
+        let podcast_id = podcast("tracks");
+        let dates = [
+            "2020-01-02T00:00:00Z",
+            "2020-01-01T00:00:00Z",
+            "2020-01-03T00:00:00Z",
+        ];
+        for (i, date) in dates.iter().enumerate() {
+            episode_dated(&podcast_id, &format!("tr{i}"), date);
+        }
+        let episodes = app_state().episodes;
+        let podcast = Uuid::parse_str(&podcast_id).unwrap();
+
+        let numbers: Vec<i64> = dates
+            .iter()
+            .map(|date| {
+                episodes
+                    .get_track_number_for_episode(podcast, date)
+                    .unwrap()
+            })
+            .collect();
+
+        assert_eq!(numbers, [2, 1, 3]);
     }
 }

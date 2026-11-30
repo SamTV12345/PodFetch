@@ -12,7 +12,6 @@ use crate::audiobookshelf_api::auth_middleware::AuthenticatedUser;
 use crate::audiobookshelf_api::id_resolution::{resolve_episode, resolve_podcast_library_item};
 use crate::audiobookshelf_api::mapping::podcast::{map_episode, map_podcast_without_episodes};
 use crate::services::podcast::service::PodcastService;
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase as PodcastEpisodeService;
 use axum::Json;
 use axum::extract::{Path, State};
 use chrono::Utc;
@@ -245,7 +244,8 @@ pub async fn remove_item_by_library_item(
         items
             .iter()
             .filter(|i| {
-                PodcastEpisodeService::get_podcast_episode_by_internal_id(i.episode)
+                crate::episodes::episodes()
+                    .get_podcast_episode_by_internal_id(i.episode)
                     .ok()
                     .flatten()
                     .is_some_and(|e| e.podcast_id == podcast_id.to_string())
@@ -416,7 +416,8 @@ pub fn expand_playlist(playlist: &Playlist, library_id: &str) -> Result<Value, C
     let now_ms = Utc::now().naive_utc().and_utc().timestamp_millis();
     let mut item_values: Vec<Value> = Vec::with_capacity(items.len());
     for (idx, pmi) in items.iter().enumerate() {
-        let Some(episode) = PodcastEpisodeService::get_podcast_episode_by_internal_id(pmi.episode)?
+        let Some(episode) =
+            crate::episodes::episodes().get_podcast_episode_by_internal_id(pmi.episode)?
         else {
             continue;
         };

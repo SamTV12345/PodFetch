@@ -4,7 +4,6 @@ use crate::audiobookshelf_api::controllers::playlists::expand_playlist;
 use crate::audiobookshelf_api::dto::library::{LibrariesListResponse, LibraryDto};
 use crate::audiobookshelf_api::mapping::podcast::map_episode_for_recent;
 use crate::services::podcast::service::PodcastService;
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase as PodcastEpisodeService;
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use common_infrastructure::error::ErrorSeverity::Debug;
@@ -105,12 +104,12 @@ pub async fn get_recent_episodes(
     )> = Vec::new();
     for podcast_entity in podcasts {
         let domain_podcast: podfetch_catalog::domain::podcast::Podcast = podcast_entity.into();
-        let eps: Vec<crate::episodes::PodcastEpisodeEntity> =
-            PodcastEpisodeService::get_episodes_by_podcast_id(domain_podcast.id)
-                .unwrap_or_default()
-                .into_iter()
-                .filter(|e| !e.deleted)
-                .collect();
+        let eps: Vec<crate::episodes::PodcastEpisodeEntity> = crate::episodes::episodes()
+            .get_episodes_by_podcast_id(domain_podcast.id)
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|e| !e.deleted)
+            .collect();
         for ep in eps {
             let ts = parse_episode_timestamp(&ep);
             episodes_with_podcast.push((domain_podcast.clone(), ep, ts));

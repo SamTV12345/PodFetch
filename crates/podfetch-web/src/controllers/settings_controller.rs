@@ -7,7 +7,6 @@ use crate::settings::{
     UpdateNameSettings,
 };
 use crate::url_rewriting::resolve_server_url_from_headers;
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase as PodcastEpisodeService;
 use axum::extract::{Path, State};
 use axum::http::HeaderMap;
 use axum::http::Response;
@@ -81,12 +80,10 @@ fn apply_settings_to_downloaded_episodes(
     rescanner: &podfetch_media::rescan::EpisodeRescanner,
     opts: &RescanOptions,
 ) -> Result<RescanApplyStats, CustomError> {
-    use crate::usecases::podcast_episode::PodcastEpisodeUseCase as PodcastEpisodeService;
-
     let mut apply_stats = RescanApplyStats::default();
     let mut last_id = uuid::Uuid::nil();
     loop {
-        let page = PodcastEpisodeService::get_nth_page_of_podcast_episodes(last_id)?;
+        let page = crate::episodes::episodes().get_nth_page_of_podcast_episodes(last_id)?;
         if page.is_empty() {
             break;
         }
@@ -149,7 +146,7 @@ pub async fn run_cleanup(
             .map_err(map_settings_controller_error)?;
     let library = state.media.library.clone();
     tokio::task::spawn_blocking(move || {
-        PodcastEpisodeService::cleanup_old_episodes(&library, settings.auto_cleanup_days);
+        crate::media::cleanup_old_episodes(&library, settings.auto_cleanup_days);
     })
     .await
     .map_err(|e| {

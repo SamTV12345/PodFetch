@@ -415,10 +415,9 @@ pub async fn search_transcripts(
         .filter_map(|group| {
             // A hit whose episode row vanished in the meantime is dropped
             // rather than failing the whole search.
-            let episode =
-                crate::usecases::podcast_episode::PodcastEpisodeUseCase::get_podcast_episode_by_internal_id(
-                    group.episode_id,
-                );
+            let episode = state
+                .episodes
+                .get_podcast_episode_by_internal_id(group.episode_id);
             match episode {
                 Ok(Some(episode)) => Some(TranscriptSearchGroupDto::new(
                     group,

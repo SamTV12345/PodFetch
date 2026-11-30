@@ -28,7 +28,6 @@ use crate::routes::global_routes;
 use crate::server::SOCKET_IO_LAYER;
 use crate::services::podcast::service::PodcastService;
 use crate::services::settings::service::SettingsService;
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase as PodcastEpisodeService;
 use axum::Router;
 use axum::body::Body;
 use axum::extract::Request;
@@ -105,7 +104,7 @@ pub fn run_poll(bus: &podfetch_events::EventBus) -> Result<(), CustomError> {
     for podcast in podcast_result {
         if podcast.active {
             let podcast_clone = podcast.clone();
-            let insert_result = PodcastEpisodeService::insert_podcast_episodes(&podcast);
+            let insert_result = crate::catalog_ports::refresh_episodes(&podcast);
             if let Err(e) = insert_result {
                 tracing::error!(
                     "Could not insert new podcast episodes for podcast: {} with cause {}",

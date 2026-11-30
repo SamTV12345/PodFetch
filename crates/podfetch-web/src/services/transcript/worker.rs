@@ -11,7 +11,6 @@
 use crate::server::ChatServerHandle;
 use crate::services::transcript::service::TranscriptService;
 use crate::services::transcript::whisper_client::WhisperClient;
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase;
 use common_infrastructure::error::{CustomError, CustomErrorInner, ErrorSeverity};
 use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 use podfetch_domain::podcast_episode_transcript::{
@@ -92,7 +91,8 @@ fn transcribe_job(
     service: &TranscriptService,
     client: &WhisperClient,
 ) -> Result<(), CustomError> {
-    let episode = PodcastEpisodeUseCase::get_podcast_episode_by_internal_id(job.episode_id)?
+    let episode = crate::episodes::episodes()
+        .get_podcast_episode_by_internal_id(job.episode_id)?
         .ok_or_else(|| CustomError::from(CustomErrorInner::NotFound(ErrorSeverity::Warning)))?;
 
     let audio_path = episode.file_episode_path.as_deref().ok_or_else(|| {

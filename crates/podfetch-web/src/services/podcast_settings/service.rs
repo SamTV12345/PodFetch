@@ -1,5 +1,4 @@
 use crate::podcast_settings::PodcastSetting;
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase as PodcastEpisodeService;
 use common_infrastructure::error::ErrorSeverity::Warning;
 use common_infrastructure::error::{CustomError, CustomErrorInner};
 use podfetch_domain::podcast_settings::PodcastSettingsRepository;
@@ -45,7 +44,8 @@ impl PodcastSettingsService {
             .repository
             .upsert_settings(setting_to_insert.clone().into())?;
         let podcast_uuid = updated_setting.podcast_id;
-        let available_episodes = PodcastEpisodeService::get_episodes_by_podcast_id(podcast_uuid)?;
+        let available_episodes =
+            crate::episodes::episodes().get_episodes_by_podcast_id(podcast_uuid)?;
         let podcast = crate::services::podcast::service::PodcastService::get_podcast(podcast_uuid)
             .map_err(|_| {
                 CustomError::from(CustomErrorInner::Conflict(

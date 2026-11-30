@@ -1,5 +1,4 @@
 use crate::app_state::AppState;
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase;
 use axum::extract::{Path, State};
 use axum::{Extension, Json};
 use common_infrastructure::error::CustomError;
@@ -81,9 +80,9 @@ pub async fn start_cast_session(
             common_infrastructure::error::ErrorSeverity::Warning,
         ))
     })?;
-    let episode_string_id =
-        PodcastEpisodeUseCase::get_podcast_episode_by_internal_id(episode_uuid)?
-            .map(|e| e.episode_id);
+    let episode_string_id = crate::episodes::episodes()
+        .get_podcast_episode_by_internal_id(episode_uuid)?
+        .map(|e| e.episode_id);
 
     let media = CastMedia {
         url: req.url,

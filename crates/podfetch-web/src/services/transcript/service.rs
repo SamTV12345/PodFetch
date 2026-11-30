@@ -1646,7 +1646,7 @@ mod tests {
 
     /// This is the DB-level counterpart to Task 7's feed-parse hook
     /// (`extract_transcript_tags` + the item-loop call into
-    /// `upsert_from_feed` in `usecases::podcast_episode`): a feed refresh
+    /// `upsert_from_feed` in `catalog_ports::refresh_episodes`): a feed refresh
     /// calls `upsert_from_feed` again on every poll with the same tags read
     /// straight from the RSS item, so repeated calls for the same
     /// (episode_id, url) pair must stay idempotent — no duplicate rows, and

@@ -3,7 +3,6 @@ use crate::auth_middleware::FeedApiKey;
 use crate::background::spawn_detached;
 use crate::controllers::id_resolver::{ResolvedId, parse_resolved_id};
 use crate::services::podcast::service::PodcastService;
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase as PodcastEpisodeService;
 use axum::body::Body;
 use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
@@ -98,7 +97,8 @@ pub async fn search_podcast_of_episode(
     let podcast = match parse_resolved_id(&id)? {
         ResolvedId::Uuid(uuid) => PodcastService::get_podcast_by_episode_id(uuid)?,
         ResolvedId::Legacy(legacy) => {
-            let episode = PodcastEpisodeService::get_podcast_episode_by_legacy_id(legacy)?
+            let episode = crate::episodes::episodes()
+                .get_podcast_episode_by_legacy_id(legacy)?
                 .ok_or_else(|| CustomErrorInner::NotFound(ErrorSeverity::Warning))?;
             let episode_uuid = uuid::Uuid::parse_str(&episode.id)
                 .map_err(|_| CustomErrorInner::NotFound(ErrorSeverity::Warning))?;
@@ -376,7 +376,7 @@ pub async fn query_for_podcast(
     headers: HeaderMap,
 ) -> Result<Json<Vec<PodcastEpisodeDto>>, CustomError> {
     let server_url = resolve_server_url_from_headers(&headers);
-    let res = PodcastEpisodeService::query_for_podcast(&podcast)?
+    let res = crate::services::podcast::service::PodcastService::query_for_podcast(&podcast)?
         .into_iter()
         .map(|p| {
             PodcastEpisodeDto::from_episode_with_user(
@@ -637,7 +637,9 @@ pub(crate) async fn proxy_podcast(
     .map_err(map_proxy_podcast_error)?;
 
     let episode = require_proxy_episode::<_, CustomError>(
-        PodcastEpisodeService::get_podcast_episode_by_id(&params.episode_id)?,
+        state
+            .episodes
+            .get_podcast_episode_by_id(&params.episode_id)?,
     )
     .map_err(map_proxy_podcast_error)?;
     sanitize_proxy_request_headers(headers);

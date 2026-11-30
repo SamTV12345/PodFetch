@@ -12,7 +12,6 @@ use crate::audiobookshelf_api::id_resolution::{
 use crate::audiobookshelf_api::mapping::podcast::map_podcast;
 use crate::audiobookshelf_api::socket_io::broadcaster;
 use crate::services::podcast::service::PodcastService;
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase as PodcastEpisodeService;
 use axum::Json;
 use axum::extract::{Path, State};
 use chrono::Utc;
@@ -91,7 +90,7 @@ async fn start_session(
     let podcast: podfetch_catalog::domain::podcast::Podcast =
         PodcastService::get_podcast(podcast_id)?.into();
     let episodes: Vec<crate::episodes::PodcastEpisodeEntity> =
-        PodcastEpisodeService::get_episodes_by_podcast_id(podcast_id)?;
+        state.episodes.get_episodes_by_podcast_id(podcast_id)?;
     let episode = episodes
         .iter()
         .find(|e| e.uuid() == episode_uuid)

@@ -6,7 +6,6 @@
 use crate::app_state::AppState;
 use crate::audiobookshelf_api::auth_middleware::AuthenticatedUser;
 use crate::services::podcast::service::PodcastService;
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase as PodcastEpisodeService;
 use axum::body::Body;
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
@@ -59,7 +58,8 @@ pub async fn serve_track(
                 .and_then(EpisodeId::parse)
                 .ok_or_else(|| CustomError::from(CustomErrorInner::NotFound(Debug)))?;
             let _ = PodcastService::get_podcast(podcast_id)?;
-            let episode = PodcastEpisodeService::get_episodes_by_podcast_id(podcast_id)?
+            let episode = crate::episodes::episodes()
+                .get_episodes_by_podcast_id(podcast_id)?
                 .into_iter()
                 .map(podfetch_catalog::domain::podcast_episode::PodcastEpisode::from)
                 .find(|e| e.id == episode_id.0)

@@ -11,7 +11,6 @@ use tracing::info;
 
 use crate::app_state::AppState;
 use crate::startup::run_poll;
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase;
 
 /// Handles to everything [`BackgroundJobs::start`] spawned.
 pub(super) struct BackgroundJobs {
@@ -92,10 +91,7 @@ fn spawn_scheduler(state: &AppState, config: &EnvironmentService, running: Arc<A
                 }
                 match settings_for_cleanup.get_settings() {
                     Ok(Some(settings)) if settings.auto_cleanup => {
-                        PodcastEpisodeUseCase::cleanup_old_episodes(
-                            &library,
-                            settings.auto_cleanup_days,
-                        );
+                        crate::media::cleanup_old_episodes(&library, settings.auto_cleanup_days);
                     }
                     Ok(Some(_)) => {}
                     Ok(None) => tracing::error!("Could not get settings from database"),
