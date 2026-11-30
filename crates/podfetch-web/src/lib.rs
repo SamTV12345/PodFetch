@@ -2,6 +2,7 @@
 pub mod auth;
 pub mod background;
 pub mod catalog_ports;
+pub mod episodes;
 pub mod events;
 pub mod file_access;
 pub mod gpodder;

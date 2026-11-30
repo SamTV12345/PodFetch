@@ -191,39 +191,37 @@ END $$;
     }
 
     /// Loads an episode with its file state by its feed episode id.
-    pub fn episode_by_feed_id(
-        feed_episode_id: &str,
-    ) -> podfetch_catalog::persistence::podcast_episode::PodcastEpisodeEntity {
+    pub fn episode_by_feed_id(feed_episode_id: &str) -> crate::episodes::PodcastEpisodeEntity {
         use podfetch_catalog::domain::podcast_episode::PodcastEpisodeRepository;
         podfetch_catalog::persistence::podcast_episode::DieselPodcastEpisodeRepository::new(
             podfetch_persistence::db::database(),
         )
         .find_by_episode_id(feed_episode_id)
         .unwrap()
+        .map(crate::episodes::with_file)
         .expect("seeded episode exists")
-        .into()
+        .unwrap()
     }
 
     /// Loads an episode with its file state by its database id.
-    pub fn episode_by_id(
-        id: &str,
-    ) -> podfetch_catalog::persistence::podcast_episode::PodcastEpisodeEntity {
+    pub fn episode_by_id(id: &str) -> crate::episodes::PodcastEpisodeEntity {
         use podfetch_catalog::domain::podcast_episode::PodcastEpisodeRepository;
         podfetch_catalog::persistence::podcast_episode::DieselPodcastEpisodeRepository::new(
             podfetch_persistence::db::database(),
         )
         .find_by_id(uuid::Uuid::parse_str(id).unwrap())
         .unwrap()
+        .map(crate::episodes::with_file)
         .expect("seeded episode exists")
-        .into()
+        .unwrap()
     }
 
     /// Changes the file state of a seeded episode (owned by the media
     /// library) and returns the episode as stored.
     pub fn change_episode_files(
-        episode: &podfetch_catalog::persistence::podcast_episode::PodcastEpisodeEntity,
-        change: impl FnOnce(&mut podfetch_catalog::persistence::podcast_episode::PodcastEpisodeEntity),
-    ) -> podfetch_catalog::persistence::podcast_episode::PodcastEpisodeEntity {
+        episode: &crate::episodes::PodcastEpisodeEntity,
+        change: impl FnOnce(&mut crate::episodes::PodcastEpisodeEntity),
+    ) -> crate::episodes::PodcastEpisodeEntity {
         use podfetch_media::files::{EpisodeFile, EpisodeFileRepository};
         let mut changed = episode_by_id(&episode.id);
         change(&mut changed);

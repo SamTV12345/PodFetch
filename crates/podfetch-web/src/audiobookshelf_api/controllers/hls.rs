@@ -103,10 +103,7 @@ async fn resolve_source_audio(
                 .map(podfetch_catalog::domain::podcast_episode::PodcastEpisode::from)
                 .find(|e| e.id == episode_id.0)
                 .ok_or_else(|| CustomError::from(CustomErrorInner::NotFound(Debug)))?;
-            let path = episode
-                .file_episode_path
-                .clone()
-                .or_else(|| episode.download_location.clone())
+            let path = crate::episodes::stored_path(episode.id)?
                 .ok_or_else(|| CustomError::from(CustomErrorInner::NotFound(Debug)))?;
             Ok(PathBuf::from(path))
         }

@@ -1,3 +1,4 @@
+use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
 use crate::services::file::service::FileService;
 use crate::services::podcast_settings::service::PodcastSettingsService;
 use crate::services::settings::service::SettingsService;
@@ -9,7 +10,6 @@ use diesel::{ExpressionMethods, QueryDsl, RunQueryDsl};
 use podfetch_catalog::domain::podcast_episode::PodcastEpisodeRepository;
 use podfetch_catalog::persistence::podcast::PodcastEntity as Podcast;
 use podfetch_catalog::persistence::podcast_episode::DieselPodcastEpisodeRepository;
-use podfetch_catalog::persistence::podcast_episode::PodcastEpisodeEntity as PodcastEpisode;
 use podfetch_identity::api::Principal;
 use podfetch_listening::domain::episode::{Episode, EpisodeRepository};
 use podfetch_media::files::FileSelection;
@@ -63,8 +63,8 @@ impl PodcastEpisodeUseCase {
             .collect();
         Self::repo()
             .find_by_ids(&ids)
-            .map(|episodes| episodes.into_iter().map(Into::into).collect())
-            .map_err(Into::into)
+            .map_err(CustomError::from)
+            .and_then(crate::episodes::with_files)
     }
 
     pub fn get_podcast_episode_by_internal_id(
@@ -72,8 +72,8 @@ impl PodcastEpisodeUseCase {
     ) -> Result<Option<PodcastEpisode>, CustomError> {
         Self::repo()
             .find_by_id(podcast_episode_id)
-            .map(|episode| episode.map(Into::into))
-            .map_err(Into::into)
+            .map_err(CustomError::from)
+            .and_then(crate::episodes::maybe_with_file)
     }
 
     /// Resolve an episode by its pre-migration integer id (backwards-compat).
@@ -82,8 +82,8 @@ impl PodcastEpisodeUseCase {
     ) -> Result<Option<PodcastEpisode>, CustomError> {
         Self::repo()
             .find_by_legacy_id(legacy_id)
-            .map(|episode| episode.map(Into::into))
-            .map_err(Into::into)
+            .map_err(CustomError::from)
+            .and_then(crate::episodes::maybe_with_file)
     }
 
     pub fn get_position_of_episode(
@@ -144,15 +144,14 @@ impl PodcastEpisodeUseCase {
             page.extend(
                 batch
                     .into_iter()
-                    .filter(|episode| !deleted.contains(&episode.id.to_string()))
-                    .map(PodcastEpisode::from),
+                    .filter(|episode| !deleted.contains(&episode.id.to_string())),
             );
             if exhausted || page.len() >= wanted {
                 break;
             }
         }
         page.truncate(wanted);
-        Ok(page)
+        crate::episodes::with_files(page)
     }
 
     /// Archive listing: every downloaded, non-deleted episode, newest first.
@@ -167,15 +166,15 @@ impl PodcastEpisodeUseCase {
             .collect();
         Self::repo()
             .get_page_among(&ids, last_date, limit)
-            .map(|episodes| episodes.into_iter().map(Into::into).collect())
-            .map_err(Into::into)
+            .map_err(CustomError::from)
+            .and_then(crate::episodes::with_files)
     }
 
     pub fn get_podcast_episode_by_id(id: &str) -> Result<Option<PodcastEpisode>, CustomError> {
         Self::repo()
             .find_by_episode_id(id)
-            .map(|episode| episode.map(Into::into))
-            .map_err(Into::into)
+            .map_err(CustomError::from)
+            .and_then(crate::episodes::maybe_with_file)
     }
 
     pub fn get_podcast_episode_by_url(
@@ -184,15 +183,15 @@ impl PodcastEpisodeUseCase {
     ) -> Result<Option<PodcastEpisode>, CustomError> {
         Self::repo()
             .find_by_url(url, podcast_id)
-            .map(|episode| episode.map(Into::into))
-            .map_err(Into::into)
+            .map_err(CustomError::from)
+            .and_then(crate::episodes::maybe_with_file)
     }
 
     pub fn query_podcast_episode_by_url(url: &str) -> Result<Option<PodcastEpisode>, CustomError> {
         Self::repo()
             .query_by_url_like(url)
-            .map(|episode| episode.map(Into::into))
-            .map_err(Into::into)
+            .map_err(CustomError::from)
+            .and_then(crate::episodes::maybe_with_file)
     }
 
     /// One page (75) of a podcast's episodes with the user's latest action
@@ -251,11 +250,13 @@ impl PodcastEpisodeUseCase {
         let episode_ids: Vec<Uuid> = page.iter().map(|(episode, _)| episode.id).collect();
         let mut favorites =
             crate::library::favorite_episodes().favorites_of(user.id.into(), &episode_ids)?;
-        Ok(page
+        let (episodes, actions): (Vec<_>, Vec<_>) = page.into_iter().unzip();
+        Ok(crate::episodes::with_files(episodes)?
             .into_iter()
+            .zip(actions)
             .map(|(episode, action)| {
-                let favorite = favorites.remove(&episode.id);
-                (episode.into(), action, favorite)
+                let favorite = favorites.remove(&episode.uuid());
+                (episode, action, favorite)
             })
             .collect())
     }
@@ -266,8 +267,8 @@ impl PodcastEpisodeUseCase {
     ) -> Result<Vec<PodcastEpisode>, CustomError> {
         Self::repo()
             .get_last_n_episodes(podcast_id, i64::from(n_episodes))
-            .map(|episodes| episodes.into_iter().map(Into::into).collect())
-            .map_err(Into::into)
+            .map_err(CustomError::from)
+            .and_then(crate::episodes::with_files)
     }
 
     /// Records the paths of a downloaded episode (by its catalog id). An
@@ -306,8 +307,8 @@ impl PodcastEpisodeUseCase {
     pub fn get_episodes() -> Result<Vec<PodcastEpisode>, CustomError> {
         Self::repo()
             .get_all()
-            .map(|episodes| episodes.into_iter().map(Into::into).collect())
-            .map_err(Into::into)
+            .map_err(CustomError::from)
+            .and_then(crate::episodes::with_files)
     }
 
     /// The podcast's episodes downloaded more than `days` days ago.
@@ -327,8 +328,8 @@ impl PodcastEpisodeUseCase {
     pub fn get_episodes_by_podcast_id(id: Uuid) -> Result<Vec<PodcastEpisode>, CustomError> {
         Self::repo()
             .find_by_podcast_id(id)
-            .map(|episodes| episodes.into_iter().map(Into::into).collect())
-            .map_err(Into::into)
+            .map_err(CustomError::from)
+            .and_then(crate::episodes::with_files)
     }
 
     pub fn update_guid(guid: Guid, episode_id: &str) -> Result<(), CustomError> {
@@ -357,8 +358,8 @@ impl PodcastEpisodeUseCase {
     ) -> Result<Vec<PodcastEpisode>, CustomError> {
         Self::repo()
             .get_episodes_by_podcast_to_k(i64::from(top_k))
-            .map(|episodes| episodes.into_iter().map(Into::into).collect())
-            .map_err(Into::into)
+            .map_err(CustomError::from)
+            .and_then(crate::episodes::with_files)
     }
 
     pub fn update_episode_numbering_processed(
@@ -419,7 +420,7 @@ impl PodcastEpisodeUseCase {
                 );
             }
         }
-        Ok(report.inserted.into_iter().map(Into::into).collect())
+        crate::episodes::with_files(report.inserted)
     }
 
     fn schedule_podcast_cover_download(podcast: &Podcast, image_url: String) {
@@ -453,8 +454,8 @@ impl PodcastEpisodeUseCase {
     ) -> Result<Vec<PodcastEpisode>, CustomError> {
         Self::repo()
             .find_by_guids(guids)
-            .map(|episodes| episodes.into_iter().map(Into::into).collect())
-            .map_err(Into::into)
+            .map_err(CustomError::from)
+            .and_then(crate::episodes::with_files)
     }
 
     pub fn get_podcast_episode_by_guid(
@@ -462,8 +463,8 @@ impl PodcastEpisodeUseCase {
     ) -> Result<Option<PodcastEpisode>, CustomError> {
         Self::repo()
             .find_by_guid(guid_to_search)
-            .map(|episode| episode.map(Into::into))
-            .map_err(Into::into)
+            .map_err(CustomError::from)
+            .and_then(crate::episodes::maybe_with_file)
     }
 
     #[inline]

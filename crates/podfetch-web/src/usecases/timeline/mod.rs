@@ -135,18 +135,19 @@ impl TimelineItem {
             .collect();
         let podcast_favorites = PodcastService::favorites_of_podcasts(user_id, &podcast_ids)?;
 
-        let data = page
+        let data = crate::episodes::with_files(page)?
             .into_iter()
             .filter_map(|episode| {
-                let podcast = podcasts.get(&episode.podcast_id.to_string())?.clone();
+                let podcast = podcasts.get(&episode.podcast_id)?.clone();
                 let history = latest_actions.remove(&episode.guid);
-                let favorite_episode = episode_favorites.remove(&episode.id);
-                let podcast_favorite = podcast_favorites
-                    .get(&episode.podcast_id)
+                let favorite_episode = episode_favorites.remove(&episode.uuid());
+                let podcast_favorite = Uuid::parse_str(&episode.podcast_id)
+                    .ok()
+                    .and_then(|id| podcast_favorites.get(&id))
                     .map(|&favored| TimelineFavorite { favored });
                 Some((
                     PodcastEpisodeDto::from_episode_with_user(
-                        episode.into(),
+                        episode,
                         api_key,
                         favorite_episode,
                         server_url,

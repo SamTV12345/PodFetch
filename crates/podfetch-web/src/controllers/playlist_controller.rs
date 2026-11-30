@@ -160,6 +160,7 @@ mod tests {
     use crate::app_state::AppState;
     use crate::auth_middleware::FeedApiKey;
     use crate::controllers::playlist_controller::PlaylistDtoPost;
+    use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
     use crate::test_support::tests::handle_test_startup;
     use crate::test_utils::test_builder::user_test_builder::tests::UserTestDataBuilder;
     use axum::extract::{Path, State};
@@ -169,7 +170,6 @@ mod tests {
     use diesel::QueryDsl;
     use diesel::RunQueryDsl;
     use diesel::dsl::count_star;
-    use podfetch_catalog::persistence::podcast_episode::PodcastEpisodeEntity as PodcastEpisode;
     use podfetch_identity::api::Principal;
     use podfetch_identity::domain::user::User;
     use podfetch_persistence::db::get_connection;

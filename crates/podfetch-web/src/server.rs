@@ -1,3 +1,4 @@
+use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
 use crate::events::{
     CastEndedMessage, CastEndedReason, CastStatusMessage, OpmlAddedMessage, OpmlErrorMessage,
     PodcastAddedMessage, PodcastEpisodeDeleteMessage, PodcastEpisodeOfflineAvailableMessage,
@@ -10,7 +11,6 @@ use common_infrastructure::runtime::MAIN_ROOM;
 use futures::executor::block_on;
 use podfetch_cast::{CastSessionId, CastStatus};
 use podfetch_catalog::persistence::podcast::PodcastEntity as Podcast;
-use podfetch_catalog::persistence::podcast_episode::PodcastEpisodeEntity as PodcastEpisode;
 use podfetch_library::domain::favorite_podcast_episode::FavoritePodcastEpisode;
 use serde::Serialize;
 use socketioxide::SocketIo;

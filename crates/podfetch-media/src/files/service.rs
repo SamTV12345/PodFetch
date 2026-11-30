@@ -20,6 +20,26 @@ impl EpisodeFileService {
             .unwrap_or_else(|| EpisodeFile::none(episode_id)))
     }
 
+    /// The file states of these episodes, by episode id; episodes never
+    /// downloaded get an empty one.
+    pub fn files_of(
+        &self,
+        episode_ids: &[String],
+    ) -> Result<std::collections::HashMap<String, EpisodeFile>, CustomError> {
+        let mut files: std::collections::HashMap<String, EpisodeFile> = self
+            .repository
+            .find_many(episode_ids)?
+            .into_iter()
+            .map(|file| (file.episode_id.clone(), file))
+            .collect();
+        for id in episode_ids {
+            files
+                .entry(id.clone())
+                .or_insert_with(|| EpisodeFile::none(id));
+        }
+        Ok(files)
+    }
+
     /// The file whose audio or image is stored at `path`.
     pub fn file_at(&self, path: &str) -> Result<Option<EpisodeFile>, CustomError> {
         self.repository.find_by_path(path)
@@ -92,6 +112,11 @@ mod tests {
     impl EpisodeFileRepository for MemoryRepository {
         fn find(&self, episode_id: &str) -> Result<Option<EpisodeFile>, CustomError> {
             Ok(self.0.lock().unwrap().get(episode_id).cloned())
+        }
+
+        fn find_many(&self, ids: &[String]) -> Result<Vec<EpisodeFile>, CustomError> {
+            let files = self.0.lock().unwrap();
+            Ok(ids.iter().filter_map(|id| files.get(id).cloned()).collect())
         }
 
         fn find_by_path(&self, path: &str) -> Result<Option<EpisodeFile>, CustomError> {

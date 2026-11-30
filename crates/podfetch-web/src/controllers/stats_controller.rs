@@ -52,12 +52,12 @@ pub fn get_stats_router() -> OpenApiRouter<AppState> {
 #[cfg(test)]
 mod tests {
 
+    use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
     use crate::test_support::tests::handle_test_startup;
     use chrono::{NaiveDate, NaiveDateTime};
     use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
     use diesel::ExpressionMethods;
     use diesel::RunQueryDsl;
-    use podfetch_catalog::persistence::podcast_episode::PodcastEpisodeEntity as PodcastEpisode;
     use podfetch_listening::domain::listening_event::NewListeningEvent;
     use podfetch_persistence::db::get_connection;
     use podfetch_persistence::schema::podcast_episodes::dsl as pe_dsl;

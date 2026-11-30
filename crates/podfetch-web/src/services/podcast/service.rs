@@ -1,5 +1,5 @@
+use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
 use podfetch_catalog::persistence::podcast::PodcastEntity as Podcast;
-use podfetch_catalog::persistence::podcast_episode::PodcastEpisodeEntity as PodcastEpisode;
 use podfetch_identity::api::Principal;
 
 use crate::podcast::map_podcast_with_context_to_dto;
@@ -285,8 +285,8 @@ impl PodcastService {
             podfetch_persistence::db::database(),
         )
         .search_by_text(query)
-        .map(|episodes| episodes.into_iter().map(Into::into).collect())
         .map_err(CustomError::from)
+        .and_then(crate::episodes::with_files)
     }
 
     /// Mirror subscription changes made on a GPodder device that shares its

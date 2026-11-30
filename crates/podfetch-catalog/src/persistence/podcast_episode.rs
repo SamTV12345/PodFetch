@@ -1,7 +1,6 @@
 use crate::domain::podcast_episode::{
     EpisodeFilter, NewPodcastEpisode, PodcastEpisode, PodcastEpisodeRepository,
 };
-use chrono::NaiveDateTime;
 use common_infrastructure::db::{Database, PersistenceError};
 use diesel::prelude::*;
 use diesel::{
@@ -28,20 +27,6 @@ diesel::table! {
     }
 }
 
-// File state of downloaded episodes (one row per episode that has any).
-diesel::table! {
-    episode_files (episode_id) {
-        episode_id -> Text,
-        download_time -> Nullable<Timestamp>,
-        file_episode_path -> Nullable<Text>,
-        file_image_path -> Nullable<Text>,
-        download_location -> Nullable<Text>,
-        deleted -> Bool,
-    }
-}
-
-diesel::joinable!(episode_files -> podcast_episodes (episode_id));
-
 diesel::table! {
     podcasts (id) {
         id -> Text,
@@ -62,70 +47,29 @@ diesel::table! {
     }
 }
 
-diesel::allow_tables_to_appear_in_same_query!(podcast_episodes, podcasts, episode_files);
-
-/// `podcast_episodes` with the file state of each episode joined in.
-macro_rules! with_files {
-    () => {
-        podcast_episodes::table.left_join(episode_files::table)
-    };
-}
-
-/// The columns of [`PodcastEpisodeEntity`], in field order, for queries on
-/// [`with_files!`]. Episodes without a file row read as not downloaded and
-/// not deleted.
-macro_rules! entity_columns {
-    () => {
-        (
-            podcast_episodes::id,
-            podcast_episodes::legacy_id,
-            podcast_episodes::podcast_id,
-            podcast_episodes::episode_id,
-            podcast_episodes::name,
-            podcast_episodes::url,
-            podcast_episodes::date_of_recording,
-            podcast_episodes::image_url,
-            podcast_episodes::total_time,
-            podcast_episodes::description,
-            episode_files::download_time.nullable(),
-            podcast_episodes::guid,
-            diesel::dsl::sql::<diesel::sql_types::Bool>("COALESCE(episode_files.deleted, FALSE)"),
-            episode_files::file_episode_path.nullable(),
-            episode_files::file_image_path.nullable(),
-            podcast_episodes::episode_numbering_processed,
-            episode_files::download_location.nullable(),
-            podcast_episodes::youtube_video_id,
-        )
-    };
-}
+diesel::allow_tables_to_appear_in_same_query!(podcast_episodes, podcasts);
 
 /// Ids per query when selecting by a list of ids: well below the bind
 /// parameter limit of SQLite and Postgres.
 const ID_CHUNK: usize = 500;
 
-/// An episode with its file state, as the web layer works with it. Read
-/// through [`with_files!`] / [`entity_columns!`]; written to
-/// `podcast_episodes` and `episode_files` separately.
-#[derive(Queryable, Debug, Clone, PartialEq, Eq, Default)]
-pub struct PodcastEpisodeEntity {
-    pub id: String,
-    pub legacy_id: Option<i64>,
-    pub podcast_id: String,
-    pub episode_id: String,
-    pub name: String,
-    pub url: String,
-    pub date_of_recording: String,
-    pub image_url: String,
-    pub total_time: i32,
-    pub description: String,
-    pub download_time: Option<NaiveDateTime>,
-    pub guid: String,
-    pub deleted: bool,
-    pub file_episode_path: Option<String>,
-    pub file_image_path: Option<String>,
-    pub episode_numbering_processed: bool,
-    pub download_location: Option<String>,
-    pub youtube_video_id: Option<String>,
+/// An episode as stored in `podcast_episodes`. Its file state is the media
+/// library's (`episode_files`); the catalog neither reads nor joins it.
+#[derive(Queryable, Debug, Clone, PartialEq, Eq)]
+struct EpisodeRow {
+    id: String,
+    legacy_id: Option<i64>,
+    podcast_id: String,
+    episode_id: String,
+    name: String,
+    url: String,
+    date_of_recording: String,
+    image_url: String,
+    total_time: i32,
+    description: String,
+    guid: String,
+    episode_numbering_processed: bool,
+    youtube_video_id: Option<String>,
 }
 
 /// The catalog columns of an episode, for updates.
@@ -146,11 +90,11 @@ struct CatalogChangeset {
     youtube_video_id: Option<String>,
 }
 
-impl From<&PodcastEpisodeEntity> for CatalogChangeset {
-    fn from(entity: &PodcastEpisodeEntity) -> Self {
+impl From<&PodcastEpisode> for CatalogChangeset {
+    fn from(entity: &PodcastEpisode) -> Self {
         Self {
             legacy_id: entity.legacy_id,
-            podcast_id: entity.podcast_id.clone(),
+            podcast_id: entity.podcast_id.to_string(),
             episode_id: entity.episode_id.clone(),
             name: entity.name.clone(),
             url: entity.url.clone(),
@@ -167,7 +111,7 @@ impl From<&PodcastEpisodeEntity> for CatalogChangeset {
 
 #[derive(Insertable, Debug, Clone)]
 #[diesel(table_name = podcast_episodes)]
-struct NewPodcastEpisodeEntity {
+struct NewEpisodeRow {
     id: String,
     legacy_id: Option<i64>,
     podcast_id: String,
@@ -182,57 +126,27 @@ struct NewPodcastEpisodeEntity {
     youtube_video_id: Option<String>,
 }
 
-impl From<PodcastEpisodeEntity> for PodcastEpisode {
-    fn from(entity: PodcastEpisodeEntity) -> Self {
+impl From<EpisodeRow> for PodcastEpisode {
+    fn from(row: EpisodeRow) -> Self {
         Self {
-            id: Uuid::parse_str(&entity.id).expect("valid uuid in db"),
-            legacy_id: entity.legacy_id,
-            podcast_id: Uuid::parse_str(&entity.podcast_id).expect("valid uuid in db"),
-            episode_id: entity.episode_id,
-            name: entity.name,
-            url: entity.url,
-            date_of_recording: entity.date_of_recording,
-            image_url: entity.image_url,
-            total_time: entity.total_time,
-            description: entity.description,
-            download_time: entity.download_time,
-            guid: entity.guid,
-            deleted: entity.deleted,
-            file_episode_path: entity.file_episode_path,
-            file_image_path: entity.file_image_path,
-            episode_numbering_processed: entity.episode_numbering_processed,
-            download_location: entity.download_location,
-            youtube_video_id: entity.youtube_video_id,
+            id: Uuid::parse_str(&row.id).expect("valid uuid in db"),
+            legacy_id: row.legacy_id,
+            podcast_id: Uuid::parse_str(&row.podcast_id).expect("valid uuid in db"),
+            episode_id: row.episode_id,
+            name: row.name,
+            url: row.url,
+            date_of_recording: row.date_of_recording,
+            image_url: row.image_url,
+            total_time: row.total_time,
+            description: row.description,
+            guid: row.guid,
+            episode_numbering_processed: row.episode_numbering_processed,
+            youtube_video_id: row.youtube_video_id,
         }
     }
 }
 
-impl From<&PodcastEpisode> for PodcastEpisodeEntity {
-    fn from(episode: &PodcastEpisode) -> Self {
-        Self {
-            id: episode.id.to_string(),
-            legacy_id: episode.legacy_id,
-            podcast_id: episode.podcast_id.to_string(),
-            episode_id: episode.episode_id.clone(),
-            name: episode.name.clone(),
-            url: episode.url.clone(),
-            date_of_recording: episode.date_of_recording.clone(),
-            image_url: episode.image_url.clone(),
-            total_time: episode.total_time,
-            description: episode.description.clone(),
-            download_time: episode.download_time,
-            guid: episode.guid.clone(),
-            deleted: episode.deleted,
-            file_episode_path: episode.file_episode_path.clone(),
-            file_image_path: episode.file_image_path.clone(),
-            episode_numbering_processed: episode.episode_numbering_processed,
-            download_location: episode.download_location.clone(),
-            youtube_video_id: episode.youtube_video_id.clone(),
-        }
-    }
-}
-
-impl From<NewPodcastEpisode> for NewPodcastEpisodeEntity {
+impl From<NewPodcastEpisode> for NewEpisodeRow {
     fn from(episode: NewPodcastEpisode) -> Self {
         Self {
             id: Uuid::now_v7().to_string(),
@@ -251,37 +165,6 @@ impl From<NewPodcastEpisode> for NewPodcastEpisodeEntity {
     }
 }
 
-impl From<PodcastEpisode> for PodcastEpisodeEntity {
-    fn from(episode: PodcastEpisode) -> Self {
-        Self {
-            id: episode.id.to_string(),
-            legacy_id: episode.legacy_id,
-            podcast_id: episode.podcast_id.to_string(),
-            episode_id: episode.episode_id,
-            name: episode.name,
-            url: episode.url,
-            date_of_recording: episode.date_of_recording,
-            image_url: episode.image_url,
-            total_time: episode.total_time,
-            description: episode.description,
-            download_time: episode.download_time,
-            guid: episode.guid,
-            deleted: episode.deleted,
-            file_episode_path: episode.file_episode_path,
-            file_image_path: episode.file_image_path,
-            episode_numbering_processed: episode.episode_numbering_processed,
-            download_location: episode.download_location,
-            youtube_video_id: episode.youtube_video_id,
-        }
-    }
-}
-
-impl PodcastEpisodeEntity {
-    pub fn is_downloaded(&self) -> bool {
-        self.download_location.is_some()
-    }
-}
-
 pub struct DieselPodcastEpisodeRepository {
     database: Database,
 }
@@ -292,10 +175,10 @@ impl DieselPodcastEpisodeRepository {
     }
 
     fn load_by_id(&self, id: &str) -> Result<PodcastEpisode, PersistenceError> {
-        with_files!()
-            .select(entity_columns!())
+        podcast_episodes::table
+            .select(podcast_episodes::all_columns)
             .filter(podcast_episodes::id.eq(id))
-            .first::<PodcastEpisodeEntity>(&mut self.database.connection()?)
+            .first::<EpisodeRow>(&mut self.database.connection()?)
             .map(Into::into)
             .map_err(Into::into)
     }
@@ -305,7 +188,7 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
     type Error = PersistenceError;
 
     fn create(&self, episode: NewPodcastEpisode) -> Result<PodcastEpisode, Self::Error> {
-        let row = NewPodcastEpisodeEntity::from(episode);
+        let row = NewEpisodeRow::from(episode);
         let id = row.id.clone();
         diesel::insert_into(podcast_episodes::table)
             .values(row)
@@ -314,30 +197,30 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
     }
 
     fn find_by_id(&self, id: Uuid) -> Result<Option<PodcastEpisode>, Self::Error> {
-        with_files!()
-            .select(entity_columns!())
+        podcast_episodes::table
+            .select(podcast_episodes::all_columns)
             .filter(podcast_episodes::id.eq(id.to_string()))
-            .first::<PodcastEpisodeEntity>(&mut self.database.connection()?)
+            .first::<EpisodeRow>(&mut self.database.connection()?)
             .optional()
             .map(|opt| opt.map(Into::into))
             .map_err(Into::into)
     }
 
     fn find_by_legacy_id(&self, legacy_id: i64) -> Result<Option<PodcastEpisode>, Self::Error> {
-        with_files!()
-            .select(entity_columns!())
+        podcast_episodes::table
+            .select(podcast_episodes::all_columns)
             .filter(podcast_episodes::legacy_id.eq(legacy_id))
-            .first::<PodcastEpisodeEntity>(&mut self.database.connection()?)
+            .first::<EpisodeRow>(&mut self.database.connection()?)
             .optional()
             .map(|opt| opt.map(Into::into))
             .map_err(Into::into)
     }
 
     fn find_by_episode_id(&self, episode_id: &str) -> Result<Option<PodcastEpisode>, Self::Error> {
-        with_files!()
-            .select(entity_columns!())
+        podcast_episodes::table
+            .select(podcast_episodes::all_columns)
             .filter(podcast_episodes::episode_id.eq(episode_id))
-            .first::<PodcastEpisodeEntity>(&mut self.database.connection()?)
+            .first::<EpisodeRow>(&mut self.database.connection()?)
             .optional()
             .map(|opt| opt.map(Into::into))
             .map_err(Into::into)
@@ -348,8 +231,8 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         url: &str,
         podcast_id: Option<Uuid>,
     ) -> Result<Option<PodcastEpisode>, Self::Error> {
-        let mut query = with_files!()
-            .select(entity_columns!())
+        let mut query = podcast_episodes::table
+            .select(podcast_episodes::all_columns)
             .filter(podcast_episodes::url.eq(url))
             .into_boxed();
 
@@ -358,17 +241,17 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         }
 
         query
-            .first::<PodcastEpisodeEntity>(&mut self.database.connection()?)
+            .first::<EpisodeRow>(&mut self.database.connection()?)
             .optional()
             .map(|opt| opt.map(Into::into))
             .map_err(Into::into)
     }
 
     fn find_by_guid(&self, guid: &str) -> Result<Option<PodcastEpisode>, Self::Error> {
-        with_files!()
-            .select(entity_columns!())
+        podcast_episodes::table
+            .select(podcast_episodes::all_columns)
             .filter(podcast_episodes::guid.eq(guid))
-            .first::<PodcastEpisodeEntity>(&mut self.database.connection()?)
+            .first::<EpisodeRow>(&mut self.database.connection()?)
             .optional()
             .map(|opt| opt.map(Into::into))
             .map_err(Into::into)
@@ -385,8 +268,8 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         {
             return Ok(Vec::new());
         }
-        let mut query = with_files!()
-            .select(entity_columns!())
+        let mut query = podcast_episodes::table
+            .select(podcast_episodes::all_columns)
             .order(podcast_episodes::date_of_recording.desc())
             .limit(limit)
             .into_boxed();
@@ -401,7 +284,7 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
             query = query.filter(podcast_episodes::date_of_recording.lt(before.to_owned()));
         }
         query
-            .load::<PodcastEpisodeEntity>(&mut self.database.connection()?)
+            .load::<EpisodeRow>(&mut self.database.connection()?)
             .map(|rows| rows.into_iter().map(Into::into).collect())
             .map_err(Into::into)
     }
@@ -435,14 +318,14 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
 
     fn search_by_text(&self, text: &str) -> Result<Vec<PodcastEpisode>, Self::Error> {
         let pattern = format!("%{text}%");
-        with_files!()
-            .select(entity_columns!())
+        podcast_episodes::table
+            .select(podcast_episodes::all_columns)
             .filter(
                 podcast_episodes::name
                     .like(pattern.clone())
                     .or(podcast_episodes::description.like(pattern)),
             )
-            .load::<PodcastEpisodeEntity>(&mut self.database.connection()?)
+            .load::<EpisodeRow>(&mut self.database.connection()?)
             .map(|rows| rows.into_iter().map(Into::into).collect())
             .map_err(Into::into)
     }
@@ -452,10 +335,10 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         let mut found = Vec::new();
         // Chunked to stay below the bind parameter limit.
         for chunk in guids.chunks(500) {
-            let rows = with_files!()
-                .select(entity_columns!())
+            let rows = podcast_episodes::table
+                .select(podcast_episodes::all_columns)
                 .filter(podcast_episodes::guid.eq_any(chunk))
-                .load::<PodcastEpisodeEntity>(conn)?;
+                .load::<EpisodeRow>(conn)?;
             found.extend(rows.into_iter().map(Into::into));
         }
         Ok(found)
@@ -466,10 +349,10 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         let mut found = Vec::new();
         for chunk in ids.chunks(ID_CHUNK) {
             let chunk: Vec<String> = chunk.iter().map(ToString::to_string).collect();
-            let rows = with_files!()
-                .select(entity_columns!())
+            let rows = podcast_episodes::table
+                .select(podcast_episodes::all_columns)
                 .filter(podcast_episodes::id.eq_any(chunk))
-                .load::<PodcastEpisodeEntity>(conn)?;
+                .load::<EpisodeRow>(conn)?;
             found.extend(rows.into_iter().map(Into::into));
         }
         Ok(found)
@@ -484,11 +367,11 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         let conn = &mut self.database.connection()?;
         // Each chunk yields its newest `limit`; the page is the newest
         // `limit` of those.
-        let mut found: Vec<PodcastEpisodeEntity> = Vec::new();
+        let mut found: Vec<EpisodeRow> = Vec::new();
         for chunk in ids.chunks(ID_CHUNK) {
             let chunk: Vec<String> = chunk.iter().map(ToString::to_string).collect();
-            let mut query = with_files!()
-                .select(entity_columns!())
+            let mut query = podcast_episodes::table
+                .select(podcast_episodes::all_columns)
                 .filter(podcast_episodes::id.eq_any(chunk))
                 .order(podcast_episodes::date_of_recording.desc())
                 .limit(limit)
@@ -496,7 +379,7 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
             if let Some(last_date) = last_date {
                 query = query.filter(podcast_episodes::date_of_recording.lt(last_date));
             }
-            found.extend(query.load::<PodcastEpisodeEntity>(conn)?);
+            found.extend(query.load::<EpisodeRow>(conn)?);
         }
         found.sort_by(|a, b| b.date_of_recording.cmp(&a.date_of_recording));
         found.truncate(usize::try_from(limit).unwrap_or(0));
@@ -504,21 +387,22 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
     }
 
     fn find_by_podcast_id(&self, podcast_id: Uuid) -> Result<Vec<PodcastEpisode>, Self::Error> {
-        with_files!()
-            .select(entity_columns!())
+        podcast_episodes::table
+            .select(podcast_episodes::all_columns)
             .filter(podcast_episodes::podcast_id.eq(podcast_id.to_string()))
-            .load::<PodcastEpisodeEntity>(&mut self.database.connection()?)
+            .load::<EpisodeRow>(&mut self.database.connection()?)
             .map(|entities| entities.into_iter().map(Into::into).collect())
             .map_err(Into::into)
     }
 
     fn update(&self, episode: &PodcastEpisode) -> Result<(), Self::Error> {
-        let entity = PodcastEpisodeEntity::from(episode);
-        diesel::update(podcast_episodes::table.filter(podcast_episodes::id.eq(&entity.id)))
-            .set(CatalogChangeset::from(&entity))
-            .execute(&mut self.database.connection()?)
-            .map(|_| ())
-            .map_err(Into::into)
+        diesel::update(
+            podcast_episodes::table.filter(podcast_episodes::id.eq(episode.id.to_string())),
+        )
+        .set(CatalogChangeset::from(episode))
+        .execute(&mut self.database.connection()?)
+        .map(|_| ())
+        .map_err(Into::into)
     }
 
     fn delete(&self, id: Uuid) -> Result<(), Self::Error> {
@@ -543,10 +427,10 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
 
     fn query_by_url_like(&self, url_pattern: &str) -> Result<Option<PodcastEpisode>, Self::Error> {
         let pattern = format!("%{url_pattern}%");
-        with_files!()
-            .select(entity_columns!())
+        podcast_episodes::table
+            .select(podcast_episodes::all_columns)
             .filter(podcast_episodes::url.like(pattern))
-            .first::<PodcastEpisodeEntity>(&mut self.database.connection()?)
+            .first::<EpisodeRow>(&mut self.database.connection()?)
             .optional()
             .map(|opt| opt.map(Into::into))
             .map_err(Into::into)
@@ -558,8 +442,8 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         last_date: Option<&str>,
         limit: i64,
     ) -> Result<Vec<PodcastEpisode>, Self::Error> {
-        let mut query = with_files!()
-            .select(entity_columns!())
+        let mut query = podcast_episodes::table
+            .select(podcast_episodes::all_columns)
             .filter(podcast_episodes::podcast_id.eq(podcast_id.to_string()))
             .order(podcast_episodes::date_of_recording.desc())
             .limit(limit)
@@ -568,7 +452,7 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
             query = query.filter(podcast_episodes::date_of_recording.lt(last_date.to_owned()));
         }
         query
-            .load::<PodcastEpisodeEntity>(&mut self.database.connection()?)
+            .load::<EpisodeRow>(&mut self.database.connection()?)
             .map(|rows| rows.into_iter().map(Into::into).collect())
             .map_err(Into::into)
     }
@@ -601,20 +485,20 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         podcast_id: Uuid,
         n: i64,
     ) -> Result<Vec<PodcastEpisode>, Self::Error> {
-        with_files!()
-            .select(entity_columns!())
+        podcast_episodes::table
+            .select(podcast_episodes::all_columns)
             .filter(podcast_episodes::podcast_id.eq(podcast_id.to_string()))
             .limit(n)
             .order(podcast_episodes::date_of_recording.desc())
-            .load::<PodcastEpisodeEntity>(&mut self.database.connection()?)
+            .load::<EpisodeRow>(&mut self.database.connection()?)
             .map(|entities| entities.into_iter().map(Into::into).collect())
             .map_err(Into::into)
     }
 
     fn get_all(&self) -> Result<Vec<PodcastEpisode>, Self::Error> {
-        with_files!()
-            .select(entity_columns!())
-            .load::<PodcastEpisodeEntity>(&mut self.database.connection()?)
+        podcast_episodes::table
+            .select(podcast_episodes::all_columns)
+            .load::<EpisodeRow>(&mut self.database.connection()?)
             .map(|entities| entities.into_iter().map(Into::into).collect())
             .map_err(Into::into)
     }
@@ -634,8 +518,8 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         // Diesel, so an untouched inbox correctly returns every candidate.
         // The inbox captures every new episode regardless of download state;
         // downloaded-but-not-yet-triaged episodes show up here too.
-        let mut query = with_files!()
-            .select(entity_columns!())
+        let mut query = podcast_episodes::table
+            .select(podcast_episodes::all_columns)
             .filter(podcast_episodes::id.ne_all(exclude))
             .order(podcast_episodes::date_of_recording.desc())
             .limit(limit)
@@ -646,7 +530,7 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         }
 
         query
-            .load::<PodcastEpisodeEntity>(&mut self.database.connection()?)
+            .load::<EpisodeRow>(&mut self.database.connection()?)
             .map(|entities| entities.into_iter().map(Into::into).collect())
             .map_err(Into::into)
     }
@@ -673,10 +557,10 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         // ... with their file state.
         let mut found = Vec::new();
         for chunk in ids.chunks(500) {
-            let rows = with_files!()
-                .select(entity_columns!())
+            let rows = podcast_episodes::table
+                .select(podcast_episodes::all_columns)
                 .filter(podcast_episodes::id.eq_any(chunk))
-                .load::<PodcastEpisodeEntity>(&mut conn)?;
+                .load::<EpisodeRow>(&mut conn)?;
             found.extend(rows.into_iter().map(Into::into));
         }
         Ok(found)

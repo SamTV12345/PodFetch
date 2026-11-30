@@ -1,4 +1,3 @@
-use chrono::NaiveDateTime;
 use uuid::Uuid;
 
 /// A podcast episode - technology-agnostic domain entity.
@@ -14,20 +13,9 @@ pub struct PodcastEpisode {
     pub image_url: String,
     pub total_time: i32,
     pub description: String,
-    pub download_time: Option<NaiveDateTime>,
     pub guid: String,
-    pub deleted: bool,
-    pub file_episode_path: Option<String>,
-    pub file_image_path: Option<String>,
     pub episode_numbering_processed: bool,
-    pub download_location: Option<String>,
     pub youtube_video_id: Option<String>,
-}
-
-impl PodcastEpisode {
-    pub fn is_downloaded(&self) -> bool {
-        self.download_location.is_some()
-    }
 }
 
 /// Data for creating a new podcast episode.

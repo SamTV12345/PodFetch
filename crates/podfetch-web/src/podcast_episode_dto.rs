@@ -1,8 +1,8 @@
+use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
 use crate::url_rewriting::resolve_image_url;
 use chrono::NaiveDateTime;
 use common_infrastructure::config::FileHandlerType;
 use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
-use podfetch_catalog::persistence::podcast_episode::PodcastEpisodeEntity as PodcastEpisode;
 use podfetch_library::domain::favorite_podcast_episode::FavoritePodcastEpisode;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;

@@ -641,9 +641,7 @@ mod tests {
         id
     }
 
-    fn ids(
-        episodes: &[podfetch_catalog::persistence::podcast_episode::PodcastEpisodeEntity],
-    ) -> Vec<String> {
+    fn ids(episodes: &[crate::episodes::PodcastEpisodeEntity]) -> Vec<String> {
         episodes.iter().map(|e| e.id.clone()).collect()
     }
 
@@ -812,5 +810,49 @@ mod tests {
         assert_eq!(page.first().map(|e| e.id.clone()), Some(second));
         assert!(!ids(&page).contains(&without));
         assert!(page.windows(2).all(|w| w[0].id < w[1].id), "in id order");
+    }
+
+    /// The web layer's episodes are the catalog's with the media library's
+    /// file state, in the catalog's order.
+    #[tokio::test]
+    #[serial]
+    async fn episodes_are_composed_from_catalog_and_media_library() {
+        let _ts = handle_test_startup().await;
+        let podcast_id = podcast("compose");
+        let plain = episode_with(&podcast_id, "co1", "https://example.com/co1.mp3");
+        let stored = episode_with(&podcast_id, "co2", "https://example.com/co2.mp3");
+        let files = crate::media::episode_files();
+        files
+            .set_paths(&stored, Some("/co/2.jpg"), "/co/2.mp3")
+            .unwrap();
+        files
+            .record_download(
+                &stored,
+                Some("Local".into()),
+                chrono::Utc::now().naive_utc(),
+            )
+            .unwrap();
+        files.set_deleted(&stored, true).unwrap();
+
+        let repo = DieselPodcastEpisodeRepository::new(database());
+        let catalog: Vec<_> = [&stored, &plain]
+            .iter()
+            .map(|id| {
+                repo.find_by_id(Uuid::parse_str(id).unwrap())
+                    .unwrap()
+                    .unwrap()
+            })
+            .collect();
+        let composed = crate::episodes::with_files(catalog).unwrap();
+
+        assert_eq!(ids(&composed), [stored.clone(), plain.clone()]);
+        let (with_file, without) = (&composed[0], &composed[1]);
+        assert_eq!(with_file.file_episode_path.as_deref(), Some("/co/2.mp3"));
+        assert_eq!(with_file.file_image_path.as_deref(), Some("/co/2.jpg"));
+        assert_eq!(with_file.download_location.as_deref(), Some("Local"));
+        assert!(with_file.deleted && with_file.download_time.is_some());
+        assert_eq!(with_file.name, "co2", "catalog fields come along");
+        assert!(!without.is_downloaded() && !without.deleted);
+        assert_eq!(without.file_episode_path, None);
     }
 }

@@ -195,8 +195,8 @@ mod tests {
     use chrono::Utc;
     use diesel::ExpressionMethods;
 
+    use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
     use diesel::RunQueryDsl;
-    use podfetch_catalog::persistence::podcast_episode::PodcastEpisodeEntity as PodcastEpisode;
     use podfetch_identity::api::Principal;
     use podfetch_identity::domain::user::User;
     use podfetch_persistence::db::get_connection;
