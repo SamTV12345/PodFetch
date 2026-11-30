@@ -103,7 +103,11 @@ fn transcribe_job(
     })?;
 
     let (segments, language) = client.transcribe(Path::new(audio_path))?;
-    service.store_generated(&episode, segments, language)
+    service.store_generated(
+        &crate::services::transcript::service::transcript_episode(&episode),
+        segments,
+        language,
+    )
 }
 
 /// Endless background loop that drains the transcription job queue one job
@@ -147,7 +151,7 @@ async fn run_worker_with_config(
         Err(err) => tracing::error!("Failed to reset stuck transcription jobs at startup: {err}"),
     }
 
-    let service = Arc::new(TranscriptService::default_service());
+    let service = Arc::new(crate::services::transcript::service::default_service());
 
     let outcome = tokio::task::spawn_blocking(move || {
         // Sleeps in small slices so a stop request never waits a full poll interval.
@@ -331,7 +335,7 @@ mod tests {
     }
 
     fn transcript_service() -> TranscriptService {
-        TranscriptService::default_service()
+        crate::services::transcript::service::default_service()
     }
 
     fn job_repo() -> TranscriptionJobRepositoryImpl {

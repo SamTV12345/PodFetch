@@ -217,6 +217,8 @@ impl AppState {
                 database.clone(),
             )),
             Arc::new(TranscriptionJobRepositoryImpl::new(database.clone())),
+            environment.default_file_handler.clone(),
+            Arc::new(crate::services::transcript::service::CatalogLanguages),
         ));
         let watchtime_service = Arc::new(WatchtimeUseCase::new());
         let identity: Arc<dyn podfetch_identity::api::IdentityApi> =
