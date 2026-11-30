@@ -11,22 +11,22 @@
 //! erroring) propagate as `Err`.
 
 use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
-use crate::services::transcript::parser::{self, TranscriptFormat};
-use crate::services::transcript::whisper_client;
 use common_infrastructure::error::{
     CustomError, CustomErrorInner, ErrorSeverity, map_reqwest_error,
 };
 use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
-use podfetch_domain::podcast_episode_transcript::{
+use podfetch_persistence::db::database;
+use podfetch_storage::FileHandleWrapper;
+use podfetch_transcripts::domain::{
     PodcastEpisodeTranscript, PodcastEpisodeTranscriptRepository, TranscriptSearchHit,
     TranscriptSegment, TranscriptSource, TranscriptStatus, TranscriptionJob,
     TranscriptionJobRepository, UpsertTranscript,
 };
-use podfetch_persistence::adapters::{
+use podfetch_transcripts::parser::{self, TranscriptFormat};
+use podfetch_transcripts::persistence::{
     PodcastEpisodeTranscriptRepositoryImpl, TranscriptionJobRepositoryImpl,
 };
-use podfetch_persistence::db::database;
-use podfetch_storage::FileHandleWrapper;
+use podfetch_transcripts::whisper_client;
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
 use std::sync::Arc;
@@ -483,7 +483,7 @@ impl TranscriptService {
     /// marks it `parsed`, and recomputes the episode's preferred transcript.
     ///
     /// Called by the job worker right after a successful
-    /// [`crate::services::transcript::whisper_client::WhisperClient::transcribe`]
+    /// [`podfetch_transcripts::whisper_client::WhisperClient::transcribe`]
     /// call — any error here (e.g. no local audio path yet) is surfaced to the
     /// caller so the job can be retried/failed, unlike the feed-download path
     /// which swallows per-transcript errors itself.
@@ -677,9 +677,9 @@ mod tests {
     use axum::http::StatusCode;
     use axum::routing::get;
     use diesel::prelude::*;
-    use podfetch_domain::podcast_episode_transcript::TranscriptSearchHit;
     use podfetch_persistence::db::{get_connection, run_migrations};
     use podfetch_persistence::schema::{podcast_episodes, podcasts};
+    use podfetch_transcripts::domain::TranscriptSearchHit;
     use std::sync::MutexGuard;
     // ── shared DB test setup ────────────────────────────────────────────
 
@@ -1414,7 +1414,7 @@ mod tests {
         fn set_status(
             &self,
             _id: Uuid,
-            _status: podfetch_domain::podcast_episode_transcript::TranscriptionJobStatus,
+            _status: podfetch_transcripts::domain::TranscriptionJobStatus,
             _error: Option<&str>,
         ) -> Result<(), Self::Error> {
             unimplemented!()

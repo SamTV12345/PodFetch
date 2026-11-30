@@ -4,7 +4,7 @@
 //! project's declared plan deviation) into a flat list of [`TranscriptSegment`]s.
 //! Parsing never panics: any malformed input yields a [`TranscriptParseError`].
 
-use podfetch_domain::podcast_episode_transcript::TranscriptSegment;
+use crate::domain::TranscriptSegment;
 use regex::Regex;
 use serde::Deserialize;
 use std::sync::OnceLock;

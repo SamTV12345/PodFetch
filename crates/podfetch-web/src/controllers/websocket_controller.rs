@@ -14,8 +14,8 @@ use chrono::DateTime;
 use common_infrastructure::error::ErrorSeverity::Warning;
 use common_infrastructure::error::{CustomError, CustomErrorInner};
 use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
-use podfetch_domain::podcast_episode_transcript::TranscriptStatus;
 use podfetch_library::domain::favorite_podcast_episode::FavoritePodcastEpisode;
+use podfetch_transcripts::domain::TranscriptStatus;
 use rss::extension::itunes::{
     ITunesCategory, ITunesCategoryBuilder, ITunesChannelExtension, ITunesChannelExtensionBuilder,
     ITunesItemExtensionBuilder, ITunesOwner, ITunesOwnerBuilder,
@@ -706,12 +706,12 @@ mod tests {
     #[tokio::test]
     #[serial]
     async fn test_rss_feed_for_podcast_includes_podcast_transcript_tag_for_archived_transcript() {
-        use podfetch_domain::podcast_episode_transcript::{
+        use podfetch_persistence::db::database;
+        use podfetch_transcripts::domain::{
             PodcastEpisodeTranscriptRepository, TranscriptSource, TranscriptStatus,
             UpsertTranscript,
         };
-        use podfetch_persistence::adapters::PodcastEpisodeTranscriptRepositoryImpl;
-        use podfetch_persistence::db::database;
+        use podfetch_transcripts::persistence::PodcastEpisodeTranscriptRepositoryImpl;
 
         let server = handle_test_startup().await;
         let podcast = create_podcast_for_rss();
@@ -773,11 +773,11 @@ mod tests {
     #[tokio::test]
     #[serial]
     async fn test_rss_feed_omits_transcript_tag_for_unarchived_transcript() {
-        use podfetch_domain::podcast_episode_transcript::{
+        use podfetch_persistence::db::database;
+        use podfetch_transcripts::domain::{
             PodcastEpisodeTranscriptRepository, TranscriptSource, UpsertTranscript,
         };
-        use podfetch_persistence::adapters::PodcastEpisodeTranscriptRepositoryImpl;
-        use podfetch_persistence::db::database;
+        use podfetch_transcripts::persistence::PodcastEpisodeTranscriptRepositoryImpl;
 
         let server = handle_test_startup().await;
         let podcast = create_podcast_for_rss();

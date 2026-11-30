@@ -3284,7 +3284,6 @@ dependencies = [
 name = "podfetch-domain"
 version = "0.1.0"
 dependencies = [
- "chrono",
  "uuid",
 ]
 
@@ -3465,6 +3464,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "podfetch-transcripts"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "chrono",
+ "common-infrastructure",
+ "diesel",
+ "podfetch-persistence",
+ "regex",
+ "reqwest 0.13.5",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "podfetch-web"
 version = "0.1.0"
 dependencies = [
@@ -3505,6 +3523,7 @@ dependencies = [
  "podfetch-notifications",
  "podfetch-persistence",
  "podfetch-storage",
+ "podfetch-transcripts",
  "quick-xml 0.42.0",
  "r2d2",
  "rand 0.10.4",

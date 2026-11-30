@@ -1,0 +1,30 @@
+[package]
+name = "podfetch-transcripts"
+version = "0.1.0"
+edition = "2024"
+description = "Transcripts bounded context: feed transcripts, generated transcripts (Whisper), search"
+
+[lints]
+workspace = true
+
+[features]
+default = []
+sqlite = ["common-infrastructure/sqlite", "podfetch-persistence/sqlite"]
+postgresql = ["common-infrastructure/postgresql", "podfetch-persistence/postgresql"]
+
+[dependencies]
+common-infrastructure = { workspace = true }
+chrono = { workspace = true }
+diesel = { workspace = true }
+regex = { workspace = true }
+reqwest = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+uuid = { workspace = true }
+
+[dev-dependencies]
+axum = { workspace = true }
+podfetch-persistence = { workspace = true }
+tokio = { workspace = true }

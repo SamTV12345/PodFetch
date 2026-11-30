@@ -10,14 +10,14 @@
 
 use crate::server::ChatServerHandle;
 use crate::services::transcript::service::TranscriptService;
-use crate::services::transcript::whisper_client::WhisperClient;
 use common_infrastructure::error::{CustomError, CustomErrorInner, ErrorSeverity};
 use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
-use podfetch_domain::podcast_episode_transcript::{
+use podfetch_persistence::db::database;
+use podfetch_transcripts::domain::{
     TranscriptionJob, TranscriptionJobRepository, TranscriptionJobStatus,
 };
-use podfetch_persistence::adapters::TranscriptionJobRepositoryImpl;
-use podfetch_persistence::db::database;
+use podfetch_transcripts::persistence::TranscriptionJobRepositoryImpl;
+use podfetch_transcripts::whisper_client::WhisperClient;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -194,12 +194,12 @@ mod tests {
     use axum::routing::post;
     use common_infrastructure::config::TranscriptionConfig;
     use diesel::prelude::*;
-    use podfetch_domain::podcast_episode_transcript::{
+    use podfetch_persistence::db::{get_connection, run_migrations};
+    use podfetch_persistence::schema::{podcast_episodes, podcasts};
+    use podfetch_transcripts::domain::{
         PodcastEpisodeTranscriptRepository, TranscriptSource, TranscriptStatus,
     };
-    use podfetch_persistence::db::{get_connection, run_migrations};
-    use podfetch_persistence::podcast_episode_transcript::DieselPodcastEpisodeTranscriptRepository;
-    use podfetch_persistence::schema::{podcast_episodes, podcasts};
+    use podfetch_transcripts::persistence::DieselPodcastEpisodeTranscriptRepository;
     use std::sync::MutexGuard;
     use uuid::Uuid;
 

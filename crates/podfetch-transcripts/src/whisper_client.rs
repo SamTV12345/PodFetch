@@ -9,11 +9,11 @@
 //! Never panics: HTTP failures, non-2xx responses, and malformed JSON all
 //! come back as `Err(CustomError)`.
 
+use crate::domain::TranscriptSegment;
 use common_infrastructure::config::TranscriptionConfig;
 use common_infrastructure::error::{
     CustomError, CustomErrorInner, ErrorSeverity, map_reqwest_error,
 };
-use podfetch_domain::podcast_episode_transcript::TranscriptSegment;
 use serde::Deserialize;
 use std::path::Path;
 use std::time::Duration;
@@ -162,7 +162,7 @@ fn format_vtt_timestamp(ms: i32) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::services::transcript::parser::{self, TranscriptFormat};
+    use crate::parser::{self, TranscriptFormat};
     use axum::Router;
     use axum::extract::{Multipart, State};
     use axum::http::HeaderMap;
@@ -286,7 +286,7 @@ mod tests {
         mut multipart: Multipart,
     ) -> impl IntoResponse {
         let authorization = headers
-            .get(http::header::AUTHORIZATION)
+            .get(axum::http::header::AUTHORIZATION)
             .and_then(|v| v.to_str().ok())
             .map(ToString::to_string);
 
@@ -317,7 +317,7 @@ mod tests {
         }
 
         (
-            http::StatusCode::OK,
+            axum::http::StatusCode::OK,
             [("content-type", "application/json")],
             VERBOSE_JSON_RESPONSE,
         )
@@ -415,7 +415,7 @@ mod tests {
     fn transcribe_returns_err_on_server_500() {
         let app = Router::new().route(
             "/v1/audio/transcriptions",
-            post(|| async { http::StatusCode::INTERNAL_SERVER_ERROR }),
+            post(|| async { axum::http::StatusCode::INTERNAL_SERVER_ERROR }),
         );
         let base_url = spawn_mock_server(app);
 
@@ -442,7 +442,7 @@ mod tests {
             "/v1/audio/transcriptions",
             post(|| async {
                 (
-                    http::StatusCode::OK,
+                    axum::http::StatusCode::OK,
                     [("content-type", "application/json")],
                     "not json at all {",
                 )
