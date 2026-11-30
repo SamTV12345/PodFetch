@@ -256,15 +256,19 @@ tag="podcasts"
 )]
 #[debug_handler]
 pub async fn add_podcast(
+    State(state): State<AppState>,
     Extension(requester): Extension<Principal>,
     headers: HeaderMap,
     Json(track_id): Json<PodcastAddModel>,
 ) -> Result<Json<PodcastDto>, CustomError> {
     crate::subscriptions::ensure_can_add_podcasts(&requester, 1)?;
     let server_url = resolve_server_url_from_headers(&headers);
-    let inserted =
-        crate::subscriptions::subscribe_itunes(track_id.track_id, Some(requester.id.into()))
-            .await?;
+    let inserted = crate::subscriptions::subscribe_itunes(
+        state.event_bus.clone(),
+        track_id.track_id,
+        Some(requester.id.into()),
+    )
+    .await?;
     Ok(Json(map_podcast_to_dto(inserted.into(), &server_url)))
 }
 
@@ -277,17 +281,21 @@ responses(
 tag="podcasts"
 )]
 pub async fn add_podcast_by_feed(
+    State(state): State<AppState>,
     Extension(requester): Extension<Principal>,
     headers: HeaderMap,
     Json(rss_feed): Json<PodcastRSSAddModel>,
 ) -> Result<Json<PodcastDto>, CustomError> {
     crate::subscriptions::ensure_can_add_podcasts(&requester, 1)?;
     let server_url = resolve_server_url_from_headers(&headers);
-    let inserted = crate::subscriptions::subscribe(SubscribeRequest {
-        feed_url: rss_feed.rss_feed_url,
-        added_by: Some(requester.id.into()),
-        ..SubscribeRequest::default()
-    })
+    let inserted = crate::subscriptions::subscribe(
+        state.event_bus.clone(),
+        SubscribeRequest {
+            feed_url: rss_feed.rss_feed_url,
+            added_by: Some(requester.id.into()),
+            ..SubscribeRequest::default()
+        },
+    )
     .await?;
     let res: PodcastDto = map_podcast_to_dto(inserted.into(), &server_url);
 
@@ -303,6 +311,7 @@ responses(
 tag="podcasts"
 )]
 pub async fn import_podcasts_from_opml(
+    State(state): State<AppState>,
     requester: Extension<Principal>,
     Json(opml): Json<OpmlModel>,
 ) -> Result<StatusCode, CustomError> {
@@ -311,11 +320,12 @@ pub async fn import_podcasts_from_opml(
     crate::subscriptions::ensure_can_add_podcasts(&requester, feed_count)?;
 
     let added_by = Some(requester.id);
+    let bus = state.event_bus.clone();
     spawn_detached("opml-import", move || async move {
         futures::future::join_all(
             feed_urls
                 .into_iter()
-                .map(|feed_url| import_opml_feed(feed_url, added_by.map(Into::into))),
+                .map(|feed_url| import_opml_feed(bus.clone(), feed_url, added_by.map(Into::into))),
         )
         .await;
         Ok::<_, CustomError>(())
@@ -333,6 +343,7 @@ responses(
 tag="podcasts"
 )]
 pub async fn add_podcast_from_podindex(
+    State(state): State<AppState>,
     Extension(requester): Extension<Principal>,
     Json(id): Json<PodcastAddModel>,
 ) -> Result<StatusCode, CustomError> {
@@ -343,9 +354,10 @@ pub async fn add_podcast_from_podindex(
     .map_err(map_podcast_error)?;
 
     let added_by = Some(requester.id);
+    let bus = state.event_bus.clone();
     let track_id = id.track_id;
     spawn_detached("podindex-import", move || async move {
-        crate::subscriptions::subscribe_podindex(track_id, added_by.map(Into::into))
+        crate::subscriptions::subscribe_podindex(bus, track_id, added_by.map(Into::into))
             .await
             .map(|_| ())
     });
@@ -387,14 +399,16 @@ responses(
 tag="podcasts"
 )]
 pub async fn refresh_all_podcasts(
+    State(state): State<AppState>,
     Extension(requester): Extension<Principal>,
 ) -> Result<StatusCode, CustomError> {
     require_privileged::<CustomError>(requester.is_privileged_user()).map_err(map_podcast_error)?;
 
     let podcasts = PodcastService::get_all_podcasts_raw()?;
+    let bus = state.event_bus.clone();
     thread::spawn(move || {
         for podcast in podcasts {
-            let refresh_result = PodcastService::refresh_podcast(&podcast);
+            let refresh_result = PodcastService::refresh_podcast(&podcast, &bus);
             if let Err(e) = refresh_result {
                 tracing::error!("Error refreshing podcast: {e}");
             }
@@ -412,16 +426,20 @@ responses(
 tag="podcasts"
 )]
 pub async fn download_podcast(
+    State(state): State<AppState>,
     Extension(requester): Extension<Principal>,
     Path(id): Path<String>,
 ) -> Result<impl IntoResponse, CustomError> {
     require_privileged::<CustomError>(requester.is_privileged_user()).map_err(map_podcast_error)?;
 
     let (_podcast_uuid, podcast) = resolve_podcast(&id)?;
-    thread::spawn(move || match PodcastService::refresh_podcast(&podcast) {
-        Ok(_) => tracing::info!("Successfully refreshed podcast {}", podcast.name),
-        Err(e) => tracing::error!("Error refreshing podcast {}: {e}", podcast.name),
-    });
+    let bus = state.event_bus.clone();
+    thread::spawn(
+        move || match PodcastService::refresh_podcast(&podcast, &bus) {
+            Ok(_) => tracing::info!("Successfully refreshed podcast {}", podcast.name),
+            Err(e) => tracing::error!("Error refreshing podcast {}: {e}", podcast.name),
+        },
+    );
 
     Ok("Refreshing podcast")
 }
@@ -435,11 +453,17 @@ responses(
 tag="podcasts"
 )]
 pub async fn favorite_podcast(
+    State(state): State<AppState>,
     requester: Extension<Principal>,
     update_model: Json<PodcastFavorUpdateModel>,
 ) -> Result<StatusCode, CustomError> {
     let (podcast_uuid, _) = resolve_podcast(&update_model.id)?;
-    PodcastService::update_favor_podcast(podcast_uuid, update_model.favored, requester.id.into())?;
+    PodcastService::update_favor_podcast(
+        &state.event_bus,
+        podcast_uuid,
+        update_model.favored,
+        requester.id.into(),
+    )?;
     Ok(StatusCode::OK)
 }
 
@@ -505,13 +529,17 @@ pub async fn update_active_podcast(
 }
 
 /// Imports a single feed of an OPML file and reports the outcome to the UI.
-async fn import_opml_feed(feed_url: String, added_by: Option<uuid::Uuid>) {
+async fn import_opml_feed(
+    bus: std::sync::Arc<podfetch_events::EventBus>,
+    feed_url: String,
+    added_by: Option<uuid::Uuid>,
+) {
     let request = SubscribeRequest {
         feed_url,
         added_by,
         ..SubscribeRequest::default()
     };
-    match crate::subscriptions::subscribe(request).await {
+    match crate::subscriptions::subscribe(bus, request).await {
         Ok(podcast) => ChatServerHandle::broadcast_opml_added(&podcast),
         Err(error) => ChatServerHandle::broadcast_opml_error(error.to_string()),
     }
@@ -690,7 +718,9 @@ pub async fn update_podcast_settings(
     require_privileged::<CustomError>(requester.is_privileged_user()).map_err(map_podcast_error)?;
     let (podcast_uuid, _) = resolve_podcast(&id)?;
     settings.podcast_id = podcast_uuid.to_string();
-    let updated_podcast = state.podcast_settings_service.update_settings(settings)?;
+    let updated_podcast = state
+        .podcast_settings_service
+        .update_settings(settings, &state.media)?;
 
     Ok(Json(updated_podcast))
 }
@@ -1170,6 +1200,7 @@ pub mod tests {
         let non_privileged = non_privileged_user();
 
         let add_itunes_result = super::add_podcast(
+            State(crate::test_support::tests::app_state()),
             Extension(Principal::from(&non_privileged.clone())),
             HeaderMap::new(),
             Json(PodcastAddModel {
@@ -1184,6 +1215,7 @@ pub mod tests {
         }
 
         let add_feed_result = super::add_podcast_by_feed(
+            State(crate::test_support::tests::app_state()),
             Extension(Principal::from(&non_privileged.clone())),
             HeaderMap::new(),
             Json(PodcastRSSAddModel {
@@ -1197,6 +1229,7 @@ pub mod tests {
         }
 
         let import_result = super::import_podcasts_from_opml(
+            State(crate::test_support::tests::app_state()),
             Extension(Principal::from(&non_privileged.clone())),
             Json(OpmlModel {
                 content: "<opml version=\"2.0\"><head><title>Test</title></head><body><outline text=\"feed\" xmlUrl=\"https://example.com/feed.xml\" /></body></opml>".to_string(),
@@ -1219,6 +1252,7 @@ pub mod tests {
         }
 
         let add_podindex_result = super::add_podcast_from_podindex(
+            State(crate::test_support::tests::app_state()),
             Extension(Principal::from(&non_privileged.clone())),
             Json(PodcastAddModel {
                 track_id: 321,
@@ -1231,14 +1265,18 @@ pub mod tests {
             Ok(_) => panic!("expected forbidden for add_podcast_from_podindex"),
         }
 
-        let refresh_all_result =
-            super::refresh_all_podcasts(Extension(Principal::from(&non_privileged.clone()))).await;
+        let refresh_all_result = super::refresh_all_podcasts(
+            State(crate::test_support::tests::app_state()),
+            Extension(Principal::from(&non_privileged.clone())),
+        )
+        .await;
         match refresh_all_result {
             Err(err) => assert!(matches!(err.inner, CustomErrorInner::Forbidden(_))),
             Ok(_) => panic!("expected forbidden for refresh_all_podcasts"),
         }
 
         let download_result = super::download_podcast(
+            State(crate::test_support::tests::app_state()),
             Extension(Principal::from(&non_privileged.clone())),
             Path("1".to_string()),
         )

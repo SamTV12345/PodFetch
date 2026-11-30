@@ -1,41 +1,15 @@
-//! The event bus for code that has no injected dependencies yet: the
-//! static podcast service and episode use case publish through it.
+//! Publishing onto the event bus from web code. The bus itself is
+//! injected (`AppState::event_bus`); this only adds the logging.
 //!
 //! The events themselves belong to their contexts: `podfetch_catalog::events`
-//! (podcast refreshed/removed) and `podfetch_media::events` (episode
-//! downloaded / download failed).
+//! (podcast refreshed/removed), `podfetch_media::events` (episode
+//! downloaded / download failed), `podfetch_library::events` (podcast favor
+//! changed).
 
 use podfetch_events::{Event, EventBus};
-use std::sync::{Arc, PoisonError, RwLock};
 
-/// The bus the download code and the static podcast service publish to
-/// (also the library's `PodcastFavorChanged` from `update_favor_podcast`).
-///
-/// Transitional: the download pipeline is still a set of associated
-/// functions without injected dependencies. Once the podcast context gets
-/// its own services (migration step 4), the bus is passed in and this goes
-/// away.
-static BUS: RwLock<Option<Arc<EventBus>>> = RwLock::new(None);
-
-/// Makes `bus` the one the podcast context publishes to. Called while the
-/// application state is built; a later call replaces the earlier bus.
-pub(crate) fn install(bus: Arc<EventBus>) {
-    *BUS.write().unwrap_or_else(PoisonError::into_inner) = Some(bus);
-}
-
-/// The installed bus, if any.
-pub(crate) fn bus() -> Option<Arc<EventBus>> {
-    BUS.read().unwrap_or_else(PoisonError::into_inner).clone()
-}
-
-/// Publishes `event`. A failure is logged and does not fail the download
-/// that caused it.
-pub(crate) fn publish<E: Event>(event: &E) {
-    let bus = BUS.read().unwrap_or_else(PoisonError::into_inner).clone();
-    let Some(bus) = bus else {
-        tracing::error!("No event bus installed, dropping {}", E::TYPE);
-        return;
-    };
+/// Publishes `event`. A failure is logged and does not fail what caused it.
+pub(crate) fn publish<E: Event>(bus: &EventBus, event: &E) {
     if let Err(err) = bus.publish(event) {
         tracing::error!("Could not publish {}: {err}", E::TYPE);
     }
@@ -120,18 +94,24 @@ mod tests {
         let state = crate::test_support::tests::app_state();
         let processor = state.event_bus.spawn_processor();
 
-        publish(&EpisodeDownloaded {
-            episode_id: "episode-ok".into(),
-            episode_name: "Fresh Episode".into(),
-            podcast_id: "p1".into(),
-            podcast_name: "Podcast".into(),
-        });
-        publish(&EpisodeDownloadFailed {
-            episode_id: "episode-broken".into(),
-            episode_name: "Broken Episode".into(),
-            podcast_id: "p1".into(),
-            reason: "404".into(),
-        });
+        publish(
+            &state.event_bus,
+            &EpisodeDownloaded {
+                episode_id: "episode-ok".into(),
+                episode_name: "Fresh Episode".into(),
+                podcast_id: "p1".into(),
+                podcast_name: "Podcast".into(),
+            },
+        );
+        publish(
+            &state.event_bus,
+            &EpisodeDownloadFailed {
+                episode_id: "episode-broken".into(),
+                episode_name: "Broken Episode".into(),
+                podcast_id: "p1".into(),
+                reason: "404".into(),
+            },
+        );
 
         let mut unread = Vec::new();
         for _ in 0..100 {

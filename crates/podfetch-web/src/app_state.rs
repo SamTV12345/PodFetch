@@ -196,7 +196,7 @@ impl AppState {
             database.clone(),
             environment.clone(),
             settings_service.clone(),
-            Arc::new(crate::media::BusEvents(Some(event_bus.clone()))),
+            Arc::new(crate::media::BusEvents(event_bus.clone())),
         );
         let subscription_service = Arc::new(SubscriptionService::new(
             Arc::new(SubscriptionRepositoryImpl::new(database.clone())),
@@ -271,7 +271,6 @@ impl AppState {
         podfetch_audiobooks::handlers::subscribe(&event_bus, database.clone());
         podfetch_media::handlers::subscribe_user_cleanup(&event_bus, media.sponsorblock.clone());
         podfetch_media::handlers::subscribe_auto_download(&event_bus, media.auto_download.clone());
-        crate::podcast_events::install(event_bus.clone());
         let user_admin_service = Arc::new(UserAdminService::new(
             Arc::new(UserAdminRepositoryImpl::new(database.clone())),
             environment.clone(),

@@ -100,7 +100,7 @@ fn is_socket_authenticated(socket: &SocketRef, auth_service: &Arc<UserAuthServic
     false
 }
 
-pub fn run_poll() -> Result<(), CustomError> {
+pub fn run_poll(bus: &podfetch_events::EventBus) -> Result<(), CustomError> {
     let podcast_result = PodcastService::get_all_podcasts_raw()?;
     for podcast in podcast_result {
         if podcast.active {
@@ -114,7 +114,7 @@ pub fn run_poll() -> Result<(), CustomError> {
                 );
                 continue;
             }
-            PodcastService::announce_refreshed(&podcast_clone);
+            PodcastService::announce_refreshed(&podcast_clone, bus);
         }
     }
     Ok(())

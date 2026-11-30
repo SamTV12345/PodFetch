@@ -14,6 +14,7 @@ use common_infrastructure::runtime::{ENVIRONMENT_SERVICE, ITUNES_URL};
 use podfetch_catalog::domain::ordering::{OrderCriteria, OrderOption};
 use podfetch_catalog::domain::podcast::{NewPodcast, PodcastQuery, PodcastRepository};
 use podfetch_catalog::persistence::podcast::DieselPodcastRepository;
+use podfetch_events::EventBus;
 use podfetch_library::domain::favorite::FavoriteRepository;
 use podfetch_library::persistence::favorite::DieselFavoriteRepository;
 use podfetch_persistence::db::database;
@@ -133,20 +134,23 @@ impl PodcastService {
         })
     }
 
-    pub fn refresh_podcast(podcast: &Podcast) -> Result<(), CustomError> {
+    pub fn refresh_podcast(podcast: &Podcast, bus: &EventBus) -> Result<(), CustomError> {
         tracing::info!("Refreshing podcast: {}", podcast.name);
         PodcastEpisodeService::insert_podcast_episodes(podcast)?;
-        Self::announce_refreshed(podcast);
+        Self::announce_refreshed(podcast, bus);
         Ok(())
     }
 
     /// Tells the other contexts that the podcast's episodes were refreshed
     /// from its feed; the media library then auto-downloads the latest ones.
-    pub fn announce_refreshed(podcast: &Podcast) {
-        crate::podcast_events::publish(&podfetch_catalog::events::PodcastRefreshed {
-            podcast_id: podcast.id.clone(),
-            podcast_name: podcast.name.clone(),
-        });
+    pub fn announce_refreshed(podcast: &Podcast, bus: &EventBus) {
+        crate::podcast_events::publish(
+            bus,
+            &podfetch_catalog::events::PodcastRefreshed {
+                podcast_id: podcast.id.clone(),
+                podcast_name: podcast.name.clone(),
+            },
+        );
     }
 
     pub fn get_podcast_by_episode_id(id: Uuid) -> Result<Podcast, CustomError> {
@@ -292,15 +296,23 @@ impl PodcastService {
     /// subscription rows themselves have already been written by the caller.
     /// Sets the user's favorite flag. gPodder sync mirrors the change into
     /// the subscriptions when it handles `library.podcast_favor_changed`.
-    pub fn update_favor_podcast(id: Uuid, favored: bool, user_id: Uuid) -> Result<(), CustomError> {
+    pub fn update_favor_podcast(
+        bus: &EventBus,
+        id: Uuid,
+        favored: bool,
+        user_id: Uuid,
+    ) -> Result<(), CustomError> {
         favorite_repo()
             .update_podcast_favor(id, favored, user_id)
             .map_err(CustomError::from)?;
-        crate::podcast_events::publish(&podfetch_library::events::PodcastFavorChanged {
-            user_id: user_id.into(),
-            podcast_id: id,
-            favored,
-        });
+        crate::podcast_events::publish(
+            bus,
+            &podfetch_library::events::PodcastFavorChanged {
+                user_id: user_id.into(),
+                podcast_id: id,
+                favored,
+            },
+        );
         Ok(())
     }
 

@@ -125,8 +125,13 @@ mod tests {
         let (admin_id, _) = admin();
         let favored = podcast("Favored");
         let other = podcast("Other");
-        PodcastService::update_favor_podcast(Uuid::parse_str(&favored).unwrap(), true, admin_id)
-            .unwrap();
+        PodcastService::update_favor_podcast(
+            &crate::test_support::tests::app_state().event_bus,
+            Uuid::parse_str(&favored).unwrap(),
+            true,
+            admin_id,
+        )
+        .unwrap();
         episode(&favored, "fav-new", "2026-04-03T00:00:00Z");
         episode(&favored, "fav-heard", "2026-04-02T00:00:00Z");
         episode(&other, "other-new", "2026-04-04T00:00:00Z");

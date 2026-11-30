@@ -64,11 +64,14 @@ pub fn remove_podcast(state: &AppState, podcast_id: Uuid) -> Result<(), CustomEr
     PodcastEpisodeUseCase::delete_episodes_of_podcast(podcast_id)?;
     PodcastService::delete_podcast(podcast_id)?;
 
-    crate::podcast_events::publish(&podfetch_catalog::events::PodcastRemoved {
-        podcast_id: podcast.id,
-        podcast_name: podcast.name,
-        rssfeed: podcast.rssfeed,
-    });
+    crate::podcast_events::publish(
+        &state.event_bus,
+        &podfetch_catalog::events::PodcastRemoved {
+            podcast_id: podcast.id,
+            podcast_name: podcast.name,
+            rssfeed: podcast.rssfeed,
+        },
+    );
     Ok(())
 }
 

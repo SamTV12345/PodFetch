@@ -122,13 +122,16 @@ pub async fn create_podcast(
 
     let _server_url = crate::url_rewriting::resolve_server_url_from_headers(&headers);
     let metadata = &body.media.metadata;
-    let inserted = crate::subscriptions::subscribe(SubscribeRequest {
-        feed_url: feed_url.clone(),
-        title: metadata.title.clone(),
-        image_url: metadata.image_url.clone(),
-        directory_id: metadata.itunes_id.map(|v| v as i32),
-        added_by: Some(user.id),
-    })
+    let inserted = crate::subscriptions::subscribe(
+        state.event_bus.clone(),
+        SubscribeRequest {
+            feed_url: feed_url.clone(),
+            title: metadata.title.clone(),
+            image_url: metadata.image_url.clone(),
+            directory_id: metadata.itunes_id.map(|v| v as i32),
+            added_by: Some(user.id),
+        },
+    )
     .await?;
 
     let library = state

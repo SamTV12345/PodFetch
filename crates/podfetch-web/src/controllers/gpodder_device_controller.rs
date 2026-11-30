@@ -419,7 +419,10 @@ mod tests {
         // Removing the favorite in the web UI removes it from the app too.
         let podcast_id = uuid::Uuid::parse_str(&podcast.id).unwrap();
         crate::services::podcast::service::PodcastService::update_favor_podcast(
-            podcast_id, false, user.id,
+            &crate::test_support::tests::app_state().event_bus,
+            podcast_id,
+            false,
+            user.id,
         )
         .unwrap();
         crate::test_support::tests::process_events().await;

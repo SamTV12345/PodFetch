@@ -28,21 +28,18 @@ impl PodcastSettingsService {
         Self::default_service().get_settings(podcast_id)
     }
 
-    pub fn update_settings_for_podcast(
-        setting_to_insert: PodcastSetting,
-    ) -> Result<PodcastSetting, CustomError> {
-        Self::default_service().update_settings(setting_to_insert)
-    }
-
     pub fn get_settings(&self, podcast_id: Uuid) -> Result<Option<PodcastSetting>, CustomError> {
         self.repository
             .get_settings(podcast_id)
             .map(|setting| setting.map(Into::into))
     }
 
+    /// Stores the podcast's settings and writes the new metadata into the
+    /// tags of its downloaded files.
     pub fn update_settings(
         &self,
         setting_to_insert: PodcastSetting,
+        media: &crate::media::MediaServices,
     ) -> Result<PodcastSetting, CustomError> {
         let updated_setting = self
             .repository
@@ -57,7 +54,6 @@ impl PodcastSettingsService {
                 ))
             })?;
 
-        let media = crate::media::services();
         let podcast = crate::media::media_podcast(&podcast);
         for episode in available_episodes {
             if episode.download_time.is_none() {
