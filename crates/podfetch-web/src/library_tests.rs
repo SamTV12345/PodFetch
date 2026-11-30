@@ -53,9 +53,21 @@ mod tests {
         let charlie = podcast("Charlie");
         let delta = podcast("Delta");
         for id in [alpha, bravo, charlie, delta] {
-            PodcastService::update_favor_podcast(id, true, user.id.into()).unwrap();
+            PodcastService::update_favor_podcast(
+                &crate::test_support::tests::app_state().event_bus,
+                id,
+                true,
+                user.id.into(),
+            )
+            .unwrap();
         }
-        PodcastService::update_favor_podcast(bravo, false, user.id.into()).unwrap();
+        PodcastService::update_favor_podcast(
+            &crate::test_support::tests::app_state().event_bus,
+            bravo,
+            false,
+            user.id.into(),
+        )
+        .unwrap();
 
         let desc = PodcastService::search_podcasts_favored(
             OrderCriteria::Desc,
@@ -80,8 +92,20 @@ mod tests {
         let other = create_user("library_other");
         let alpha = podcast("Alpha");
         let bravo = podcast("Bravo");
-        PodcastService::update_favor_podcast(alpha, true, reader.id.into()).unwrap();
-        PodcastService::update_favor_podcast(bravo, true, other.id.into()).unwrap();
+        PodcastService::update_favor_podcast(
+            &crate::test_support::tests::app_state().event_bus,
+            alpha,
+            true,
+            reader.id.into(),
+        )
+        .unwrap();
+        PodcastService::update_favor_podcast(
+            &crate::test_support::tests::app_state().event_bus,
+            bravo,
+            true,
+            other.id.into(),
+        )
+        .unwrap();
         let tags = crate::library::tags();
         let news = tags
             .create_tag(reader.id.into(), "News".into(), None, "Red".into())

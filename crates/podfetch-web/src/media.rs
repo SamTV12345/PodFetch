@@ -115,21 +115,22 @@ impl MediaServices {
     }
 }
 
-/// The media services for code without injected dependencies.
-pub fn services() -> MediaServices {
-    MediaServices::build(
-        database(),
-        Arc::new(ENVIRONMENT_SERVICE.clone()),
-        Arc::new(SettingsService::shared()),
-        Arc::new(BusEvents(crate::podcast_events::bus())),
-    )
-}
-
 /// Auto-downloads the podcast's latest episodes now and waits until they
 /// are done. For one-shot processes (the command line) that run no event
 /// processor; the server reacts to `podcast.refreshed` instead.
+///
+/// Its events go to the outbox; the server delivers them when it runs.
 pub fn auto_download_now(podcast_id: &str) -> Result<(), CustomError> {
-    let auto_download = services().auto_download;
+    let auto_download = MediaServices::build(
+        database(),
+        Arc::new(ENVIRONMENT_SERVICE.clone()),
+        Arc::new(SettingsService::shared()),
+        Arc::new(BusEvents(podfetch_events::EventBus::new(
+            database(),
+            podfetch_events::EventBusConfig::default(),
+        ))),
+    )
+    .auto_download;
     auto_download.podcast_refreshed(podcast_id)?;
     while !auto_download
         .queue()
@@ -443,30 +444,16 @@ impl DownloadRunner for DownloadIfMissing {
     }
 }
 
-/// The media library's events, onto the event bus. Without a bus (a
-/// process that installed none) they are dropped with an error.
-pub struct BusEvents(pub Option<Arc<podfetch_events::EventBus>>);
-
-impl BusEvents {
-    fn publish<E: podfetch_events::Event>(&self, event: &E) {
-        let Some(bus) = &self.0 else {
-            tracing::error!("No event bus installed, dropping {}", E::TYPE);
-            return;
-        };
-        // A failure doesn't fail the download that caused it.
-        if let Err(err) = bus.publish(event) {
-            tracing::error!("Could not publish {}: {err}", E::TYPE);
-        }
-    }
-}
+/// The media library's events, onto the event bus.
+pub struct BusEvents(pub Arc<podfetch_events::EventBus>);
 
 impl MediaEvents for BusEvents {
     fn downloaded(&self, event: podfetch_media::events::EpisodeDownloaded) {
-        self.publish(&event);
+        crate::podcast_events::publish(&self.0, &event);
     }
 
     fn download_failed(&self, event: podfetch_media::events::EpisodeDownloadFailed) {
-        self.publish(&event);
+        crate::podcast_events::publish(&self.0, &event);
     }
 }
 

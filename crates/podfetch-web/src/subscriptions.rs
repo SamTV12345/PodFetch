@@ -12,6 +12,7 @@ use podfetch_catalog::domain::podcast::Podcast;
 use podfetch_catalog::feed::HttpFeedFetcher;
 use podfetch_catalog::persistence::podcast::PodcastEntity;
 use podfetch_catalog::subscribe::{Directories, PodcastStorage, SubscribeRequest, Subscriptions};
+use podfetch_events::EventBus;
 use podfetch_identity::api::Principal;
 use rss::Channel;
 use std::sync::Arc;
@@ -75,7 +76,10 @@ async fn blocking<T: Send + 'static>(
 }
 
 /// Adds a podcast and runs its first refresh.
-pub async fn subscribe(request: SubscribeRequest) -> Result<PodcastEntity, CustomError> {
+pub async fn subscribe(
+    bus: Arc<EventBus>,
+    request: SubscribeRequest,
+) -> Result<PodcastEntity, CustomError> {
     let podcast: PodcastEntity = blocking(move || subscriptions().subscribe(request))
         .await?
         .into();
@@ -86,7 +90,7 @@ pub async fn subscribe(request: SubscribeRequest) -> Result<PodcastEntity, Custo
         match PodcastEpisodeUseCase::insert_podcast_episodes(&refreshed) {
             Ok(episodes) => {
                 ChatServerHandle::broadcast_added_podcast_episodes(&refreshed, episodes);
-                PodcastService::announce_refreshed(&refreshed);
+                PodcastService::announce_refreshed(&refreshed, &bus);
             }
             // The podcast is added; the next refresh tries again.
             Err(e) => tracing::error!(
@@ -102,26 +106,34 @@ pub async fn subscribe(request: SubscribeRequest) -> Result<PodcastEntity, Custo
 
 /// Adds a podcast from iTunes.
 pub async fn subscribe_itunes(
+    bus: Arc<EventBus>,
     collection_id: i32,
     added_by: Option<Uuid>,
 ) -> Result<PodcastEntity, CustomError> {
     let request = blocking(move || directories().itunes(collection_id)).await?;
-    subscribe(SubscribeRequest {
-        added_by,
-        ..request
-    })
+    subscribe(
+        bus,
+        SubscribeRequest {
+            added_by,
+            ..request
+        },
+    )
     .await
 }
 
 /// Adds a podcast from Podindex.
 pub async fn subscribe_podindex(
+    bus: Arc<EventBus>,
     feed_id: i32,
     added_by: Option<Uuid>,
 ) -> Result<PodcastEntity, CustomError> {
     let request = blocking(move || directories().podindex(feed_id)).await?;
-    subscribe(SubscribeRequest {
-        added_by,
-        ..request
-    })
+    subscribe(
+        bus,
+        SubscribeRequest {
+            added_by,
+            ..request
+        },
+    )
     .await
 }

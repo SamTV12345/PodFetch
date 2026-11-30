@@ -62,6 +62,7 @@ fn spawn_scheduler(state: &AppState, config: &EnvironmentService, running: Arc<A
     let settings_for_cleanup = state.settings_service.clone();
     let sessions = state.session_service.clone();
     let library = state.media.library.clone();
+    let bus = state.event_bus.clone();
     let polling_interval = config.get_polling_interval();
 
     let spawned = thread::Builder::new()
@@ -74,7 +75,7 @@ fn spawn_scheduler(state: &AppState, config: &EnvironmentService, running: Arc<A
                 match settings_for_polling.get_settings() {
                     Ok(Some(settings)) if settings.auto_update => {
                         info!("Polling for new episodes");
-                        match run_poll() {
+                        match run_poll(&bus) {
                             Ok(()) => info!("Polling for new episodes successful"),
                             Err(e) => tracing::error!("Error polling for new episodes: {e}"),
                         }

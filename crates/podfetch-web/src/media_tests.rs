@@ -381,10 +381,13 @@ mod tests {
         let deleted = episode_with(&podcast_id, "deleted", "http://127.0.0.1:9/deleted.mp3");
         PodcastEpisodeUseCase::update_deleted(&deleted, true).unwrap();
 
-        crate::podcast_events::publish(&podfetch_catalog::events::PodcastRefreshed {
-            podcast_id: podcast_id.clone(),
-            podcast_name: "auto".into(),
-        });
+        crate::podcast_events::publish(
+            &app_state().event_bus,
+            &podfetch_catalog::events::PodcastRefreshed {
+                podcast_id: podcast_id.clone(),
+                podcast_name: "auto".into(),
+            },
+        );
         deliver_and_download(&state).await;
         assert_eq!(
             delivery_status(podfetch_media::handlers::AUTO_DOWNLOAD_ON_PODCAST_REFRESHED)
@@ -414,10 +417,13 @@ mod tests {
         let podcast_id = podcast("manual");
         episode_with(&podcast_id, "manual-ep", "http://127.0.0.1:9/manual.mp3");
 
-        crate::podcast_events::publish(&podfetch_catalog::events::PodcastRefreshed {
-            podcast_id,
-            podcast_name: "manual".into(),
-        });
+        crate::podcast_events::publish(
+            &app_state().event_bus,
+            &podfetch_catalog::events::PodcastRefreshed {
+                podcast_id,
+                podcast_name: "manual".into(),
+            },
+        );
         deliver_and_download(&state).await;
 
         let attempted = state
