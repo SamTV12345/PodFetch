@@ -31,6 +31,7 @@ mod tests {
             episode_name: "Episode 1".into(),
             podcast_id: "p1".into(),
             podcast_name: "Podcast".into(),
+            catalog_episode_id: Some("c1".into()),
         };
         let read: inbound::EpisodeDownloaded =
             serde_json::from_value(serde_json::to_value(&published).unwrap()).unwrap();
@@ -63,6 +64,33 @@ mod tests {
             inbound::EpisodeDownloadFailed::VERSION
         );
         assert_eq!(read.reason, "timeout");
+    }
+
+    /// The transcripts context reads `episode_downloaded` with its own type.
+    #[test]
+    fn transcripts_can_read_episode_downloaded() {
+        let published = EpisodeDownloaded {
+            episode_id: "feed-e1".into(),
+            episode_name: "Episode 1".into(),
+            podcast_id: "p1".into(),
+            podcast_name: "Podcast".into(),
+            catalog_episode_id: Some("c1".into()),
+        };
+        let read: podfetch_transcripts::inbound::EpisodeDownloaded =
+            serde_json::from_value(serde_json::to_value(&published).unwrap()).unwrap();
+        assert_eq!(
+            EpisodeDownloaded::TYPE,
+            podfetch_transcripts::inbound::EpisodeDownloaded::TYPE
+        );
+        assert_eq!(read.catalog_episode_id.as_deref(), Some("c1"));
+        assert_eq!(read.podcast_id, "p1");
+
+        // Events stored before the catalog id was sent still read.
+        let old: podfetch_transcripts::inbound::EpisodeDownloaded = serde_json::from_value(
+            serde_json::json!({"episode_id": "feed-e1", "episode_name": "E", "podcast_id": "p1", "podcast_name": "P"}),
+        )
+        .unwrap();
+        assert_eq!(old.catalog_episode_id, None);
     }
 
     /// The media library reads `podcast.refreshed` with its own type.
@@ -101,6 +129,7 @@ mod tests {
                 episode_name: "Fresh Episode".into(),
                 podcast_id: "p1".into(),
                 podcast_name: "Podcast".into(),
+                catalog_episode_id: None,
             },
         );
         publish(

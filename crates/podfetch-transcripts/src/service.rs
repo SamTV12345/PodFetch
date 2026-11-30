@@ -1762,4 +1762,122 @@ mod tests {
             .unwrap();
         assert_eq!(json_row_after.status, TranscriptStatus::Pending);
     }
+
+    // ── Reaction to downloads ───────────────────────────────────────────
+
+    use crate::handlers::{DownloadedEpisodes, after_download};
+    use crate::inbound::EpisodeDownloaded;
+
+    /// The audio path and auto-transcribe setting the handler asks for.
+    struct Downloaded {
+        audio_path: Option<String>,
+        auto_transcribe: bool,
+    }
+
+    impl DownloadedEpisodes for Downloaded {
+        fn audio_path(&self, _: Uuid) -> Result<Option<String>, CustomError> {
+            Ok(self.audio_path.clone())
+        }
+        fn auto_transcribe(&self, _: Uuid) -> Result<bool, CustomError> {
+            Ok(self.auto_transcribe)
+        }
+    }
+
+    fn downloaded(podcast_id: Uuid, episode_id: Uuid) -> EpisodeDownloaded {
+        EpisodeDownloaded {
+            podcast_id: podcast_id.to_string(),
+            catalog_episode_id: Some(episode_id.to_string()),
+        }
+    }
+
+    fn job_of(svc: &TranscriptService, episode_id: Uuid) -> Option<TranscriptionJob> {
+        svc.get_job_by_episode_id(episode_id).unwrap()
+    }
+
+    #[test]
+    fn a_download_enqueues_a_transcription_when_the_podcast_wants_one() {
+        let _guard = lock_and_prepare_db();
+        let svc = service();
+        let podcast_id = seed_podcast();
+        let episode = seed_episode(podcast_id, None);
+        let sources = Downloaded {
+            audio_path: Some("podcasts/p/e.mp3".to_string()),
+            auto_transcribe: true,
+        };
+
+        after_download(&svc, &sources, true, &downloaded(podcast_id, episode.id)).unwrap();
+        // Handling it again (a retry) adds nothing.
+        after_download(&svc, &sources, true, &downloaded(podcast_id, episode.id)).unwrap();
+
+        let job = job_of(&svc, episode.id).expect("job enqueued");
+        assert_eq!(job.status, crate::domain::TranscriptionJobStatus::Pending);
+    }
+
+    #[test]
+    fn a_download_enqueues_nothing_without_opt_in_backend_or_file() {
+        let _guard = lock_and_prepare_db();
+        let svc = service();
+        let podcast_id = seed_podcast();
+        let cases = [
+            // The podcast didn't opt in.
+            (Some("podcasts/p/a.mp3"), false, true),
+            // No Whisper backend configured.
+            (Some("podcasts/p/b.mp3"), true, false),
+            // The file is gone again.
+            (None, true, true),
+        ];
+        for (audio_path, auto_transcribe, configured) in cases {
+            let episode = seed_episode(podcast_id, None);
+            let sources = Downloaded {
+                audio_path: audio_path.map(ToString::to_string),
+                auto_transcribe,
+            };
+            after_download(
+                &svc,
+                &sources,
+                configured,
+                &downloaded(podcast_id, episode.id),
+            )
+            .unwrap();
+            assert!(job_of(&svc, episode.id).is_none(), "{audio_path:?}");
+        }
+
+        // An event stored before it carried the catalog id is skipped.
+        let old = EpisodeDownloaded {
+            podcast_id: podcast_id.to_string(),
+            catalog_episode_id: None,
+        };
+        let sources = Downloaded {
+            audio_path: Some("podcasts/p/c.mp3".to_string()),
+            auto_transcribe: true,
+        };
+        after_download(&svc, &sources, true, &old).unwrap();
+    }
+
+    #[test]
+    fn a_download_with_a_usable_feed_transcript_enqueues_no_generation() {
+        let _guard = lock_and_prepare_db();
+        let svc = service();
+        let podcast_id = seed_podcast();
+        let episode = seed_episode(podcast_id, None);
+        let repo = PodcastEpisodeTranscriptRepositoryImpl::new(database());
+        let id = repo
+            .upsert(UpsertTranscript {
+                episode_id: episode.id,
+                source: TranscriptSource::Feed,
+                original_url: Some("https://example.com/feed.vtt".to_string()),
+                mime_type: "text/vtt".to_string(),
+                language: None,
+            })
+            .unwrap();
+        repo.set_status(id, TranscriptStatus::Parsed, None).unwrap();
+        let sources = Downloaded {
+            audio_path: Some("podcasts/p/d.mp3".to_string()),
+            auto_transcribe: true,
+        };
+
+        after_download(&svc, &sources, true, &downloaded(podcast_id, episode.id)).unwrap();
+
+        assert!(job_of(&svc, episode.id).is_none());
+    }
 }

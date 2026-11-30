@@ -25,7 +25,7 @@ use podfetch_catalog::persistence::podcast::PodcastEntity;
 use podfetch_media::audio::Chapter;
 use podfetch_media::auto_download::{AutoDownload, DownloadRunner};
 use podfetch_media::catalog::{Catalog, MediaEpisode, MediaPodcast};
-use podfetch_media::download::{DownloadListener, Downloader, DurationProbe};
+use podfetch_media::download::{Downloader, DurationProbe};
 use podfetch_media::files::{EpisodeFile, EpisodeFileService};
 use podfetch_media::library::{FileStateListener, MediaEvents, MediaLibrary};
 use podfetch_media::nfo::{NfoFormat, NfoWriter};
@@ -82,7 +82,6 @@ impl MediaServices {
             files.clone(),
             sponsorblock.clone(),
             nfo.clone(),
-            Arc::new(TranscriptsAfterDownload),
             Arc::new(Ffprobe),
         ));
         let rescanner = Arc::new(EpisodeRescanner::new(downloader.clone()));
@@ -340,7 +339,6 @@ pub fn resolve_media_settings(
         ),
         cover_filename,
         nfo_format: NfoFormat::from_str(nfo_format).unwrap_or_default(),
-        auto_transcribe: own.is_some_and(|s| s.auto_transcribe),
         auto_download: own.is_some_and(|s| s.auto_download) || global.auto_download,
         prefill: activated.map_or(global.podcast_prefill, |s| s.podcast_prefill),
     }
@@ -358,49 +356,24 @@ impl SponsorblockSwitch for SettingsSponsorblockSwitch {
     }
 }
 
-/// Feed transcripts and auto-transcription after a download. Never fails
-/// the download.
-pub struct TranscriptsAfterDownload;
+/// What the transcripts need to know about a downloaded episode: its audio
+/// path (this library's record) and the podcast's auto-transcribe setting.
+pub struct TranscriptSources;
 
-impl DownloadListener for TranscriptsAfterDownload {
-    fn downloaded(&self, episode: &MediaEpisode, file_path: &str, settings: &MediaSettings) {
-        let Ok(episode_uuid) = parse_id(&episode.id) else {
-            return;
-        };
-        let entity =
-            match crate::episodes::episodes().get_podcast_episode_by_internal_id(episode_uuid) {
-                Ok(Some(entity)) => entity,
-                Ok(None) => return,
-                Err(err) => {
-                    tracing::error!(
-                        "Could not load episode {} for transcripts: {err}",
-                        episode.id
-                    );
-                    return;
-                }
-            };
-        let transcripts = crate::services::transcript::service::default_service();
-        if let Err(err) = transcripts.process_pending_after_download(
-            &crate::services::transcript::service::transcript_episode(&entity),
-            file_path,
-        ) {
-            tracing::error!(
-                "Error processing transcripts for episode {}: {err}",
-                episode.id
-            );
-        }
+impl podfetch_transcripts::handlers::DownloadedEpisodes for TranscriptSources {
+    fn audio_path(&self, episode_id: Uuid) -> Result<Option<String>, CustomError> {
+        Ok(episode_files()
+            .file(&episode_id.to_string())?
+            .file_episode_path)
+    }
 
-        // Enqueue a generation job when this podcast opted in and the episode
-        // doesn't already have a usable (feed) transcript in flight.
-        if ENVIRONMENT_SERVICE.transcription_config.is_some()
-            && settings.auto_transcribe
-            && transcripts
-                .needs_generated_transcript(episode_uuid)
-                .unwrap_or(false)
-            && let Err(err) = transcripts.enqueue_job(episode_uuid)
-        {
-            tracing::error!("Error enqueuing transcription job: {err}");
-        }
+    fn auto_transcribe(&self, podcast_id: Uuid) -> Result<bool, CustomError> {
+        Ok(
+            crate::services::podcast_settings::service::PodcastSettingsService::get_settings_for_podcast(
+                podcast_id,
+            )?
+            .is_some_and(|settings| settings.auto_transcribe),
+        )
     }
 }
 

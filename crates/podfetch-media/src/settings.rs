@@ -21,8 +21,6 @@ pub struct MediaSettings {
     /// Base name of the podcast's cover file.
     pub cover_filename: String,
     pub nfo_format: NfoFormat,
-    /// Generate a transcript for each downloaded episode.
-    pub auto_transcribe: bool,
     /// Download new episodes on their own.
     pub auto_download: bool,
     /// How many of the latest episodes auto-download keeps on disk.

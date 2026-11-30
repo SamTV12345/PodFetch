@@ -3471,6 +3471,7 @@ dependencies = [
  "chrono",
  "common-infrastructure",
  "diesel",
+ "podfetch-events",
  "podfetch-persistence",
  "podfetch-storage",
  "regex",

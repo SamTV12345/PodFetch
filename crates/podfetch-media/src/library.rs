@@ -124,6 +124,7 @@ impl MediaLibrary {
             episode_name: episode.name.clone(),
             podcast_id: podcast.id.clone(),
             podcast_name: podcast.name.clone(),
+            catalog_episode_id: Some(episode.id.clone()),
         });
         self.listener.available(&episode.id, &podcast.id);
         Ok(true)
