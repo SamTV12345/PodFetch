@@ -7,4 +7,5 @@
 pub mod domain;
 pub mod parser;
 pub mod persistence;
+pub mod service;
 pub mod whisper_client;

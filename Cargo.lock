@@ -3472,6 +3472,7 @@ dependencies = [
  "common-infrastructure",
  "diesel",
  "podfetch-persistence",
+ "podfetch-storage",
  "regex",
  "reqwest 0.13.5",
  "serde",

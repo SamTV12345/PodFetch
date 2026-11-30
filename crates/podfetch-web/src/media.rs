@@ -379,9 +379,11 @@ impl DownloadListener for TranscriptsAfterDownload {
                     return;
                 }
             };
-        let transcripts =
-            crate::services::transcript::service::TranscriptService::default_service();
-        if let Err(err) = transcripts.process_pending_after_download(&entity, file_path) {
+        let transcripts = crate::services::transcript::service::default_service();
+        if let Err(err) = transcripts.process_pending_after_download(
+            &crate::services::transcript::service::transcript_episode(&entity),
+            file_path,
+        ) {
             tracing::error!(
                 "Error processing transcripts for episode {}: {err}",
                 episode.id

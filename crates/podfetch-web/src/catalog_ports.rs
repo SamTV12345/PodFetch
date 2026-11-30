@@ -51,7 +51,7 @@ pub fn refresh_episodes(
     if let Some(cover) = report.new_cover {
         schedule_podcast_cover_download(podcast, cover);
     }
-    let transcripts = crate::services::transcript::service::TranscriptService::default_service();
+    let transcripts = crate::services::transcript::service::default_service();
     for (episode_id, tags) in &report.transcripts {
         let tags: Vec<crate::services::transcript::service::FeedTranscriptTag> = tags
             .iter()

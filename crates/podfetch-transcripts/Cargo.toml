@@ -14,6 +14,7 @@ postgresql = ["common-infrastructure/postgresql", "podfetch-persistence/postgres
 
 [dependencies]
 common-infrastructure = { workspace = true }
+podfetch-storage = { workspace = true }
 chrono = { workspace = true }
 diesel = { workspace = true }
 regex = { workspace = true }
