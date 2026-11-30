@@ -36,29 +36,32 @@ pub mod tests {
                 .with_mapped_port(55002, 5432.into())
         }
 
-        if tokio::net::TcpStream::connect("127.0.0.1:55002")
-            .await
-            .is_ok()
-        {
-            return;
-        }
-
+        // A container another test binary left behind can still hold the
+        // port while it is being torn down: then nothing answers, yet the
+        // port can't be bound. Starting is retried until a server answers
+        // or the start works.
         POSTGRES_CONTAINER_INIT
             .get_or_init(|| async {
-                match AsyncRunner::start(setup_container()).await {
-                    Ok(container) => {
-                        std::mem::forget(container);
+                let mut last_error = String::new();
+                for _ in 0..60 {
+                    if tokio::net::TcpStream::connect("127.0.0.1:55002")
+                        .await
+                        .is_ok()
+                    {
+                        return;
                     }
-                    Err(error) => {
-                        if tokio::net::TcpStream::connect("127.0.0.1:55002")
-                            .await
-                            .is_ok()
-                        {
+                    match AsyncRunner::start(setup_container()).await {
+                        Ok(container) => {
+                            std::mem::forget(container);
                             return;
                         }
-                        panic!("Could not start shared postgres test container: {error}");
+                        Err(error) => {
+                            last_error = error.to_string();
+                            tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+                        }
                     }
                 }
+                panic!("Could not start shared postgres test container: {last_error}");
             })
             .await;
     }
