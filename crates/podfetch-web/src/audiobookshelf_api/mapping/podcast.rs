@@ -10,10 +10,10 @@
 //!   - `server/models/PodcastEpisode.js::toOldJSONExpanded(libraryItemId)`
 //!   - `server/models/PodcastEpisode.js::getAudioTrack(libraryItemId)`
 
+use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
 use chrono::{NaiveDateTime, Utc};
 use podfetch_audiobooks::domain::library_item_id::{EpisodeId, LibraryItemId};
 use podfetch_catalog::domain::podcast::Podcast;
-use podfetch_catalog::domain::podcast_episode::PodcastEpisode;
 use serde_json::{Value, json};
 use std::path::Path;
 
@@ -262,7 +262,7 @@ pub fn map_episode(
     json!({
         "libraryItemId": library_item_id,
         "podcastId": podcast_id.to_string(),
-        "id": EpisodeId(episode.id).as_string(),
+        "id": EpisodeId(episode.uuid()).as_string(),
         "oldEpisodeId": Value::Null,
         "index": index,
         "season": Value::Null,

@@ -611,6 +611,7 @@ fn join_error(err: tokio::task::JoinError) -> CustomError {
 mod tests {
     use crate::app_state::AppState;
 
+    use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
     use crate::test_support::tests::handle_test_startup;
     use crate::test_utils::test_builder::user_test_builder::tests::UserTestDataBuilder;
     use axum::Extension;
@@ -621,7 +622,6 @@ mod tests {
     use diesel::ExpressionMethods;
     use diesel::QueryDsl;
     use diesel::RunQueryDsl;
-    use podfetch_catalog::persistence::podcast_episode::PodcastEpisodeEntity as PodcastEpisode;
     use podfetch_identity::api::Principal;
     use podfetch_identity::domain::user::User;
     use podfetch_persistence::db::get_connection;

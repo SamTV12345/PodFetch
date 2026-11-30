@@ -100,18 +100,18 @@ pub async fn get_recent_episodes(
     let podcasts = PodcastService::get_all_podcasts_raw()?;
     let mut episodes_with_podcast: Vec<(
         podfetch_catalog::domain::podcast::Podcast,
-        podfetch_catalog::domain::podcast_episode::PodcastEpisode,
+        crate::episodes::PodcastEpisodeEntity,
         i64,
     )> = Vec::new();
     for podcast_entity in podcasts {
         let domain_podcast: podfetch_catalog::domain::podcast::Podcast = podcast_entity.into();
-        let eps: Vec<podfetch_catalog::domain::podcast_episode::PodcastEpisode> =
+        let eps: Vec<crate::episodes::PodcastEpisodeEntity> =
             PodcastEpisodeService::get_episodes_by_podcast_id(domain_podcast.id)
                 .unwrap_or_default()
                 .into_iter()
-                .map(Into::into)
+                .filter(|e| !e.deleted)
                 .collect();
-        for ep in eps.into_iter().filter(|e| !e.deleted) {
+        for ep in eps {
             let ts = parse_episode_timestamp(&ep);
             episodes_with_podcast.push((domain_podcast.clone(), ep, ts));
         }
@@ -149,7 +149,7 @@ pub async fn get_recent_episodes(
     })))
 }
 
-fn parse_episode_timestamp(ep: &podfetch_catalog::domain::podcast_episode::PodcastEpisode) -> i64 {
+fn parse_episode_timestamp(ep: &crate::episodes::PodcastEpisodeEntity) -> i64 {
     if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(&ep.date_of_recording) {
         return dt.timestamp_millis();
     }

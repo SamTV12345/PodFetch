@@ -105,9 +105,9 @@ pub fn get_watchtime_router() -> OpenApiRouter<AppState> {
 
 #[cfg(test)]
 mod tests {
+    use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
     use crate::history::{EpisodeAction, EpisodeDto};
     use crate::test_support::tests::handle_test_startup;
-    use podfetch_catalog::persistence::podcast_episode::PodcastEpisodeEntity as PodcastEpisode;
     use podfetch_persistence::db::get_connection;
     use podfetch_persistence::schema::podcast_episodes::dsl as pe_dsl;
     use serde_json::json;

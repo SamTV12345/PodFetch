@@ -57,12 +57,9 @@ pub async fn list_library_items(
                 .map(|podcast_entity| {
                     let domain_podcast: podfetch_catalog::domain::podcast::Podcast =
                         podcast_entity.into();
-                    let episodes: Vec<podfetch_catalog::domain::podcast_episode::PodcastEpisode> =
+                    let episodes: Vec<crate::episodes::PodcastEpisodeEntity> =
                         PodcastEpisodeService::get_episodes_by_podcast_id(domain_podcast.id)
-                            .unwrap_or_default()
-                            .into_iter()
-                            .map(Into::into)
-                            .collect();
+                            .unwrap_or_default();
                     map_podcast(&domain_podcast, &episodes, &library.id)
                 })
                 .collect()
@@ -115,11 +112,8 @@ pub async fn get_library_item(
             let podcast_id = resolve_podcast_library_item(&id)?;
             let podcast_entity = PodcastService::get_podcast(podcast_id)?;
             let domain_podcast: podfetch_catalog::domain::podcast::Podcast = podcast_entity.into();
-            let episodes: Vec<podfetch_catalog::domain::podcast_episode::PodcastEpisode> =
-                PodcastEpisodeService::get_episodes_by_podcast_id(podcast_id)?
-                    .into_iter()
-                    .map(Into::into)
-                    .collect();
+            let episodes: Vec<crate::episodes::PodcastEpisodeEntity> =
+                PodcastEpisodeService::get_episodes_by_podcast_id(podcast_id)?;
             let library = state
                 .audiobookshelf_library_service
                 .find_default_podcasts_library()?
@@ -268,10 +262,7 @@ pub async fn get_item_file(
             // Local downloaded file wins; if PodFetch never downloaded this
             // episode (RSS-only), redirect to the original enclosure URL so
             // the mobile-app player can still stream from the source CDN.
-            let local_opt = episode
-                .file_episode_path
-                .clone()
-                .or_else(|| episode.download_location.clone())
+            let local_opt = crate::episodes::stored_path(episode.id)?
                 .filter(|p| std::path::Path::new(p).is_file());
             match local_opt {
                 Some(local) => PathBuf::from(local),

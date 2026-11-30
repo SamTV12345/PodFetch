@@ -1,3 +1,4 @@
+use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
 use crate::history::EpisodeDto;
 use crate::history::map_episode_to_dto;
 use crate::podcast::PodcastDto;
@@ -10,7 +11,6 @@ use crate::watchtime::{
 use chrono::{NaiveDateTime, Utc};
 use common_infrastructure::error::CustomError;
 use podfetch_catalog::persistence::podcast::PodcastEntity as Podcast;
-use podfetch_catalog::persistence::podcast_episode::PodcastEpisodeEntity as PodcastEpisode;
 use podfetch_identity::api::Principal;
 use podfetch_identity::persistence::adapters::UserAdminRepositoryImpl;
 use podfetch_library::domain::favorite_podcast_episode::FavoritePodcastEpisode;

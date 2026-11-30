@@ -143,11 +143,8 @@ pub async fn create_podcast(
             ))
         })?;
     let podcast: podfetch_catalog::domain::podcast::Podcast = inserted.into();
-    let episodes: Vec<podfetch_catalog::domain::podcast_episode::PodcastEpisode> =
-        PodcastEpisodeService::get_episodes_by_podcast_id(podcast.id)?
-            .into_iter()
-            .map(Into::into)
-            .collect();
+    let episodes: Vec<crate::episodes::PodcastEpisodeEntity> =
+        PodcastEpisodeService::get_episodes_by_podcast_id(podcast.id)?;
     Ok(Json(map_podcast(&podcast, &episodes, &library.id)))
 }
 

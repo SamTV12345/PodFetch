@@ -72,6 +72,20 @@ impl EpisodeFileRepository for DieselEpisodeFileRepository {
         Ok(row.map(Into::into))
     }
 
+    fn find_many(&self, episode_ids: &[String]) -> Result<Vec<EpisodeFile>, CustomError> {
+        let conn = &mut self.database.connection()?;
+        let mut found = Vec::new();
+        // Chunked to stay below the bind parameter limit.
+        for chunk in episode_ids.chunks(500) {
+            let rows = episode_files::table
+                .filter(episode_files::episode_id.eq_any(chunk))
+                .load::<FileRow>(conn)
+                .map_err(PersistenceError::from)?;
+            found.extend(rows.into_iter().map(EpisodeFile::from));
+        }
+        Ok(found)
+    }
+
     fn find_by_path(&self, path: &str) -> Result<Option<EpisodeFile>, CustomError> {
         let row = episode_files::table
             .filter(

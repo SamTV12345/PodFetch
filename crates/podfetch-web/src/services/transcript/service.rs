@@ -10,13 +10,13 @@
 //! broken. Only genuine infrastructure failures (the repository itself
 //! erroring) propagate as `Err`.
 
+use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
 use crate::services::transcript::parser::{self, TranscriptFormat};
 use crate::services::transcript::whisper_client;
 use common_infrastructure::error::{
     CustomError, CustomErrorInner, ErrorSeverity, map_reqwest_error,
 };
 use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
-use podfetch_catalog::persistence::podcast_episode::PodcastEpisodeEntity as PodcastEpisode;
 use podfetch_domain::podcast_episode_transcript::{
     PodcastEpisodeTranscript, PodcastEpisodeTranscriptRepository, TranscriptSearchHit,
     TranscriptSegment, TranscriptSource, TranscriptStatus, TranscriptionJob,
@@ -677,7 +677,6 @@ mod tests {
     use axum::http::StatusCode;
     use axum::routing::get;
     use diesel::prelude::*;
-    use podfetch_catalog::persistence::podcast_episode;
     use podfetch_domain::podcast_episode_transcript::TranscriptSearchHit;
     use podfetch_persistence::db::{get_connection, run_migrations};
     use podfetch_persistence::schema::{podcast_episodes, podcasts};
@@ -781,7 +780,7 @@ mod tests {
             e.file_episode_path = file_episode_path.map(ToString::to_string);
         });
 
-        podcast_episode::PodcastEpisodeEntity {
+        crate::episodes::PodcastEpisodeEntity {
             id: id.to_string(),
             podcast_id: podcast_id.to_string(),
             name: "Test Episode".to_string(),

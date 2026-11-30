@@ -8,6 +8,7 @@
 //! catalog moves into its own crate in migration step 5.3; the adapters
 //! here then call its API.
 
+use crate::episodes::PodcastEpisodeEntity;
 use crate::podcast_settings::PodcastSetting;
 use crate::services::file::service::{FileService, naming_rules};
 use crate::services::podcast_episode_chapter::service::PodcastEpisodeChapterService;
@@ -22,7 +23,6 @@ use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 use podfetch_catalog::api::{CatalogApi, LocalCatalog};
 use podfetch_catalog::domain::podcast_episode::PodcastEpisode as PodcastEpisodeDomain;
 use podfetch_catalog::persistence::podcast::PodcastEntity;
-use podfetch_catalog::persistence::podcast_episode::PodcastEpisodeEntity;
 use podfetch_media::audio::Chapter;
 use podfetch_media::auto_download::{AutoDownload, DownloadRunner};
 use podfetch_media::catalog::{Catalog, MediaEpisode, MediaPodcast};
@@ -217,11 +217,11 @@ fn not_found() -> CustomError {
     CustomErrorInner::NotFound(ErrorSeverity::Warning).into()
 }
 
-fn media_episodes(episodes: Vec<PodcastEpisodeDomain>) -> Vec<MediaEpisode> {
-    episodes
-        .into_iter()
-        .map(|episode| media_episode(&PodcastEpisodeEntity::from(episode)))
-        .collect()
+fn media_episodes(episodes: Vec<PodcastEpisodeDomain>) -> Result<Vec<MediaEpisode>, CustomError> {
+    Ok(crate::episodes::with_files(episodes)?
+        .iter()
+        .map(media_episode)
+        .collect())
 }
 
 impl Catalog for CatalogAdapter {
@@ -234,16 +234,14 @@ impl Catalog for CatalogAdapter {
     }
 
     fn episodes_of_podcast(&self, podcast_id: &str) -> Result<Vec<MediaEpisode>, CustomError> {
-        Ok(media_episodes(
-            self.0.episodes_of_podcast(parse_id(podcast_id)?)?,
-        ))
+        media_episodes(self.0.episodes_of_podcast(parse_id(podcast_id)?)?)
     }
 
     fn latest_episodes(&self, podcast_id: &str, n: i32) -> Result<Vec<MediaEpisode>, CustomError> {
-        Ok(media_episodes(
+        media_episodes(
             self.0
                 .latest_episodes(parse_id(podcast_id)?, i64::from(n))?,
-        ))
+        )
     }
 
     fn position_of_episode(
@@ -438,7 +436,7 @@ impl DownloadRunner for DownloadIfMissing {
             .podcast(episode.podcast_id)?
             .ok_or_else(not_found)?;
         self.library.download_if_missing(
-            &media_episode(&PodcastEpisodeEntity::from(episode)),
+            &media_episode(&crate::episodes::with_file(episode)?),
             &media_podcast(&PodcastEntity::from(podcast)),
         )
     }

@@ -90,14 +90,11 @@ async fn start_session(
 
     let podcast: podfetch_catalog::domain::podcast::Podcast =
         PodcastService::get_podcast(podcast_id)?.into();
-    let episodes: Vec<podfetch_catalog::domain::podcast_episode::PodcastEpisode> =
-        PodcastEpisodeService::get_episodes_by_podcast_id(podcast_id)?
-            .into_iter()
-            .map(Into::into)
-            .collect();
+    let episodes: Vec<crate::episodes::PodcastEpisodeEntity> =
+        PodcastEpisodeService::get_episodes_by_podcast_id(podcast_id)?;
     let episode = episodes
         .iter()
-        .find(|e| e.id == episode_uuid)
+        .find(|e| e.uuid() == episode_uuid)
         .cloned()
         .ok_or_else(|| CustomError::from(CustomErrorInner::NotFound(Debug)))?;
 
@@ -117,11 +114,7 @@ async fn start_session(
     let session_id = format!("play_{}", Uuid::new_v4().simple());
     let duration = episode.total_time as f64;
 
-    let local_path = episode
-        .file_episode_path
-        .clone()
-        .or_else(|| episode.download_location.clone())
-        .unwrap_or_default();
+    let local_path = episode.stored_path().unwrap_or_default();
     let filename = StdPath::new(&local_path)
         .file_name()
         .and_then(|n| n.to_str())
@@ -200,7 +193,7 @@ async fn start_session(
         user_id: user.id,
         library_id: Some(library.id.clone()),
         library_item_id: item_id.to_string(),
-        episode_id: Some(EpisodeId(episode.id).as_string()),
+        episode_id: Some(EpisodeId(episode.uuid()).as_string()),
         media_type: "podcast".to_string(),
         play_method,
         current_time: 0.0,
@@ -222,7 +215,7 @@ async fn start_session(
     let progress = state.audiobookshelf_media_progress_service.find(
         user.id,
         item_id,
-        Some(&EpisodeId(episode.id).as_string()),
+        Some(&EpisodeId(episode.uuid()).as_string()),
     )?;
     let mut session_with_progress = session.clone();
     if let Some(p) = progress.as_ref() {

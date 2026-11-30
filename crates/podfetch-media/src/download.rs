@@ -549,6 +549,9 @@ mod tests {
         fn forget(&self, _: &[String]) -> Result<(), CustomError> {
             unreachable!("downloads don't forget files")
         }
+        fn find_many(&self, _: &[String]) -> Result<Vec<EpisodeFile>, CustomError> {
+            unreachable!("downloads look files up one at a time")
+        }
         fn find_by_path(&self, _: &str) -> Result<Option<EpisodeFile>, CustomError> {
             unreachable!("downloads don't look files up by path")
         }

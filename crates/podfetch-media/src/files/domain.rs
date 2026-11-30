@@ -66,6 +66,10 @@ impl FileSelection {
 pub trait EpisodeFileRepository: Send + Sync {
     fn find(&self, episode_id: &str) -> Result<Option<EpisodeFile>, CustomError>;
 
+    /// The stored file states of these episodes (episodes without one are
+    /// left out).
+    fn find_many(&self, episode_ids: &[String]) -> Result<Vec<EpisodeFile>, CustomError>;
+
     /// The file whose audio or image is stored at `path`.
     fn find_by_path(&self, path: &str) -> Result<Option<EpisodeFile>, CustomError>;
 

@@ -516,10 +516,10 @@ pub fn get_websocket_router() -> OpenApiRouter<AppState> {
 
 #[cfg(test)]
 mod tests {
+    use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
     use crate::test_support::tests::handle_test_startup;
     use crate::test_utils::test_builder::user_test_builder::tests::UserTestDataBuilder;
     use podfetch_catalog::persistence::podcast::PodcastEntity as Podcast;
-    use podfetch_catalog::persistence::podcast_episode::PodcastEpisodeEntity as PodcastEpisode;
     use podfetch_persistence::db::get_connection;
     use podfetch_persistence::schema::podcast_episodes::dsl as pe_dsl;
     use serial_test::serial;

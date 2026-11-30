@@ -1,12 +1,12 @@
 use crate::controllers::playlist_controller::PlaylistDto;
 use crate::controllers::podcast_episode_controller::PodcastEpisodeWithHistory;
+use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
 use crate::history::map_episode_to_dto;
 use crate::playlist::{PlaylistApplicationService, PlaylistDtoPost};
 use crate::podcast_episode_dto::PodcastEpisodeDto;
 use crate::usecases::podcast_episode::PodcastEpisodeUseCase as PodcastEpisodeService;
 use crate::usecases::watchtime::WatchtimeUseCase as WatchtimeService;
 use common_infrastructure::error::CustomError;
-use podfetch_catalog::persistence::podcast_episode::PodcastEpisodeEntity as PodcastEpisode;
 use podfetch_identity::api::Principal;
 use podfetch_library::domain::playlist::{Playlist, PlaylistItem, PlaylistRepository};
 use podfetch_library::persistence::PlaylistRepositoryImpl;
