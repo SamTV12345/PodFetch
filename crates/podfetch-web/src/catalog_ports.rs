@@ -39,3 +39,65 @@ pub fn feed_sync() -> podfetch_catalog::feed::FeedSync {
         ))),
     )
 }
+
+/// Refreshes the podcast from its feed (the catalog's `FeedSync`) and
+/// hands on what the other contexts need from it: the feed transcript
+/// tags to the transcripts, a newly found cover to the media library.
+/// Returns the new episodes.
+pub fn refresh_episodes(
+    podcast: &podfetch_catalog::persistence::podcast::PodcastEntity,
+) -> Result<Vec<crate::episodes::PodcastEpisodeEntity>, CustomError> {
+    let report = feed_sync().sync(&podcast.clone().into())?;
+    if let Some(cover) = report.new_cover {
+        schedule_podcast_cover_download(podcast, cover);
+    }
+    let transcripts = crate::services::transcript::service::TranscriptService::default_service();
+    for (episode_id, tags) in &report.transcripts {
+        let tags: Vec<crate::services::transcript::service::FeedTranscriptTag> = tags
+            .iter()
+            .map(
+                |tag| crate::services::transcript::service::FeedTranscriptTag {
+                    url: tag.url.clone(),
+                    mime_type: tag.mime_type.clone(),
+                    language: tag.language.clone(),
+                },
+            )
+            .collect();
+        // Feed refresh must never fail because of transcripts.
+        if let Err(err) = transcripts.upsert_from_feed(*episode_id, &tags) {
+            tracing::error!(
+                "Failed to upsert feed transcript tags for episode {episode_id}: {err:?}"
+            );
+        }
+    }
+    crate::episodes::with_files(report.inserted)
+}
+
+fn schedule_podcast_cover_download(
+    podcast: &podfetch_catalog::persistence::podcast::PodcastEntity,
+    image_url: String,
+) {
+    let Ok(runtime) = tokio::runtime::Handle::try_current() else {
+        return;
+    };
+    let directory_name = podcast.directory_name.clone();
+    let directory_id = podcast.directory_id.clone();
+    let cover_filename = Uuid::parse_str(&podcast.id).map_or_else(
+        |_| crate::settings::default_cover_filename(),
+        crate::media::cover_filename,
+    );
+    let name = podcast.name.clone();
+    runtime.spawn(async move {
+        tracing::info!("Downloading newly found cover of podcast {name}");
+        if let Err(err) = crate::services::file::service::FileService::download_podcast_image(
+            &directory_name,
+            image_url,
+            &directory_id,
+            &cover_filename,
+        )
+        .await
+        {
+            tracing::warn!("Could not download cover of podcast {name}: {err}");
+        }
+    });
+}

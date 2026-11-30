@@ -5,7 +5,6 @@
 use crate::server::ChatServerHandle;
 use crate::services::file::service::FileService;
 use crate::services::podcast::service::PodcastService;
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase;
 use common_infrastructure::error::{CustomError, CustomErrorInner, ErrorSeverity};
 use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 use podfetch_catalog::domain::podcast::Podcast;
@@ -87,7 +86,7 @@ pub async fn subscribe(
     let refreshed = podcast.clone();
     blocking(move || {
         tracing::debug!("Inserting podcast episodes of {}", refreshed.name);
-        match PodcastEpisodeUseCase::insert_podcast_episodes(&refreshed) {
+        match crate::catalog_ports::refresh_episodes(&refreshed) {
             Ok(episodes) => {
                 ChatServerHandle::broadcast_added_podcast_episodes(&refreshed, episodes);
                 PodcastService::announce_refreshed(&refreshed, &bus);

@@ -4,7 +4,6 @@ use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
 use crate::history::map_episode_to_dto;
 use crate::playlist::{PlaylistApplicationService, PlaylistDtoPost};
 use crate::podcast_episode_dto::PodcastEpisodeDto;
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase as PodcastEpisodeService;
 use crate::usecases::watchtime::WatchtimeUseCase as WatchtimeService;
 use common_infrastructure::error::CustomError;
 use podfetch_identity::api::Principal;
@@ -79,10 +78,10 @@ impl PlaylistService {
         items
             .into_iter()
             .filter_map(|item| {
-                let podcast_episode =
-                    PodcastEpisodeService::get_podcast_episode_by_internal_id(item.episode)
-                        .ok()
-                        .flatten()?;
+                let podcast_episode = crate::episodes::episodes()
+                    .get_podcast_episode_by_internal_id(item.episode)
+                    .ok()
+                    .flatten()?;
                 let history =
                     WatchtimeService::get_watchtime(&podcast_episode.episode_id, &user.username)
                         .ok()?;

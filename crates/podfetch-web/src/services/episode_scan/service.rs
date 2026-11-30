@@ -2,7 +2,6 @@ use crate::settings::{
     EpisodeScanService, EpisodeWithPath, MediaFileFormat, ParsedChapter,
     UpsertPodcastEpisodeChapter,
 };
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase as PodcastEpisodeService;
 use common_infrastructure::error::{CustomError, CustomErrorInner, ErrorSeverity};
 use file_format::FileFormat;
 use podfetch_catalog::domain::chapter::PodcastEpisodeChapterRepository;
@@ -38,7 +37,7 @@ impl EpisodeScanService for EpisodeScanServiceImpl {
         last_id: uuid::Uuid,
         _limit: usize,
     ) -> Result<Vec<EpisodeWithPath>, Self::Error> {
-        let episodes = PodcastEpisodeService::get_nth_page_of_podcast_episodes(last_id)?;
+        let episodes = crate::episodes::episodes().get_nth_page_of_podcast_episodes(last_id)?;
         Ok(episodes
             .into_iter()
             .filter_map(|e| {

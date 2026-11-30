@@ -19,7 +19,6 @@
 
 use crate::controllers::id_resolver::{ResolvedId, parse_resolved_id};
 use crate::services::podcast::service::PodcastService;
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase as PodcastEpisodeService;
 use common_infrastructure::error::ErrorSeverity::Debug;
 use common_infrastructure::error::{CustomError, CustomErrorInner};
 use uuid::Uuid;
@@ -52,12 +51,13 @@ fn resolve_podcast_suffix(suffix: &str) -> Result<Uuid, CustomError> {
 ///
 /// - UUID  → returned as-is (existence is verified at the call site against the
 ///   podcast's episode list, mirroring the pre-change flow).
-/// - i64   → resolved via [`PodcastEpisodeService::get_podcast_episode_by_legacy_id`].
+/// - i64   → resolved via [`Episodes::get_podcast_episode_by_legacy_id`](crate::episodes::Episodes::get_podcast_episode_by_legacy_id).
 fn resolve_episode_suffix(suffix: &str) -> Result<Uuid, CustomError> {
     match parse_resolved_id(suffix)? {
         ResolvedId::Uuid(uuid) => Ok(uuid),
         ResolvedId::Legacy(legacy) => {
-            let episode = PodcastEpisodeService::get_podcast_episode_by_legacy_id(legacy)?
+            let episode = crate::episodes::episodes()
+                .get_podcast_episode_by_legacy_id(legacy)?
                 .ok_or_else(|| CustomError::from(CustomErrorInner::NotFound(Debug)))?;
             Uuid::parse_str(&episode.id)
                 .map_err(|_| CustomError::from(CustomErrorInner::NotFound(Debug)))

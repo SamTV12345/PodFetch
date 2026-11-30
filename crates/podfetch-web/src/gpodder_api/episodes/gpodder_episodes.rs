@@ -108,7 +108,6 @@ pub async fn get_favorites(
     Extension(flag): Extension<Session>,
 ) -> Result<Json<Vec<GpodderFavoriteEpisode>>, CustomError> {
     use crate::services::podcast::service::PodcastService;
-    use crate::usecases::podcast_episode::PodcastEpisodeUseCase;
 
     let username = trim_from_path(&username);
     ensure_session_user::<CustomError>(&flag.username, username.0).map_err(map_gpodder_error)?;
@@ -119,8 +118,9 @@ pub async fn get_favorites(
 
     let mut result = Vec::new();
     for fav in favorites {
-        if let Ok(Some(episode)) =
-            PodcastEpisodeUseCase::get_podcast_episode_by_internal_id(fav.episode_id)
+        if let Ok(Some(episode)) = state
+            .episodes
+            .get_podcast_episode_by_internal_id(fav.episode_id)
             && let Ok(podcast_uuid) = uuid::Uuid::parse_str(&episode.podcast_id)
             && let Ok(podcast) = PodcastService::get_podcast(podcast_uuid)
         {

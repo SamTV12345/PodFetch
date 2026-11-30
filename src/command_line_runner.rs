@@ -6,7 +6,6 @@ use podfetch_identity::role::Role;
 use podfetch_web::app_state::AppState;
 use podfetch_web::controllers::sys_info_controller::built_info;
 use podfetch_web::services::podcast::service::PodcastService;
-use podfetch_web::usecases::podcast_episode::PodcastEpisodeUseCase as PodcastEpisodeService;
 use sha256::digest;
 use std::env::Args;
 use std::io::{Error, ErrorKind, stdin};
@@ -50,7 +49,7 @@ pub async fn start_command_line(state: &AppState, mut args: Args) -> Result<(), 
                             let podcast = PodcastService::get_podcast_by_rss_feed(&replaced_feed)
                                 .expect("Error getting podcast");
 
-                            PodcastEpisodeService::insert_podcast_episodes(&podcast)?;
+                            podfetch_web::catalog_ports::refresh_episodes(&podcast)?;
                             podfetch_web::media::auto_download_now(&podcast.id)
                         }
                         None => {
@@ -64,7 +63,7 @@ pub async fn start_command_line(state: &AppState, mut args: Args) -> Result<(), 
                     for podcast in podcasts {
                         println!("Refreshing podcast {}", podcast.name);
 
-                        PodcastEpisodeService::insert_podcast_episodes(&podcast)?;
+                        podfetch_web::catalog_ports::refresh_episodes(&podcast)?;
                         podfetch_web::media::auto_download_now(&podcast.id)?;
                     }
                     Ok(())

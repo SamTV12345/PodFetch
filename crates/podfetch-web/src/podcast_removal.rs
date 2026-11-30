@@ -11,7 +11,6 @@
 use crate::app_state::AppState;
 use crate::services::podcast::service::PodcastService;
 use crate::services::transcript::service::TranscriptService;
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase;
 use crate::usecases::watchtime::WatchtimeUseCase as WatchtimeService;
 use common_infrastructure::error::CustomError;
 use podfetch_catalog::domain::chapter::PodcastEpisodeChapterRepository;
@@ -46,7 +45,8 @@ pub fn clear_references(
 /// `podcast.removed`.
 pub fn remove_podcast(state: &AppState, podcast_id: Uuid) -> Result<(), CustomError> {
     let podcast = PodcastService::get_podcast(podcast_id)?;
-    let episode_ids = PodcastEpisodeUseCase::get_episodes_by_podcast_id(podcast_id)?
+    let episode_ids = crate::episodes::episodes()
+        .get_episodes_by_podcast_id(podcast_id)?
         .iter()
         .map(|episode| {
             Uuid::parse_str(&episode.id).map_err(|_| {
@@ -61,7 +61,7 @@ pub fn remove_podcast(state: &AppState, podcast_id: Uuid) -> Result<(), CustomEr
 
     PodcastEpisodeChapterRepositoryImpl::new(database()).delete_by_episode_ids(&episode_ids)?;
     PodcastSettingsRepositoryImpl::new(database()).delete_settings(podcast_id)?;
-    PodcastEpisodeUseCase::delete_episodes_of_podcast(podcast_id)?;
+    state.episodes.delete_episodes_of_podcast(podcast_id)?;
     PodcastService::delete_podcast(podcast_id)?;
 
     crate::podcast_events::publish(

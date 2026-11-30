@@ -6,7 +6,6 @@ use crate::audiobookshelf_api::id_resolution::{
 use crate::audiobookshelf_api::mapping::book::map_book;
 use crate::audiobookshelf_api::mapping::podcast::map_podcast;
 use crate::services::podcast::service::PodcastService;
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase as PodcastEpisodeService;
 use axum::body::Body;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
@@ -58,7 +57,8 @@ pub async fn list_library_items(
                     let domain_podcast: podfetch_catalog::domain::podcast::Podcast =
                         podcast_entity.into();
                     let episodes: Vec<crate::episodes::PodcastEpisodeEntity> =
-                        PodcastEpisodeService::get_episodes_by_podcast_id(domain_podcast.id)
+                        crate::episodes::episodes()
+                            .get_episodes_by_podcast_id(domain_podcast.id)
                             .unwrap_or_default();
                     map_podcast(&domain_podcast, &episodes, &library.id)
                 })
@@ -113,7 +113,7 @@ pub async fn get_library_item(
             let podcast_entity = PodcastService::get_podcast(podcast_id)?;
             let domain_podcast: podfetch_catalog::domain::podcast::Podcast = podcast_entity.into();
             let episodes: Vec<crate::episodes::PodcastEpisodeEntity> =
-                PodcastEpisodeService::get_episodes_by_podcast_id(podcast_id)?;
+                state.episodes.get_episodes_by_podcast_id(podcast_id)?;
             let library = state
                 .audiobookshelf_library_service
                 .find_default_podcasts_library()?
@@ -254,7 +254,8 @@ pub async fn get_item_file(
             let podcast_id = resolve_podcast_library_item(&id)?;
             let episode_db_id = resolve_episode_ino(&ino)?;
             let _ = PodcastService::get_podcast(podcast_id)?;
-            let episode = PodcastEpisodeService::get_episodes_by_podcast_id(podcast_id)?
+            let episode = crate::episodes::episodes()
+                .get_episodes_by_podcast_id(podcast_id)?
                 .into_iter()
                 .map(podfetch_catalog::domain::podcast_episode::PodcastEpisode::from)
                 .find(|e| e.id == episode_db_id)

@@ -6,7 +6,6 @@ use crate::podcast_settings::PodcastSetting;
 use crate::services::podcast::service::PodcastService;
 use crate::services::podcast_settings::service::PodcastSettingsService;
 use crate::services::settings::service::SettingsService;
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase as PodcastEpisodeService;
 use common_infrastructure::error::{CustomError, CustomErrorInner, ErrorSeverity};
 use common_infrastructure::rss::RSSFeedParser;
 use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
@@ -130,7 +129,7 @@ impl FileService {
             podcast_path,
             &image_suffix.0,
             cover_filename,
-            PodcastEpisodeService::map_to_local_url,
+            crate::episodes::map_to_local_url,
         );
         FileHandleWrapper::write_file_async(
             &file_path.0,
@@ -138,7 +137,7 @@ impl FileService {
             &ENVIRONMENT_SERVICE.default_file_handler,
         )
         .await?;
-        PodcastEpisodeService::update_podcast_image(directory_id, &file_path.1)?;
+        crate::episodes::update_podcast_image(directory_id, &file_path.1)?;
         Ok(())
     }
 
@@ -146,8 +145,9 @@ impl FileService {
     /// its episodes are still in the database.
     pub fn collect_podcast_files(podcast: &Podcast) -> PodcastFiles {
         let podcast_uuid = uuid::Uuid::parse_str(&podcast.id).unwrap_or_else(|_| uuid::Uuid::nil());
-        let episodes =
-            PodcastEpisodeService::get_episodes_by_podcast_id(podcast_uuid).unwrap_or_default();
+        let episodes = crate::episodes::episodes()
+            .get_episodes_by_podcast_id(podcast_uuid)
+            .unwrap_or_default();
         let episodes = episodes
             .iter()
             .map(|e| podfetch_storage::EpisodeFileInfo {

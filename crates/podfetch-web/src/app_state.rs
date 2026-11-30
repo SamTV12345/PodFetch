@@ -100,6 +100,8 @@ pub struct AppState {
     pub session_service: Arc<SessionService>,
     pub settings_service: Arc<SettingsService>,
     pub media: crate::media::MediaServices,
+    /// The episodes as the web layer shows them (catalog + file state).
+    pub episodes: Arc<crate::episodes::Episodes>,
     pub catalog: Arc<dyn podfetch_catalog::api::CatalogApi>,
     pub stats_service: Arc<StatsService>,
     pub subscription_service: Arc<SubscriptionService>,
@@ -198,6 +200,10 @@ impl AppState {
             settings_service.clone(),
             Arc::new(crate::media::BusEvents(event_bus.clone())),
         );
+        let episodes = Arc::new(crate::episodes::Episodes::new(
+            database.clone(),
+            media.files.clone(),
+        ));
         let subscription_service = Arc::new(SubscriptionService::new(
             Arc::new(SubscriptionRepositoryImpl::new(database.clone())),
             Arc::new(DeviceSyncGroupRepositoryImpl::new(database.clone())),
@@ -360,6 +366,7 @@ impl AppState {
             session_service,
             settings_service,
             media,
+            episodes,
             catalog,
             stats_service,
             subscription_service,

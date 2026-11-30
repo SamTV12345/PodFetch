@@ -4,7 +4,6 @@ use podfetch_identity::api::Principal;
 
 use crate::podcast::map_podcast_with_context_to_dto;
 use crate::podcast::{ItunesWrapper, PodcastDto, PodindexResponse};
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase as PodcastEpisodeService;
 use common_infrastructure::error::ErrorSeverity::Error;
 use common_infrastructure::error::{
     CustomError, CustomErrorInner, ErrorSeverity, map_reqwest_error,
@@ -136,7 +135,7 @@ impl PodcastService {
 
     pub fn refresh_podcast(podcast: &Podcast, bus: &EventBus) -> Result<(), CustomError> {
         tracing::info!("Refreshing podcast: {}", podcast.name);
-        PodcastEpisodeService::insert_podcast_episodes(podcast)?;
+        crate::catalog_ports::refresh_episodes(podcast)?;
         Self::announce_refreshed(podcast, bus);
         Ok(())
     }

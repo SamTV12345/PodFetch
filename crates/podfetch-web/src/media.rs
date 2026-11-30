@@ -14,7 +14,6 @@ use crate::services::file::service::{FileService, naming_rules};
 use crate::services::podcast_episode_chapter::service::PodcastEpisodeChapterService;
 use crate::services::podcast_settings::service::PodcastSettingsService;
 use crate::services::settings::service::SettingsService;
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase;
 use common_infrastructure::config::EnvironmentService;
 use common_infrastructure::db::Database;
 use common_infrastructure::error::{CustomError, CustomErrorInner, ErrorSeverity};
@@ -249,18 +248,17 @@ impl Catalog for CatalogAdapter {
         podcast_id: &str,
         date_of_recording: &str,
     ) -> Result<usize, CustomError> {
-        PodcastEpisodeUseCase::get_position_of_episode(date_of_recording, parse_id(podcast_id)?)
+        crate::episodes::episodes()
+            .get_position_of_episode(date_of_recording, parse_id(podcast_id)?)
     }
 
     fn episode_count(&self, podcast_id: &str) -> Result<usize, CustomError> {
-        PodcastEpisodeUseCase::get_total_episode_count(parse_id(podcast_id)?)
+        crate::episodes::episodes().get_total_episode_count(parse_id(podcast_id)?)
     }
 
     fn track_number(&self, podcast_id: &str, date_of_recording: &str) -> Result<i64, CustomError> {
-        PodcastEpisodeUseCase::get_track_number_for_episode(
-            parse_id(podcast_id)?,
-            date_of_recording,
-        )
+        crate::episodes::episodes()
+            .get_track_number_for_episode(parse_id(podcast_id)?, date_of_recording)
     }
 
     fn podcast_cover_downloaded(&self, directory_id: &str) -> bool {
@@ -268,11 +266,12 @@ impl Catalog for CatalogAdapter {
     }
 
     fn set_numbered(&self, episode: &MediaEpisode, numbered: bool) -> Result<(), CustomError> {
-        PodcastEpisodeUseCase::update_episode_numbering_processed(numbered, &episode.episode_id)
+        crate::episodes::episodes()
+            .update_episode_numbering_processed(numbered, &episode.episode_id)
     }
 
     fn set_duration(&self, episode: &MediaEpisode, seconds: i32) -> Result<(), CustomError> {
-        PodcastEpisodeUseCase::update_total_time(&episode.episode_id, seconds)
+        crate::episodes::episodes().update_total_time(&episode.episode_id, seconds)
     }
 
     fn save_chapter(&self, episode: &MediaEpisode, chapter: &Chapter) -> Result<(), CustomError> {
@@ -284,7 +283,7 @@ impl Catalog for CatalogAdapter {
         podcast: &MediaPodcast,
         image_url: &str,
     ) -> Result<(), CustomError> {
-        PodcastEpisodeUseCase::update_podcast_image(&podcast.directory_id, image_url)
+        crate::episodes::update_podcast_image(&podcast.directory_id, image_url)
     }
 }
 
@@ -368,17 +367,18 @@ impl DownloadListener for TranscriptsAfterDownload {
         let Ok(episode_uuid) = parse_id(&episode.id) else {
             return;
         };
-        let entity = match PodcastEpisodeUseCase::get_podcast_episode_by_internal_id(episode_uuid) {
-            Ok(Some(entity)) => entity,
-            Ok(None) => return,
-            Err(err) => {
-                tracing::error!(
-                    "Could not load episode {} for transcripts: {err}",
-                    episode.id
-                );
-                return;
-            }
-        };
+        let entity =
+            match crate::episodes::episodes().get_podcast_episode_by_internal_id(episode_uuid) {
+                Ok(Some(entity)) => entity,
+                Ok(None) => return,
+                Err(err) => {
+                    tracing::error!(
+                        "Could not load episode {} for transcripts: {err}",
+                        episode.id
+                    );
+                    return;
+                }
+            };
         let transcripts =
             crate::services::transcript::service::TranscriptService::default_service();
         if let Err(err) = transcripts.process_pending_after_download(&entity, file_path) {
@@ -461,7 +461,7 @@ struct UiFileListener;
 impl FileStateListener for UiFileListener {
     fn available(&self, episode_id: &str, podcast_id: &str) {
         let episode = parse_id(episode_id)
-            .and_then(PodcastEpisodeUseCase::get_podcast_episode_by_internal_id);
+            .and_then(|id| crate::episodes::episodes().get_podcast_episode_by_internal_id(id));
         let podcast = parse_id(podcast_id)
             .and_then(crate::services::podcast::service::PodcastService::get_podcast);
         match (episode, podcast) {
@@ -476,7 +476,7 @@ impl FileStateListener for UiFileListener {
 
     fn removed(&self, episode_id: &str) {
         match parse_id(episode_id)
-            .and_then(PodcastEpisodeUseCase::get_podcast_episode_by_internal_id)
+            .and_then(|id| crate::episodes::episodes().get_podcast_episode_by_internal_id(id))
         {
             Ok(Some(episode)) => {
                 crate::server::ChatServerHandle::broadcast_podcast_episode_deleted_locally(
@@ -484,6 +484,77 @@ impl FileStateListener for UiFileListener {
                 );
             }
             _ => tracing::warn!("Could not announce the removal of episode {episode_id}"),
+        }
+    }
+}
+
+/// Removes the files of episodes older than the podcast's cleanup
+/// period (its own setting, `days_from_settings` otherwise). Episodes a
+/// user marked as favorite keep their files.
+pub fn cleanup_old_episodes(
+    library: &podfetch_media::library::MediaLibrary,
+    days_from_settings: i32,
+) {
+    let Ok(podcasts) = crate::services::podcast::service::PodcastService::get_all_podcasts_raw()
+    else {
+        return;
+    };
+
+    for p in podcasts {
+        let Ok(p_uuid) = crate::episodes::parse_id(&p.id) else {
+            continue;
+        };
+        let Ok(podcast_settings) = crate::services::podcast_settings::service::PodcastSettingsService::get_settings_for_podcast(p_uuid)
+        else {
+            continue;
+        };
+        let days = match podcast_settings {
+            Some(podcast_settings) if podcast_settings.auto_cleanup => {
+                podcast_settings.auto_cleanup_days
+            }
+            _ => days_from_settings,
+        };
+
+        let old_podcast_episodes =
+            match crate::episodes::episodes().get_podcast_episodes_older_than_days(days, p_uuid) {
+                Ok(episodes) => episodes,
+                Err(err) => {
+                    tracing::error!(
+                        "Error loading old podcast episodes for podcast {}: {}",
+                        p.id,
+                        err
+                    );
+                    continue;
+                }
+            };
+
+        tracing::info!("Cleaning up {} old episodes", old_podcast_episodes.len());
+        for old_podcast_episode in old_podcast_episodes {
+            let episode_id = match crate::episodes::parse_id(&old_podcast_episode.id) {
+                Ok(id) => id,
+                Err(err) => {
+                    tracing::error!("Invalid episode id {}: {}", old_podcast_episode.id, err);
+                    continue;
+                }
+            };
+            match crate::library::favorite_episodes().is_liked_by_someone(episode_id) {
+                Ok(true) => {
+                    continue;
+                }
+                Ok(false) => {}
+                Err(e) => {
+                    tracing::error!("Error checking if podcast episode is liked.{e}");
+                }
+            }
+
+            if let Err(err) =
+                library.remove_file(&crate::media::media_episode(&old_podcast_episode))
+            {
+                tracing::error!(
+                    "Error removing the files of episode {}: {err}",
+                    old_podcast_episode.id
+                );
+            }
         }
     }
 }

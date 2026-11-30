@@ -2,9 +2,17 @@
 //! media library's file state, composed here. Neither context knows the
 //! other's data; the catalog no longer joins `episode_files`.
 
-use common_infrastructure::error::CustomError;
+use common_infrastructure::db::Database;
+use common_infrastructure::error::{CustomError, CustomErrorInner};
 use podfetch_catalog::domain::podcast_episode::PodcastEpisode as CatalogEpisode;
+use podfetch_catalog::domain::podcast_episode::PodcastEpisodeRepository;
+use podfetch_catalog::persistence::podcast_episode::DieselPodcastEpisodeRepository;
+use podfetch_identity::api::Principal;
+use podfetch_listening::domain::episode::{Episode, EpisodeRepository};
 use podfetch_media::files::EpisodeFile;
+use podfetch_media::files::{EpisodeFileService, FileSelection};
+use std::collections::HashSet;
+use std::sync::Arc;
 use uuid::Uuid;
 
 /// A catalog episode with its file state.
@@ -77,17 +85,7 @@ pub fn compose(episode: CatalogEpisode, file: EpisodeFile) -> PodcastEpisodeEnti
 /// The episodes with their file states, in the given order. One lookup in
 /// the media library for all of them.
 pub fn with_files(episodes: Vec<CatalogEpisode>) -> Result<Vec<PodcastEpisodeEntity>, CustomError> {
-    let ids: Vec<String> = episodes.iter().map(|e| e.id.to_string()).collect();
-    let mut files = crate::media::episode_files().files_of(&ids)?;
-    Ok(episodes
-        .into_iter()
-        .map(|episode| {
-            let file = files
-                .remove(&episode.id.to_string())
-                .unwrap_or_else(|| EpisodeFile::none(&episode.id.to_string()));
-            compose(episode, file)
-        })
-        .collect())
+    self::episodes().compose(episodes)
 }
 
 /// The episode with its file state.
@@ -101,6 +99,24 @@ pub fn maybe_with_file(
     episode: Option<CatalogEpisode>,
 ) -> Result<Option<PodcastEpisodeEntity>, CustomError> {
     episode.map(with_file).transpose()
+}
+
+/// Percent-encodes the last path segment (the file name) of `url`.
+pub fn map_to_local_url(url: &str) -> String {
+    match url.rsplit_once('/') {
+        Some((base, file)) => format!("{base}/{}", urlencoding::encode(file)),
+        None => urlencoding::encode(url).into_owned(),
+    }
+}
+
+pub fn get_url_file_suffix(url: &str) -> Result<String, std::io::Error> {
+    let mut url = url::Url::parse(url).map_err(std::io::Error::other)?;
+    url.set_query(None);
+    Ok(std::path::Path::new(&String::from(url))
+        .extension()
+        .unwrap_or(std::ffi::OsStr::new(""))
+        .to_string_lossy()
+        .into_owned())
 }
 
 /// The catalog's part of the episode (for writing catalog columns back).
@@ -135,4 +151,451 @@ impl From<PodcastEpisodeEntity> for CatalogEpisode {
 pub fn stored_path(episode_id: Uuid) -> Result<Option<String>, CustomError> {
     let file = crate::media::episode_files().file(&episode_id.to_string())?;
     Ok(file.file_episode_path.or(file.download_location))
+}
+
+/// The episodes as the web layer shows them: queries on the catalog,
+/// composed with the media library's file state.
+pub struct Episodes {
+    catalog: DieselPodcastEpisodeRepository,
+    files: Arc<EpisodeFileService>,
+}
+
+type PodcastEpisodeWithFavorited = Result<
+    Vec<(
+        PodcastEpisodeEntity,
+        Option<podfetch_listening::domain::episode::Episode>,
+        Option<podfetch_library::domain::favorite_podcast_episode::FavoritePodcastEpisode>,
+    )>,
+    CustomError,
+>;
+
+pub(crate) fn parse_id(id: &str) -> Result<Uuid, CustomError> {
+    Uuid::parse_str(id).map_err(|_| {
+        CustomErrorInner::BadRequest(
+            format!("'{id}' is not a valid id"),
+            common_infrastructure::error::ErrorSeverity::Warning,
+        )
+        .into()
+    })
+}
+
+/// The episodes for code without injected dependencies.
+///
+/// Transitional, like `media::services()` was: the static podcast service,
+/// the transcript worker and a few others have no `AppState` yet (step 7).
+pub fn episodes() -> Episodes {
+    Episodes::new(
+        podfetch_persistence::db::database(),
+        Arc::new(crate::media::episode_files()),
+    )
+}
+
+impl Episodes {
+    pub fn new(database: Database, files: Arc<EpisodeFileService>) -> Self {
+        Self {
+            catalog: DieselPodcastEpisodeRepository::new(database),
+            files,
+        }
+    }
+
+    fn compose(
+        &self,
+        episodes: Vec<CatalogEpisode>,
+    ) -> Result<Vec<PodcastEpisodeEntity>, CustomError> {
+        let ids: Vec<String> = episodes.iter().map(|e| e.id.to_string()).collect();
+        let mut files = self.files.files_of(&ids)?;
+        Ok(episodes
+            .into_iter()
+            .map(|episode| {
+                let id = episode.id.to_string();
+                let file = files.remove(&id).unwrap_or_else(|| EpisodeFile::none(&id));
+                compose(episode, file)
+            })
+            .collect())
+    }
+
+    fn compose_one(
+        &self,
+        episode: Option<CatalogEpisode>,
+    ) -> Result<Option<PodcastEpisodeEntity>, CustomError> {
+        episode
+            .map(|episode| {
+                let file = self.files.file(&episode.id.to_string())?;
+                Ok(compose(episode, file))
+            })
+            .transpose()
+    }
+
+    /// The episode's number within its podcast: its position by recording
+    /// date, counting from 1.
+    pub fn get_track_number_for_episode(
+        &self,
+        podcast_id: Uuid,
+        date_of_recording_to_search: &str,
+    ) -> Result<i64, CustomError> {
+        let position = self.get_position_of_episode(date_of_recording_to_search, podcast_id)?;
+        Ok(i64::try_from(position).unwrap_or(i64::MAX - 1) + 1)
+    }
+    /// The episode whose audio or image file is stored at `path`.
+    pub fn get_podcast_episodes_by_url(
+        &self,
+        path: &str,
+    ) -> Result<Option<PodcastEpisodeEntity>, CustomError> {
+        let Some(file) = self.files.file_at(path)? else {
+            return Ok(None);
+        };
+        self.get_podcast_episode_by_internal_id(parse_id(&file.episode_id)?)
+    }
+
+    /// The catalog episodes with these ids (ids that aren't valid are
+    /// skipped: they can't be in the catalog).
+    fn episodes_with_ids(
+        &self,
+        ids: Vec<String>,
+    ) -> Result<Vec<PodcastEpisodeEntity>, CustomError> {
+        let ids: Vec<Uuid> = ids
+            .iter()
+            .filter_map(|id| Uuid::parse_str(id).ok())
+            .collect();
+        self.catalog
+            .find_by_ids(&ids)
+            .map_err(CustomError::from)
+            .and_then(|episodes| self.compose(episodes))
+    }
+
+    pub fn get_podcast_episode_by_internal_id(
+        &self,
+        podcast_episode_id: Uuid,
+    ) -> Result<Option<PodcastEpisodeEntity>, CustomError> {
+        self.catalog
+            .find_by_id(podcast_episode_id)
+            .map_err(CustomError::from)
+            .and_then(|episode| self.compose_one(episode))
+    }
+
+    /// Resolve an episode by its pre-migration integer id (backwards-compat).
+    pub fn get_podcast_episode_by_legacy_id(
+        &self,
+        legacy_id: i64,
+    ) -> Result<Option<PodcastEpisodeEntity>, CustomError> {
+        self.catalog
+            .find_by_legacy_id(legacy_id)
+            .map_err(CustomError::from)
+            .and_then(|episode| self.compose_one(episode))
+    }
+
+    pub fn get_position_of_episode(
+        &self,
+        timestamp: &str,
+        podcast_id: Uuid,
+    ) -> Result<usize, CustomError> {
+        self.catalog
+            .get_position_of_episode(timestamp, podcast_id)
+            .map_err(Into::into)
+    }
+
+    pub fn get_total_episode_count(&self, podcast_id: Uuid) -> Result<usize, CustomError> {
+        self.catalog
+            .get_total_episode_count(podcast_id)
+            .map_err(Into::into)
+    }
+
+    /// The next 100 episodes with an audio file, in id order, after
+    /// `last_podcast_episode_id`.
+    pub fn get_nth_page_of_podcast_episodes(
+        &self,
+        last_podcast_episode_id: Uuid,
+    ) -> Result<Vec<PodcastEpisodeEntity>, CustomError> {
+        let ids = self.files.select(&FileSelection::WithFileAfter {
+            after: Some(last_podcast_episode_id.to_string()),
+            limit: 100,
+        })?;
+        let mut episodes = self.episodes_with_ids(ids)?;
+        episodes.sort_by(|a, b| a.id.cmp(&b.id));
+        Ok(episodes)
+    }
+
+    /// Inbox listing: episodes the user has not triaged yet and hasn't
+    /// deleted, newest first, regardless of download state.
+    pub fn get_inbox_episodes(
+        &self,
+        exclude_episode_ids: &[Uuid],
+        last_date: Option<&str>,
+        limit: i64,
+    ) -> Result<Vec<PodcastEpisodeEntity>, CustomError> {
+        let wanted = usize::try_from(limit).unwrap_or(0);
+        if wanted == 0 {
+            return Ok(Vec::new());
+        }
+        let deleted: HashSet<String> = self
+            .files
+            .select(&FileSelection::DeletedByUser)?
+            .into_iter()
+            .collect();
+        // Deleted episodes are left out page by page, so no list of them
+        // has to go into the query.
+        let mut page = Vec::new();
+        let mut cursor = last_date.map(str::to_string);
+        loop {
+            let batch =
+                self.catalog
+                    .get_inbox_episodes(exclude_episode_ids, cursor.as_deref(), limit)?;
+            let exhausted = batch.len() < wanted;
+            cursor = batch
+                .last()
+                .map(|episode| episode.date_of_recording.clone());
+            page.extend(
+                batch
+                    .into_iter()
+                    .filter(|episode| !deleted.contains(&episode.id.to_string())),
+            );
+            if exhausted || page.len() >= wanted {
+                break;
+            }
+        }
+        page.truncate(wanted);
+        self.compose(page)
+    }
+
+    /// Archive listing: every downloaded, non-deleted episode, newest first.
+    pub fn get_downloaded_episodes_paginated(
+        &self,
+        last_date: Option<&str>,
+        limit: i64,
+    ) -> Result<Vec<PodcastEpisodeEntity>, CustomError> {
+        let ids: Vec<Uuid> = self
+            .files
+            .select(&FileSelection::Downloaded)?
+            .iter()
+            .filter_map(|id| Uuid::parse_str(id).ok())
+            .collect();
+        self.catalog
+            .get_page_among(&ids, last_date, limit)
+            .map_err(CustomError::from)
+            .and_then(|episodes| self.compose(episodes))
+    }
+
+    pub fn get_podcast_episode_by_id(
+        &self,
+        id: &str,
+    ) -> Result<Option<PodcastEpisodeEntity>, CustomError> {
+        self.catalog
+            .find_by_episode_id(id)
+            .map_err(CustomError::from)
+            .and_then(|episode| self.compose_one(episode))
+    }
+
+    pub fn get_podcast_episode_by_url(
+        &self,
+        url: &str,
+        podcast_id: Option<Uuid>,
+    ) -> Result<Option<PodcastEpisodeEntity>, CustomError> {
+        self.catalog
+            .find_by_url(url, podcast_id)
+            .map_err(CustomError::from)
+            .and_then(|episode| self.compose_one(episode))
+    }
+
+    /// One page (75) of a podcast's episodes with the user's latest action
+    /// and favorite mark. API composition: episodes from the catalog,
+    /// actions from listening, favorites from the library.
+    ///
+    /// With `only_unlistened`, heard episodes are skipped; the catalog is
+    /// read in further pages until the page is full, so no exclusion list
+    /// of every heard episode has to be sent to the database.
+    pub fn get_podcast_episodes_of_podcast(
+        &self,
+        podcast_id: Uuid,
+        last_id: Option<String>,
+        only_unlistened: Option<bool>,
+        user: &Principal,
+    ) -> PodcastEpisodeWithFavorited {
+        const PAGE: i64 = 75;
+        let only_unlistened = only_unlistened.unwrap_or(false);
+        let listener = podfetch_listening::domain::episode::Listener::new(
+            user.id.as_uuid(),
+            user.username.clone(),
+        );
+        let actions = crate::listening::episode_actions();
+        let mut cursor = last_id;
+        let mut page: Vec<(
+            podfetch_catalog::domain::podcast_episode::PodcastEpisode,
+            Option<Episode>,
+        )> = Vec::new();
+        loop {
+            let batch = self
+                .catalog
+                .get_episodes_page(podcast_id, cursor.as_deref(), PAGE)
+                .map_err(CustomError::from)?;
+            let exhausted = (batch.len() as i64) < PAGE;
+            cursor = batch.last().map(|e| e.date_of_recording.clone());
+            let guids: Vec<String> = batch.iter().map(|e| e.guid.clone()).collect();
+            let mut latest: std::collections::HashMap<String, Episode> = actions
+                .find_latest_by_guids(&listener, &guids)
+                .map_err(CustomError::from)?
+                .into_iter()
+                .filter_map(|action| Some((action.guid.clone()?, action)))
+                .collect();
+            for episode in batch {
+                let action = latest.remove(&episode.guid);
+                if only_unlistened && action.as_ref().is_some_and(Episode::counts_as_heard) {
+                    continue;
+                }
+                page.push((episode, action));
+                if page.len() as i64 == PAGE {
+                    break;
+                }
+            }
+            if exhausted || page.len() as i64 == PAGE || !only_unlistened {
+                break;
+            }
+        }
+
+        let episode_ids: Vec<Uuid> = page.iter().map(|(episode, _)| episode.id).collect();
+        let mut favorites =
+            crate::library::favorite_episodes().favorites_of(user.id.into(), &episode_ids)?;
+        let (episodes, actions): (Vec<_>, Vec<_>) = page.into_iter().unzip();
+        Ok(self
+            .compose(episodes)?
+            .into_iter()
+            .zip(actions)
+            .map(|(episode, action)| {
+                let favorite = favorites.remove(&episode.uuid());
+                (episode, action, favorite)
+            })
+            .collect())
+    }
+
+    pub fn update_total_time(&self, episode_id: &str, total_time: i32) -> Result<(), CustomError> {
+        self.catalog
+            .update_total_time(episode_id, total_time)
+            .map_err(Into::into)
+    }
+
+    /// Deletes the podcast's episodes from the catalog. The other contexts
+    /// must have removed their data first (`crate::podcast_removal`).
+    pub fn delete_episodes_of_podcast(&self, podcast_id: Uuid) -> Result<(), CustomError> {
+        self.catalog
+            .delete_by_podcast_id(podcast_id)
+            .map_err(Into::into)
+    }
+
+    pub fn get_episodes(&self) -> Result<Vec<PodcastEpisodeEntity>, CustomError> {
+        self.catalog
+            .get_all()
+            .map_err(CustomError::from)
+            .and_then(|episodes| self.compose(episodes))
+    }
+
+    /// The podcast's episodes downloaded more than `days` days ago.
+    pub fn get_podcast_episodes_older_than_days(
+        &self,
+        days: i32,
+        podcast_id: Uuid,
+    ) -> Result<Vec<PodcastEpisodeEntity>, CustomError> {
+        let cutoff = chrono::Utc::now().naive_utc() - chrono::Duration::days(i64::from(days));
+        let ids = self
+            .files
+            .select(&FileSelection::DownloadedBefore(cutoff))?;
+        let podcast_id = podcast_id.to_string();
+        Ok(self
+            .episodes_with_ids(ids)?
+            .into_iter()
+            .filter(|episode| episode.podcast_id == podcast_id)
+            .collect())
+    }
+
+    pub fn get_episodes_by_podcast_id(
+        &self,
+        id: Uuid,
+    ) -> Result<Vec<PodcastEpisodeEntity>, CustomError> {
+        self.catalog
+            .find_by_podcast_id(id)
+            .map_err(CustomError::from)
+            .and_then(|episodes| self.compose(episodes))
+    }
+
+    pub fn get_podcast_episodes_by_podcast_to_k(
+        &self,
+        top_k: i32,
+    ) -> Result<Vec<PodcastEpisodeEntity>, CustomError> {
+        self.catalog
+            .get_episodes_by_podcast_to_k(i64::from(top_k))
+            .map_err(CustomError::from)
+            .and_then(|episodes| self.compose(episodes))
+    }
+
+    pub fn update_episode_numbering_processed(
+        &self,
+        processed: bool,
+        episode_id: &str,
+    ) -> Result<(), CustomError> {
+        self.catalog
+            .update_episode_numbering_processed(episode_id, processed)
+            .map_err(Into::into)
+    }
+
+    pub fn get_podcast_episodes_by_guids(
+        &self,
+        guids: &[String],
+    ) -> Result<Vec<PodcastEpisodeEntity>, CustomError> {
+        self.catalog
+            .find_by_guids(guids)
+            .map_err(CustomError::from)
+            .and_then(|episodes| self.compose(episodes))
+    }
+
+    pub fn get_podcast_episode_by_guid(
+        &self,
+        guid_to_search: &str,
+    ) -> Result<Option<PodcastEpisodeEntity>, CustomError> {
+        self.catalog
+            .find_by_guid(guid_to_search)
+            .map_err(CustomError::from)
+            .and_then(|episode| self.compose_one(episode))
+    }
+
+    pub fn find_all_downloaded_podcast_episodes(
+        &self,
+    ) -> Result<Vec<PodcastEpisodeEntity>, CustomError> {
+        self.get_episodes()
+    }
+
+    pub fn find_all_downloaded_podcast_episodes_with_top_k(
+        &self,
+        top_k: i32,
+    ) -> Result<Vec<PodcastEpisodeEntity>, CustomError> {
+        self.get_podcast_episodes_by_podcast_to_k(top_k)
+    }
+
+    pub fn find_all_downloaded_podcast_episodes_by_podcast_id(
+        &self,
+        podcast_id: Uuid,
+    ) -> Result<Vec<PodcastEpisodeEntity>, CustomError> {
+        self.get_episodes_by_podcast_id(podcast_id)
+    }
+}
+
+/// Stores a new podcast image (podcasts own it; the episode pipeline
+/// calls this when a feed brings a new one).
+pub fn update_podcast_image(id: &str, image_url: &str) -> Result<(), CustomError> {
+    crate::services::podcast::service::PodcastService::update_podcast_image(
+        id,
+        image_url,
+        &common_infrastructure::runtime::ENVIRONMENT_SERVICE
+            .default_file_handler
+            .to_string(),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn local_url_encodes_only_the_file_name() {
+        assert_eq!(
+            super::map_to_local_url("http://host/podcasts/my show/ep 1.mp3"),
+            "http://host/podcasts/my show/ep%201.mp3"
+        );
+        assert_eq!(super::map_to_local_url("a b"), "a%20b");
+    }
 }

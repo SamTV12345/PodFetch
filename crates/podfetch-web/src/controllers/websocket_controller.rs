@@ -1,7 +1,6 @@
 use crate::app_state::AppState;
 use crate::controllers::id_resolver::{ResolvedId, parse_resolved_id};
 use crate::services::podcast::service::PodcastService;
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase as PodcastEpisodeService;
 use axum::extract::{Path, State};
 use axum::http::HeaderMap;
 use axum::response::{IntoResponse, Response};
@@ -67,10 +66,12 @@ pub async fn get_rss_feed(
 
     let downloaded_episodes = match query {
         Some(q) => match q.top {
-            Some(q) => PodcastEpisodeService::find_all_downloaded_podcast_episodes_with_top_k(q)?,
-            None => PodcastEpisodeService::find_all_downloaded_podcast_episodes()?,
+            Some(q) => state
+                .episodes
+                .find_all_downloaded_podcast_episodes_with_top_k(q)?,
+            None => state.episodes.find_all_downloaded_podcast_episodes()?,
         },
-        None => PodcastEpisodeService::find_all_downloaded_podcast_episodes()?,
+        None => state.episodes.find_all_downloaded_podcast_episodes()?,
     };
 
     let api_key = api_key.and_then(|c| c.api_key);
@@ -216,18 +217,18 @@ pub async fn get_rss_feed_for_podcast(
     let podcast_uuid = resolve_podcast_uuid(&id)?;
     let podcast = PodcastService::get_podcast(podcast_uuid)?;
 
-    let downloaded_episodes: Vec<PodcastEpisodeDto> =
-        PodcastEpisodeService::find_all_downloaded_podcast_episodes_by_podcast_id(podcast_uuid)?
-            .into_iter()
-            .map(|c| {
-                PodcastEpisodeDto::from_episode_with_api_key(
-                    c,
-                    api_key.clone(),
-                    None::<FavoritePodcastEpisode>,
-                    &server_url,
-                )
-            })
-            .collect();
+    let downloaded_episodes: Vec<PodcastEpisodeDto> = crate::episodes::episodes()
+        .find_all_downloaded_podcast_episodes_by_podcast_id(podcast_uuid)?
+        .into_iter()
+        .map(|c| {
+            PodcastEpisodeDto::from_episode_with_api_key(
+                c,
+                api_key.clone(),
+                None::<FavoritePodcastEpisode>,
+                &server_url,
+            )
+        })
+        .collect();
 
     let mut itunes_owner = get_itunes_owner("", "");
 
@@ -438,7 +439,7 @@ fn attach_transcript_extensions(
 }
 
 fn get_mime_type_for_episode(url: &str) -> String {
-    let extension = PodcastEpisodeService::get_url_file_suffix(url)
+    let extension = crate::episodes::get_url_file_suffix(url)
         .unwrap_or_default()
         .to_ascii_lowercase();
     match extension.as_str() {

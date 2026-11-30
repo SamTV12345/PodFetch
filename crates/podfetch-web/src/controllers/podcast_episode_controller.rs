@@ -18,7 +18,6 @@ use crate::podcast_episode::{
 use crate::podcast_episode_dto::PodcastEpisodeDto;
 use crate::services::podcast::service::PodcastService;
 use crate::url_rewriting::resolve_server_url_from_headers;
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase as PodcastEpisodeService;
 use crate::usecases::timeline::TimelineItem;
 use crate::usecases::watchtime::WatchtimeUseCase as WatchtimeService;
 use axum::extract::{Path, Query, State};
@@ -99,16 +98,18 @@ pub async fn get_podcast_episode_by_id(
         &id,
         &requester_username,
         |episode_id| {
-            PodcastEpisodeService::get_podcast_episode_by_id(episode_id).map(|opt| {
-                opt.map(|podcast_inner| {
-                    PodcastEpisodeDto::from_episode_with_user(
-                        podcast_inner,
-                        api_key.as_deref(),
-                        None,
-                        &server_url,
-                    )
+            crate::episodes::episodes()
+                .get_podcast_episode_by_id(episode_id)
+                .map(|opt| {
+                    opt.map(|podcast_inner| {
+                        PodcastEpisodeDto::from_episode_with_user(
+                            podcast_inner,
+                            api_key.as_deref(),
+                            None,
+                            &server_url,
+                        )
+                    })
                 })
-            })
         },
         |episode_id, username| {
             WatchtimeService::get_watchtime(episode_id, username)
@@ -144,29 +145,25 @@ pub async fn find_all_podcast_episodes_of_podcast(
         last_podcast_episode.last_podcast_episode.clone(),
         last_podcast_episode.only_unlistened,
         |podcast_id, last_episode, only_unlistened, _username| {
-            PodcastEpisodeService::get_podcast_episodes_of_podcast(
-                podcast_id,
-                last_episode,
-                only_unlistened,
-                &user,
-            )
-            .map(|episodes| {
-                episodes
-                    .into_iter()
-                    .map(|podcast_inner| {
-                        let mapped_podcast_episode = PodcastEpisodeDto::from_episode_with_user(
-                            podcast_inner.0,
-                            api_key.as_deref(),
-                            podcast_inner.2,
-                            &server_url,
-                        );
-                        (
-                            mapped_podcast_episode,
-                            podcast_inner.1.as_ref().map(map_episode_to_dto),
-                        )
-                    })
-                    .collect()
-            })
+            crate::episodes::episodes()
+                .get_podcast_episodes_of_podcast(podcast_id, last_episode, only_unlistened, &user)
+                .map(|episodes| {
+                    episodes
+                        .into_iter()
+                        .map(|podcast_inner| {
+                            let mapped_podcast_episode = PodcastEpisodeDto::from_episode_with_user(
+                                podcast_inner.0,
+                                api_key.as_deref(),
+                                podcast_inner.2,
+                                &server_url,
+                            );
+                            (
+                                mapped_podcast_episode,
+                                podcast_inner.1.as_ref().map(map_episode_to_dto),
+                            )
+                        })
+                        .collect()
+                })
         },
     )
     .map_err(map_podcast_episode_controller_error)?;
@@ -294,8 +291,9 @@ pub(crate) fn spawn_single_episode_download(
     episode_id: String,
 ) {
     tokio::task::spawn_blocking(move || {
-        let found =
-            PodcastEpisodeService::get_podcast_episode_by_id(&episode_id).and_then(|episode| {
+        let found = crate::episodes::episodes()
+            .get_podcast_episode_by_id(&episode_id)
+            .and_then(|episode| {
                 let episode = episode
                     .ok_or_else(|| -> CustomError { CustomErrorInner::NotFound(Warning).into() })?;
                 let podcast =
@@ -335,7 +333,8 @@ pub async fn delete_podcast_episode_locally(
 
     let library = state.media.library.clone();
     tokio::task::spawn_blocking(move || {
-        let episode = PodcastEpisodeService::get_podcast_episode_by_id(&id)?
+        let episode = crate::episodes::episodes()
+            .get_podcast_episode_by_id(&id)?
             .ok_or_else(|| -> CustomError { CustomErrorInner::NotFound(Warning).into() })?;
         library.delete_on_request(&crate::media::media_episode(&episode))
     })
@@ -369,7 +368,8 @@ pub(crate) fn resolve_episode_uuid(id: &str) -> Result<uuid::Uuid, CustomError> 
     match parse_resolved_id(id)? {
         ResolvedId::Uuid(uuid) => Ok(uuid),
         ResolvedId::Legacy(legacy) => {
-            let episode = PodcastEpisodeService::get_podcast_episode_by_legacy_id(legacy)?
+            let episode = crate::episodes::episodes()
+                .get_podcast_episode_by_legacy_id(legacy)?
                 .ok_or_else(|| CustomError::from(CustomErrorInner::NotFound(Warning)))?;
             uuid::Uuid::parse_str(&episode.id)
                 .map_err(|_| CustomErrorInner::NotFound(Warning).into())

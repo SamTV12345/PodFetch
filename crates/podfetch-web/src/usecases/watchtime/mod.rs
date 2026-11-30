@@ -174,14 +174,12 @@ impl WatchtimeUseCase {
     fn find_podcast_episode_for_action(
         action: &podfetch_listening::domain::episode::Episode,
     ) -> Result<Option<PodcastEpisode>, CustomError> {
-        use crate::usecases::podcast_episode::PodcastEpisodeUseCase;
-
         if let Some(guid) = action.guid.as_deref().filter(|g| !g.is_empty())
-            && let Some(found) = PodcastEpisodeUseCase::get_podcast_episode_by_guid(guid)?
+            && let Some(found) = crate::episodes::episodes().get_podcast_episode_by_guid(guid)?
         {
             return Ok(Some(found));
         }
-        PodcastEpisodeUseCase::get_podcast_episode_by_url(&action.episode, None)
+        crate::episodes::episodes().get_podcast_episode_by_url(&action.episode, None)
     }
 
     /// Seconds listened for a GPodder `play` action.
@@ -225,8 +223,8 @@ impl WatchtimeUseCase {
     }
 
     pub fn get_watchtime(episode_id: &str, username: &str) -> Result<Option<Episode>, CustomError> {
-        use crate::usecases::podcast_episode::PodcastEpisodeUseCase;
-        let Some(podcast_episode) = PodcastEpisodeUseCase::get_podcast_episode_by_id(episode_id)?
+        let Some(podcast_episode) =
+            crate::episodes::episodes().get_podcast_episode_by_id(episode_id)?
         else {
             return Ok(None);
         };
@@ -245,7 +243,6 @@ impl WatchtimeUseCase {
     pub fn get_last_watched_episodes(
         user: &Principal,
     ) -> Result<Vec<(PodcastEpisode, Episode, Podcast)>, CustomError> {
-        use crate::usecases::podcast_episode::PodcastEpisodeUseCase;
         use std::collections::HashMap;
 
         let listener = Listener::new(user.id.as_uuid(), user.username.clone());
@@ -253,11 +250,11 @@ impl WatchtimeUseCase {
             .find_last_played(&listener)
             .map_err(CustomError::from)?;
         let guids: Vec<String> = played.iter().filter_map(|a| a.guid.clone()).collect();
-        let episodes: HashMap<String, PodcastEpisode> =
-            PodcastEpisodeUseCase::get_podcast_episodes_by_guids(&guids)?
-                .into_iter()
-                .map(|episode| (episode.guid.clone(), episode))
-                .collect();
+        let episodes: HashMap<String, PodcastEpisode> = crate::episodes::episodes()
+            .get_podcast_episodes_by_guids(&guids)?
+            .into_iter()
+            .map(|episode| (episode.guid.clone(), episode))
+            .collect();
         let podcast_ids: Vec<Uuid> = episodes
             .values()
             .filter_map(|episode| Uuid::parse_str(&episode.podcast_id).ok())
@@ -292,9 +289,7 @@ impl WatchtimeUseCase {
         username: String,
     ) -> Result<(), CustomError> {
         let found_episode =
-            crate::usecases::podcast_episode::PodcastEpisodeUseCase::get_podcast_episode_by_id(
-                podcast_episode_id,
-            )?;
+            crate::episodes::episodes().get_podcast_episode_by_id(podcast_episode_id)?;
 
         let Some(found_episode) = found_episode else {
             return Err(CustomErrorInner::NotFound(Warning).into());
@@ -367,10 +362,7 @@ impl WatchtimeUseCase {
         played: bool,
     ) -> Result<usize, CustomError> {
         let podcast = crate::services::podcast::service::PodcastService::get_podcast(podcast_id)?;
-        let episodes =
-            crate::usecases::podcast_episode::PodcastEpisodeUseCase::get_episodes_by_podcast_id(
-                podcast_id,
-            )?;
+        let episodes = crate::episodes::episodes().get_episodes_by_podcast_id(podcast_id)?;
         let now = Utc::now().naive_utc();
         let repo = Self::repo();
         let listener = Self::listener(username)?;

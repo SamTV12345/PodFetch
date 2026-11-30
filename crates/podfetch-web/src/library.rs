@@ -35,11 +35,7 @@ pub fn liked_episodes_of_podcast(
 ) -> Result<std::collections::HashSet<String>, common_infrastructure::error::CustomError> {
     let favorites = favorite_episodes();
     let mut liked = std::collections::HashSet::new();
-    for episode in
-        crate::usecases::podcast_episode::PodcastEpisodeUseCase::get_episodes_by_podcast_id(
-            podcast_id,
-        )?
-    {
+    for episode in crate::episodes::episodes().get_episodes_by_podcast_id(podcast_id)? {
         let id = uuid::Uuid::parse_str(&episode.id).map_err(|_| {
             common_infrastructure::error::CustomError::from(
                 common_infrastructure::error::CustomErrorInner::Unknown(

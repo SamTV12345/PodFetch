@@ -5,7 +5,6 @@ use crate::controllers::podcast_episode_controller::{
 };
 use crate::services::episode_triage::service::DEFAULT_PAGE_SIZE;
 use crate::url_rewriting::resolve_server_url_from_headers;
-use crate::usecases::podcast_episode::PodcastEpisodeUseCase as PodcastEpisodeService;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::{Extension, Json};
@@ -141,7 +140,8 @@ pub async fn set_episode_triage(
         .into()
     })?;
     let episode_uuid = resolve_episode_uuid(&id)?;
-    let episode = PodcastEpisodeService::get_podcast_episode_by_internal_id(episode_uuid)?
+    let episode = crate::episodes::episodes()
+        .get_podcast_episode_by_internal_id(episode_uuid)?
         .ok_or_else(|| -> CustomError { CustomErrorInner::NotFound(Warning).into() })?;
 
     state
