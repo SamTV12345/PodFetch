@@ -549,6 +549,12 @@ mod tests {
         fn forget(&self, _: &[String]) -> Result<(), CustomError> {
             unreachable!("downloads don't forget files")
         }
+        fn find_by_path(&self, _: &str) -> Result<Option<EpisodeFile>, CustomError> {
+            unreachable!("downloads don't look files up by path")
+        }
+        fn select(&self, _: &crate::files::FileSelection) -> Result<Vec<String>, CustomError> {
+            unreachable!("downloads don't select files")
+        }
     }
 
     struct NoSegments;

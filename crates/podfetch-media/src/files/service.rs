@@ -1,4 +1,4 @@
-use super::domain::{EpisodeFile, EpisodeFileRepository};
+use super::domain::{EpisodeFile, EpisodeFileRepository, FileSelection};
 use chrono::NaiveDateTime;
 use common_infrastructure::error::CustomError;
 use std::sync::Arc;
@@ -18,6 +18,16 @@ impl EpisodeFileService {
             .repository
             .find(episode_id)?
             .unwrap_or_else(|| EpisodeFile::none(episode_id)))
+    }
+
+    /// The file whose audio or image is stored at `path`.
+    pub fn file_at(&self, path: &str) -> Result<Option<EpisodeFile>, CustomError> {
+        self.repository.find_by_path(path)
+    }
+
+    /// The ids of the episodes whose files are selected.
+    pub fn select(&self, selection: &FileSelection) -> Result<Vec<String>, CustomError> {
+        self.repository.select(selection)
     }
 
     /// Records where the downloaded audio file and its image ended up. No
@@ -82,6 +92,35 @@ mod tests {
     impl EpisodeFileRepository for MemoryRepository {
         fn find(&self, episode_id: &str) -> Result<Option<EpisodeFile>, CustomError> {
             Ok(self.0.lock().unwrap().get(episode_id).cloned())
+        }
+
+        fn find_by_path(&self, path: &str) -> Result<Option<EpisodeFile>, CustomError> {
+            Ok(self
+                .0
+                .lock()
+                .unwrap()
+                .values()
+                .find(|f| {
+                    f.file_episode_path.as_deref() == Some(path)
+                        || f.file_image_path.as_deref() == Some(path)
+                })
+                .cloned())
+        }
+
+        fn select(&self, selection: &FileSelection) -> Result<Vec<String>, CustomError> {
+            let mut ids: Vec<String> = self
+                .0
+                .lock()
+                .unwrap()
+                .values()
+                .filter(|f| selection.matches(f))
+                .map(|f| f.episode_id.clone())
+                .collect();
+            ids.sort();
+            if let FileSelection::WithFileAfter { limit, .. } = selection {
+                ids.truncate(usize::try_from(*limit).unwrap_or(0));
+            }
+            Ok(ids)
         }
 
         fn modify(

@@ -33,8 +33,44 @@ impl EpisodeFile {
     }
 }
 
+/// Which episodes' files to select.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FileSelection {
+    /// Downloaded and not deleted by a user.
+    Downloaded,
+    /// Deleted by a user.
+    DeletedByUser,
+    /// Downloaded before the given time.
+    DownloadedBefore(NaiveDateTime),
+    /// With an audio file, in episode id order, after `after` (exclusive)
+    /// when given; at most `limit`.
+    WithFileAfter { after: Option<String>, limit: i64 },
+}
+
+impl FileSelection {
+    /// Whether `file` is selected (ignoring the order and limit of
+    /// [`FileSelection::WithFileAfter`]).
+    pub fn matches(&self, file: &EpisodeFile) -> bool {
+        match self {
+            Self::Downloaded => file.download_location.is_some() && !file.deleted,
+            Self::DeletedByUser => file.deleted,
+            Self::DownloadedBefore(cutoff) => file.download_time.is_some_and(|t| t < *cutoff),
+            Self::WithFileAfter { after, .. } => {
+                file.file_episode_path.is_some()
+                    && after.as_ref().is_none_or(|after| file.episode_id > *after)
+            }
+        }
+    }
+}
+
 pub trait EpisodeFileRepository: Send + Sync {
     fn find(&self, episode_id: &str) -> Result<Option<EpisodeFile>, CustomError>;
+
+    /// The file whose audio or image is stored at `path`.
+    fn find_by_path(&self, path: &str) -> Result<Option<EpisodeFile>, CustomError>;
+
+    /// The ids of the episodes whose files are selected.
+    fn select(&self, selection: &FileSelection) -> Result<Vec<String>, CustomError>;
 
     /// Applies `change` to the episode's file state in one transaction. A
     /// state left empty is not stored.
@@ -46,4 +82,47 @@ pub trait EpisodeFileRepository: Send + Sync {
 
     /// Forgets the file state of the episodes (they leave the catalog).
     fn forget(&self, episode_ids: &[String]) -> Result<(), CustomError>;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn file(change: impl FnOnce(&mut EpisodeFile)) -> EpisodeFile {
+        let mut file = EpisodeFile::none("e5");
+        change(&mut file);
+        file
+    }
+
+    #[test]
+    fn selections_match_by_file_state() {
+        let time = chrono::DateTime::from_timestamp(1_000_000, 0)
+            .unwrap()
+            .naive_utc();
+        let downloaded = file(|f| {
+            f.download_location = Some("Local".into());
+            f.download_time = Some(time);
+            f.file_episode_path = Some("/a.mp3".into());
+        });
+        let deleted = file(|f| {
+            f.download_location = Some("Local".into());
+            f.deleted = true;
+        });
+
+        assert!(FileSelection::Downloaded.matches(&downloaded));
+        assert!(!FileSelection::Downloaded.matches(&deleted));
+        assert!(FileSelection::DeletedByUser.matches(&deleted));
+        assert!(
+            FileSelection::DownloadedBefore(time + chrono::Duration::seconds(1))
+                .matches(&downloaded)
+        );
+        assert!(!FileSelection::DownloadedBefore(time).matches(&downloaded));
+        let after = |after: &str| FileSelection::WithFileAfter {
+            after: Some(after.into()),
+            limit: 1,
+        };
+        assert!(after("e4").matches(&downloaded));
+        assert!(!after("e5").matches(&downloaded));
+        assert!(!after("e4").matches(&deleted), "no audio file");
+    }
 }
