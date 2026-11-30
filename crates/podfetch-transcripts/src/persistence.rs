@@ -1,14 +1,15 @@
-use crate::db::{DBType, Database, PersistenceError};
+use crate::domain::{
+    PodcastEpisodeTranscript, PodcastEpisodeTranscriptRepository, TranscriptSearchHit,
+    TranscriptSegment, TranscriptSource, TranscriptStatus, TranscriptionJob,
+    TranscriptionJobRepository, TranscriptionJobStatus, UpsertTranscript,
+};
 use chrono::NaiveDateTime;
+use common_infrastructure::db::{DBType, Database, PersistenceError};
+use common_infrastructure::error::CustomError;
 use diesel::prelude::{Insertable, Queryable, Selectable};
 use diesel::sql_types::{BigInt, Double, Integer, Nullable, Text};
 use diesel::{
     Connection, ExpressionMethods, OptionalExtension, QueryDsl, QueryableByName, RunQueryDsl,
-};
-use podfetch_domain::podcast_episode_transcript::{
-    PodcastEpisodeTranscript, PodcastEpisodeTranscriptRepository, TranscriptSearchHit,
-    TranscriptSegment, TranscriptSource, TranscriptStatus, TranscriptionJob,
-    TranscriptionJobRepository, TranscriptionJobStatus, UpsertTranscript,
 };
 use std::ops::DerefMut;
 use uuid::Uuid;
@@ -724,17 +725,182 @@ impl TranscriptionJobRepository for DieselTranscriptionJobRepository {
     }
 }
 
+// ── PodcastEpisodeTranscript ─────────────────────────────────────────────────
+
+pub struct PodcastEpisodeTranscriptRepositoryImpl {
+    inner: DieselPodcastEpisodeTranscriptRepository,
+}
+
+impl PodcastEpisodeTranscriptRepositoryImpl {
+    pub fn new(database: Database) -> Self {
+        Self {
+            inner: DieselPodcastEpisodeTranscriptRepository::new(database),
+        }
+    }
+}
+
+impl PodcastEpisodeTranscriptRepository for PodcastEpisodeTranscriptRepositoryImpl {
+    type Error = CustomError;
+
+    fn upsert(&self, transcript: UpsertTranscript) -> Result<Uuid, Self::Error> {
+        self.inner.upsert(transcript).map_err(Into::into)
+    }
+
+    fn get_by_episode_id(
+        &self,
+        episode_id: Uuid,
+    ) -> Result<Vec<PodcastEpisodeTranscript>, Self::Error> {
+        self.inner.get_by_episode_id(episode_id).map_err(Into::into)
+    }
+
+    fn get_all(&self) -> Result<Vec<PodcastEpisodeTranscript>, Self::Error> {
+        self.inner.get_all().map_err(Into::into)
+    }
+
+    fn get_by_id(&self, id: Uuid) -> Result<Option<PodcastEpisodeTranscript>, Self::Error> {
+        self.inner.get_by_id(id).map_err(Into::into)
+    }
+
+    fn set_file_path(&self, id: Uuid, file_path: &str) -> Result<(), Self::Error> {
+        self.inner.set_file_path(id, file_path).map_err(Into::into)
+    }
+
+    fn set_status(
+        &self,
+        id: Uuid,
+        status: TranscriptStatus,
+        error: Option<&str>,
+    ) -> Result<(), Self::Error> {
+        self.inner.set_status(id, status, error).map_err(Into::into)
+    }
+
+    fn set_preferred(
+        &self,
+        episode_id: Uuid,
+        preferred_id: Option<Uuid>,
+    ) -> Result<(), Self::Error> {
+        self.inner
+            .set_preferred(episode_id, preferred_id)
+            .map_err(Into::into)
+    }
+
+    fn replace_segments(
+        &self,
+        transcript_id: Uuid,
+        segments: &[TranscriptSegment],
+    ) -> Result<(), Self::Error> {
+        self.inner
+            .replace_segments(transcript_id, segments)
+            .map_err(Into::into)
+    }
+
+    fn get_segments(&self, transcript_id: Uuid) -> Result<Vec<TranscriptSegment>, Self::Error> {
+        self.inner.get_segments(transcript_id).map_err(Into::into)
+    }
+
+    fn search(
+        &self,
+        query: &str,
+        podcast_id: Option<Uuid>,
+        page: i64,
+        page_size: i64,
+    ) -> Result<Vec<TranscriptSearchHit>, Self::Error> {
+        self.inner
+            .search(query, podcast_id, page, page_size)
+            .map_err(Into::into)
+    }
+
+    fn delete_by_episode_ids(&self, episode_ids: &[Uuid]) -> Result<(), Self::Error> {
+        self.inner
+            .delete_by_episode_ids(episode_ids)
+            .map_err(Into::into)
+    }
+}
+
+// ── TranscriptionJob ──────────────────────────────────────────────────────────
+
+pub struct TranscriptionJobRepositoryImpl {
+    inner: DieselTranscriptionJobRepository,
+}
+
+impl TranscriptionJobRepositoryImpl {
+    pub fn new(database: Database) -> Self {
+        Self {
+            inner: DieselTranscriptionJobRepository::new(database),
+        }
+    }
+}
+
+impl TranscriptionJobRepository for TranscriptionJobRepositoryImpl {
+    type Error = CustomError;
+
+    fn enqueue(&self, episode_id: Uuid) -> Result<Option<TranscriptionJob>, Self::Error> {
+        self.inner.enqueue(episode_id).map_err(Into::into)
+    }
+
+    fn next_pending(&self) -> Result<Option<TranscriptionJob>, Self::Error> {
+        self.inner.next_pending().map_err(Into::into)
+    }
+
+    fn set_status(
+        &self,
+        id: Uuid,
+        status: TranscriptionJobStatus,
+        error: Option<&str>,
+    ) -> Result<(), Self::Error> {
+        self.inner.set_status(id, status, error).map_err(Into::into)
+    }
+
+    fn increment_attempts(&self, id: Uuid) -> Result<i32, Self::Error> {
+        self.inner.increment_attempts(id).map_err(Into::into)
+    }
+
+    fn reset_running_to_pending(&self) -> Result<usize, Self::Error> {
+        self.inner.reset_running_to_pending().map_err(Into::into)
+    }
+
+    fn get_by_episode_id(&self, episode_id: Uuid) -> Result<Option<TranscriptionJob>, Self::Error> {
+        self.inner.get_by_episode_id(episode_id).map_err(Into::into)
+    }
+
+    fn delete_by_episode_ids(&self, episode_ids: &[Uuid]) -> Result<(), Self::Error> {
+        self.inner
+            .delete_by_episode_ids(episode_ids)
+            .map_err(Into::into)
+    }
+}
+
 // ── Tests ─────────────────────────────────────────────────────────────────
 
 #[cfg(all(test, feature = "sqlite"))]
 mod tests {
     use super::*;
-    use crate::db::{database, test_db::setup};
+    use std::sync::{Mutex, MutexGuard, OnceLock};
 
-    // Shares the crate-wide DB test lock (which also runs migrations) so these
-    // tests serialize against every other DB-touching test module. The lock
-    // lives in `crate::db::test_db` — never reintroduce a module-local one, or
-    // parallel `run_migrations()` calls race on `__diesel_schema_migrations`.
+    /// One migrated SQLite database for this test binary.
+    fn database() -> Database {
+        static DATABASE: OnceLock<Database> = OnceLock::new();
+        DATABASE
+            .get_or_init(|| {
+                let path = std::env::temp_dir()
+                    .join(format!("pf-transcripts-{}.db", uuid::Uuid::new_v4()));
+                let database = Database::from_url(&format!("sqlite://{}", path.display()), 4)
+                    .expect("sqlite test database");
+                podfetch_persistence::migrate(&database);
+                database
+            })
+            .clone()
+    }
+
+    /// Serializes the tests: they share the database.
+    fn setup() -> MutexGuard<'static, ()> {
+        static LOCK: Mutex<()> = Mutex::new(());
+        let guard = LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        database();
+        guard
+    }
 
     mod seed_schema {
         diesel::table! {

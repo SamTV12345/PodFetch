@@ -4,6 +4,5 @@ pub mod schema;
 pub use db::{database, get_connection, migrate, run_migrations};
 
 pub mod adapters;
-pub mod podcast_episode_transcript;
 pub mod podcast_settings;
 pub mod settings;

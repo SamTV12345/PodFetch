@@ -15,9 +15,9 @@ use axum::{Extension, http};
 use common_infrastructure::error::ErrorSeverity::Warning;
 use common_infrastructure::error::{CustomError, CustomErrorInner};
 use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
-use podfetch_domain::podcast_episode_transcript::PodcastEpisodeTranscript;
-use podfetch_domain::podcast_episode_transcript::TranscriptSegment;
 use podfetch_identity::api::Principal;
+use podfetch_transcripts::domain::PodcastEpisodeTranscript;
+use podfetch_transcripts::domain::TranscriptSegment;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use utoipa_axum::router::OpenApiRouter;
@@ -240,7 +240,7 @@ pub async fn get_transcripts_of_episode(
     // it as a virtual `generated` entry (or fold its fresher state into an
     // existing one) so clients can show a status badge across reloads.
     if let Some(job) = state.transcript_service.get_job_by_episode_id(episode_id)?
-        && job.status != podfetch_domain::podcast_episode_transcript::TranscriptionJobStatus::Done
+        && job.status != podfetch_transcripts::domain::TranscriptionJobStatus::Done
     {
         match transcripts.iter_mut().find(|t| t.source == "generated") {
             Some(generated) => {
@@ -485,15 +485,15 @@ mod tests {
     use axum::extract::{Path, State};
     use common_infrastructure::error::CustomErrorInner;
     use diesel::prelude::*;
-    use podfetch_domain::podcast_episode_transcript::{
+    use podfetch_identity::api::Principal;
+    use podfetch_identity::domain::user::User;
+    use podfetch_persistence::db::{database, get_connection};
+    use podfetch_persistence::schema::podcast_episodes::dsl as pe_dsl;
+    use podfetch_transcripts::domain::{
         PodcastEpisodeTranscriptRepository, TranscriptSegment, TranscriptSource, TranscriptStatus,
         UpsertTranscript,
     };
-    use podfetch_identity::api::Principal;
-    use podfetch_identity::domain::user::User;
-    use podfetch_persistence::adapters::PodcastEpisodeTranscriptRepositoryImpl;
-    use podfetch_persistence::db::{database, get_connection};
-    use podfetch_persistence::schema::podcast_episodes::dsl as pe_dsl;
+    use podfetch_transcripts::persistence::PodcastEpisodeTranscriptRepositoryImpl;
     use serde_json::{Value, json};
     use serial_test::serial;
     use uuid::Uuid;
