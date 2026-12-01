@@ -81,7 +81,6 @@ mod tests {
     use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
     use diesel::RunQueryDsl;
     use diesel::sql_types::{BigInt, Text};
-    use serial_test::serial;
 
     /// Tables that reference episodes without a foreign key.
     const WITHOUT_FOREIGN_KEY: &[(&str, &str)] = &[("episode_triages", "episode_id")];
@@ -286,7 +285,6 @@ mod tests {
     /// The other contexts clear their rows while the catalog's rows still
     /// exist, so no `ON DELETE CASCADE` can have done it for them.
     #[tokio::test]
-    #[serial]
     async fn every_context_clears_its_references_itself() {
         let _ts = handle_test_startup().await;
         let state = app_state();
@@ -337,7 +335,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn removing_a_podcast_leaves_nothing_behind_and_is_announced() {
         let _ts = handle_test_startup().await;
         let state = app_state();

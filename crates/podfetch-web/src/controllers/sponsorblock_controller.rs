@@ -167,11 +167,9 @@ pub fn get_sponsorblock_router() -> OpenApiRouter<AppState> {
 mod tests {
     use crate::test_support::tests::handle_test_startup;
     use serde_json::{Value, json};
-    use serial_test::serial;
     use uuid::Uuid;
 
     #[tokio::test]
-    #[serial]
     async fn sponsorblock_settings_default_then_roundtrip() {
         let server = handle_test_startup().await;
 

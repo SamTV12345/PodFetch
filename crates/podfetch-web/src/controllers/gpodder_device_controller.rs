@@ -213,9 +213,8 @@ mod tests {
     use crate::test_utils::test_builder::device_test_builder::tests::DevicePostTestDataBuilder;
     use crate::test_utils::test_builder::user_test_builder::tests::UserTestDataBuilder;
     use podfetch_gpodder::dto::subscription::SubscriptionChangesToClient;
-    use serial_test::serial;
 
-    async fn register_device(server: &TestServerWrapper<'_>, username: &str) -> String {
+    async fn register_device(server: &TestServerWrapper, username: &str) -> String {
         let device = DevicePostTestDataBuilder::new().build();
         let response = server
             .test_server
@@ -230,7 +229,7 @@ mod tests {
     }
 
     async fn put_groups(
-        server: &TestServerWrapper<'_>,
+        server: &TestServerWrapper,
         groups: serde_json::Value,
     ) -> (u16, Option<GPodderSyncGroupsResponse>) {
         let response = server
@@ -244,7 +243,7 @@ mod tests {
     }
 
     async fn device_subscriptions(
-        server: &TestServerWrapper<'_>,
+        server: &TestServerWrapper,
         username: &str,
         device: &str,
     ) -> SubscriptionChangesToClient {
@@ -270,7 +269,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_manage_sync_groups() {
         let mut server = handle_test_startup().await;
         let user = crate::test_support::tests::app_state()
@@ -370,7 +368,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_web_group_keeps_favorites_in_sync() {
         let mut server = handle_test_startup().await;
         let user = crate::test_support::tests::app_state()

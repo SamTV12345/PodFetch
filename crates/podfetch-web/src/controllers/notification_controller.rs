@@ -72,7 +72,6 @@ mod tests {
     use podfetch_notifications::dto::Notification;
     use podfetch_notifications::persistence::NotificationRepositoryImpl;
     use serde_json::json;
-    use serial_test::serial;
 
     /// Stores a notification as it is, bypassing the event handlers.
     fn insert_notification(
@@ -93,7 +92,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_unread_notifications() {
         // given
         let test_server = handle_test_startup().await;
@@ -110,7 +108,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_dismiss_notifications() {
         let test_server = handle_test_startup().await;
         // given
@@ -129,7 +126,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_dismiss_notification_endpoint_marks_notification_as_dismissed() {
         let test_server = handle_test_startup().await;
 
@@ -161,7 +157,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_dismiss_notification_endpoint_with_unknown_id_is_noop() {
         let test_server = handle_test_startup().await;
 
@@ -184,7 +179,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_dismiss_notification_endpoint_rejects_invalid_payload() {
         let test_server = handle_test_startup().await;
 
@@ -218,7 +212,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_unread_notifications_filters_out_dismissed_items() {
         let test_server = handle_test_startup().await;
 
@@ -251,7 +244,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_unread_notifications_orders_by_created_at_desc() {
         let test_server = handle_test_startup().await;
 
@@ -285,7 +277,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_dismiss_notification_endpoint_is_idempotent() {
         let test_server = handle_test_startup().await;
 
@@ -322,7 +313,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_notification_endpoints_return_client_error_for_wrong_http_method() {
         let test_server = handle_test_startup().await;
 
@@ -340,7 +330,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_notification_endpoints_return_client_error_for_additional_wrong_methods() {
         let test_server = handle_test_startup().await;
 
@@ -358,7 +347,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_notification_endpoints_return_not_found_for_invalid_paths() {
         let test_server = handle_test_startup().await;
 
@@ -382,7 +370,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_dismiss_notification_endpoint_rejects_missing_body() {
         let test_server = handle_test_startup().await;
 
@@ -394,7 +381,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_dismiss_notification_with_unknown_uuids_is_noop() {
         let test_server = handle_test_startup().await;
 
@@ -424,7 +410,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_dismiss_all_notifications_with_many_notifications() {
         let test_server = handle_test_startup().await;
         for _ in 0..1500 {

@@ -287,7 +287,6 @@ mod tests {
     use podfetch_identity::api::Principal;
     use podfetch_persistence::schema::settings::dsl as s_dsl;
     use serde_json::json;
-    use serial_test::serial;
 
     fn assert_client_error_status(status: u16) {
         assert!(
@@ -305,7 +304,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_settings_returns_defaults() {
         let server = handle_test_startup().await;
 
@@ -319,7 +317,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_update_name_updates_settings_values() {
         let server = handle_test_startup().await;
 
@@ -353,7 +350,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_opml_local_returns_xml() {
         let server = handle_test_startup().await;
 
@@ -366,7 +362,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_update_settings_persists_values() {
         let server = handle_test_startup().await;
 
@@ -408,7 +403,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_new_boolean_settings_persist_when_enabled() {
         let server = handle_test_startup().await;
 
@@ -457,7 +451,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_max_parallel_downloads_defaults_persists_and_tolerates_omission() {
         let server = handle_test_startup().await;
 
@@ -527,7 +520,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_update_settings_rejects_invalid_payload() {
         let server = handle_test_startup().await;
 
@@ -554,7 +546,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_update_name_rejects_invalid_replacement_strategy() {
         let server = handle_test_startup().await;
 
@@ -575,7 +566,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_run_cleanup_and_rescan_endpoints_return_ok() {
         let server = handle_test_startup().await;
 
@@ -590,7 +580,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_settings_returns_not_found_when_settings_missing() {
         let server = handle_test_startup().await;
 
@@ -603,7 +592,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_admin_settings_handlers_return_forbidden_for_non_admin_user() {
         let _server = crate::test_support::tests::handle_test_startup().await;
         let user = non_admin_user();
@@ -690,7 +678,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_settings_endpoints_return_client_error_for_wrong_http_methods() {
         let server = handle_test_startup().await;
 
@@ -711,7 +698,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_settings_endpoints_return_not_found_for_invalid_paths() {
         let server = handle_test_startup().await;
 
@@ -729,7 +715,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_sponsorblock_enabled_defaults_persists_and_tolerates_omission() {
         let server = handle_test_startup().await;
 

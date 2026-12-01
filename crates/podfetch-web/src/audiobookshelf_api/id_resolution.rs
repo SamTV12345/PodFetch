@@ -168,7 +168,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial_test::serial]
     async fn resolvers_reject_wrong_prefixes_before_any_db_lookup() {
         // The prefix mismatch short-circuits with NotFound *before* any
         // lookup; the test server only provides the services' connection.

@@ -142,14 +142,12 @@ mod tests {
     use crate::gpodder_api::auth::test_support::tests::create_auth_gpodder;
     use crate::test_support::tests::handle_test_startup;
     use crate::test_utils::test_builder::user_test_builder::tests::UserTestDataBuilder;
-    use serial_test::serial;
 
     fn app_state() -> AppState {
         crate::test_support::tests::app_state()
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_settings_empty() {
         let mut server = handle_test_startup().await;
         let state = app_state();
@@ -169,7 +167,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_save_and_get_settings() {
         let mut server = handle_test_startup().await;
         let state = app_state();
@@ -207,7 +204,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_settings_remove_keys() {
         let mut server = handle_test_startup().await;
         let state = app_state();
@@ -243,7 +239,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_settings_device_scope() {
         let mut server = handle_test_startup().await;
         let state = app_state();

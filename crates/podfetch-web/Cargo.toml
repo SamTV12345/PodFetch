@@ -54,7 +54,6 @@ utoipa-scalar = { workspace = true }
 clokwerk = { workspace = true }
 http = { workspace = true }
 mime_guess = { workspace = true }
-serial_test = { workspace = true }
 # Auth
 jsonwebtoken = { workspace = true }
 base64 = { workspace = true }

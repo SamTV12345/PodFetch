@@ -289,14 +289,12 @@ mod tests {
     use crate::test_support::tests::handle_test_startup;
     use crate::test_utils::test_builder::device_test_builder::tests::DevicePostTestDataBuilder;
     use crate::test_utils::test_builder::user_test_builder::tests::UserTestDataBuilder;
-    use serial_test::serial;
 
     fn app_state() -> AppState {
         crate::test_support::tests::app_state()
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_device_updates() {
         let mut server = handle_test_startup().await;
         let state = app_state();
@@ -351,7 +349,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_sync_devices_empty() {
         let mut server = handle_test_startup().await;
         let state = app_state();
@@ -388,7 +385,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_sync_devices_synchronize_and_stop() {
         let mut server = handle_test_startup().await;
         let state = app_state();

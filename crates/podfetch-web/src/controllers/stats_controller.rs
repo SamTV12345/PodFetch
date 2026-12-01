@@ -64,7 +64,6 @@ mod tests {
     use podfetch_persistence::schema::podcast_episodes::dsl as pe_dsl;
     use serde::Deserialize;
     use serde_json::Value;
-    use serial_test::serial;
     use uuid::Uuid;
 
     #[derive(Debug, Deserialize)]
@@ -149,7 +148,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_stats_overview_aggregates_data() {
         let server = handle_test_startup().await;
         let _username = ENVIRONMENT_SERVICE
@@ -248,7 +246,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_stats_overview_respects_date_range() {
         let server = handle_test_startup().await;
         let _username = ENVIRONMENT_SERVICE
@@ -311,7 +308,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_stats_overview_rejects_invalid_datetime_query() {
         let server = handle_test_startup().await;
 
@@ -324,7 +320,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_stats_overview_rejects_from_after_to() {
         let server = handle_test_startup().await;
 
@@ -337,7 +332,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_stats_overview_clamps_top_limit_to_maximum() {
         let server = handle_test_startup().await;
         let _username = ENVIRONMENT_SERVICE
@@ -394,7 +388,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_stats_overview_rejects_invalid_to_datetime_query() {
         let server = handle_test_startup().await;
 
@@ -407,7 +400,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_stats_overview_accepts_rfc3339_range() {
         let server = handle_test_startup().await;
         let _username = ENVIRONMENT_SERVICE
@@ -463,7 +455,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_stats_overview_clamps_top_limit_to_minimum_one() {
         let server = handle_test_startup().await;
         let _username = ENVIRONMENT_SERVICE
@@ -519,7 +510,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_stats_overview_prefixes_relative_image_urls_with_forwarded_headers() {
         let mut server = handle_test_startup().await;
         let _username = ENVIRONMENT_SERVICE
@@ -582,7 +572,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_stats_overview_returns_client_error_for_wrong_http_methods() {
         let server = handle_test_startup().await;
 
@@ -597,7 +586,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_stats_endpoints_return_not_found_for_invalid_paths() {
         let server = handle_test_startup().await;
 
@@ -609,7 +597,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_stats_overview_rejects_trailing_slash_path_variant() {
         let server = handle_test_startup().await;
 
@@ -618,7 +605,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_stats_overview_rejects_invalid_top_limit_query_values() {
         let server = handle_test_startup().await;
 
@@ -642,7 +628,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_stats_overview_rejects_empty_date_query_values() {
         let server = handle_test_startup().await;
 

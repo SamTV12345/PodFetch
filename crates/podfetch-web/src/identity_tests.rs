@@ -15,7 +15,6 @@ mod tests {
     use podfetch_identity::services::user_auth::service::UserAuthService;
     use podfetch_library::domain::filter::{Filter, FilterRepository};
     use podfetch_library::persistence::FilterRepositoryImpl;
-    use serial_test::serial;
     use std::sync::Arc;
 
     /// Build a `UserAuthService` that behaves like a deployment with **no**
@@ -42,7 +41,6 @@ mod tests {
     /// `REFERENCES users(id)` foreign key. Seeding the row keeps the FK intact
     /// while making the reference valid.
     #[tokio::test]
-    #[serial]
     async fn standard_user_is_seeded_so_fk_bound_writes_succeed() {
         // Migrates the DB, enables `PRAGMA foreign_keys = ON`, and starts clean.
         let _ts = handle_test_startup().await;
@@ -89,7 +87,6 @@ mod tests {
     /// When a named admin username is configured the requester is a real
     /// database user, so the standard user must not be seeded.
     #[tokio::test]
-    #[serial]
     async fn standard_user_is_not_seeded_when_admin_username_configured() {
         let _ts = handle_test_startup().await;
 
@@ -109,7 +106,6 @@ mod tests {
     /// OIDC onboarding creates users without an api_key, but the UI needs one
     /// to open its socket.io connection (#2282).
     #[tokio::test]
-    #[serial]
     async fn ensure_api_key_generates_once_and_persists() {
         let _ts = handle_test_startup().await;
 
@@ -138,7 +134,6 @@ mod tests {
     /// Deleting a user stores `UserDeleted` together with the deletion, so
     /// the other contexts can clean up their data for that user.
     #[tokio::test]
-    #[serial]
     async fn deleting_a_user_publishes_user_deleted() {
         let _ts = handle_test_startup().await;
 
@@ -179,7 +174,6 @@ mod tests {
     /// `authenticate` accepts the right password only and treats unknown
     /// users and users without a local password alike.
     #[tokio::test]
-    #[serial]
     async fn authenticate_checks_the_local_password() {
         let _ts = handle_test_startup().await;
         let auth = UserAuthService::new(
@@ -223,7 +217,6 @@ mod tests {
 
     /// `rotate_api_key` replaces the key: the old one no longer finds the user.
     #[tokio::test]
-    #[serial]
     async fn rotate_api_key_invalidates_the_old_key() {
         let _ts = handle_test_startup().await;
         let auth = UserAuthService::new(

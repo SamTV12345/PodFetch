@@ -26,7 +26,6 @@ mod tests {
     use crate::test_support::tests::handle_test_startup;
     use axum::http::HeaderMap;
     use serde_json::Value;
-    use serial_test::serial;
 
     fn assert_client_error_status(status: u16) {
         assert!(
@@ -36,7 +35,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_manifest_returns_base_structure() {
         let server = handle_test_startup().await;
 
@@ -56,7 +54,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_manifest_uses_forwarded_headers_for_urls() {
         let mut server = handle_test_startup().await;
         server
@@ -82,7 +79,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_manifest_uses_first_forwarded_host_when_multiple_are_present() {
         let mut server = handle_test_startup().await;
         server
@@ -103,7 +99,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_manifest_falls_back_to_env_server_url_when_host_headers_missing() {
         let server = handle_test_startup().await;
 
@@ -121,7 +116,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_manifest_direct_handler_without_headers_uses_empty_fallback() {
         let _server = handle_test_startup().await;
         let response = super::get_manifest(
@@ -136,7 +130,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_manifest_returns_client_error_for_wrong_http_method() {
         let server = handle_test_startup().await;
 

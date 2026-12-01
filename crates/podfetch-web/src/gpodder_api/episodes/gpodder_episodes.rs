@@ -154,13 +154,11 @@ pub mod tests {
     use crate::gpodder_api::episodes::gpodder_episodes::EpisodeActionResponse;
     use crate::test_support::tests::handle_test_startup;
     use crate::test_utils::test_builder::user_test_builder::tests::UserTestDataBuilder;
-    use serial_test::serial;
 
     fn app_state() -> AppState {
         crate::test_support::tests::app_state()
     }
 
-    #[serial]
     #[tokio::test]
     async fn test_get_episodes_action() {
         let mut test_server = handle_test_startup().await;
@@ -179,7 +177,6 @@ pub mod tests {
         assert_eq!(json.actions.len(), 0);
     }
 
-    #[serial]
     #[tokio::test]
     async fn test_guid_fallback_updates_existing_episode_action() {
         let mut test_server = handle_test_startup().await;
@@ -255,7 +252,6 @@ pub mod tests {
         );
     }
 
-    #[serial]
     #[tokio::test]
     async fn test_get_favorites_empty() {
         let mut test_server = handle_test_startup().await;
@@ -301,7 +297,6 @@ pub mod tests {
         episode_id
     }
 
-    #[serial]
     #[tokio::test]
     async fn test_play_actions_create_listening_events() {
         let mut test_server = handle_test_startup().await;

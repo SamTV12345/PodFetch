@@ -9,7 +9,6 @@ mod tests {
     use podfetch_audiobooks::persistence::MediaProgressRepositoryImpl;
     use podfetch_identity::events::UserDeleted;
     use podfetch_kernel::UserId;
-    use serial_test::serial;
     use uuid::Uuid;
 
     fn progress_of(user_id: Uuid, item: &str) -> MediaProgress {
@@ -34,7 +33,6 @@ mod tests {
     /// The Audiobookshelf tables have no foreign key to the users; the
     /// audiobooks context removes a deleted user's progress itself.
     #[tokio::test]
-    #[serial]
     async fn user_deleted_removes_audiobook_progress() {
         let _ts = handle_test_startup().await;
         let leaving = Uuid::now_v7();

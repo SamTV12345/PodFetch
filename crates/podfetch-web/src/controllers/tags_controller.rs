@@ -167,7 +167,6 @@ mod tests {
     use podfetch_identity::api::Principal;
     use podfetch_library::dto::tags::{Color, Tag};
     use serde_json::json;
-    use serial_test::serial;
     use uuid::Uuid;
 
     fn admin_username() -> String {
@@ -207,7 +206,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_insert_update_and_delete_tag() {
         let server = handle_test_startup().await;
         let tag_name = unique_name("Backend");
@@ -260,7 +258,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_add_and_remove_podcast_from_tag() {
         let server = handle_test_startup().await;
         let _username = admin_username();
@@ -318,7 +315,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_update_and_delete_unknown_tag_return_not_found() {
         let server = handle_test_startup().await;
         let unknown_tag_id = "tag-does-not-exist";
@@ -342,7 +338,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_add_and_remove_podcast_with_unknown_tag_return_not_found() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4().to_string();
@@ -373,7 +368,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_insert_tag_rejects_invalid_payload() {
         let server = handle_test_startup().await;
 
@@ -400,7 +394,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_tag_handlers_return_not_found_for_other_user_tag_access() {
         let server = handle_test_startup().await;
 
@@ -445,7 +438,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_add_podcast_to_tag_rejects_non_numeric_podcast_id() {
         let server = handle_test_startup().await;
 

@@ -21,7 +21,6 @@ mod tests {
     use podfetch_media::persistence::{DieselEpisodeFileRepository, DieselSponsorblockRepository};
     use podfetch_media::sponsorblock::{SkipPreferences, SponsorSegment, SponsorblockRepository};
     use podfetch_persistence::schema::podcast_episodes::dsl as pe;
-    use serial_test::serial;
     use uuid::Uuid;
 
     fn repository() -> DieselSponsorblockRepository {
@@ -113,7 +112,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn segments_are_stored_ordered_and_replaced() {
         let _ts = handle_test_startup().await;
         let episode_id = episode();
@@ -143,7 +141,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn preferences_are_created_then_updated() {
         let _ts = handle_test_startup().await;
         let (user, _) = admin();
@@ -168,7 +165,6 @@ mod tests {
     /// handles `identity.user_deleted`, without relying on the foreign key
     /// cascade: the user row still exists here.
     #[tokio::test]
-    #[serial]
     async fn user_deleted_removes_sponsorblock_preferences() {
         let _ts = handle_test_startup().await;
         let state = app_state();
@@ -214,7 +210,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn episode_files_are_changed_in_place_and_not_kept_empty() {
         let _ts = handle_test_startup().await;
         let id = episode();
@@ -251,7 +246,6 @@ mod tests {
     /// The catalog writes only its own columns: saving an episode it read
     /// before a download finished keeps what the download recorded.
     #[tokio::test]
-    #[serial]
     async fn catalog_update_keeps_the_file_state() {
         let _ts = handle_test_startup().await;
         let id = episode();
@@ -278,7 +272,6 @@ mod tests {
     /// Two podcasts can carry the same enclosure URL; a download marks only
     /// the episode that was downloaded.
     #[tokio::test]
-    #[serial]
     async fn a_download_is_recorded_for_the_downloaded_episode_only() {
         let _ts = handle_test_startup().await;
         let url = "https://example.com/shared.mp3";
@@ -307,7 +300,6 @@ mod tests {
     /// Deleting a file keeps the user's "deleted" mark while the download
     /// state goes; downloading again lifts it.
     #[tokio::test]
-    #[serial]
     async fn deleting_locally_marks_the_file_and_forgets_the_download() {
         let _ts = handle_test_startup().await;
         let id = episode();
@@ -388,7 +380,6 @@ mod tests {
     /// enclosure is unreachable, which the download announces as failed).
     /// Episodes the user deleted stay deleted.
     #[tokio::test]
-    #[serial]
     async fn a_refreshed_podcast_gets_its_episodes_downloaded() {
         let _ts = handle_test_startup().await;
         let state = app_state();
@@ -430,7 +421,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn without_auto_download_a_refresh_downloads_nothing() {
         let _ts = handle_test_startup().await;
         let state = app_state();
@@ -462,7 +452,6 @@ mod tests {
     /// wrote in between (the busy timeout doesn't apply); `modify` must take
     /// the write lock first.
     #[tokio::test]
-    #[serial]
     async fn concurrent_file_changes_do_not_lock_each_other_out() {
         let _ts = handle_test_startup().await;
         let podcast_id = podcast("parallel");
@@ -546,7 +535,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn a_file_deleted_on_request_is_gone_and_stays_gone() {
         let _ts = handle_test_startup().await;
         let id = episode_with(&podcast("lib-delete"), "d1", "https://example.com/d1.mp3");
@@ -567,7 +555,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn a_resync_forgets_downloads_whose_file_is_gone() {
         let _ts = handle_test_startup().await;
         let podcast_id = podcast("lib-resync");
@@ -590,7 +577,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn removing_a_podcasts_files_keeps_the_episodes_asked_for() {
         let _ts = handle_test_startup().await;
         let podcast_id = podcast("lib-remove");
@@ -622,7 +608,6 @@ mod tests {
 
     /// Cleanup removes the files of old episodes, but not of favorites.
     #[tokio::test]
-    #[serial]
     async fn the_cleanup_spares_favorites() {
         let _ts = handle_test_startup().await;
         let podcast_id = podcast("lib-cleanup");
@@ -672,7 +657,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn the_media_library_selects_files_by_their_state() {
         let _ts = handle_test_startup().await;
         let podcast_id = podcast("selection");
@@ -749,7 +733,6 @@ mod tests {
     /// The inbox leaves out what users deleted, even when a whole page of
     /// the newest episodes is deleted.
     #[tokio::test]
-    #[serial]
     async fn the_inbox_fills_its_page_past_deleted_episodes() {
         let _ts = handle_test_startup().await;
         let podcast_id = podcast("inbox-deleted");
@@ -779,7 +762,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn the_archive_lists_downloaded_episodes_newest_first() {
         let _ts = handle_test_startup().await;
         let podcast_id = podcast("archive");
@@ -811,7 +793,6 @@ mod tests {
     /// Paging among many ids works across the chunks the query is split
     /// into.
     #[tokio::test]
-    #[serial]
     async fn a_page_among_many_ids_spans_the_chunks() {
         let _ts = handle_test_startup().await;
         let podcast_id = podcast("chunks");
@@ -836,7 +817,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn the_rescan_pages_through_episodes_with_files() {
         let _ts = handle_test_startup().await;
         let podcast_id = podcast("rescan-pages");
@@ -860,7 +840,6 @@ mod tests {
     /// The web layer's episodes are the catalog's with the media library's
     /// file state, in the catalog's order.
     #[tokio::test]
-    #[serial]
     async fn episodes_are_composed_from_catalog_and_media_library() {
         let _ts = handle_test_startup().await;
         let podcast_id = podcast("compose");
@@ -907,7 +886,6 @@ mod tests {
     /// An episode's track number is its position by recording date,
     /// counting from 1.
     #[tokio::test]
-    #[serial]
     async fn track_numbers_follow_the_recording_date() {
         let _ts = handle_test_startup().await;
         let podcast_id = podcast("tracks");

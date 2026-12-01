@@ -5,7 +5,7 @@ pub mod tests {
     use base64::engine::general_purpose;
     use podfetch_identity::domain::user::User;
 
-    pub async fn create_auth_gpodder(server: &mut TestServerWrapper<'_>, user: &User) {
+    pub async fn create_auth_gpodder(server: &mut TestServerWrapper, user: &User) {
         let encoded_auth =
             general_purpose::STANDARD.encode(format!("{}:{}", user.username, "password"));
         server.test_server.clear_headers();

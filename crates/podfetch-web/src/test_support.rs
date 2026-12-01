@@ -2,26 +2,13 @@
 #[cfg(test)]
 pub mod tests {
     use axum_test::TestServer;
-    use std::sync::MutexGuard;
 
-    pub struct TestServerWrapper<'a> {
+    pub struct TestServerWrapper {
         pub test_server: TestServer,
-        pub mutex: MutexGuard<'a, ()>,
         /// The application state of this test, on its own database.
         pub state: crate::app_state::AppState,
         _database: TestDatabase,
-    }
-
-    pub static GLOBAL_MUTEX: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
-    fn lock_global_mutex_recovering_poison<'a>() -> MutexGuard<'a, ()> {
-        match GLOBAL_MUTEX.lock() {
-            Ok(guard) => guard,
-            Err(poisoned) => {
-                eprintln!("GLOBAL_MUTEX is poisoned, recovering lock for continued test execution");
-                poisoned.into_inner()
-            }
-        }
+        _files: TestFolder,
     }
 
     #[cfg(all(feature = "postgresql", not(feature = "sqlite")))]
@@ -161,8 +148,8 @@ pub mod tests {
         use std::sync::Once;
         static INIT: Once = Once::new();
         // SAFETY: This runs exactly once (via `Once`) before any other test
-        // code accesses the environment, and tests are serialised by
-        // GLOBAL_MUTEX, so there are no concurrent readers.
+        // code accesses the environment; `Once` makes every other caller wait
+        // until it is done.
         INIT.call_once(|| unsafe {
             // Enable GPodder routes in tests
             std::env::set_var("GPODDER_INTEGRATION_ENABLED", "true");
@@ -285,14 +272,16 @@ pub mod tests {
         processor.stop(std::time::Duration::from_secs(1)).await;
     }
 
-    pub async fn handle_test_startup<'a>() -> TestServerWrapper<'a> {
+    pub async fn handle_test_startup() -> TestServerWrapper {
         ensure_test_env_vars();
-        // The database is the test's own; only what is still shared
-        // (environment, files on disk) is serialized by the lock.
+        // Everything the test writes is its own: a database and a podcast
+        // folder of its own, so tests run in parallel.
         let test_database = TestDatabase::create().await;
-        let mutex = lock_global_mutex_recovering_poison();
+        let files = TestFolder::create();
+        let mut environment = common_infrastructure::runtime::ENVIRONMENT_SERVICE.clone();
+        environment.default_podfetch_folder = files.path.display().to_string();
         let application = crate::application::Application::build(
-            std::sync::Arc::new(common_infrastructure::runtime::ENVIRONMENT_SERVICE.clone()),
+            std::sync::Arc::new(environment),
             test_database.database(),
         )
         .expect("test application starts");
@@ -302,13 +291,33 @@ pub mod tests {
         test_server.add_header("Authorization", "Basic cG9zdGdyZXM6cG9zdGdyZXM=");
         TestServerWrapper {
             test_server,
-            mutex,
             state,
             _database: test_database,
+            _files: files,
         }
     }
 
-    impl Drop for TestServerWrapper<'_> {
+    /// A temporary podcast folder of the test's own, removed when dropped.
+    pub struct TestFolder {
+        pub path: std::path::PathBuf,
+    }
+
+    impl TestFolder {
+        fn create() -> Self {
+            let path =
+                std::env::temp_dir().join(format!("podfetch-test-files-{}", uuid::Uuid::new_v4()));
+            std::fs::create_dir_all(&path).expect("test podcast folder");
+            Self { path }
+        }
+    }
+
+    impl Drop for TestFolder {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.path);
+        }
+    }
+
+    impl Drop for TestServerWrapper {
         fn drop(&mut self) {
             CURRENT.with(|current| *current.borrow_mut() = None);
         }

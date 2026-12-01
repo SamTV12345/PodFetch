@@ -330,14 +330,12 @@ mod test {
     use crate::test_support::tests::handle_test_startup;
     use crate::test_utils::test::create_random_user;
     use common_infrastructure::config::ReverseProxyConfig;
-    use serial_test::serial;
 
     fn app_state() -> AppState {
         crate::test_support::tests::app_state()
     }
 
     #[test]
-    #[serial]
     fn test_basic_auth_login() {
         let result = AuthFilter::extract_basic_auth("Basic dGVzdDp0ZXN0");
         assert!(result.is_ok());
@@ -347,7 +345,6 @@ mod test {
     }
 
     #[test]
-    #[serial]
     fn test_basic_auth_login_with_special_characters() {
         let result = AuthFilter::extract_basic_auth("Basic dGVzdCTDvMOWOnRlc3Q=");
         assert!(result.is_ok());
@@ -356,7 +353,6 @@ mod test {
         assert_eq!(p, "test");
     }
 
-    #[serial]
     #[tokio::test]
     async fn test_proxy_auth_with_no_header_in_request_auto_sign_up() {
         let _router = handle_test_startup().await;
@@ -379,7 +375,6 @@ mod test {
         assert!(result.is_err());
     }
 
-    #[serial]
     #[tokio::test]
     async fn test_proxy_auth_with_header_in_request_auto_sign_up() {
         let _server = handle_test_startup().await;
@@ -402,7 +397,6 @@ mod test {
         assert!(result.is_err());
     }
 
-    #[serial]
     #[tokio::test]
     async fn test_proxy_auth_with_header_in_request_auto_sign_up_false() {
         let _server = handle_test_startup().await;
@@ -426,7 +420,6 @@ mod test {
         assert!(result.is_ok());
     }
 
-    #[serial]
     #[tokio::test]
     async fn test_basic_auth_no_header() {
         let _router = handle_test_startup().await;
@@ -441,7 +434,6 @@ mod test {
         assert!(result.is_err());
     }
 
-    #[serial]
     #[tokio::test]
     async fn test_basic_auth_header_no_user() {
         let _router = handle_test_startup().await;
@@ -457,7 +449,6 @@ mod test {
         assert!(result.is_err());
     }
 
-    #[serial]
     #[tokio::test]
     async fn test_basic_auth_header_other_user() {
         // given
@@ -481,7 +472,6 @@ mod test {
         assert!(result.is_err());
     }
 
-    #[serial]
     #[tokio::test]
     async fn test_basic_auth_header_correct_user_wrong_password() {
         // given

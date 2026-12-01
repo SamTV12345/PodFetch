@@ -500,7 +500,6 @@ mod tests {
     };
     use podfetch_transcripts::persistence::PodcastEpisodeTranscriptRepositoryImpl;
     use serde_json::{Value, json};
-    use serial_test::serial;
     use uuid::Uuid;
 
     fn unique(prefix: &str) -> String {
@@ -596,7 +595,6 @@ mod tests {
     // ── GET /transcripts + GET /transcript (no data) ────────────────────
 
     #[tokio::test]
-    #[serial]
     async fn episode_without_transcripts_returns_empty_list_and_404_for_preferred() {
         let server = handle_test_startup().await;
         let episode_id = seed_episode();
@@ -620,7 +618,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn transcript_list_reflects_active_transcription_job_as_generated_entry() {
         let server = handle_test_startup().await;
         let episode_id = seed_episode();
@@ -650,7 +647,6 @@ mod tests {
     // ── GET /transcripts + GET /transcript (seeded) ─────────────────────
 
     #[tokio::test]
-    #[serial]
     async fn episode_with_seeded_transcript_returns_list_and_preferred_content() {
         let server = handle_test_startup().await;
         let episode_id = seed_episode();
@@ -690,7 +686,6 @@ mod tests {
     // ── GET .../file + .../file/apiKey/{key} ────────────────────────────
 
     #[tokio::test]
-    #[serial]
     async fn get_transcript_file_streams_bytes_with_stored_mime_type() {
         let server = handle_test_startup().await;
         let episode_id = seed_episode();
@@ -719,7 +714,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn get_transcript_file_returns_404_for_wrong_episode() {
         let server = handle_test_startup().await;
         let episode_id = seed_episode();
@@ -739,7 +733,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn get_transcript_file_with_valid_api_key_streams_bytes_without_any_auth_session() {
         let server = handle_test_startup().await;
         let episode_id = seed_episode();
@@ -773,7 +766,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn get_transcript_file_with_invalid_api_key_is_forbidden_without_any_auth_session() {
         let server = handle_test_startup().await;
         let episode_id = seed_episode();
@@ -795,7 +787,6 @@ mod tests {
     // ── GET /transcripts/search ──────────────────────────────────────────
 
     #[tokio::test]
-    #[serial]
     async fn search_finds_seeded_segment() {
         let server = handle_test_startup().await;
         let episode_id = seed_episode();
@@ -828,7 +819,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn search_with_no_match_returns_empty_list() {
         let server = handle_test_startup().await;
 
@@ -843,7 +833,6 @@ mod tests {
     // ── POST /podcasts/episodes/{id}/transcribe ─────────────────────────
 
     #[tokio::test]
-    #[serial]
     async fn enqueue_transcription_without_config_returns_503() {
         let server = handle_test_startup().await;
         let episode_id = seed_episode();
@@ -858,7 +847,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn enqueue_transcription_rejects_non_privileged_user() {
         let _server = crate::test_support::tests::handle_test_startup().await;
         let non_privileged = non_admin_user();
@@ -882,7 +870,6 @@ mod tests {
     // ── POST /settings/transcripts/reparse ───────────────────────────────
 
     #[tokio::test]
-    #[serial]
     async fn reparse_transcripts_forbidden_for_non_admin() {
         let server = handle_test_startup().await;
         let non_admin = non_admin_user();
@@ -903,7 +890,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn reparse_transcripts_succeeds_for_admin_over_http() {
         let server = handle_test_startup().await;
 

@@ -662,7 +662,6 @@ mod tests {
     use podfetch_persistence::schema::podcast_episodes::dsl as pe_dsl;
     use podfetch_persistence::schema::subscriptions::dsl as subs_dsl;
     use serde_json::json;
-    use serial_test::serial;
     use uuid::Uuid;
 
     fn unique_name(prefix: &str) -> String {
@@ -722,7 +721,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_retrieve_episode_sample_format() {
         let server = handle_test_startup().await;
 
@@ -738,7 +736,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_find_all_podcast_episodes_and_get_single_by_id() {
         let server = handle_test_startup().await;
 
@@ -784,7 +781,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_podcast_episode_by_id_returns_not_found_for_unknown_id() {
         let server = handle_test_startup().await;
 
@@ -796,7 +792,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_like_podcast_episode_persists_favorite() {
         let server = handle_test_startup().await;
 
@@ -839,7 +834,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_available_podcasts_not_in_webview_uses_local_subscriptions() {
         let server = handle_test_startup().await;
 
@@ -893,7 +887,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_timeline_returns_items_without_external_calls() {
         let server = handle_test_startup().await;
 
@@ -925,7 +918,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_find_all_chapters_of_episode_returns_empty_when_none_exist() {
         let server = handle_test_startup().await;
 
@@ -959,7 +951,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_delete_podcast_episode_locally_marks_episode_deleted() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4().to_string();
@@ -993,7 +984,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_delete_podcast_episode_locally_returns_not_found_for_unknown_id() {
         let server = handle_test_startup().await;
 
@@ -1005,7 +995,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_like_podcast_episode_rejects_invalid_payload() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4().to_string();
@@ -1037,7 +1026,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_admin_episode_handlers_return_forbidden_for_non_admin_user() {
         let _server = crate::test_support::tests::handle_test_startup().await;
         let non_admin = non_admin_user();
@@ -1076,7 +1064,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_download_unknown_episode_is_noop_and_returns_ok() {
         let server = handle_test_startup().await;
 
@@ -1097,7 +1084,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_resync_db_clears_flags_for_missing_files() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4().to_string();
@@ -1140,7 +1126,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_delete_all_downloaded_files_removes_files_and_clears_flags() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4().to_string();
@@ -1194,7 +1179,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_download_all_missing_returns_accepted() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4().to_string();
@@ -1222,7 +1206,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_download_range_returns_accepted() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4().to_string();
@@ -1251,7 +1234,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_resync_files_returns_accepted() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4().to_string();
@@ -1279,7 +1261,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_batch_actions_reject_non_admin_users() {
         let _server = crate::test_support::tests::handle_test_startup().await;
         // Batch operations touch every episode of a podcast and so are
@@ -1350,7 +1331,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_delete_all_downloaded_files_preserves_favorited_episodes() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4().to_string();
@@ -1431,7 +1411,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_batch_actions_reject_non_integer_podcast_id() {
         let server = handle_test_startup().await;
 
@@ -1443,7 +1422,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_mark_all_episodes_played_and_unplayed() {
         let server = handle_test_startup().await;
         let podcast = crate::test_support::tests::app_state()
@@ -1472,7 +1450,7 @@ mod tests {
                 .execute(&mut get_connection())
                 .unwrap();
         }
-        let unplayed = |server: &crate::test_support::tests::TestServerWrapper<'_>| {
+        let unplayed = |server: &crate::test_support::tests::TestServerWrapper| {
             server.test_server.get(&format!(
                 "/api/v1/podcasts/{}/episodes?only_unlistened=true",
                 podcast.id
@@ -1581,7 +1559,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_delete_podcast_with_favourited_episode() {
         let server = handle_test_startup().await;
         let podcast_id = podcast_with_directory(temp_podcast_dir().to_str().unwrap());
@@ -1610,7 +1587,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_delete_podcast_files_when_directory_is_already_gone() {
         let server = handle_test_startup().await;
         let missing = temp_podcast_dir();
@@ -1628,7 +1604,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_delete_podcast_removes_its_directory() {
         let server = handle_test_startup().await;
         let directory = temp_podcast_dir();
