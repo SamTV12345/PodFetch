@@ -1,8 +1,3 @@
-use std::sync::LazyLock;
-
-use crate::config::EnvironmentService;
-use crate::logging::init_logging;
-
 pub const ITUNES_URL: &str = "https://itunes.apple.com/search";
 pub const PODCAST_FILENAME: &str = "podcast";
 pub const PODCAST_IMAGENAME: &str = "image";
@@ -19,18 +14,6 @@ pub fn is_default_image_url(url: &str) -> bool {
         || trimmed == format!("/{DEFAULT_IMAGE_URL}")
         || trimmed.ends_with(&format!("/{DEFAULT_IMAGE_URL}"))
 }
-
-pub static ENVIRONMENT_SERVICE: LazyLock<EnvironmentService> = LazyLock::new(|| {
-    init_logging();
-    #[cfg(test)]
-    {
-        let env = EnvironmentService::for_tests();
-        println!("Environment: {:?}", env.database_url);
-        env
-    }
-    #[cfg(not(test))]
-    EnvironmentService::new()
-});
 
 #[cfg(test)]
 mod default_image_tests {

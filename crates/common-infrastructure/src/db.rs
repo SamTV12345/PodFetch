@@ -1,8 +1,6 @@
-use crate::config::EnvironmentService;
 use diesel::Connection;
 use diesel::r2d2::ConnectionManager;
 use r2d2::Pool;
-use std::sync::OnceLock;
 #[cfg(any(feature = "sqlite", not(feature = "postgresql")))]
 use std::time::Duration;
 
@@ -24,8 +22,6 @@ pub struct Database {
     pool: DbPool,
 }
 
-static DATABASE: OnceLock<Database> = OnceLock::new();
-
 impl Database {
     pub fn from_url(database_url: &str, _max_connections: u32) -> Result<Self, PersistenceError> {
         let pool = match DBType::establish(database_url)? {
@@ -43,29 +39,6 @@ impl Database {
     ) -> Result<r2d2::PooledConnection<ConnectionManager<DBType>>, PersistenceError> {
         self.pool.get().map_err(PersistenceError::Pool)
     }
-}
-
-pub fn shared_database(environment: &EnvironmentService) -> Result<Database, PersistenceError> {
-    if let Some(database) = DATABASE.get() {
-        return Ok(database.clone());
-    }
-
-    let database = Database::from_url(
-        &environment.database_url,
-        environment.max_database_connections(),
-    )?;
-    let _ = DATABASE.set(database);
-
-    Ok(DATABASE
-        .get()
-        .expect("database should be initialized")
-        .clone())
-}
-
-pub fn shared_connection(
-    environment: &EnvironmentService,
-) -> Result<r2d2::PooledConnection<ConnectionManager<DBType>>, PersistenceError> {
-    shared_database(environment)?.connection()
 }
 
 #[cfg(any(feature = "sqlite", not(feature = "postgresql")))]

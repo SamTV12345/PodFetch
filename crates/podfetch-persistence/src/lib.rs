@@ -1,7 +1,7 @@
 pub mod db;
 pub mod schema;
 
-pub use db::{database, get_connection, migrate, run_migrations};
+pub use db::migrate;
 
 pub mod adapters;
 pub mod podcast_settings;

@@ -4,9 +4,9 @@
 #[cfg(test)]
 mod tests {
 
+    use crate::test_support::tests::ENVIRONMENT_SERVICE;
     use crate::test_support::tests::test_connection as get_connection;
     use crate::test_support::tests::{app_state, handle_test_startup};
-    use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
     use diesel::{ExpressionMethods, RunQueryDsl};
     use podfetch_identity::events::UserDeleted;
     use podfetch_kernel::UserId;

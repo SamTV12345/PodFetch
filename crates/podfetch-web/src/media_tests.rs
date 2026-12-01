@@ -4,13 +4,13 @@
 #[cfg(test)]
 mod tests {
 
+    use crate::test_support::tests::ENVIRONMENT_SERVICE;
     use crate::test_support::tests::{
         app_state, change_episode_files, episode_by_id, handle_test_startup, process_events,
     };
     use crate::test_support::tests::{
         test_connection as get_connection, test_database as database,
     };
-    use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
     use diesel::{ExpressionMethods, QueryDsl, RunQueryDsl};
     use podfetch_catalog::domain::podcast_episode::PodcastEpisodeRepository;
     use podfetch_catalog::persistence::podcast_episode::DieselPodcastEpisodeRepository;

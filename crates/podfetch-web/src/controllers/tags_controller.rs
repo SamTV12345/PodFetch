@@ -158,12 +158,12 @@ pub fn get_tags_router() -> OpenApiRouter<AppState> {
 #[cfg(test)]
 mod tests {
     use crate::app_state::AppState;
+    use crate::test_support::tests::ENVIRONMENT_SERVICE;
     use crate::test_support::tests::handle_test_startup;
     use crate::test_utils::test_builder::user_test_builder::tests::UserTestDataBuilder;
     use axum::extract::{Path, State};
     use axum::{Extension, Json};
     use common_infrastructure::error::CustomErrorInner;
-    use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
     use podfetch_identity::api::Principal;
     use podfetch_library::dto::tags::{Color, Tag};
     use serde_json::json;
