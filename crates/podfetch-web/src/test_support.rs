@@ -60,6 +60,8 @@ pub mod tests {
     /// database of its own in the shared Postgres container. Migrated on
     /// creation, removed when dropped.
     pub struct TestDatabase {
+        /// Unique per test; part of the database's file name or name.
+        id: String,
         database: common_infrastructure::db::Database,
         #[cfg(feature = "sqlite")]
         path: std::path::PathBuf,
@@ -70,22 +72,23 @@ pub mod tests {
     impl TestDatabase {
         #[cfg(feature = "sqlite")]
         pub async fn create() -> Self {
-            let path =
-                std::env::temp_dir().join(format!("podfetch-test-{}.db", uuid::Uuid::new_v4()));
+            let id = uuid::Uuid::new_v4().simple().to_string();
+            let path = std::env::temp_dir().join(format!("podfetch-test-{id}.db"));
             let database = common_infrastructure::db::Database::from_url(
                 &format!("sqlite://{}", path.display()),
                 4,
             )
             .expect("test database opens");
             podfetch_persistence::migrate(&database);
-            Self { database, path }
+            Self { id, database, path }
         }
 
         #[cfg(all(feature = "postgresql", not(feature = "sqlite")))]
         pub async fn create() -> Self {
             use diesel::{Connection, RunQueryDsl};
             ensure_shared_postgres_container().await;
-            let name = format!("test_{}", uuid::Uuid::new_v4().simple());
+            let id = uuid::Uuid::new_v4().simple().to_string();
+            let name = format!("test_{id}");
             let mut admin = diesel::PgConnection::establish(POSTGRES_ADMIN_URL)
                 .expect("connects to the test postgres");
             diesel::sql_query(format!("CREATE DATABASE {name}"))
@@ -97,7 +100,12 @@ pub mod tests {
             )
             .expect("test database opens");
             podfetch_persistence::migrate(&database);
-            Self { database, name }
+            Self { id, database, name }
+        }
+
+        /// Unique per test; appears in the database's connection URL.
+        pub fn id(&self) -> &str {
+            &self.id
         }
 
         pub fn database(&self) -> common_infrastructure::db::Database {
@@ -324,6 +332,13 @@ pub mod tests {
     impl Drop for TestFolder {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.path);
+        }
+    }
+
+    impl TestServerWrapper {
+        /// Unique per test; appears in the test database's connection URL.
+        pub fn database_id(&self) -> &str {
+            self._database.id()
         }
     }
 

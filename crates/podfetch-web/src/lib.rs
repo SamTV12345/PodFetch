@@ -67,6 +67,8 @@ mod identity_tests;
 mod library_tests;
 mod listening_tests;
 mod media_tests;
+#[cfg(test)]
+mod query_count_tests;
 
 // File access API adapter
 pub mod api_file_access;
