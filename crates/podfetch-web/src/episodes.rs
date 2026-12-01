@@ -82,12 +82,6 @@ pub fn compose(episode: CatalogEpisode, file: EpisodeFile) -> PodcastEpisodeEnti
     }
 }
 
-/// The episodes with their file states, in the given order. One lookup in
-/// the media library for all of them.
-pub fn with_files(episodes: Vec<CatalogEpisode>) -> Result<Vec<PodcastEpisodeEntity>, CustomError> {
-    self::episodes().compose(episodes)
-}
-
 /// Percent-encodes the last path segment (the file name) of `url`.
 pub fn map_to_local_url(url: &str) -> String {
     match url.rsplit_once('/') {
@@ -612,18 +606,6 @@ impl Episodes {
     ) -> Result<Vec<PodcastEpisodeEntity>, CustomError> {
         self.get_episodes_by_podcast_id(podcast_id)
     }
-}
-
-/// Stores a new podcast image (podcasts own it; the episode pipeline
-/// calls this when a feed brings a new one).
-pub fn update_podcast_image(id: &str, image_url: &str) -> Result<(), CustomError> {
-    crate::services::podcast::service::podcasts().update_podcast_image(
-        id,
-        image_url,
-        &common_infrastructure::runtime::ENVIRONMENT_SERVICE
-            .default_file_handler
-            .to_string(),
-    )
 }
 
 #[cfg(test)]

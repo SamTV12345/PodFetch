@@ -49,7 +49,13 @@ pub async fn start_command_line(state: &AppState, mut args: Args) -> Result<(), 
                                 .get_podcast_by_rss_feed(&replaced_feed)
                                 .expect("Error getting podcast");
 
-                            podfetch_web::catalog_ports::refresh_episodes(&podcast)?;
+                            podfetch_web::feeds::FeedPipeline::standalone(
+                                podfetch_persistence::db::database(),
+                                std::sync::Arc::new(
+                                    common_infrastructure::runtime::ENVIRONMENT_SERVICE.clone(),
+                                ),
+                            )
+                            .refresh_episodes(&podcast)?;
                             podfetch_web::media::auto_download_now(&podcast.id)
                         }
                         None => {
@@ -61,10 +67,16 @@ pub async fn start_command_line(state: &AppState, mut args: Args) -> Result<(), 
                 "refresh-all" => {
                     let podcasts = podfetch_web::services::podcast::service::podcasts()
                         .get_all_podcasts_raw()?;
+                    let feeds = podfetch_web::feeds::FeedPipeline::standalone(
+                        podfetch_persistence::db::database(),
+                        std::sync::Arc::new(
+                            common_infrastructure::runtime::ENVIRONMENT_SERVICE.clone(),
+                        ),
+                    );
                     for podcast in podcasts {
                         println!("Refreshing podcast {}", podcast.name);
 
-                        podfetch_web::catalog_ports::refresh_episodes(&podcast)?;
+                        feeds.refresh_episodes(&podcast)?;
                         podfetch_web::media::auto_download_now(&podcast.id)?;
                     }
                     Ok(())

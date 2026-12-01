@@ -857,7 +857,10 @@ mod tests {
                     .unwrap()
             })
             .collect();
-        let composed = crate::episodes::with_files(catalog).unwrap();
+        let composed = crate::test_support::tests::app_state()
+            .episodes
+            .with_files(catalog)
+            .unwrap();
 
         assert_eq!(ids(&composed), [stored.clone(), plain.clone()]);
         let (with_file, without) = (&composed[0], &composed[1]);

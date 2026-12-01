@@ -149,13 +149,6 @@ impl PodcastService {
         })
     }
 
-    pub fn refresh_podcast(podcast: &Podcast, bus: &EventBus) -> Result<(), CustomError> {
-        tracing::info!("Refreshing podcast: {}", podcast.name);
-        crate::catalog_ports::refresh_episodes(podcast)?;
-        Self::announce_refreshed(podcast, bus);
-        Ok(())
-    }
-
     /// Tells the other contexts that the podcast's episodes were refreshed
     /// from its feed; the media library then auto-downloads the latest ones.
     pub fn announce_refreshed(podcast: &Podcast, bus: &EventBus) {

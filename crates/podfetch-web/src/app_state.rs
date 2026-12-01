@@ -119,6 +119,7 @@ pub struct AppState {
     pub user_auth_service: Arc<UserAuthService>,
     pub user_onboarding_service: Arc<UserOnboardingService>,
     pub watchtime_service: Arc<WatchtimeUseCase>,
+    pub feeds: Arc<crate::feeds::FeedPipeline>,
 }
 
 impl AppState {
@@ -247,6 +248,15 @@ impl AppState {
             Arc::new(crate::services::transcript::service::CatalogLanguages(
                 podcasts.clone(),
             )),
+        ));
+        let feeds = Arc::new(crate::feeds::FeedPipeline::new(
+            database.clone(),
+            environment.clone(),
+            podcasts.clone(),
+            episodes.clone(),
+            transcript_service.clone(),
+            settings_service.clone(),
+            media.podcast_settings.clone(),
         ));
         let identity: Arc<dyn podfetch_identity::api::IdentityApi> =
             Arc::new(podfetch_identity::api::Identity::new(Arc::new(
@@ -415,6 +425,7 @@ impl AppState {
             user_auth_service,
             user_onboarding_service,
             watchtime_service,
+            feeds,
         }
     }
 }

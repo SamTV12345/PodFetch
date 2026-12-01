@@ -4,6 +4,7 @@ pub mod background;
 pub mod catalog_ports;
 pub mod episodes;
 pub mod events;
+pub mod feeds;
 pub mod file_access;
 pub mod gpodder;
 pub mod history;

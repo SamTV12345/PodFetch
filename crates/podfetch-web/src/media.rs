@@ -207,23 +207,6 @@ pub fn episode_files() -> EpisodeFileService {
     EpisodeFileService::new(Arc::new(DieselEpisodeFileRepository::new(database())))
 }
 
-/// The cover file name in effect for the podcast; "image" if the settings
-/// can't be read.
-pub fn cover_filename(podcast_id: Uuid) -> String {
-    SettingsAdapter {
-        settings: Arc::new(SettingsService::shared()),
-        podcast_settings: Arc::new(PodcastSettingsRepositoryImpl::new(database())),
-    }
-    .for_podcast(&podcast_id.to_string())
-    .map_or_else(
-        |err| {
-            tracing::warn!("Could not resolve the cover file name: {err}");
-            "image".to_string()
-        },
-        |settings| settings.cover_filename,
-    )
-}
-
 // ── Translation ─────────────────────────────────────────────────────────
 
 pub fn media_episode(episode: &PodcastEpisodeEntity) -> MediaEpisode {
