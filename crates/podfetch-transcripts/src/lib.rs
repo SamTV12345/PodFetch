@@ -11,3 +11,4 @@ pub mod parser;
 pub mod persistence;
 pub mod service;
 pub mod whisper_client;
+pub mod worker;
