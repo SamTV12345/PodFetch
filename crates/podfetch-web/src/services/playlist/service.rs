@@ -7,9 +7,7 @@ use crate::podcast_episode_dto::PodcastEpisodeDto;
 use common_infrastructure::error::CustomError;
 use podfetch_identity::api::Principal;
 use podfetch_library::domain::playlist::{Playlist, PlaylistItem, PlaylistRepository};
-use podfetch_library::persistence::PlaylistRepositoryImpl;
 use podfetch_listening::domain::episode::Episode;
-use podfetch_persistence::db::database;
 use std::sync::Arc;
 use uuid::Uuid;
 
@@ -28,25 +26,20 @@ fn parse_episode_id(episode: &str) -> Result<Uuid, CustomError> {
 pub struct PlaylistService {
     repository: Arc<dyn PlaylistRepository<Error = CustomError>>,
     episodes: Arc<crate::episodes::Episodes>,
+    watchtime: Arc<crate::usecases::watchtime::WatchtimeUseCase>,
 }
 
 impl PlaylistService {
     pub fn new(
         repository: Arc<dyn PlaylistRepository<Error = CustomError>>,
         episodes: Arc<crate::episodes::Episodes>,
+        watchtime: Arc<crate::usecases::watchtime::WatchtimeUseCase>,
     ) -> Self {
         Self {
             repository,
             episodes,
+            watchtime,
         }
-    }
-
-    /// Transitional (step 7): for code without `AppState`.
-    pub fn default_service() -> Self {
-        Self::new(
-            Arc::new(PlaylistRepositoryImpl::new(database())),
-            Arc::new(crate::episodes::episodes()),
-        )
     }
 
     fn to_playlist_dto(
@@ -93,7 +86,8 @@ impl PlaylistService {
                     .get_podcast_episode_by_internal_id(item.episode)
                     .ok()
                     .flatten()?;
-                let history = crate::usecases::watchtime::watchtime()
+                let history = self
+                    .watchtime
                     .get_watchtime(&podcast_episode.episode_id, &user.username)
                     .ok()?;
                 Some(Ok((item, podcast_episode, history)))

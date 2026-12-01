@@ -10,7 +10,6 @@ use common_infrastructure::error::{CustomError, CustomErrorInner};
 use podfetch_audiobooks::domain::library::MediaType;
 use podfetch_library::domain::playlist::PlaylistRepository;
 use podfetch_library::persistence::PlaylistRepositoryImpl;
-use podfetch_persistence::db::database;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use utoipa_axum::router::OpenApiRouter;
@@ -209,7 +208,7 @@ pub async fn list_library_playlists(
         .audiobookshelf_library_service
         .find_by_id(&library_id)?
         .ok_or_else(|| CustomError::from(CustomErrorInner::NotFound(Debug)))?;
-    let repo = PlaylistRepositoryImpl::new(database());
+    let repo = PlaylistRepositoryImpl::new(state.database.clone());
     let playlists = repo.list_by_user(user.id)?;
     let total = playlists.len();
     let limit = query.limit.unwrap_or(0);

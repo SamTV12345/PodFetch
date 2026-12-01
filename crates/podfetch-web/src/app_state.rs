@@ -185,17 +185,17 @@ impl AppState {
                 ListeningEventRepositoryImpl::new(database.clone()),
             )),
         );
+        let podcasts = Arc::new(crate::services::podcast::service::PodcastService::new(
+            database.clone(),
+        ));
         let stats_service = Arc::new(StatsService::new(
             listening_events.clone(),
-            Arc::new(crate::listening::CatalogPodcasts),
+            Arc::new(crate::listening::CatalogPodcasts(podcasts.clone())),
         ));
         let event_bus = podfetch_events::EventBus::new(
             database.clone(),
             podfetch_events::EventBusConfig::default(),
         );
-        let podcasts = Arc::new(crate::services::podcast::service::PodcastService::new(
-            database.clone(),
-        ));
         let broadcaster = crate::server::ChatServerHandle::default();
         let http = common_infrastructure::http::get_async_sync_client(&environment)
             .build()
@@ -210,13 +210,20 @@ impl AppState {
             podcasts.clone(),
         );
         let episodes = media.episodes.clone();
+        let watchtime_service = Arc::new(WatchtimeUseCase::new(
+            episodes.clone(),
+            podcasts.clone(),
+            database.clone(),
+        ));
         let episode_triage_service = Arc::new(EpisodeTriageService::new(
             Arc::new(EpisodeTriageRepositoryImpl::new(database.clone())),
             episodes.clone(),
+            watchtime_service.clone(),
         ));
         let playlist_service = Arc::new(PlaylistService::new(
             Arc::new(PlaylistRepositoryImpl::new(database.clone())),
             episodes.clone(),
+            watchtime_service.clone(),
         ));
         let podcast_settings_service = Arc::new(PodcastSettingsService::new(
             Arc::new(PodcastSettingsRepositoryImpl::new(database.clone())),
@@ -237,12 +244,9 @@ impl AppState {
             )),
             Arc::new(TranscriptionJobRepositoryImpl::new(database.clone())),
             environment.default_file_handler.clone(),
-            Arc::new(crate::services::transcript::service::CatalogLanguages),
-        ));
-        let watchtime_service = Arc::new(WatchtimeUseCase::new(
-            episodes.clone(),
-            podcasts.clone(),
-            database.clone(),
+            Arc::new(crate::services::transcript::service::CatalogLanguages(
+                podcasts.clone(),
+            )),
         ));
         let identity: Arc<dyn podfetch_identity::api::IdentityApi> =
             Arc::new(podfetch_identity::api::Identity::new(Arc::new(

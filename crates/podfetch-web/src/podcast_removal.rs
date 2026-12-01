@@ -15,7 +15,6 @@ use podfetch_catalog::persistence::chapter::PodcastEpisodeChapterRepositoryImpl;
 use podfetch_domain::podcast_settings::PodcastSettingsRepository;
 use podfetch_library::services::podcast_removal::LibraryPodcastRemoval;
 use podfetch_persistence::adapters::PodcastSettingsRepositoryImpl;
-use podfetch_persistence::db::database;
 use uuid::Uuid;
 
 /// Removes everything the other contexts keep about the podcast and its
@@ -28,9 +27,9 @@ pub fn clear_references(
     podcast_id: Uuid,
     episode_ids: &[Uuid],
 ) -> Result<(), CustomError> {
-    LibraryPodcastRemoval::new(database()).forget_podcast(podcast_id, episode_ids)?;
-    crate::usecases::watchtime::watchtime().delete_watchtime(podcast_id)?;
-    crate::services::transcript::service::default_service().forget_episodes(episode_ids)?;
+    LibraryPodcastRemoval::new(state.database.clone()).forget_podcast(podcast_id, episode_ids)?;
+    state.watchtime_service.delete_watchtime(podcast_id)?;
+    state.transcript_service.forget_episodes(episode_ids)?;
     let episode_ids: Vec<String> = episode_ids.iter().map(Uuid::to_string).collect();
     state.media.files.forget(&episode_ids)?;
     state.media.sponsorblock.forget_episodes(&episode_ids)?;
@@ -42,7 +41,8 @@ pub fn clear_references(
 /// `podcast.removed`.
 pub fn remove_podcast(state: &AppState, podcast_id: Uuid) -> Result<(), CustomError> {
     let podcast = state.podcasts.get_podcast(podcast_id)?;
-    let episode_ids = crate::episodes::episodes()
+    let episode_ids = state
+        .episodes
         .get_episodes_by_podcast_id(podcast_id)?
         .iter()
         .map(|episode| {
@@ -56,8 +56,9 @@ pub fn remove_podcast(state: &AppState, podcast_id: Uuid) -> Result<(), CustomEr
 
     clear_references(state, podcast_id, &episode_ids)?;
 
-    PodcastEpisodeChapterRepositoryImpl::new(database()).delete_by_episode_ids(&episode_ids)?;
-    PodcastSettingsRepositoryImpl::new(database()).delete_settings(podcast_id)?;
+    PodcastEpisodeChapterRepositoryImpl::new(state.database.clone())
+        .delete_by_episode_ids(&episode_ids)?;
+    PodcastSettingsRepositoryImpl::new(state.database.clone()).delete_settings(podcast_id)?;
     state.episodes.delete_episodes_of_podcast(podcast_id)?;
     state.podcasts.delete_podcast(podcast_id)?;
 
