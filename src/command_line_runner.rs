@@ -48,6 +48,9 @@ pub async fn start_command_line(state: &AppState, mut args: Args) -> Result<(), 
                             let podcast =
                                 podfetch_web::services::podcast::service::PodcastService::new(
                                     podfetch_persistence::db::database(),
+                                    podfetch_web::url_rewriting::UrlConfig::from_environment(
+                                        &common_infrastructure::runtime::ENVIRONMENT_SERVICE,
+                                    ),
                                 )
                                 .get_podcast_by_rss_feed(&replaced_feed)
                                 .expect("Error getting podcast");
@@ -75,6 +78,9 @@ pub async fn start_command_line(state: &AppState, mut args: Args) -> Result<(), 
                 "refresh-all" => {
                     let podcasts = podfetch_web::services::podcast::service::PodcastService::new(
                         podfetch_persistence::db::database(),
+                        podfetch_web::url_rewriting::UrlConfig::from_environment(
+                            &common_infrastructure::runtime::ENVIRONMENT_SERVICE,
+                        ),
                     )
                     .get_all_podcasts_raw()?;
                     let feeds = podfetch_web::feeds::FeedPipeline::standalone(
@@ -99,6 +105,9 @@ pub async fn start_command_line(state: &AppState, mut args: Args) -> Result<(), 
                 "list" => {
                     let podcasts = podfetch_web::services::podcast::service::PodcastService::new(
                         podfetch_persistence::db::database(),
+                        podfetch_web::url_rewriting::UrlConfig::from_environment(
+                            &common_infrastructure::runtime::ENVIRONMENT_SERVICE,
+                        ),
                     )
                     .get_all_podcasts_raw();
                     match podcasts {
@@ -445,6 +454,9 @@ pub fn create_debug_message() {
 
     let podcasts = podfetch_web::services::podcast::service::PodcastService::new(
         podfetch_persistence::db::database(),
+        podfetch_web::url_rewriting::UrlConfig::from_environment(
+            &common_infrastructure::runtime::ENVIRONMENT_SERVICE,
+        ),
     )
     .get_all_podcasts_raw();
 

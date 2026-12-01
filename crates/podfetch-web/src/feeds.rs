@@ -147,7 +147,10 @@ impl FeedPipeline {
     /// The pipeline wired on its own, for one-shot processes (the command
     /// line) that build no `AppState`.
     pub fn standalone(database: Database, environment: Arc<EnvironmentService>) -> Self {
-        let podcasts = Arc::new(PodcastService::new(database.clone()));
+        let podcasts = Arc::new(PodcastService::new(
+            database.clone(),
+            crate::url_rewriting::UrlConfig::from_environment(&environment),
+        ));
         let files = Arc::new(podfetch_media::files::EpisodeFileService::new(Arc::new(
             podfetch_media::persistence::DieselEpisodeFileRepository::new(database.clone()),
         )));

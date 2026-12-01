@@ -187,6 +187,7 @@ pub async fn find_podcast_by_id(
         .podcasts
         .get_favorite_state(user.id.into(), podcast_uuid)?;
     let podcast_dto = map_podcast_with_context_to_dto(
+        &state.urls,
         podcast.into(),
         favorite,
         tags,
@@ -409,6 +410,7 @@ pub async fn query_for_podcast(
         .into_iter()
         .map(|p| {
             PodcastEpisodeDto::from_episode_with_user(
+                &state.urls,
                 p,
                 None,
                 None::<FavoritePodcastEpisode>,

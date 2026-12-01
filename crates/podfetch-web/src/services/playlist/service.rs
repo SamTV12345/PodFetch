@@ -27,6 +27,7 @@ pub struct PlaylistService {
     repository: Arc<dyn PlaylistRepository<Error = CustomError>>,
     episodes: Arc<crate::episodes::Episodes>,
     watchtime: Arc<crate::usecases::watchtime::WatchtimeUseCase>,
+    urls: crate::url_rewriting::UrlConfig,
 }
 
 impl PlaylistService {
@@ -34,15 +35,18 @@ impl PlaylistService {
         repository: Arc<dyn PlaylistRepository<Error = CustomError>>,
         episodes: Arc<crate::episodes::Episodes>,
         watchtime: Arc<crate::usecases::watchtime::WatchtimeUseCase>,
+        urls: crate::url_rewriting::UrlConfig,
     ) -> Self {
         Self {
             repository,
             episodes,
             watchtime,
+            urls,
         }
     }
 
     fn to_playlist_dto(
+        &self,
         playlist: Playlist,
         items: Vec<(PlaylistItem, PodcastEpisode, Option<Episode>)>,
         api_key: Option<&str>,
@@ -53,6 +57,7 @@ impl PlaylistService {
                 |(_, podcast_episode, history): (PlaylistItem, PodcastEpisode, Option<Episode>)| {
                     PodcastEpisodeWithHistory {
                         podcast_episode: PodcastEpisodeDto::from_episode_with_user(
+                            &self.urls,
                             podcast_episode,
                             api_key,
                             None,
@@ -163,7 +168,7 @@ impl PlaylistApplicationService for PlaylistService {
     ) -> Result<Self::PlaylistDto, Self::Error> {
         let playlist = self.create_playlist_if_missing(playlist, &user)?;
         let items = self.load_playlist_items(&playlist.id, &user)?;
-        Ok(Self::to_playlist_dto(playlist, items, api_key))
+        Ok(self.to_playlist_dto(playlist, items, api_key))
     }
 
     fn update_playlist(
@@ -194,7 +199,7 @@ impl PlaylistApplicationService for PlaylistService {
 
         let playlist = self.find_playlist_by_id(&playlist_id)?;
         let items = self.load_playlist_items(&playlist.id, &user)?;
-        Ok(Self::to_playlist_dto(playlist, items, api_key))
+        Ok(self.to_playlist_dto(playlist, items, api_key))
     }
 
     fn get_all_playlists(
@@ -207,7 +212,7 @@ impl PlaylistApplicationService for PlaylistService {
             .into_iter()
             .map(|playlist| {
                 let items = self.load_playlist_items(&playlist.id, &user)?;
-                Ok(Self::to_playlist_dto(playlist, items, api_key))
+                Ok(self.to_playlist_dto(playlist, items, api_key))
             })
             .collect()
     }
@@ -220,7 +225,7 @@ impl PlaylistApplicationService for PlaylistService {
     ) -> Result<Self::PlaylistDto, Self::Error> {
         let playlist = self.find_playlist_by_user_and_id(&playlist_id, user.id.into())?;
         let items = self.load_playlist_items(&playlist_id, &user)?;
-        Ok(Self::to_playlist_dto(playlist, items, api_key))
+        Ok(self.to_playlist_dto(playlist, items, api_key))
     }
 
     fn delete_playlist_by_id(&self, user_id: Uuid, playlist_id: String) -> Result<(), Self::Error> {

@@ -8,7 +8,6 @@ use common_infrastructure::config::{EnvironmentService, ReverseProxyConfig};
 use common_infrastructure::error::ErrorSeverity::Warning;
 use common_infrastructure::error::{CustomError, CustomErrorInner, ErrorSeverity};
 use common_infrastructure::http::get_async_sync_client;
-use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 use jsonwebtoken::jwk::{Jwk, JwkSet};
 use jsonwebtoken::{Algorithm, DecodingKey, Validation, decode, decode_header};
 use podfetch_identity::api::Principal;
@@ -75,8 +74,11 @@ fn forbidden() -> CustomError {
     CustomErrorInner::Forbidden(Warning).into()
 }
 
-pub async fn get_jwks(jwks_uri: &str) -> Result<JwkSet, CustomError> {
-    get_async_sync_client(&ENVIRONMENT_SERVICE)
+pub async fn get_jwks(
+    environment: &EnvironmentService,
+    jwks_uri: &str,
+) -> Result<JwkSet, CustomError> {
+    get_async_sync_client(environment)
         .build()
         .map_err(unavailable)?
         .get(jwks_uri)
@@ -91,13 +93,17 @@ pub async fn get_jwks(jwks_uri: &str) -> Result<JwkSet, CustomError> {
 }
 
 /// Returns the key set, fetching it if it is missing or `force_refresh` is set.
-async fn jwks(jwks_uri: &str, force_refresh: bool) -> Result<Arc<JwkSet>, CustomError> {
+async fn jwks(
+    environment: &EnvironmentService,
+    jwks_uri: &str,
+    force_refresh: bool,
+) -> Result<Arc<JwkSet>, CustomError> {
     if !force_refresh
         && let Some(cached) = JWKS.read().unwrap_or_else(PoisonError::into_inner).clone()
     {
         return Ok(cached);
     }
-    let fresh = Arc::new(get_jwks(jwks_uri).await?);
+    let fresh = Arc::new(get_jwks(environment, jwks_uri).await?);
     *JWKS.write().unwrap_or_else(PoisonError::into_inner) = Some(fresh.clone());
     Ok(fresh)
 }
@@ -273,10 +279,10 @@ impl AuthFilter {
         let token = bearer_token(req)?;
         let kid = decode_header(token).map_err(|_| forbidden())?.kid;
 
-        let mut keys = jwks(&oidc.jwks_uri, false).await?;
+        let mut keys = jwks(environment, &oidc.jwks_uri, false).await?;
         if select_jwk(&keys, kid.as_deref()).is_none() {
             // The provider may have rotated its keys since we fetched them.
-            keys = jwks(&oidc.jwks_uri, true).await?;
+            keys = jwks(environment, &oidc.jwks_uri, true).await?;
         }
         let Some(jwk) = select_jwk(&keys, kid.as_deref()) else {
             tracing::error!("No matching JWK found at {}", oidc.jwks_uri);

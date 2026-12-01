@@ -120,6 +120,7 @@ pub struct AppState {
     pub user_onboarding_service: Arc<UserOnboardingService>,
     pub watchtime_service: Arc<WatchtimeUseCase>,
     pub feeds: Arc<crate::feeds::FeedPipeline>,
+    pub urls: crate::url_rewriting::UrlConfig,
     pub listening_events: Arc<podfetch_listening::services::listening_event::ListeningEventService>,
 }
 
@@ -187,8 +188,10 @@ impl AppState {
                 ListeningEventRepositoryImpl::new(database.clone()),
             )),
         );
+        let urls = crate::url_rewriting::UrlConfig::from_environment(&environment);
         let podcasts = Arc::new(crate::services::podcast::service::PodcastService::new(
             database.clone(),
+            urls.clone(),
         ));
         let stats_service = Arc::new(StatsService::new(
             listening_events.clone(),
@@ -198,7 +201,7 @@ impl AppState {
             database.clone(),
             podfetch_events::EventBusConfig::default(),
         );
-        let broadcaster = crate::server::ChatServerHandle::default();
+        let broadcaster = crate::server::ChatServerHandle::new(urls.clone());
         let http = common_infrastructure::http::get_async_sync_client(&environment)
             .build()
             .expect("HTTP client");
@@ -216,16 +219,19 @@ impl AppState {
             episodes.clone(),
             podcasts.clone(),
             database.clone(),
+            urls.clone(),
         ));
         let episode_triage_service = Arc::new(EpisodeTriageService::new(
             Arc::new(EpisodeTriageRepositoryImpl::new(database.clone())),
             episodes.clone(),
             watchtime_service.clone(),
+            urls.clone(),
         ));
         let playlist_service = Arc::new(PlaylistService::new(
             Arc::new(PlaylistRepositoryImpl::new(database.clone())),
             episodes.clone(),
             watchtime_service.clone(),
+            urls.clone(),
         ));
         let podcast_settings_service = Arc::new(PodcastSettingsService::new(
             Arc::new(PodcastSettingsRepositoryImpl::new(database.clone())),
@@ -427,6 +433,7 @@ impl AppState {
             user_onboarding_service,
             watchtime_service,
             feeds,
+            urls,
             listening_events,
         }
     }

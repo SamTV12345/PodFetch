@@ -195,6 +195,7 @@ pub fn auto_download_now(
             })?,
         Arc::new(crate::services::podcast::service::PodcastService::new(
             database(),
+            crate::url_rewriting::UrlConfig::from_environment(&environment),
         )),
     )
     .auto_download;

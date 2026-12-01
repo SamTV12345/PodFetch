@@ -424,6 +424,7 @@ pub async fn search_transcripts(
                 Ok(Some(episode)) => Some(TranscriptSearchGroupDto::new(
                     group,
                     crate::podcast_episode_dto::PodcastEpisodeDto::from_episode_with_user(
+                        &state.urls,
                         episode,
                         api_key.as_deref(),
                         None,

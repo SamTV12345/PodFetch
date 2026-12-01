@@ -3,7 +3,26 @@
 //! This module provides functions to rewrite URLs in DTOs from internal server URLs
 //! to the actual server URL as seen by the client (handling reverse proxies, etc.).
 
+use common_infrastructure::config::EnvironmentService;
 use http::HeaderMap;
+
+/// What the URL mapping of the DTOs needs from the configuration.
+#[derive(Debug, Clone, Default)]
+pub struct UrlConfig {
+    /// Local file and proxy URLs carry the caller's API key.
+    pub auth_enabled: bool,
+    /// Base of the URLs of files stored in S3.
+    pub s3_endpoint: String,
+}
+
+impl UrlConfig {
+    pub fn from_environment(environment: &EnvironmentService) -> Self {
+        Self {
+            auth_enabled: environment.any_auth_enabled,
+            s3_endpoint: environment.s3_config.endpoint.clone(),
+        }
+    }
+}
 
 /// Normalizes a server URL to always end with a trailing slash.
 pub fn normalize_server_url(server_url: &str) -> String {

@@ -104,6 +104,7 @@ pub async fn get_podcast_episode_by_id(
                 .map(|opt| {
                     opt.map(|podcast_inner| {
                         PodcastEpisodeDto::from_episode_with_user(
+                            &state.urls,
                             podcast_inner,
                             api_key.as_deref(),
                             None,
@@ -158,6 +159,7 @@ pub async fn find_all_podcast_episodes_of_podcast(
                         .into_iter()
                         .map(|podcast_inner| {
                             let mapped_podcast_episode = PodcastEpisodeDto::from_episode_with_user(
+                                &state.urls,
                                 podcast_inner.0,
                                 api_key.as_deref(),
                                 podcast_inner.2,

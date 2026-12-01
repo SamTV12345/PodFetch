@@ -22,6 +22,7 @@ pub struct EpisodeTriageService {
     repository: Arc<dyn EpisodeTriageRepository<Error = CustomError>>,
     episodes: Arc<crate::episodes::Episodes>,
     watchtime: Arc<crate::usecases::watchtime::WatchtimeUseCase>,
+    urls: crate::url_rewriting::UrlConfig,
 }
 
 impl EpisodeTriageService {
@@ -29,11 +30,13 @@ impl EpisodeTriageService {
         repository: Arc<dyn EpisodeTriageRepository<Error = CustomError>>,
         episodes: Arc<crate::episodes::Episodes>,
         watchtime: Arc<crate::usecases::watchtime::WatchtimeUseCase>,
+        urls: crate::url_rewriting::UrlConfig,
     ) -> Self {
         Self {
             repository,
             episodes,
             watchtime,
+            urls,
         }
     }
 
@@ -54,7 +57,7 @@ impl EpisodeTriageService {
 
         PodcastEpisodeWithHistory {
             podcast_episode: PodcastEpisodeDto::from_episode_with_user(
-                episode, api_key, None, server_url,
+                &self.urls, episode, api_key, None, server_url,
             ),
             podcast_history_item: history.as_ref().map(map_episode_to_dto),
         }
