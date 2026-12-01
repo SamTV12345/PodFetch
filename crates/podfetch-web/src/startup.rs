@@ -99,7 +99,7 @@ fn is_socket_authenticated(socket: &SocketRef, auth_service: &Arc<UserAuthServic
 }
 
 pub fn run_poll(bus: &podfetch_events::EventBus) -> Result<(), CustomError> {
-    let podcast_result = PodcastService::get_all_podcasts_raw()?;
+    let podcast_result = crate::services::podcast::service::podcasts().get_all_podcasts_raw()?;
     for podcast in podcast_result {
         if podcast.active {
             let podcast_clone = podcast.clone();

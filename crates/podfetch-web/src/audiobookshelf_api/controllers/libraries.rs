@@ -3,7 +3,6 @@ use crate::audiobookshelf_api::auth_middleware::AuthenticatedUser;
 use crate::audiobookshelf_api::controllers::playlists::expand_playlist;
 use crate::audiobookshelf_api::dto::library::{LibrariesListResponse, LibraryDto};
 use crate::audiobookshelf_api::mapping::podcast::map_episode_for_recent;
-use crate::services::podcast::service::PodcastService;
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use common_infrastructure::error::ErrorSeverity::Debug;
@@ -96,7 +95,7 @@ pub async fn get_recent_episodes(
     // sort by publishedAt DESC. PodFetch stores publishedAt as the
     // episode's `date_of_recording` (RFC-2822 or RFC-3339); we parse both
     // for sorting and fall back to download_time.
-    let podcasts = PodcastService::get_all_podcasts_raw()?;
+    let podcasts = state.podcasts.get_all_podcasts_raw()?;
     let mut episodes_with_podcast: Vec<(
         podfetch_catalog::domain::podcast::Podcast,
         crate::episodes::PodcastEpisodeEntity,

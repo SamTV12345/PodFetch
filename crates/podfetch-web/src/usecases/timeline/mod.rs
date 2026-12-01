@@ -10,7 +10,6 @@ use crate::podcast::PodcastDto;
 use crate::podcast::map_podcast_to_dto;
 use crate::podcast_episode::{TimelineFavorite, TimelineQueryParams};
 use crate::podcast_episode_dto::PodcastEpisodeDto;
-use crate::services::podcast::service::PodcastService;
 use common_infrastructure::error::CustomError;
 use podfetch_catalog::domain::podcast_episode::{
     EpisodeFilter, PodcastEpisode, PodcastEpisodeRepository,
@@ -56,7 +55,7 @@ impl TimelineItem {
         let favorite_episodes = crate::library::favorite_episodes();
         let filter = EpisodeFilter {
             podcast_ids: favored_only
-                .then(|| PodcastService::favored_podcast_ids(user_id))
+                .then(|| crate::services::podcast::service::podcasts().favored_podcast_ids(user_id))
                 .transpose()?,
             episode_ids: params
                 .favored_episodes
@@ -129,11 +128,13 @@ impl TimelineItem {
             .collect::<HashSet<_>>()
             .into_iter()
             .collect();
-        let podcasts: HashMap<String, _> = PodcastService::get_podcasts_by_ids(&podcast_ids)?
+        let podcasts: HashMap<String, _> = crate::services::podcast::service::podcasts()
+            .get_podcasts_by_ids(&podcast_ids)?
             .into_iter()
             .map(|podcast| (podcast.id.clone(), podcast))
             .collect();
-        let podcast_favorites = PodcastService::favorites_of_podcasts(user_id, &podcast_ids)?;
+        let podcast_favorites = crate::services::podcast::service::podcasts()
+            .favorites_of_podcasts(user_id, &podcast_ids)?;
 
         let data = crate::episodes::with_files(page)?
             .into_iter()

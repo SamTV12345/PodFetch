@@ -11,7 +11,6 @@ use crate::app_state::AppState;
 use crate::audiobookshelf_api::auth_middleware::AuthenticatedUser;
 use crate::audiobookshelf_api::id_resolution::{resolve_episode, resolve_podcast_library_item};
 use crate::audiobookshelf_api::mapping::podcast::{map_episode, map_podcast_without_episodes};
-use crate::services::podcast::service::PodcastService;
 use axum::Json;
 use axum::extract::{Path, State};
 use chrono::Utc;
@@ -423,7 +422,8 @@ pub fn expand_playlist(playlist: &Playlist, library_id: &str) -> Result<Value, C
         };
         let episode_uuid = Uuid::parse_str(&episode.id)
             .map_err(|_| CustomError::from(CustomErrorInner::NotFound(Debug)))?;
-        let podcast = PodcastService::get_podcast_by_episode_id(episode_uuid)?;
+        let podcast = crate::services::podcast::service::podcasts()
+            .get_podcast_by_episode_id(episode_uuid)?;
         let podcast_domain: podfetch_catalog::domain::podcast::Podcast = podcast.into();
         let library_item_id = LibraryItemId::Podcast(podcast_domain.id).as_string();
         let episode_id_str = EpisodeId(episode.uuid()).as_string();

@@ -54,8 +54,12 @@ fn resolve_podcast(
     CustomError,
 > {
     let podcast = match parse_resolved_id(id)? {
-        ResolvedId::Uuid(uuid) => PodcastService::get_podcast(uuid)?,
-        ResolvedId::Legacy(legacy) => PodcastService::get_podcast_by_legacy_id(legacy)?,
+        ResolvedId::Uuid(uuid) => {
+            crate::services::podcast::service::podcasts().get_podcast(uuid)?
+        }
+        ResolvedId::Legacy(legacy) => {
+            crate::services::podcast::service::podcasts().get_podcast_by_legacy_id(legacy)?
+        }
     };
     let uuid = uuid::Uuid::parse_str(&podcast.id)
         .map_err(|_| CustomErrorInner::NotFound(ErrorSeverity::Warning))?;
@@ -95,14 +99,16 @@ pub async fn search_podcast_of_episode(
 ) -> Result<Json<PodcastDto>, CustomError> {
     let server_url = resolve_server_url_from_headers(&headers);
     let podcast = match parse_resolved_id(&id)? {
-        ResolvedId::Uuid(uuid) => PodcastService::get_podcast_by_episode_id(uuid)?,
+        ResolvedId::Uuid(uuid) => {
+            crate::services::podcast::service::podcasts().get_podcast_by_episode_id(uuid)?
+        }
         ResolvedId::Legacy(legacy) => {
             let episode = crate::episodes::episodes()
                 .get_podcast_episode_by_legacy_id(legacy)?
                 .ok_or_else(|| CustomErrorInner::NotFound(ErrorSeverity::Warning))?;
             let episode_uuid = uuid::Uuid::parse_str(&episode.id)
                 .map_err(|_| CustomErrorInner::NotFound(ErrorSeverity::Warning))?;
-            PodcastService::get_podcast_by_episode_id(episode_uuid)?
+            crate::services::podcast::service::podcasts().get_podcast_by_episode_id(episode_uuid)?
         }
     };
     let dto = map_podcast_to_dto(podcast.into(), &server_url);
@@ -133,7 +139,7 @@ pub async fn search_podcasts(
     let server_url = resolve_server_url_from_headers(&headers);
 
     if search_plan.favored_only {
-        let podcasts = PodcastService::search_podcasts_favored(
+        let podcasts = state.podcasts.search_podcasts_favored(
             search_plan.order,
             search_plan.title,
             search_plan.order_option,
@@ -144,7 +150,7 @@ pub async fn search_podcasts(
         )?;
         Ok(Json(podcasts))
     } else {
-        let podcasts = PodcastService::search_podcasts(
+        let podcasts = state.podcasts.search_podcasts(
             search_plan.order,
             search_plan.title,
             search_plan.order_option,
@@ -178,7 +184,9 @@ pub async fn find_podcast_by_id(
     let tags = state
         .tag_service
         .get_tags_of_podcast(podcast_uuid, user.id.into())?;
-    let favorite = PodcastService::get_favorite_state(user.id.into(), podcast_uuid)?;
+    let favorite = state
+        .podcasts
+        .get_favorite_state(user.id.into(), podcast_uuid)?;
     let podcast_dto = map_podcast_with_context_to_dto(
         podcast.into(),
         favorite,
@@ -203,7 +211,11 @@ pub async fn find_all_podcasts(
     headers: HeaderMap,
 ) -> Result<Json<Vec<PodcastDto>>, CustomError> {
     let server_url = resolve_server_url_from_headers(&headers);
-    let podcasts = PodcastService::get_podcasts(&requester, api_key.as_deref(), &server_url)?;
+    let podcasts = crate::services::podcast::service::podcasts().get_podcasts(
+        &requester,
+        api_key.as_deref(),
+        &server_url,
+    )?;
 
     Ok(Json(podcasts))
 }
@@ -407,7 +419,7 @@ pub async fn refresh_all_podcasts(
 ) -> Result<StatusCode, CustomError> {
     require_privileged::<CustomError>(requester.is_privileged_user()).map_err(map_podcast_error)?;
 
-    let podcasts = PodcastService::get_all_podcasts_raw()?;
+    let podcasts = state.podcasts.get_all_podcasts_raw()?;
     let bus = state.event_bus.clone();
     let ui = state.broadcaster.clone();
     thread::spawn(move || {
@@ -462,7 +474,7 @@ pub async fn favorite_podcast(
     update_model: Json<PodcastFavorUpdateModel>,
 ) -> Result<StatusCode, CustomError> {
     let (podcast_uuid, _) = resolve_podcast(&update_model.id)?;
-    PodcastService::update_favor_podcast(
+    state.podcasts.update_favor_podcast(
         &state.event_bus,
         podcast_uuid,
         update_model.favored,
@@ -490,7 +502,7 @@ pub async fn update_name_of_podcast(
         Err(..) => Err(CustomErrorInner::NotFound(Debug)),
     }?;
 
-    PodcastService::update_podcast_name(podcast_uuid, &req.name)?;
+    crate::services::podcast::service::podcasts().update_podcast_name(podcast_uuid, &req.name)?;
 
     Ok(StatusCode::OK)
 }
@@ -508,8 +520,11 @@ pub async fn get_favored_podcasts(
     headers: HeaderMap,
 ) -> Result<Json<Vec<PodcastDto>>, CustomError> {
     let server_url = resolve_server_url_from_headers(&headers);
-    let podcasts =
-        PodcastService::get_favored_podcasts(requester, api_key.as_deref(), &server_url)?;
+    let podcasts = crate::services::podcast::service::podcasts().get_favored_podcasts(
+        requester,
+        api_key.as_deref(),
+        &server_url,
+    )?;
     Ok(Json(podcasts))
 }
 
@@ -528,7 +543,7 @@ pub async fn update_active_podcast(
     require_privileged::<CustomError>(requester.is_privileged_user()).map_err(map_podcast_error)?;
 
     let (podcast_uuid, _) = resolve_podcast(&id)?;
-    PodcastService::update_active_podcast(podcast_uuid)?;
+    crate::services::podcast::service::podcasts().update_active_podcast(podcast_uuid)?;
     Ok(StatusCode::OK)
 }
 
@@ -886,8 +901,8 @@ pub mod tests {
         let collection_name = unique_name("collection");
         let podcast_name = unique_name("The homelab podcast");
         let directory_name = unique_name("test123");
-        let saved_podcast =
-            crate::services::podcast::service::PodcastService::add_podcast_to_database(
+        let saved_podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
                 &collection_name,
                 &podcast_name,
                 "https://example.com/feed",
@@ -905,11 +920,10 @@ pub mod tests {
             .await;
         assert_eq!(resp.status_code(), 200);
         assert_eq!(
-            crate::services::podcast::service::PodcastService::get_podcast(
-                Uuid::parse_str(&saved_podcast.id).unwrap()
-            )
-            .unwrap()
-            .name,
+            crate::services::podcast::service::podcasts()
+                .get_podcast(Uuid::parse_str(&saved_podcast.id).unwrap())
+                .unwrap()
+                .name,
             "New Podcast Name"
         );
     }
@@ -978,8 +992,8 @@ pub mod tests {
     #[serial]
     async fn test_update_name_of_podcast_rejects_invalid_payload() {
         let ts_server = handle_test_startup().await;
-        let saved_podcast =
-            crate::services::podcast::service::PodcastService::add_podcast_to_database(
+        let saved_podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
                 &unique_name("invalid-payload-collection"),
                 &unique_name("Invalid Payload Podcast"),
                 "https://example.com/invalid-payload-feed.xml",
@@ -1004,8 +1018,8 @@ pub mod tests {
     async fn test_update_name_of_podcast_noop_with_same_name() {
         let ts_server = handle_test_startup().await;
         let original_name = unique_name("Noop Rename Podcast");
-        let saved_podcast =
-            crate::services::podcast::service::PodcastService::add_podcast_to_database(
+        let saved_podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
                 &unique_name("noop-collection"),
                 &original_name,
                 "https://example.com/noop-rename-feed.xml",
@@ -1023,10 +1037,9 @@ pub mod tests {
             .await;
         assert_eq!(resp.status_code(), 200);
 
-        let persisted = crate::services::podcast::service::PodcastService::get_podcast(
-            Uuid::parse_str(&saved_podcast.id).unwrap(),
-        )
-        .unwrap();
+        let persisted = crate::services::podcast::service::podcasts()
+            .get_podcast(Uuid::parse_str(&saved_podcast.id).unwrap())
+            .unwrap();
         assert_eq!(persisted.name, original_name);
     }
 
@@ -1034,8 +1047,8 @@ pub mod tests {
     #[serial]
     async fn test_update_name_of_podcast_returns_forbidden_for_non_admin() {
         let non_admin = UserTestDataBuilder::new().build();
-        let saved_podcast =
-            crate::services::podcast::service::PodcastService::add_podcast_to_database(
+        let saved_podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
                 &unique_name("forbidden-collection"),
                 &unique_name("Forbidden Rename Podcast"),
                 "https://example.com/forbidden-rename-feed.xml",
@@ -1063,8 +1076,8 @@ pub mod tests {
     #[serial]
     async fn test_get_podcast_settings_returns_not_found_when_missing() {
         let ts_server = handle_test_startup().await;
-        let saved_podcast =
-            crate::services::podcast::service::PodcastService::add_podcast_to_database(
+        let saved_podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
                 &unique_name("settings-missing-collection"),
                 &unique_name("Settings Missing Podcast"),
                 "https://example.com/settings-missing-feed.xml",
@@ -1085,8 +1098,8 @@ pub mod tests {
     #[serial]
     async fn test_update_and_get_podcast_settings_happy_path() {
         let ts_server = handle_test_startup().await;
-        let saved_podcast =
-            crate::services::podcast::service::PodcastService::add_podcast_to_database(
+        let saved_podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
                 &unique_name("settings-happy-collection"),
                 &unique_name("Settings Happy Podcast"),
                 "https://example.com/settings-happy-feed.xml",
@@ -1139,8 +1152,8 @@ pub mod tests {
     #[serial]
     async fn test_podcast_endpoints_return_client_error_for_wrong_http_methods() {
         let ts_server = handle_test_startup().await;
-        let saved_podcast =
-            crate::services::podcast::service::PodcastService::add_podcast_to_database(
+        let saved_podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
                 &unique_name("method-mismatch-collection"),
                 &unique_name("Method Mismatch Podcast"),
                 "https://example.com/method-mismatch-feed.xml",

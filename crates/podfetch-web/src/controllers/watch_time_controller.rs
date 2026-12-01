@@ -154,14 +154,15 @@ mod tests {
     async fn test_log_watchtime_and_fetch_by_episode_id() {
         let server = handle_test_startup().await;
 
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            "Watchtime Podcast",
-            "watchtime-podcast",
-            "https://example.com/watchtime.xml",
-            "http://localhost:8080/ui/default.jpg",
-            "watchtime-podcast",
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                "Watchtime Podcast",
+                "watchtime-podcast",
+                "https://example.com/watchtime.xml",
+                "http://localhost:8080/ui/default.jpg",
+                "watchtime-podcast",
+            )
+            .unwrap();
         let podcast_episode = insert_episode(
             &podcast.id.clone(),
             "watchtime-episode-1",
@@ -264,14 +265,15 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let podcast_slug = format!("watchtime-rewrite-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            &format!("Watchtime Rewrite Podcast {unique}"),
-            &podcast_slug,
-            &format!("https://example.com/{podcast_slug}.xml"),
-            "",
-            &podcast_slug,
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                &format!("Watchtime Rewrite Podcast {unique}"),
+                &podcast_slug,
+                &format!("https://example.com/{podcast_slug}.xml"),
+                "",
+                &podcast_slug,
+            )
+            .unwrap();
         let podcast_episode = insert_episode(
             &podcast.id.clone(),
             &format!("watchtime-rewrite-episode-{unique}"),
@@ -342,14 +344,15 @@ mod tests {
         let podcast_slug = format!("watchtime-update-podcast-{unique}");
         let episode_id = format!("watchtime-update-episode-{unique}");
 
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            &format!("Watchtime Update Podcast {unique}"),
-            &podcast_slug,
-            &format!("https://example.com/{podcast_slug}.xml"),
-            "http://localhost:8080/ui/default.jpg",
-            &podcast_slug,
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                &format!("Watchtime Update Podcast {unique}"),
+                &podcast_slug,
+                &format!("https://example.com/{podcast_slug}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                &podcast_slug,
+            )
+            .unwrap();
         let podcast_episode = insert_episode(
             &podcast.id.clone(),
             &episode_id,
@@ -395,14 +398,15 @@ mod tests {
         let podcast_slug = format!("watchtime-seekback-podcast-{unique}");
         let episode_id = format!("watchtime-seekback-episode-{unique}");
 
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            &format!("Watchtime Seekback Podcast {unique}"),
-            &podcast_slug,
-            &format!("https://example.com/{podcast_slug}.xml"),
-            "http://localhost:8080/ui/default.jpg",
-            &podcast_slug,
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                &format!("Watchtime Seekback Podcast {unique}"),
+                &podcast_slug,
+                &format!("https://example.com/{podcast_slug}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                &podcast_slug,
+            )
+            .unwrap();
         let podcast_episode = insert_episode(
             &podcast.id.clone(),
             &episode_id,
@@ -447,14 +451,15 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let podcast_slug = format!("watchtime-host-fallback-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            &format!("Watchtime Host Fallback Podcast {unique}"),
-            &podcast_slug,
-            &format!("https://example.com/{podcast_slug}.xml"),
-            "http://localhost:8080/ui/default.jpg",
-            &podcast_slug,
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                &format!("Watchtime Host Fallback Podcast {unique}"),
+                &podcast_slug,
+                &format!("https://example.com/{podcast_slug}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                &podcast_slug,
+            )
+            .unwrap();
         let podcast_episode = insert_episode(
             &podcast.id.clone(),
             &format!("watchtime-host-fallback-episode-{unique}"),

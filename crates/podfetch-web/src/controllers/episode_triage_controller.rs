@@ -221,14 +221,15 @@ mod tests {
     }
 
     fn add_podcast(slug: &str) -> podfetch_catalog::persistence::podcast::PodcastEntity {
-        crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            &unique_name("Triage Podcast"),
-            slug,
-            &format!("https://example.com/{slug}.xml"),
-            "http://localhost:8080/ui/default.jpg",
-            slug,
-        )
-        .unwrap()
+        crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                &unique_name("Triage Podcast"),
+                slug,
+                &format!("https://example.com/{slug}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                slug,
+            )
+            .unwrap()
     }
 
     fn insert_episode(podcast_id: &str, episode_id: &str, guid: &str) -> PodcastEpisode {

@@ -1,6 +1,5 @@
 use crate::app_state::AppState;
 use crate::controllers::id_resolver::{ResolvedId, parse_resolved_id};
-use crate::services::podcast::service::PodcastService;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::{Extension, Json};
@@ -17,7 +16,8 @@ fn resolve_podcast_uuid(id: &str) -> Result<uuid::Uuid, CustomError> {
     match parse_resolved_id(id)? {
         ResolvedId::Uuid(uuid) => Ok(uuid),
         ResolvedId::Legacy(legacy) => {
-            let podcast = PodcastService::get_podcast_by_legacy_id(legacy)?;
+            let podcast =
+                crate::services::podcast::service::podcasts().get_podcast_by_legacy_id(legacy)?;
             uuid::Uuid::parse_str(&podcast.id).map_err(|_| {
                 common_infrastructure::error::CustomErrorInner::NotFound(
                     common_infrastructure::error::ErrorSeverity::Warning,
@@ -266,14 +266,15 @@ mod tests {
         let podcast_slug = format!("tagged-podcast-{unique}");
         let tag_name = unique_name("Favorites");
 
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            &format!("Tagged Podcast {unique}"),
-            &podcast_slug,
-            &format!("https://example.com/{podcast_slug}.xml"),
-            "http://localhost:8080/ui/default.jpg",
-            &podcast_slug,
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                &format!("Tagged Podcast {unique}"),
+                &podcast_slug,
+                &format!("https://example.com/{podcast_slug}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                &podcast_slug,
+            )
+            .unwrap();
 
         let tag_response = server
             .test_server
@@ -344,14 +345,15 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let podcast_slug = format!("unknown-tag-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            &format!("Unknown Tag Podcast {unique}"),
-            &podcast_slug,
-            &format!("https://example.com/{podcast_slug}.xml"),
-            "http://localhost:8080/ui/default.jpg",
-            &podcast_slug,
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                &format!("Unknown Tag Podcast {unique}"),
+                &podcast_slug,
+                &format!("https://example.com/{podcast_slug}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                &podcast_slug,
+            )
+            .unwrap();
 
         let add_response = server
             .test_server

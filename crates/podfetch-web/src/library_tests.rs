@@ -2,7 +2,7 @@
 
 #[cfg(test)]
 mod tests {
-    use crate::services::podcast::service::PodcastService;
+
     use crate::test_support::tests::handle_test_startup;
     use common_infrastructure::config::EnvironmentService;
     use podfetch_catalog::domain::ordering::{OrderCriteria, OrderOption};
@@ -25,14 +25,15 @@ mod tests {
     }
 
     fn podcast(name: &str) -> Uuid {
-        let created = PodcastService::add_podcast_to_database(
-            name,
-            &format!("dir-{name}"),
-            &format!("https://example.com/{name}.xml"),
-            "image.png",
-            name,
-        )
-        .unwrap();
+        let created = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                name,
+                &format!("dir-{name}"),
+                &format!("https://example.com/{name}.xml"),
+                "image.png",
+                name,
+            )
+            .unwrap();
         Uuid::parse_str(&created.id).unwrap()
     }
 
@@ -53,32 +54,35 @@ mod tests {
         let charlie = podcast("Charlie");
         let delta = podcast("Delta");
         for id in [alpha, bravo, charlie, delta] {
-            PodcastService::update_favor_podcast(
+            crate::services::podcast::service::podcasts()
+                .update_favor_podcast(
+                    &crate::test_support::tests::app_state().event_bus,
+                    id,
+                    true,
+                    user.id.into(),
+                )
+                .unwrap();
+        }
+        crate::services::podcast::service::podcasts()
+            .update_favor_podcast(
                 &crate::test_support::tests::app_state().event_bus,
-                id,
-                true,
+                bravo,
+                false,
                 user.id.into(),
             )
             .unwrap();
-        }
-        PodcastService::update_favor_podcast(
-            &crate::test_support::tests::app_state().event_bus,
-            bravo,
-            false,
-            user.id.into(),
-        )
-        .unwrap();
 
-        let desc = PodcastService::search_podcasts_favored(
-            OrderCriteria::Desc,
-            None,
-            OrderOption::Title,
-            user.id.into(),
-            None,
-            None,
-            "http://localhost",
-        )
-        .unwrap();
+        let desc = crate::services::podcast::service::podcasts()
+            .search_podcasts_favored(
+                OrderCriteria::Desc,
+                None,
+                OrderOption::Title,
+                user.id.into(),
+                None,
+                None,
+                "http://localhost",
+            )
+            .unwrap();
         assert_eq!(names(&desc), ["Delta", "Charlie", "Alpha"]);
         assert!(desc.iter().all(|p| p.favorites));
     }
@@ -92,20 +96,22 @@ mod tests {
         let other = create_user("library_other");
         let alpha = podcast("Alpha");
         let bravo = podcast("Bravo");
-        PodcastService::update_favor_podcast(
-            &crate::test_support::tests::app_state().event_bus,
-            alpha,
-            true,
-            reader.id.into(),
-        )
-        .unwrap();
-        PodcastService::update_favor_podcast(
-            &crate::test_support::tests::app_state().event_bus,
-            bravo,
-            true,
-            other.id.into(),
-        )
-        .unwrap();
+        crate::services::podcast::service::podcasts()
+            .update_favor_podcast(
+                &crate::test_support::tests::app_state().event_bus,
+                alpha,
+                true,
+                reader.id.into(),
+            )
+            .unwrap();
+        crate::services::podcast::service::podcasts()
+            .update_favor_podcast(
+                &crate::test_support::tests::app_state().event_bus,
+                bravo,
+                true,
+                other.id.into(),
+            )
+            .unwrap();
         let tags = crate::library::tags();
         let news = tags
             .create_tag(reader.id.into(), "News".into(), None, "Red".into())
@@ -118,16 +124,17 @@ mod tests {
         tags.add_podcast_to_tag(other.id.into(), &foreign.id, alpha)
             .unwrap();
 
-        let all = PodcastService::search_podcasts(
-            OrderCriteria::Asc,
-            None,
-            OrderOption::Title,
-            None,
-            &reader,
-            None,
-            "http://localhost",
-        )
-        .unwrap();
+        let all = crate::services::podcast::service::podcasts()
+            .search_podcasts(
+                OrderCriteria::Asc,
+                None,
+                OrderOption::Title,
+                None,
+                &reader,
+                None,
+                "http://localhost",
+            )
+            .unwrap();
         assert_eq!(names(&all), ["Alpha", "Bravo"]);
         assert!(all[0].favorites, "reader favors Alpha");
         assert!(!all[1].favorites, "Bravo is only favored by someone else");
@@ -135,16 +142,17 @@ mod tests {
         assert_eq!(all[1].tags.len(), 1);
         assert_eq!(all[1].tags[0].name, "News");
 
-        let tagged = PodcastService::search_podcasts(
-            OrderCriteria::Asc,
-            Some("b".into()),
-            OrderOption::Title,
-            Some(news.id.clone()),
-            &reader,
-            None,
-            "http://localhost",
-        )
-        .unwrap();
+        let tagged = crate::services::podcast::service::podcasts()
+            .search_podcasts(
+                OrderCriteria::Asc,
+                Some("b".into()),
+                OrderOption::Title,
+                Some(news.id.clone()),
+                &reader,
+                None,
+                "http://localhost",
+            )
+            .unwrap();
         assert_eq!(names(&tagged), ["Bravo"]);
     }
 }

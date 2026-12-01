@@ -5,7 +5,6 @@ use podfetch_identity::domain::user::{User, UserWithoutPassword};
 use podfetch_identity::role::Role;
 use podfetch_web::app_state::AppState;
 use podfetch_web::controllers::sys_info_controller::built_info;
-use podfetch_web::services::podcast::service::PodcastService;
 use sha256::digest;
 use std::env::Args;
 use std::io::{Error, ErrorKind, stdin};
@@ -46,7 +45,8 @@ pub async fn start_command_line(state: &AppState, mut args: Args) -> Result<(), 
                             let replaced_feed = feed.replace(['\'', ' '], "");
                             println!("Refreshing podcast {replaced_feed}");
 
-                            let podcast = PodcastService::get_podcast_by_rss_feed(&replaced_feed)
+                            let podcast = podfetch_web::services::podcast::service::podcasts()
+                                .get_podcast_by_rss_feed(&replaced_feed)
                                 .expect("Error getting podcast");
 
                             podfetch_web::catalog_ports::refresh_episodes(&podcast)?;
@@ -59,7 +59,8 @@ pub async fn start_command_line(state: &AppState, mut args: Args) -> Result<(), 
                     }
                 }
                 "refresh-all" => {
-                    let podcasts = PodcastService::get_all_podcasts_raw()?;
+                    let podcasts = podfetch_web::services::podcast::service::podcasts()
+                        .get_all_podcasts_raw()?;
                     for podcast in podcasts {
                         println!("Refreshing podcast {}", podcast.name);
 
@@ -69,7 +70,8 @@ pub async fn start_command_line(state: &AppState, mut args: Args) -> Result<(), 
                     Ok(())
                 }
                 "list" => {
-                    let podcasts = PodcastService::get_all_podcasts_raw();
+                    let podcasts =
+                        podfetch_web::services::podcast::service::podcasts().get_all_podcasts_raw();
                     match podcasts {
                         Ok(podcasts) => {
                             println!("Id - Name - RSS Feed");
@@ -412,7 +414,7 @@ pub fn create_debug_message() {
     println!("Rustc Version: {}", built_info::RUSTC_VERSION);
     println!("Rustc: {}", built_info::RUSTC_VERSION);
 
-    let podcasts = PodcastService::get_all_podcasts_raw();
+    let podcasts = podfetch_web::services::podcast::service::podcasts().get_all_podcasts_raw();
 
     match podcasts {
         Ok(podcasts) => {

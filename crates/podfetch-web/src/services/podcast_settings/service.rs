@@ -46,7 +46,8 @@ impl PodcastSettingsService {
         let podcast_uuid = updated_setting.podcast_id;
         let available_episodes =
             crate::episodes::episodes().get_episodes_by_podcast_id(podcast_uuid)?;
-        let podcast = crate::services::podcast::service::PodcastService::get_podcast(podcast_uuid)
+        let podcast = crate::services::podcast::service::podcasts()
+            .get_podcast(podcast_uuid)
             .map_err(|_| {
                 CustomError::from(CustomErrorInner::Conflict(
                     "Podcast not found".to_string(),

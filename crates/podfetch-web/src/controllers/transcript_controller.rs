@@ -513,14 +513,15 @@ mod tests {
     /// Creates a podcast + episode pair and returns the episode's uuid.
     fn seed_episode() -> Uuid {
         let slug = unique("transcript-ctrl-podcast");
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            &slug,
-            &slug,
-            &format!("https://example.com/{slug}.xml"),
-            "http://localhost:8080/ui/default.jpg",
-            &slug,
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                &slug,
+                &slug,
+                &format!("https://example.com/{slug}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                &slug,
+            )
+            .unwrap();
 
         let episode_id = Uuid::new_v4();
         let episode_id_str = episode_id.to_string();

@@ -3,7 +3,6 @@
 
 use crate::app_state::AppState;
 use crate::audiobookshelf_api::auth_middleware::AuthenticatedUser;
-use crate::services::podcast::service::PodcastService;
 use axum::body::Body;
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
@@ -96,7 +95,7 @@ async fn resolve_source_audio(
                 .as_deref()
                 .and_then(EpisodeId::parse)
                 .ok_or_else(|| CustomError::from(CustomErrorInner::NotFound(Debug)))?;
-            let _ = PodcastService::get_podcast(pid)?;
+            let _ = state.podcasts.get_podcast(pid)?;
             let episode = crate::episodes::episodes()
                 .get_episodes_by_podcast_id(pid)?
                 .into_iter()
