@@ -14,7 +14,6 @@ use axum::response::{IntoResponse, Json, Response};
 use axum::{Extension, http};
 use common_infrastructure::error::ErrorSeverity::Warning;
 use common_infrastructure::error::{CustomError, CustomErrorInner};
-use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 use podfetch_identity::api::Principal;
 use podfetch_transcripts::domain::PodcastEpisodeTranscript;
 use podfetch_transcripts::domain::TranscriptSegment;
@@ -351,7 +350,7 @@ pub async fn enqueue_transcription(
         return Err(CustomError::from(CustomErrorInner::Forbidden(Warning)).into());
     }
 
-    if ENVIRONMENT_SERVICE.transcription_config.is_none() {
+    if state.environment.transcription_config.is_none() {
         return Ok((
             StatusCode::SERVICE_UNAVAILABLE,
             "no transcription backend is configured",

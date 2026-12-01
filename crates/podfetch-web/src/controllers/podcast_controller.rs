@@ -11,7 +11,6 @@ use axum::response::IntoResponse;
 use axum::{Extension, Json, debug_handler};
 use axum_extra::extract::OptionalQuery;
 use common_infrastructure::config::{BASIC_AUTH, OIDC_AUTH};
-use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 use podfetch_identity::api::Principal;
 use std::sync::LazyLock;
 use std::thread;
@@ -243,8 +242,8 @@ pub async fn find_podcast(
         }
         Podindex => {
             ensure_podindex_configured::<CustomError>(
-                !ENVIRONMENT_SERVICE.podindex_api_key.is_empty()
-                    && !ENVIRONMENT_SERVICE.podindex_api_secret.is_empty(),
+                !state.environment.podindex_api_key.is_empty()
+                    && !state.environment.podindex_api_secret.is_empty(),
             )
             .map_err(map_podcast_error)?;
 
