@@ -89,7 +89,8 @@ export const EpisodeSearch: FC<EpisodeSearchProps> = ({ classNameResults = '', o
                     style={{maxHeight: resultsMaxHeight}}
                 >
                     {searchResults.map((episode, i) => (
-                        <li className="flex min-w-0 min-h-24 gap-4 cursor-pointer group overflow-hidden" key={i} onClick={() => {
+                        <li key={episode.episode_id ?? i}>
+                          <button type="button" className="flex w-full min-w-0 min-h-24 gap-4 cursor-pointer group overflow-hidden text-left rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring)" onClick={() => {
                             onClickResult(episode)
                         }}>
                             {/* Thumbnail */}
@@ -103,8 +104,9 @@ export const EpisodeSearch: FC<EpisodeSearchProps> = ({ classNameResults = '', o
                             <div className="flex min-w-0 flex-col gap-2">
                                 <span className="text-sm ui-text-muted">{formatTime(episode.date_of_recording)}</span>
                                 <span className="font-bold leading-tight ui-text transition-color group-hover:ui-text-hover break-words [overflow-wrap:anywhere]">{episode.name}</span>
-                                <SafeHtml className="leading-[1.75] line-clamp-3 text-sm ui-text break-words [overflow-wrap:anywhere]" html={episode.description} />
+                                <SafeHtml as="span" className="block leading-[1.75] line-clamp-3 text-sm ui-text break-words [overflow-wrap:anywhere]" html={episode.description} />
                             </div>
+                          </button>
                         </li>
                     ))}
                 </ul>

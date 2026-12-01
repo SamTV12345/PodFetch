@@ -1,3 +1,4 @@
+import { IconButton } from './IconButton'
 import {type FC, useMemo} from "react";
 import {CirclePlay} from "lucide-react";
 import {$api} from "../utils/http";
@@ -66,11 +67,7 @@ export const PodcastEpisodeChapterTable: FC<PodcastEpisodeChapterTableProps> = (
             {timeslotDisplay[index]}
         </td>
         <td className="pr-2 py-4">
-            <CirclePlay
-                size={32}
-                strokeWidth={1.5}
-                className="cursor-pointer ui-text hover:ui-text-hover active:scale-90"
-                onClick={async (e) => {
+            <IconButton label={t('play-chapter')} className="cursor-pointer ui-text hover:ui-text-hover active:scale-90" onClick={async (e) => {
                     e.stopPropagation()
                     setSelectedEpisodes([{
                         podcastEpisode,
@@ -78,8 +75,9 @@ export const PodcastEpisodeChapterTable: FC<PodcastEpisodeChapterTableProps> = (
                     }])
                     setCurrentEpisodeIndex(0)
                     await startAudioPlayer(podcastEpisode.local_url, chapter.startTime ?? 0)
-                }}
-            />
+                }}>
+                <CirclePlay size={32} strokeWidth={1.5} aria-hidden="true"/>
+            </IconButton>
         </td>
     </tr>)}
     </tbody>

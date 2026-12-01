@@ -1,6 +1,7 @@
 import React, {type FC, useEffect, useMemo, useRef, useState} from 'react'
 import useAudioPlayer, {type AudioPlayerPlay} from '../store/AudioPlayerSlice'
 import {getAudioPlayer} from "../utils/audioPlayer";
+import {useTranslation} from "react-i18next";
 import {usePlaybackLogger} from "../hooks/usePlaybackLogger";
 import {useCastRemote} from "../hooks/useCastRemote";
 
@@ -31,6 +32,7 @@ const convertToMinutes = (time: number | undefined) => {
 }
 
 export const PlayerProgressBar: FC<PlayerProgressBarProps> = ({ className, currentPodcastEpisode }) => {
+    const {t} = useTranslation()
     const logCurrentPlaybackTime = usePlaybackLogger()
     const cast = useCastRemote()
     const wrapper = useRef<HTMLDivElement>(null)
@@ -78,6 +80,32 @@ export const PlayerProgressBar: FC<PlayerProgressBarProps> = ({ className, curre
             const localX = e.clientX - offset.left
             const percentage = Math.max(0, Math.min(100, (localX / offset.width) * 100))
             setDragPercentage(percentage)
+        }
+    }
+
+    /** Seeks to an absolute position (seconds), on the cast device or locally. */
+    const seekTo = (seconds: number) => {
+        if (!metadata) return
+        const target = Math.max(0, Math.min(metadata.duration || 0, seconds))
+        if (cast.isCasting) {
+            void cast.seek(Math.floor(target))
+            return
+        }
+        const audioPlayer = getAudioPlayer()
+        if (audioPlayer) {
+            audioPlayer.currentTime = target
+        }
+    }
+
+    // Arrow keys already seek globally (see PlayerTimeControls); Home/End
+    // jump to the start or the end while the slider has focus.
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+        if (e.key === 'Home') {
+            e.preventDefault()
+            seekTo(0)
+        } else if (e.key === 'End') {
+            e.preventDefault()
+            seekTo(metadata?.duration ?? 0)
         }
     }
 
@@ -181,9 +209,17 @@ export const PlayerProgressBar: FC<PlayerProgressBarProps> = ({ className, curre
             <span className={`text-xs text-right ui-text w-12 ${className}`}>{currentTime}</span>
 
             <div
-                className="grow ui-slider-surface cursor-pointer h-1"
+                className="grow ui-slider-surface cursor-pointer h-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--ring)"
                 ref={wrapper}
+                role="slider"
+                tabIndex={0}
+                aria-label={t('playback-position')}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(displayPercentage)}
+                aria-valuetext={`${currentTime} / ${totalDuration}`}
                 onClick={handleWrapperClick}
+                onKeyDown={handleKeyDown}
                 onMouseDown={handleMouseDown}
             >
                 <div className="relative ui-slider-fill h-1 text-right" style={{width: displayPercentage + '%'}}>

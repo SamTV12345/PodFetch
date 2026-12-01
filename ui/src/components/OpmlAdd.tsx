@@ -1,3 +1,4 @@
+import { IconButton } from './IconButton'
 import { type FC, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Upload, X } from 'lucide-react'
@@ -106,28 +107,32 @@ export const OpmlAdd: FC<OpmlAddProps> = () => {
             {/* Default state */
             files.length === 0 &&
                 <>
-                    <div
-                        className={`flex flex-col justify-center gap-2 border border-dashed ui-border cursor-pointer p-4 text-center rounded-lg h-40 w-full hover:ui-input-surface ${handleDropColor()}`}
+                    <button
+                        type="button"
+                        className={`flex flex-col justify-center gap-2 border border-dashed ui-border cursor-pointer p-4 text-center rounded-lg h-40 w-full hover:ui-input-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring) ${handleDropColor()}`}
                         onDragEnter={() => setDragState('allowed')}
                         onDragLeave={() => setDragState('none')}
                         onDragOver={handleDragOver}
                         onDrop={handleDrop}
                         onClick={handleClick}
                     >
-                        <Upload size={32} className="ui-icon-muted mx-auto" />
+                        <Upload size={32} className="ui-icon-muted mx-auto" aria-hidden="true" />
                         <span className="text-sm ui-text-muted">{t('drag-here')}</span>
-                    </div>
+                    </button>
                     <input type={'file'} ref={fileInputRef} accept="application/xml, .opml" hidden onChange={(e)=>{
                         handleInputChanged(e)}
                     } />
                 </>
             }
-            {/* File(s) selected */
-            files.length > 0 && !opmlUploading && files.length === 0 &&
+            {/* File selected */
+            files.length > 0 && !opmlUploading &&
                 <div className="leading-[1.75] text-sm ui-text w-full">
                     {t('following-file-uploaded')}
-                    <div className="" onClick={() => {setFiles([])}}>
-                        {files[0]?.name}<X size={16} className="ml-5 inline cursor-pointer active:scale-90 text-red-700" />
+                    <div className="flex items-center gap-3">
+                        <span>{files[0]?.name}</span>
+                        <IconButton label={t('remove')} className="text-red-700 active:scale-90" onClick={() => setFiles([])}>
+                            <X size={16} aria-hidden="true" />
+                        </IconButton>
                     </div>
                 </div>
             }
@@ -143,7 +148,7 @@ export const OpmlAdd: FC<OpmlAddProps> = () => {
                             <div className="ui-slider-fill h-2.5 rounded-full" style={{width: `${Math.min((progress.length / podcastsToUpload) * 100, 100)}%`}}></div>
                             {!opmlUploading &&
                                 <div>
-                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} className="w-6 h-6 ui-text">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} className="w-6 h-6 ui-text" aria-hidden="true">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                                     </svg>
                                 </div>

@@ -1,3 +1,4 @@
+import { IconButton } from './IconButton'
 import {type FC, useMemo} from 'react'
 import {useTranslation} from 'react-i18next'
 import {Archive, CirclePlay, ListPlus, X} from 'lucide-react'
@@ -66,48 +67,35 @@ export const EpisodeTriageRow: FC<EpisodeTriageRowProps> = ({item, onQueue, onDi
 
             {/* Actions */}
             <div className="flex items-center gap-3 shrink-0 self-center">
-                <CirclePlay
-                    size={32}
-                    strokeWidth={1.5}
-                    aria-label={t('play') as string}
-                    className="cursor-pointer ui-text hover:ui-text-hover active:scale-90"
-                    onClick={(e) => {
+                <IconButton label={t('play')} className="cursor-pointer ui-text hover:ui-text-hover active:scale-90" onClick={(e) => {
                         e.stopPropagation()
                         void play()
-                    }}
-                />
+                    }}>
+                    <CirclePlay size={32} strokeWidth={1.5} aria-hidden="true"/>
+                </IconButton>
                 {onQueue && (
-                    <ListPlus
-                        size={ICON_SIZE}
-                        aria-label={t('triage-queue') as string}
-                        className="cursor-pointer ui-icon hover:ui-icon-hover active:scale-90"
-                        onClick={(e) => {
+                    <IconButton label={t('triage-queue')} className="cursor-pointer ui-icon hover:ui-icon-hover active:scale-90" onClick={(e) => {
                             e.stopPropagation()
                             onQueue()
-                        }}
-                    />
+                        }}>
+                        <ListPlus size={ICON_SIZE} aria-hidden="true"/>
+                    </IconButton>
                 )}
                 {onArchive && (
-                    <Archive
-                        size={ICON_SIZE}
-                        aria-label={t('triage-archive') as string}
-                        className="cursor-pointer ui-icon hover:ui-icon-hover active:scale-90"
-                        onClick={(e) => {
+                    <IconButton label={t('triage-archive')} className="cursor-pointer ui-icon hover:ui-icon-hover active:scale-90" onClick={(e) => {
                             e.stopPropagation()
                             onArchive()
-                        }}
-                    />
+                        }}>
+                        <Archive size={ICON_SIZE} aria-hidden="true"/>
+                    </IconButton>
                 )}
                 {onDismiss && (
-                    <X
-                        size={ICON_SIZE}
-                        aria-label={t('triage-dismiss') as string}
-                        className="cursor-pointer ui-icon hover:ui-icon-hover active:scale-90"
-                        onClick={(e) => {
+                    <IconButton label={t('triage-dismiss')} className="cursor-pointer ui-icon hover:ui-icon-hover active:scale-90" onClick={(e) => {
                             e.stopPropagation()
                             onDismiss()
-                        }}
-                    />
+                        }}>
+                        <X size={ICON_SIZE} aria-hidden="true"/>
+                    </IconButton>
                 )}
             </div>
         </div>

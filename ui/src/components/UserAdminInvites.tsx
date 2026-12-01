@@ -136,7 +136,7 @@ export const UserAdminInvites = () => {
                         {filteredInvites.map(i=>
                             <tr className="border-b ui-border" key={i.id}>
                                 <td className="pr-2 py-4">
-                                    <button className="text-left ui-text hover:ui-text-hover" onClick={() => {
+                                    <button type="button" className="text-left ui-text hover:ui-text-hover" onClick={() => {
                                         inviteLinkMutation.mutateAsync({
                                             parseAs: "text",
                                             params: {
@@ -179,7 +179,7 @@ export const UserAdminInvites = () => {
                                     )}
                                 </td>
                                 <td className="pl-2 py-4">
-                                    <button className="flex items-center float-right ui-text-danger hover:ui-text-danger-hover" onClick={() => {
+                                    <button type="button" className="flex items-center float-right ui-text-danger hover:ui-text-danger-hover" onClick={() => {
                                         deleteInviteMutation.mutateAsync({
                                             params: {
                                                 path: {

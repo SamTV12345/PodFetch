@@ -1,3 +1,4 @@
+import { IconButton } from './IconButton'
 import { type FC, useState } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useTranslation } from 'react-i18next'
@@ -69,41 +70,41 @@ export const PodcastInfoModal: FC<PodcastInfoModalProps> = ({ open, onOpenChange
                     <DialogDescription className="sr-only">
                         {t('podcast-episode-details')}
                     </DialogDescription>
-                    <Download
-                        size={20}
-                        className={`inline-block align-middle ${episode ? 'cursor-pointer ui-icon hover:ui-icon-hover' : 'ui-text-disabled'}`}
-                        aria-label={t('download-computer') as string}
-                        onClick={() => {
+                    <IconButton label={t('download-computer')} className={`inline-block align-middle ${episode ? 'cursor-pointer ui-icon hover:ui-icon-hover' : 'ui-text-disabled'}`} onClick={() => {
                             if (episode) {
                                 const extension = inferExtension(episode.local_url || episode.url)
                                 const downloadUrl = episode.status ? episode.local_url : episode.url
                                 download(downloadUrl, `${episode.name}.${extension}`)
                             }
-                        }}
-                    />
+                        }}>
+                        <Download size={20} aria-hidden="true"/>
+                    </IconButton>
                     {episode?.status &&
-                        <Trash2
-                            size={20}
-                            onClick={() => deleteEpisodeDownloadOnServer(episode?.episode_id)}
-                            className="inline-block align-middle ml-2 cursor-pointer ui-text-danger hover:ui-text-danger-hover"
-                            aria-label={t('delete') as string}
-                        />
+                        <IconButton label={t('delete')} className="inline-block align-middle ml-2 cursor-pointer ui-text-danger hover:ui-text-danger-hover" onClick={() => deleteEpisodeDownloadOnServer(episode?.episode_id)}>
+                            <Trash2 size={20} aria-hidden="true"/>
+                        </IconButton>
                     }
                 </div>
-                <ul className="flex flex-wrap gap-2 border-b ui-border mb-4 ui-text-muted shrink-0">
-                    <li
+                <div role="tablist" className="flex flex-wrap gap-2 border-b ui-border mb-4 ui-text-muted shrink-0">
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={selectedTab === 'description'}
                         onClick={() => setSelectedTab('description')}
-                        className={`cursor-pointer inline-block px-2 py-4 ${selectedTab === 'description' && 'border-b-2 ui-border-accent ui-text-accent'}`}
+                        className={`cursor-pointer inline-block px-2 py-4 ${selectedTab === 'description' ? 'border-b-2 ui-border-accent ui-text-accent' : ''}`}
                     >
                         {t('description')}
-                    </li>
-                    <li
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={selectedTab === 'chapters'}
                         onClick={() => setSelectedTab('chapters')}
-                        className={`cursor-pointer inline-block px-2 py-4 ${selectedTab === 'chapters' && 'border-b-2 ui-border-accent ui-text-accent'}`}
+                        className={`cursor-pointer inline-block px-2 py-4 ${selectedTab === 'chapters' ? 'border-b-2 ui-border-accent ui-text-accent' : ''}`}
                     >
                         {t('chapters')}
-                    </li>
-                </ul>
+                    </button>
+                </div>
                 {episode &&
                     <div className="flex-1 min-h-0 overflow-y-auto pr-1">
                         {selectedTab === 'description' ? (

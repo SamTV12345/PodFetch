@@ -256,9 +256,10 @@ export const TagsPage = ()=>{
                         const saveDisabled = !hasChanges || !normalizedName || isDuplicateName(normalizedName, tag.id) || updateTagMutation.isPending
 
                         return <div className="grid items-center gap-2 p-3 border-b last:border-b-0 ui-border-b md:grid-cols-[1fr_8rem_auto_auto]" key={tag.id}>
-                            <label className="grid grid-cols-[auto_1fr] items-center gap-2">
-                                <span className={`h-2.5 w-2.5 rounded-full ${tagDotColorClass(draft.color)}`}></span>
+                            <div className="grid grid-cols-[auto_1fr] items-center gap-2">
+                                <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${tagDotColorClass(draft.color)}`}></span>
                                 <CustomInput
+                                    aria-label={t('tag-name')}
                                     value={draft.name}
                                     onChange={(event) => updateTagDraft(tag.id, {name: event.target.value})}
                                     onKeyDown={(event) => {
@@ -267,7 +268,7 @@ export const TagsPage = ()=>{
                                         }
                                     }}
                                 />
-                            </label>
+                            </div>
                             <CustomSelect
                                 options={tagColorOptions}
                                 value={draft.color}
@@ -276,7 +277,7 @@ export const TagsPage = ()=>{
                             <CustomButtonSecondary disabled={saveDisabled} onClick={() => saveTag(tag)}>
                                 {t('save')}
                             </CustomButtonSecondary>
-                            <button
+                            <button type="button"
                                 className="px-3 py-2 rounded-md ui-text-inverse bg-red-700 hover:bg-red-600 disabled:opacity-50"
                                 onClick={() => deleteTag(tag)}
                                 disabled={deleteTagMutation.isPending}

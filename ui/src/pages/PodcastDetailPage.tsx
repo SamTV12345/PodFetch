@@ -1,3 +1,4 @@
+import { IconButton } from '../components/IconButton'
 import {Fragment, useEffect, useMemo, useState} from 'react'
 import {useParams} from 'react-router-dom'
 import {useTranslation} from 'react-i18next'
@@ -152,10 +153,7 @@ export const PodcastDetailPage = () => {
 
                         {currentPodcast.data && <EditableHeading podcastId={currentDetailedPodcastId} initialText={currentPodcast.data.name} allowedToEdit={data?.role === "admin"}></EditableHeading>}
 
-                        {currentPodcast.data && data?.role === ADMIN_ROLE && refreshPodcastEpisodes.isPending ? <Loading className="inline-block h-auto w-auto"/>:  <RotateCw
-                            size={20}
-                            className="inline cursor-pointer align-middle ui-icon hover:ui-icon-hover"
-                            onClick={() => {
+                        {currentPodcast.data && data?.role === ADMIN_ROLE && refreshPodcastEpisodes.isPending ? <Loading className="inline-block h-auto w-auto"/>:  <IconButton label={t('refresh-podcast-episodes')} className="inline cursor-pointer align-middle ui-icon hover:ui-icon-hover" onClick={() => {
                                 refreshPodcastEpisodes.mutate({
                                     params: {
                                         path: {
@@ -163,7 +161,9 @@ export const PodcastDetailPage = () => {
                                         }
                                     }
                                 })
-                            }} /> }
+                            }}>
+      <RotateCw size={20} aria-hidden="true"/>
+  </IconButton> }
                         <span>
                          {currentPodcast.data && data?.role === ADMIN_ROLE && <PodcastSettingsModal podcast={currentPodcast.data}/>}
                         </span>
@@ -191,7 +191,7 @@ export const PodcastDetailPage = () => {
                             <span className="ui-text">PodFetch</span>
                         </a>
 
-                        <button className="flex gap-4" rel="noopener noreferrer"
+                        <button type="button" className="flex gap-4" rel="noopener noreferrer"
                                 onClick={() => window.open(currentPodcast.data?.rssfeed)}>
                             <a className="cursor-pointer ui-icon hover:ui-icon-hover inline-flex"
                                target="_blank" rel="noopener noreferrer" href={currentPodcast.data?.rssfeed}><Rss size={20} /></a>
@@ -235,13 +235,13 @@ export const PodcastDetailPage = () => {
                     currentPodcast.data?.summary &&
                     <div className="relative leading-[1.75] mb-8 text-sm ui-text">
                         <SafeHtml id="summary" className={lineClamp ? 'line-clamp-3' : ''} html={currentPodcast.data.summary} />
-                        {(isOverflown('summary') || lineClamp) && <div
+                        {(isOverflown('summary') || lineClamp) && <button type="button" aria-expanded={!lineClamp} aria-controls="summary"
                             className="cursor-pointer underline ui-text-accent hover:ui-text-accent-hover"
                             onClick={() => {
                                 setLineClamp(!lineClamp)
                             }}>
                             {lineClamp ? t('show-more') : t('show-less')}
-                        </div>}
+                        </button>}
                     </div>
                 }
 

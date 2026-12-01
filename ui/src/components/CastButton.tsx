@@ -117,7 +117,7 @@ export const CastButton: FC = () => {
         <Popover>
             <PopoverTrigger
                 render={
-                    <button
+                    <button type="button"
                         aria-label={triggerLabel}
                         title={triggerLabel}
                         className={cn(
@@ -140,7 +140,7 @@ export const CastButton: FC = () => {
                         <div className="text-sm ui-text">
                             {t('casting-on', { name: activeDeviceName, defaultValue: `Casting on ${activeDeviceName}` })}
                         </div>
-                        <button
+                        <button type="button"
                             className="ui-bg-accent hover:ui-bg-accent-hover px-3 py-2 rounded-md text-sm ui-text-inverse"
                             onClick={handleStop}
                         >
@@ -155,7 +155,7 @@ export const CastButton: FC = () => {
                     <ul className="flex flex-col">
                         {devices.map((device) => (
                             <li key={device.chromecast_uuid}>
-                                <button
+                                <button type="button"
                                     className="flex items-center gap-2 w-full text-left px-2 py-2 rounded-md text-sm ui-text hover:ui-text-hover hover:bg-(--surface-hover)"
                                     onClick={() => handlePickDevice(device)}
                                 >

@@ -1,3 +1,4 @@
+import { IconButton } from './IconButton'
 import {type FC, useEffect, useRef} from 'react'
 import { createPortal } from 'react-dom'
 import { SafeHtml } from './SafeHtml'
@@ -82,9 +83,11 @@ export const DetailedAudioPlayer: FC<DetailedAudioPlayerProps> = ({ audioAmplifi
 
 
     return createPortal(
-        <div tabIndex={-1} aria-hidden="true" className="grid grid-rows-[1fr_auto] fixed inset-0 ui-surface md:h-full overflow-x-hidden overflow-y-auto z-30" onClick={event => event.stopPropagation()}>
-        <Minimize2 size={28} className="absolute top-2 left-2 cursor-pointer ui-text hover:ui-text-hover"
-              onClick={() => setDetailedAudioPlayerOpen(false)} />
+        // biome-ignore lint/a11y/noNoninteractiveElementInteractions lint/a11y/useKeyWithClickEvents: only stops clicks inside the player from reaching the page behind it
+        <div tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('player')} className="grid grid-rows-[1fr_auto] fixed inset-0 ui-surface md:h-full overflow-x-hidden overflow-y-auto z-30" onClick={event => event.stopPropagation()}>
+        <IconButton label={t('minimize-player')} className="absolute top-2 left-2 cursor-pointer ui-text hover:ui-text-hover" onClick={() => setDetailedAudioPlayerOpen(false)}>
+            <Minimize2 size={28} aria-hidden="true"/>
+        </IconButton>
 
             {/* Episode information */}
             <div className="
@@ -107,22 +110,22 @@ export const DetailedAudioPlayer: FC<DetailedAudioPlayerProps> = ({ audioAmplifi
 
                 {/* Description with scroll */}
                 <div className="">
-                    <ul className="flex flex-wrap gap-2 border-b ui-border mb-6 ui-text-muted">
+                    <div role="tablist" className="flex flex-wrap gap-2 border-b ui-border mb-6 ui-text-muted">
                         {isVideoEpisode && (
-                            <li onClick={()=>setDetailedAudioPlayerTab('video')} className={`cursor-pointer inline-block px-2 py-4 ${selectedTab === 'video' && 'border-b-2 ui-border-accent ui-text-accent'}`}>
+                            <button type="button" role="tab" aria-selected={selectedTab === 'video'} onClick={()=>setDetailedAudioPlayerTab('video')} className={`cursor-pointer inline-block px-2 py-4 ${selectedTab === 'video' ? 'border-b-2 ui-border-accent ui-text-accent' : ''}`}>
                                 {t('video')}
-                            </li>
+                            </button>
                         )}
-                        <li onClick={()=>setDetailedAudioPlayerTab('description')} className={`cursor-pointer inline-block px-2 py-4 ${selectedTab === 'description' && 'border-b-2 ui-border-accent ui-text-accent'}`}>
+                        <button type="button" role="tab" aria-selected={selectedTab === 'description'} onClick={()=>setDetailedAudioPlayerTab('description')} className={`cursor-pointer inline-block px-2 py-4 ${selectedTab === 'description' ? 'border-b-2 ui-border-accent ui-text-accent' : ''}`}>
                             {t('description')}
-                        </li>
-                        <li onClick={()=>setDetailedAudioPlayerTab('chapters')} className={`cursor-pointer inline-block px-2 py-4 ${selectedTab === 'chapters' && 'border-b-2 ui-border-accent ui-text-accent'}`}>
+                        </button>
+                        <button type="button" role="tab" aria-selected={selectedTab === 'chapters'} onClick={()=>setDetailedAudioPlayerTab('chapters')} className={`cursor-pointer inline-block px-2 py-4 ${selectedTab === 'chapters' ? 'border-b-2 ui-border-accent ui-text-accent' : ''}`}>
                             {t('chapters')}
-                        </li>
-                        <li onClick={()=>setDetailedAudioPlayerTab('transcript')} className={`cursor-pointer inline-block px-2 py-4 ${selectedTab === 'transcript' && 'border-b-2 ui-border-accent ui-text-accent'}`}>
+                        </button>
+                        <button type="button" role="tab" aria-selected={selectedTab === 'transcript'} onClick={()=>setDetailedAudioPlayerTab('transcript')} className={`cursor-pointer inline-block px-2 py-4 ${selectedTab === 'transcript' ? 'border-b-2 ui-border-accent ui-text-accent' : ''}`}>
                             {t('transcript')}
-                        </li>
-                    </ul>
+                        </button>
+                    </div>
 
                     <div className="overflow-y-auto overflow-x-hidden max-h-11/12 pr-2">
                     {currentPodcastEpisode && (

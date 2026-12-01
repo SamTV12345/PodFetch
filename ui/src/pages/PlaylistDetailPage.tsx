@@ -89,7 +89,7 @@ export const PlaylistDetailPage = () => {
                             currentEpisodes={selectedPlaylist.items}
                             onShowInfo={(ep) => { setInfoModalEpisode(ep); setInfoModalOpen(true) }}
                         />
-                        <button
+                        <button type="button"
                             className="absolute right-0 top-0 text-xs ui-text-accent hover:ui-text-accent-hover"
                             onClick={() => {
                                 void playFromIndex(index)

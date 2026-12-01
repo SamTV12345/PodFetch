@@ -1,3 +1,4 @@
+import { IconButton } from './IconButton'
 import {type FC, Fragment, useMemo} from 'react'
 import {useTranslation} from 'react-i18next'
 import {useSnackbar} from '@/utils/toast'
@@ -93,12 +94,7 @@ export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, 
                     <span className="text-sm ui-text-muted">{playedTime}</span>
 
                     <span className="flex gap-5">
-                    <CloudDownload
-                        size={20}
-                        aria-label={t('download-to-server') as string}
-                        fill={episode.podcastEpisode.status ? 'currentColor' : 'transparent'}
-                        className={`ui-icon ${episode.podcastEpisode.status ? 'cursor-auto' : 'cursor-pointer hover:ui-icon-hover'}`}
-                        onClick={(e) => {
+                    <IconButton label={t('download-to-server')} disabled={!!episode.podcastEpisode.status} className="ui-icon hover:ui-icon-hover disabled:opacity-100 disabled:cursor-auto" onClick={(e) => {
                             e.stopPropagation()
                             if (episode.podcastEpisode.status) {
                                 return
@@ -113,20 +109,23 @@ export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, 
                                     enqueueSnackbar(t('episode-downloaded-to-server'), { variant: "success" })
                                 }
                             })
-                        }}
-                    />
+                        }}>
+                        <CloudDownload size={20} fill={episode.podcastEpisode.status ? 'currentColor' : 'transparent'} aria-hidden="true"/>
+                    </IconButton>
                         {/* Check icon */}
-                        <Check size={20} className="cursor-pointer ui-icon active:scale-95" onClick={(e)=>{
+                        <IconButton label={t('mark-as-played')} className="cursor-pointer ui-icon active:scale-95" onClick={(e)=>{
                             // Prevent icon click from triggering info modal
                             e.stopPropagation()
                             const totalTime = episode.podcastEpisode.total_time || 0
                             logCurrentPlaybackTime(episode.podcastEpisode.episode_id, totalTime)
                             updateEpisode(queryClient, episode.podcastEpisode.episode_id, e => withPlayedHistory(e, totalTime))
-                        }} />
+                        }}>
+                            <Check size={20} aria-hidden="true"/>
+                        </IconButton>
                         {transcriptionEnabled && episode.podcastEpisode.status && (
-                            <Captions
-                                size={20}
-                                aria-label={t(transcriptionStatus?.key ?? 'transcribe') as string}
+                            <IconButton
+                                label={t(transcriptionStatus?.key ?? 'transcribe')}
+                                {...(transcriptionStatus?.tooltip ? {title: transcriptionStatus.tooltip} : {})}
                                 data-testid="transcribe-episode"
                                 className={`${transcriptionStatus?.key === 'transcription-failed'
                                     ? 'text-red-500'
@@ -152,14 +151,10 @@ export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, 
                                     })
                                 }}
                             >
-                                {transcriptionStatus?.tooltip && <title>{transcriptionStatus.tooltip}</title>}
-                            </Captions>
+                                <Captions size={20} aria-hidden="true"/>
+                            </IconButton>
                         )}
-                        <Heart
-                            size={20}
-                            fill={episode.podcastEpisode.favored ? 'currentColor' : 'transparent'}
-                            className="cursor-pointer ui-text"
-                            onClick={async () => {
+                        <IconButton label={t(episode.podcastEpisode.favored ? 'remove-from-favorites' : 'add-to-favorites')} className="cursor-pointer ui-text" onClick={async () => {
                                   await favorEpisodeMutation.mutateAsync({
                                       params: {
                                           path: {
@@ -172,19 +167,21 @@ export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, 
                                   })
                                   updateEpisode(queryClient, episode.podcastEpisode.episode_id,
                                       patchEpisode({favored: !episode.podcastEpisode.favored}))
-                              }}
-                        />
+                              }} aria-pressed={!!episode.podcastEpisode.favored}>
+                            <Heart size={20} fill={episode.podcastEpisode.favored ? 'currentColor' : 'transparent'} aria-hidden="true"/>
+                        </IconButton>
                     </span>
                 </div>
 
                 {/* Title */}
-                <span className="
+                <button type="button" className="
                     col-start-1 col-end-2 row-start-2 row-end-3
                     xs:col-start-2 xs:col-end-3
-                    font-bold leading-tight  ui-text transition-color group-hover:ui-text-hover
-                "  onClick={() => {
+                    text-left cursor-pointer font-bold leading-tight ui-text transition-color group-hover:ui-text-hover
+                    focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring) rounded-sm
+                " onClick={() => {
                     onShowInfo?.(episode.podcastEpisode)
-                }}>{episode.podcastEpisode.name}</span>
+                }}>{episode.podcastEpisode.name}</button>
 
                 {/* Description */}
                 <SafeHtml className="
@@ -197,14 +194,11 @@ export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, 
                 }} html={episode.podcastEpisode.description} />
 
                 {/* Play button */}
-                <CirclePlay
-                    size={48}
-                    strokeWidth={1.5}
-                    className={`${percentagePlayed >=95  && episode.podcastEpisode.total_time > 0 && 'ui-text-muted'}
+                <IconButton label={t('play')} className={`${percentagePlayed >=95  && episode.podcastEpisode.total_time > 0 && 'ui-text-muted'}
                     col-start-2 col-end-3 row-start-2 row-end-3
                     xs:col-start-3 xs:col-end-4 xs:row-start-1 xs:row-end-4
                     self-center cursor-pointer ui-text hover:ui-text-hover active:scale-90
-                `} key={episode.podcastEpisode.episode_id + 'icon'} onClick={async (e) => {
+                `} onClick={async (e) => {
                     // Prevent icon click from triggering info modal
                     e.stopPropagation()
                     setSelectedEpisodes(currentEpisodes)
@@ -225,7 +219,9 @@ export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, 
                     })
 
                     await startAudioPlayer(selectedEpisode.podcastEpisode.local_url, startPosition)
-                }} />
+                }}>
+                    <CirclePlay size={48} strokeWidth={1.5} key={episode.podcastEpisode.episode_id + 'icon'} aria-hidden="true"/>
+                </IconButton>
             </div>
 
         </Fragment>

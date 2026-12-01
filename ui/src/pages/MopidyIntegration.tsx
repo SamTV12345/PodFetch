@@ -73,20 +73,20 @@ export const MopidyIntegration = () => {
         <div className="flex flex-col gap-6 ui-text">
             {isAdmin && (
                 <div className="flex flex-col gap-3 max-w-md">
-                    <label className="flex flex-col gap-1 text-sm ui-text">
+                    <label className="flex flex-col gap-1 text-sm ui-text" htmlFor="mopidy-server-name">
                         {t('mopidy-server-name')}
-                        <CustomInput value={name} onChange={(e) => setName(e.target.value)} />
+                        <CustomInput id="mopidy-server-name" value={name} onChange={(e) => setName(e.target.value)} />
                     </label>
-                    <label className="flex flex-col gap-1 text-sm ui-text">
+                    <label className="flex flex-col gap-1 text-sm ui-text" htmlFor="mopidy-server-url">
                         {t('mopidy-server-url')}
-                        <CustomInput placeholder="http://mopidy.local:6680" value={url} onChange={(e) => setUrl(e.target.value)} />
+                        <CustomInput id="mopidy-server-url" placeholder="http://mopidy.local:6680" value={url} onChange={(e) => setUrl(e.target.value)} />
                     </label>
                     <label className="flex items-center gap-2 text-sm ui-text">
                         <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} />
                         {t('mopidy-server-shared')}
                     </label>
                     <div className="flex gap-2">
-                        <button
+                        <button type="button"
                             className="ui-bg-surface hover:bg-(--surface-hover) px-3 py-2 rounded-md text-sm ui-text"
                             onClick={onTest}
                             disabled={!url || testServer.isPending}
@@ -149,7 +149,7 @@ export const MopidyIntegration = () => {
                                 </td>
                                 {isAdmin && (
                                     <td className="px-2 py-4">
-                                        <button
+                                        <button type="button"
                                             className="ui-text-accent hover:underline disabled:opacity-50"
                                             onClick={() => onDelete(server.id)}
                                             disabled={deleteServer.isPending}

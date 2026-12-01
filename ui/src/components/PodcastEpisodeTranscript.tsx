@@ -82,17 +82,7 @@ export const PodcastEpisodeTranscript: FC<PodcastEpisodeTranscriptProps> = ({pod
         <ul className="space-y-2 text-sm md:text-base leading-7">
             {segments.map(segment => {
                 const isActive = hasTimestamps && segment.idx === activeSegmentIdx
-                return <li
-                    key={segment.idx}
-                    ref={isActive ? activeSegmentRef : undefined}
-                    className={`flex gap-3 ${segment.startMs != null ? 'cursor-pointer' : ''} ${isActive ? 'ui-text-accent' : 'ui-text'}`}
-                    onClick={async () => {
-                        if (segment.startMs == null) {
-                            return
-                        }
-                        await startAudioPlayer(podcastEpisode.local_url, segment.startMs / 1000)
-                    }}
-                >
+                const content = <>
                     {segment.startMs != null && (
                         <span className="shrink-0 tabular-nums ui-text-muted w-12 text-right">
                             {formatTimestamp(segment.startMs)}
@@ -102,6 +92,26 @@ export const PodcastEpisodeTranscript: FC<PodcastEpisodeTranscriptProps> = ({pod
                         {segment.speaker && <b>{segment.speaker}: </b>}
                         {segment.text}
                     </span>
+                </>
+                return <li
+                    key={segment.idx}
+                    ref={isActive ? activeSegmentRef : undefined}
+                    className={isActive ? 'ui-text-accent' : 'ui-text'}
+                >
+                    {segment.startMs != null ? (
+                        <button
+                            type="button"
+                            className="flex gap-3 w-full text-left cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring)"
+                            onClick={async () => {
+                        if (segment.startMs == null) {
+                            return
+                        }
+                        await startAudioPlayer(podcastEpisode.local_url, segment.startMs / 1000)
+                    }}
+                        >{content}</button>
+                    ) : (
+                        <div className="flex gap-3">{content}</div>
+                    )}
                 </li>
             })}
         </ul>

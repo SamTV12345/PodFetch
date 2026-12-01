@@ -1,3 +1,4 @@
+import { IconButton } from './IconButton'
 import { type FC, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Info } from 'lucide-react'
@@ -171,18 +172,12 @@ const Settings: FC<SettingsProps> = ({ intialSettings }) => {
                     </div>
 
                     <div className="flex flex-col gap-2 xs:contents mb-4">
-                        <label className="ui-text flex gap-1"
-                               htmlFor="episode-format">{t('standard-episode-format')}
-                            <button type="button">
-                                    <Info
-                                        size={16}
-                                        className="cursor-pointer active:scale-95"
-                                        onClick={() => {
-                                            setInfoEpisodeModalOpen(true)
-                                        }}
-                                    />
-                            </button>
-                        </label>
+                        <span className="flex items-center gap-1">
+                            <label className="ui-text" htmlFor="episode-format">{t('standard-episode-format')}</label>
+                            <IconButton label={t('show-format-help')} className="ui-icon hover:ui-icon-hover active:scale-95" onClick={() => { setInfoEpisodeModalOpen(true) }}>
+                                <Info size={16} aria-hidden="true"/>
+                            </IconButton>
+                        </span>
 
                         <Controller
                             name="episodeFormat"
@@ -198,16 +193,12 @@ const Settings: FC<SettingsProps> = ({ intialSettings }) => {
                     </div>
 
                     <div className="flex flex-col gap-2 xs:contents mb-4">
-                        <label className="ui-text flex gap-1"
-                               htmlFor="podcast-format">{t('standard-podcast-format')}
-                            <button type="button">
-                                    <Info
-                                        size={16}
-                                        className="cursor-pointer active:scale-95"
-                                        onClick={() => setInfoPodcastModalOpen(true)}
-                                    />
-                            </button>
-                        </label>
+                        <span className="flex items-center gap-1">
+                            <label className="ui-text" htmlFor="podcast-format">{t('standard-podcast-format')}</label>
+                            <IconButton label={t('show-format-help')} className="ui-icon hover:ui-icon-hover active:scale-95" onClick={() => setInfoPodcastModalOpen(true)}>
+                                <Info size={16} aria-hidden="true"/>
+                            </IconButton>
+                        </span>
 
                         <Controller
                             name="podcastFormat"

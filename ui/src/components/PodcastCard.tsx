@@ -1,4 +1,5 @@
-import {type FC, useMemo, useRef, useState} from 'react'
+import { IconButton } from './IconButton'
+import {type FC, useMemo, useState} from 'react'
 import {Link} from 'react-router-dom'
 import {Heart, Plus, Tag} from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -18,7 +19,6 @@ type PodcastCardProps = {
 const MAX_VISIBLE_TAGS = 3
 
 export const PodcastCard: FC<PodcastCardProps> = ({podcast}) => {
-    const likeButton = useRef<SVGSVGElement>(null)
     const tags = $api.useQuery('get', '/api/v1/tags')
     const queryClient = useQueryClient()
     const toggleFavoriteMutation = $api.useMutation('put', '/api/v1/podcasts/favored')
@@ -138,19 +138,14 @@ export const PodcastCard: FC<PodcastCardProps> = ({podcast}) => {
                         className={`rounded-xl transition-shadow group-hover:shadow-[0_4px_32px_rgba(0,0,0,var(--shadow-opacity))] ${!podcast.active ? 'opacity-20' : ''}`}
                         src={podcast.image_url} alt=""/>
 
-                    <Heart
-                        ref={likeButton}
-                        size={20}
-                        fill="currentColor"
-                        className={`absolute top-2 right-2 cursor-pointer ${podcast.favorites ? 'text-rose-700 hover:text-rose-600' : 'ui-text-muted hover:ui-text-hover'}`}
-                        onClick={(e) => {
+                    <IconButton label={t(podcast.favorites ? 'remove-from-favorites' : 'add-to-favorites')} className={`absolute top-2 right-2 cursor-pointer ${podcast.favorites ? 'text-rose-700 hover:text-rose-600' : 'ui-text-muted hover:ui-text-hover'}`} onClick={(e) => {
                             // Prevent icon click from triggering link to podcast detail
                             e.preventDefault()
 
-                            likeButton.current?.classList.toggle('fill-amber-400')
                             likePodcast()
-                        }}
-                    />
+                        }} aria-pressed={podcast.favorites}>
+                        <Heart size={20} fill="currentColor" aria-hidden="true"/>
+                    </IconButton>
                 </div>
 
                 <div>
@@ -202,9 +197,10 @@ export const PodcastCard: FC<PodcastCardProps> = ({podcast}) => {
                             ) : (
                                 <div className="flex flex-col gap-1">
                                     {availableTags.map((tag) => (
-                                        <label key={tag.id}
+                                        <label key={tag.id} htmlFor={`podcast-${podcast.id}-tag-${tag.id}`}
                                                className="grid grid-cols-[auto_1fr] items-center gap-3 rounded-md px-2 py-1 hover:ui-input-surface cursor-pointer">
                                             <CustomCheckbox
+                                                id={`podcast-${podcast.id}-tag-${tag.id}`}
                                                 value={selectedTagIds.has(tag.id)}
                                                 onChange={(checked) => togglePodcastTag(tag, checked === true)}
                                             />

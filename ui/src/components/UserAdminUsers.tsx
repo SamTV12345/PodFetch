@@ -85,7 +85,7 @@ export const UserAdminUsers = () => {
                                 <td className="flex items-center px-2 py-4">
                                     {t(v.role)}
 
-                                    <button className="flex ml-2" onClick={() => {
+                                    <button type="button" className="flex ml-2" onClick={() => {
                                         setUserToEdit({
                                             role: v.role,
                                             id: v.id,
@@ -103,7 +103,7 @@ export const UserAdminUsers = () => {
                                     {formatTime(v.createdAt)}
                                 </td>
                                 <td className="pl-2 py-4">
-                                    <button className="flex items-center float-right ui-text-danger hover:ui-text-danger-hover" onClick={() => {
+                                    <button type="button" className="flex items-center float-right ui-text-danger hover:ui-text-danger-hover" onClick={() => {
                                         deleteUser(v)
                                     }}>
                                         <Trash2 size={16} className="mr-1" />

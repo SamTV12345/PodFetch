@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import {type FC, useEffect, useMemo} from 'react'
 import {
     SKIPPED_TIME
@@ -21,6 +22,7 @@ const SPEED_STEPS = [0.5, 1,1.1,1.25, 1.5, 2, 2.5, 3]
 
 
 export const PlayerTimeControls: FC<PlayerTimeControlsProps> = ({ currentPodcastEpisode }) => {
+    const { t } = useTranslation()
     const logCurrentPlaybackTime = usePlaybackLogger()
     const cast = useCastRemote()
     const queryClient = useQueryClient()
@@ -174,43 +176,49 @@ export const PlayerTimeControls: FC<PlayerTimeControlsProps> = ({ currentPodcast
         <div className="flex items-center justify-center gap-6">
             {/* Skip back 30s */}
             <button
+                type="button"
                 onClick={() => seekBackward()}
                 className="relative cursor-pointer ui-text hover:ui-text-hover active:scale-90"
-                aria-label="Skip back 30 seconds"
+                aria-label={t('skip-back-30')}
+                title={t('skip-back-30')}
             >
-                <RotateCcw size={26} />
+                <RotateCcw size={26} aria-hidden="true" />
                 <span className="absolute inset-0 grid place-items-center text-[8px] font-bold mt-0.5">30</span>
             </button>
 
             {/* Previous */}
-            <button disabled={!hasPrevious} className={cn("cursor-pointer ui-text hover:ui-text-hover active:scale-90", hasPrevious ? '' : 'opacity-10')} onClick={() => skipToPreviousEpisode()}>
-                <SkipBack size={30} fill="currentColor" />
+            <button type="button" aria-label={t('previous-episode')} title={t('previous-episode')} disabled={!hasPrevious} className={cn("cursor-pointer ui-text hover:ui-text-hover active:scale-90", hasPrevious ? '' : 'opacity-10')} onClick={() => skipToPreviousEpisode()}>
+                <SkipBack size={30} fill="currentColor" aria-hidden="true" />
             </button>
 
             {/* Play/pause */}
-            <span className="flex items-center justify-center ui-bg-foreground hover:bg-(--fg-color-hover) cursor-pointer h-10 w-10 lg:h-12 lg:w-12 rounded-full active:scale-90" onClick={() => handleButton()}>
+            <button type="button" aria-label={t(isCurrentlyPlaying ? 'pause' : 'play')} title={t(isCurrentlyPlaying ? 'pause' : 'play')}
+                    className="flex items-center justify-center ui-bg-foreground hover:bg-(--fg-color-hover) cursor-pointer h-10 w-10 lg:h-12 lg:w-12 rounded-full active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring)" onClick={() => handleButton()}>
                 {isCurrentlyPlaying
-                    ? <Pause size={22} fill="currentColor" className="ui-text-inverse" />
-                    : <Play size={22} fill="currentColor" className="ui-text-inverse ml-0.5" />}
-            </span>
+                    ? <Pause size={22} fill="currentColor" className="ui-text-inverse" aria-hidden="true" />
+                    : <Play size={22} fill="currentColor" className="ui-text-inverse ml-0.5" aria-hidden="true" />}
+            </button>
 
             {/* Next */}
-            <button disabled={!hasNext} className={cn("cursor-pointer ui-text hover:ui-text-hover active:scale-90", hasNext ? '' : 'opacity-10')} onClick={() => skipToNextEpisode()}>
-                <SkipForward size={30} fill="currentColor" />
+            <button type="button" aria-label={t('next-episode')} title={t('next-episode')} disabled={!hasNext} className={cn("cursor-pointer ui-text hover:ui-text-hover active:scale-90", hasNext ? '' : 'opacity-10')} onClick={() => skipToNextEpisode()}>
+                <SkipForward size={30} fill="currentColor" aria-hidden="true" />
             </button>
 
             {/* Skip forward 30s */}
             <button
+                type="button"
                 onClick={() => seekForward()}
                 className="relative cursor-pointer ui-text hover:ui-text-hover active:scale-90"
-                aria-label="Skip forward 30 seconds"
+                aria-label={t('skip-forward-30')}
+                title={t('skip-forward-30')}
             >
-                <RotateCw size={26} />
+                <RotateCw size={26} aria-hidden="true" />
                 <span className="absolute inset-0 grid place-items-center text-[8px] font-bold mt-0.5">30</span>
             </button>
 
             {/* Speed fixed width to prevent layout shift when value changes */}
-            <span className="cursor-pointer text-sm ui-text hover:ui-text-hover w-8" onClick={() => changeSpeed()}>{speed}x</span>
+            <button type="button" aria-label={t('playback-speed', {speed})} title={t('playback-speed', {speed})}
+                    className="cursor-pointer text-sm ui-text hover:ui-text-hover w-8" onClick={() => changeSpeed()}>{speed}x</button>
         </div>
     )
 }

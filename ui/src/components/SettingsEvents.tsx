@@ -147,7 +147,7 @@ export const SettingsEvents = () => {
                                         <td className="px-2 py-3 ui-text tabular-nums">{row.attempts}</td>
                                         <td className="px-2 py-3">
                                             {canRetry && (
-                                                <button
+                                                <button type="button"
                                                     className="ui-text-accent hover:underline disabled:opacity-50"
                                                     onClick={() => onRetry(row.eventSeq, row.handler)}
                                                     disabled={retry.isPending}
