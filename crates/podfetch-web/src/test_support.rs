@@ -129,6 +129,16 @@ pub mod tests {
         }
     }
 
+    /// The configuration the tests start from (read once, after the test env
+    /// vars are set). Test-only: application code gets its environment
+    /// passed.
+    pub static ENVIRONMENT_SERVICE: std::sync::LazyLock<
+        common_infrastructure::config::EnvironmentService,
+    > = std::sync::LazyLock::new(|| {
+        ensure_test_env_vars();
+        common_infrastructure::config::EnvironmentService::new()
+    });
+
     thread_local! {
         /// The state of the test running on this thread.
         static CURRENT: std::cell::RefCell<Option<crate::app_state::AppState>> =
@@ -278,7 +288,7 @@ pub mod tests {
         // folder of its own, so tests run in parallel.
         let test_database = TestDatabase::create().await;
         let files = TestFolder::create();
-        let mut environment = common_infrastructure::runtime::ENVIRONMENT_SERVICE.clone();
+        let mut environment = ENVIRONMENT_SERVICE.clone();
         environment.default_podfetch_folder = files.path.display().to_string();
         let application = crate::application::Application::build(
             std::sync::Arc::new(environment),

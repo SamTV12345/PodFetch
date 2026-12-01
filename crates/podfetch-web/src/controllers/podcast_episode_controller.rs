@@ -646,6 +646,7 @@ mod tests {
     use crate::app_state::AppState;
 
     use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
+    use crate::test_support::tests::ENVIRONMENT_SERVICE;
     use crate::test_support::tests::handle_test_startup;
     use crate::test_support::tests::test_connection as get_connection;
     use crate::test_utils::test_builder::user_test_builder::tests::UserTestDataBuilder;
@@ -653,7 +654,6 @@ mod tests {
     use axum::extract::{Path, State};
     use chrono::Utc;
     use common_infrastructure::error::CustomErrorInner;
-    use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
     use diesel::ExpressionMethods;
     use diesel::QueryDsl;
     use diesel::RunQueryDsl;

@@ -6,16 +6,17 @@
 //!
 //! ```no_run
 //! # async fn start() -> Result<(), Box<dyn std::error::Error>> {
+//! use common_infrastructure::config::EnvironmentService;
 //! use common_infrastructure::db::Database;
-//! use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 //! use podfetch_web::application::Application;
 //! use std::sync::Arc;
 //!
+//! let environment = Arc::new(EnvironmentService::new());
 //! let database = Database::from_url(
-//!     &ENVIRONMENT_SERVICE.database_url,
-//!     ENVIRONMENT_SERVICE.max_database_connections(),
+//!     &environment.database_url,
+//!     environment.max_database_connections(),
 //! )?;
-//! let app = Application::build(Arc::new(ENVIRONMENT_SERVICE.clone()), database)?;
+//! let app = Application::build(environment, database)?;
 //! app.run().await?;
 //! # Ok(())
 //! # }
@@ -203,7 +204,7 @@ mod tests {
     use super::*;
 
     fn config() -> EnvironmentService {
-        let mut config = common_infrastructure::runtime::ENVIRONMENT_SERVICE.clone();
+        let mut config = crate::test_support::tests::ENVIRONMENT_SERVICE.clone();
         config.http_basic = false;
         config.oidc_configured = false;
         config.reverse_proxy = false;

@@ -1,5 +1,4 @@
 pub use common_infrastructure::db::*;
-use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 use diesel_migrations::{EmbeddedMigrations, MigrationHarness, embed_migrations};
 use std::ops::DerefMut;
 
@@ -8,20 +7,6 @@ pub const SQLITE_MIGRATIONS: EmbeddedMigrations = embed_migrations!("../../migra
 
 #[cfg(feature = "postgresql")]
 pub const POSTGRES_MIGRATIONS: EmbeddedMigrations = embed_migrations!("../../migrations/postgres");
-
-pub fn database() -> Database {
-    shared_database(&ENVIRONMENT_SERVICE)
-        .unwrap_or_else(|e| panic!("Failed to connect to database: {e}"))
-}
-
-pub fn get_connection() -> r2d2::PooledConnection<diesel::r2d2::ConnectionManager<DBType>> {
-    shared_connection(&ENVIRONMENT_SERVICE)
-        .unwrap_or_else(|e| panic!("Failed to connect to database: {e}"))
-}
-
-pub fn run_migrations() {
-    migrate(&database());
-}
 
 /// Runs all pending migrations on `database`.
 ///

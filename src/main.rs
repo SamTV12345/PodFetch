@@ -5,7 +5,6 @@ use std::process::exit;
 use crate::command_line_runner::start_command_line;
 
 use common_infrastructure::config::EnvironmentService;
-use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 use podfetch_web::application::Application;
 use std::sync::Arc;
 
@@ -20,7 +19,11 @@ async fn main() -> std::io::Result<()> {
     );
 
     EnvironmentService::print_banner();
-    ENVIRONMENT_SERVICE.get_environment();
+    common_infrastructure::logging::init_logging();
+    // The one place the configuration is read; everything else gets it
+    // handed in.
+    let environment = Arc::new(EnvironmentService::new());
+    environment.get_environment();
 
     let raw_args: Vec<String> = args().collect();
     if raw_args.iter().any(|a| a == "--agent") {
@@ -38,8 +41,8 @@ async fn main() -> std::io::Result<()> {
     }
 
     let database = match common_infrastructure::db::Database::from_url(
-        &ENVIRONMENT_SERVICE.database_url,
-        ENVIRONMENT_SERVICE.max_database_connections(),
+        &environment.database_url,
+        environment.max_database_connections(),
     ) {
         Ok(database) => database,
         Err(e) => {
@@ -47,7 +50,7 @@ async fn main() -> std::io::Result<()> {
             exit(1);
         }
     };
-    let app = match Application::build(Arc::new(ENVIRONMENT_SERVICE.clone()), database) {
+    let app = match Application::build(environment, database) {
         Ok(app) => app,
         Err(e) => {
             eprintln!("PodFetch cannot start: {e}");

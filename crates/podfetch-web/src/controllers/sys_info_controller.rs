@@ -164,13 +164,13 @@ pub fn get_sys_info_router() -> OpenApiRouter<AppState> {
 #[cfg(test)]
 mod tests {
     use crate::app_state::AppState;
+    use crate::test_support::tests::ENVIRONMENT_SERVICE;
     use crate::test_support::tests::handle_test_startup;
     use axum::Extension;
     use axum::extract::State;
     use chrono::Utc;
     use common_infrastructure::config::ConfigModel;
     use common_infrastructure::error::{CustomErrorInner, ErrorType};
-    use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
     use podfetch_identity::api::Principal;
     use podfetch_identity::domain::user::User;
     use podfetch_identity::role::Role;

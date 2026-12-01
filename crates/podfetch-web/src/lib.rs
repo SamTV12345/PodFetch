@@ -78,7 +78,7 @@ pub mod test_support;
 pub mod test_utils;
 
 /// Runs before any test, ensuring env vars are set before
-/// `ENVIRONMENT_SERVICE` LazyLock is first accessed.
+/// test environment (`test_support::tests::ENVIRONMENT_SERVICE`) is first read.
 #[cfg(test)]
 #[ctor::ctor(unsafe)]
 fn init_test_env() {
