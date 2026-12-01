@@ -205,10 +205,10 @@ mod tests {
     use diesel::ExpressionMethods;
 
     use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
+    use crate::test_support::tests::test_connection as get_connection;
     use diesel::RunQueryDsl;
     use podfetch_identity::api::Principal;
     use podfetch_identity::domain::user::User;
-    use podfetch_persistence::db::get_connection;
     use podfetch_persistence::schema::podcast_episodes::dsl as pe_dsl;
     use serde_json::{Value, json};
     use serial_test::serial;

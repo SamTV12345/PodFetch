@@ -527,9 +527,9 @@ pub fn get_websocket_router() -> OpenApiRouter<AppState> {
 mod tests {
     use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
     use crate::test_support::tests::handle_test_startup;
+    use crate::test_support::tests::test_connection as get_connection;
     use crate::test_utils::test_builder::user_test_builder::tests::UserTestDataBuilder;
     use podfetch_catalog::persistence::podcast::PodcastEntity as Podcast;
-    use podfetch_persistence::db::get_connection;
     use podfetch_persistence::schema::podcast_episodes::dsl as pe_dsl;
     use serial_test::serial;
     use uuid::Uuid;
@@ -716,7 +716,7 @@ mod tests {
     #[tokio::test]
     #[serial]
     async fn test_rss_feed_for_podcast_includes_podcast_transcript_tag_for_archived_transcript() {
-        use podfetch_persistence::db::database;
+        use crate::test_support::tests::test_database as database;
         use podfetch_transcripts::domain::{
             PodcastEpisodeTranscriptRepository, TranscriptSource, TranscriptStatus,
             UpsertTranscript,
@@ -783,7 +783,7 @@ mod tests {
     #[tokio::test]
     #[serial]
     async fn test_rss_feed_omits_transcript_tag_for_unarchived_transcript() {
-        use podfetch_persistence::db::database;
+        use crate::test_support::tests::test_database as database;
         use podfetch_transcripts::domain::{
             PodcastEpisodeTranscriptRepository, TranscriptSource, UpsertTranscript,
         };

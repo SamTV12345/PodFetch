@@ -276,8 +276,8 @@ pub mod tests {
     }
 
     fn insert_podcast_episode(podcast_id: &str, guid: &str) -> String {
+        use crate::test_support::tests::test_connection as get_connection;
         use diesel::{ExpressionMethods, RunQueryDsl};
-        use podfetch_persistence::db::get_connection;
 
         use podfetch_persistence::schema::podcast_episodes::dsl as pe_dsl;
 

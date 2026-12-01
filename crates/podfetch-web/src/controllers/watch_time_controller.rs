@@ -109,7 +109,7 @@ mod tests {
     use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
     use crate::history::{EpisodeAction, EpisodeDto};
     use crate::test_support::tests::handle_test_startup;
-    use podfetch_persistence::db::get_connection;
+    use crate::test_support::tests::test_connection as get_connection;
     use podfetch_persistence::schema::podcast_episodes::dsl as pe_dsl;
     use serde_json::json;
     use serial_test::serial;

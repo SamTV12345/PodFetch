@@ -4,6 +4,7 @@
 #[cfg(test)]
 mod tests {
     use crate::test_support::tests::handle_test_startup;
+    use crate::test_support::tests::test_database as database;
     use common_infrastructure::config::EnvironmentService;
     use podfetch_events::{Event, EventBus, EventBusConfig};
     use podfetch_identity::domain::user_admin::UserAdminRepository;
@@ -14,7 +15,6 @@ mod tests {
     use podfetch_identity::services::user_auth::service::UserAuthService;
     use podfetch_library::domain::filter::{Filter, FilterRepository};
     use podfetch_library::persistence::FilterRepositoryImpl;
-    use podfetch_persistence::db::database;
     use serial_test::serial;
     use std::sync::Arc;
 
@@ -215,7 +215,7 @@ mod tests {
             use podfetch_persistence::schema::users::dsl as users;
             diesel::update(users::users.filter(users::username.eq("auth_checked")))
                 .set(users::password.eq(None::<String>))
-                .execute(&mut podfetch_persistence::db::get_connection())
+                .execute(&mut crate::test_support::tests::test_connection())
                 .unwrap();
         }
         assert!(forbidden(auth.authenticate("auth_checked", "s3cret")));

@@ -647,6 +647,7 @@ mod tests {
 
     use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
     use crate::test_support::tests::handle_test_startup;
+    use crate::test_support::tests::test_connection as get_connection;
     use crate::test_utils::test_builder::user_test_builder::tests::UserTestDataBuilder;
     use axum::Extension;
     use axum::extract::{Path, State};
@@ -658,7 +659,6 @@ mod tests {
     use diesel::RunQueryDsl;
     use podfetch_identity::api::Principal;
     use podfetch_identity::domain::user::User;
-    use podfetch_persistence::db::get_connection;
     use podfetch_persistence::schema::podcast_episodes::dsl as pe_dsl;
     use podfetch_persistence::schema::subscriptions::dsl as subs_dsl;
     use serde_json::json;
@@ -1039,6 +1039,7 @@ mod tests {
     #[tokio::test]
     #[serial]
     async fn test_admin_episode_handlers_return_forbidden_for_non_admin_user() {
+        let _server = crate::test_support::tests::handle_test_startup().await;
         let non_admin = non_admin_user();
 
         let available_result = super::get_available_podcasts_not_in_webview(
@@ -1280,6 +1281,7 @@ mod tests {
     #[tokio::test]
     #[serial]
     async fn test_batch_actions_reject_non_admin_users() {
+        let _server = crate::test_support::tests::handle_test_startup().await;
         // Batch operations touch every episode of a podcast and so are
         // restricted to admins. Neither a regular user nor an uploader may
         // invoke them, even though uploaders can trigger single-episode

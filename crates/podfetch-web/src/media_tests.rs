@@ -7,6 +7,9 @@ mod tests {
     use crate::test_support::tests::{
         app_state, change_episode_files, episode_by_id, handle_test_startup, process_events,
     };
+    use crate::test_support::tests::{
+        test_connection as get_connection, test_database as database,
+    };
     use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
     use diesel::{ExpressionMethods, QueryDsl, RunQueryDsl};
     use podfetch_catalog::domain::podcast_episode::PodcastEpisodeRepository;
@@ -17,7 +20,6 @@ mod tests {
     use podfetch_media::handlers::CLEANUP_ON_USER_DELETED;
     use podfetch_media::persistence::{DieselEpisodeFileRepository, DieselSponsorblockRepository};
     use podfetch_media::sponsorblock::{SkipPreferences, SponsorSegment, SponsorblockRepository};
-    use podfetch_persistence::db::{database, get_connection};
     use podfetch_persistence::schema::podcast_episodes::dsl as pe;
     use serial_test::serial;
     use uuid::Uuid;
@@ -474,12 +476,16 @@ mod tests {
             })
             .collect();
 
+        // The workers run on threads of their own, outside the test's
+        // thread-local application state: hand them its database.
+        let test_db = database();
         let errors: Vec<String> = std::thread::scope(|scope| {
             let workers: Vec<_> = ids
                 .iter()
                 .map(|id| {
+                    let test_db = test_db.clone();
                     scope.spawn(move || {
-                        let files = DieselEpisodeFileRepository::new(database());
+                        let files = DieselEpisodeFileRepository::new(test_db);
                         let mut errors = Vec::new();
                         for round in 0..25 {
                             if let Err(err) = files.modify(id, &mut |f| {

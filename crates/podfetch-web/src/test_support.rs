@@ -7,6 +7,9 @@ pub mod tests {
     pub struct TestServerWrapper<'a> {
         pub test_server: TestServer,
         pub mutex: MutexGuard<'a, ()>,
+        /// The application state of this test, on its own database.
+        pub state: crate::app_state::AppState,
+        _database: TestDatabase,
     }
 
     pub static GLOBAL_MUTEX: std::sync::Mutex<()> = std::sync::Mutex::new(());
@@ -66,83 +69,83 @@ pub mod tests {
             .await;
     }
 
-    #[cfg(all(feature = "postgresql", not(feature = "sqlite")))]
-    fn truncate_postgres_tables() {
-        use diesel::{RunQueryDsl, sql_query};
-        use podfetch_persistence::db::get_connection;
-
-        sql_query(
-            r#"
-DO $$
-DECLARE
-    truncate_stmt text;
-BEGIN
-    SELECT
-        'TRUNCATE TABLE '
-        || string_agg(format('%I.%I', schemaname, tablename), ', ')
-        || ' RESTART IDENTITY CASCADE'
-    INTO truncate_stmt
-    FROM pg_tables
-    WHERE schemaname = 'public'
-      AND tablename <> '__diesel_schema_migrations';
-
-    IF truncate_stmt IS NOT NULL THEN
-        EXECUTE truncate_stmt;
-    END IF;
-END $$;
-"#,
-        )
-        .execute(&mut get_connection())
-        .expect("Could not truncate postgres tables for test setup");
+    /// A database of its own for one test: a temporary SQLite file, or a
+    /// database of its own in the shared Postgres container. Migrated on
+    /// creation, removed when dropped.
+    pub struct TestDatabase {
+        database: common_infrastructure::db::Database,
+        #[cfg(feature = "sqlite")]
+        path: std::path::PathBuf,
+        #[cfg(all(feature = "postgresql", not(feature = "sqlite")))]
+        name: String,
     }
 
-    #[cfg(feature = "sqlite")]
-    fn cleanup_sqlite() {
-        use diesel::RunQueryDsl;
-        use podfetch_persistence::db::get_connection;
-
-        // Order matters: delete children before parents (foreign keys)
-        let tables: &[&str] = &[
-            "event_deliveries",
-            "events",
-            "audiobookshelf_book_chapters",
-            "audiobookshelf_book_audio_files",
-            "audiobookshelf_book_series",
-            "audiobookshelf_series",
-            "audiobookshelf_book_narrators",
-            "audiobookshelf_narrators",
-            "audiobookshelf_book_authors",
-            "audiobookshelf_authors",
-            "audiobookshelf_books",
-            "audiobookshelf_listening_sessions",
-            "audiobookshelf_media_progress",
-            "audiobookshelf_playback_sessions",
-            "audiobookshelf_libraries",
-            "listening_events",
-            "playlist_items",
-            "favorite_podcast_episodes",
-            "subscriptions",
-            "episodes",
-            "episode_sponsor_segments",
-            "podcast_episodes",
-            "podcast_episode_chapters",
-            "sponsorblock_user_settings",
-            "tags_podcasts",
-            "tags",
-            "invites",
-            "sessions",
-            "settings",
-            "podcast_settings",
-            "podcasts",
-            "notifications",
-            "devices",
-            "users",
-        ];
-
-        let mut conn = get_connection();
-        for table in tables {
-            let _ = diesel::sql_query(format!("DELETE FROM {table}")).execute(&mut conn);
+    impl TestDatabase {
+        #[cfg(feature = "sqlite")]
+        pub async fn create() -> Self {
+            let path =
+                std::env::temp_dir().join(format!("podfetch-test-{}.db", uuid::Uuid::new_v4()));
+            let database = common_infrastructure::db::Database::from_url(
+                &format!("sqlite://{}", path.display()),
+                4,
+            )
+            .expect("test database opens");
+            podfetch_persistence::migrate(&database);
+            Self { database, path }
         }
+
+        #[cfg(all(feature = "postgresql", not(feature = "sqlite")))]
+        pub async fn create() -> Self {
+            use diesel::{Connection, RunQueryDsl};
+            ensure_shared_postgres_container().await;
+            let name = format!("test_{}", uuid::Uuid::new_v4().simple());
+            let mut admin = diesel::PgConnection::establish(POSTGRES_ADMIN_URL)
+                .expect("connects to the test postgres");
+            diesel::sql_query(format!("CREATE DATABASE {name}"))
+                .execute(&mut admin)
+                .expect("creates the test database");
+            let database = common_infrastructure::db::Database::from_url(
+                &format!("postgres://postgres:postgres@127.0.0.1:55002/{name}"),
+                4,
+            )
+            .expect("test database opens");
+            podfetch_persistence::migrate(&database);
+            Self { database, name }
+        }
+
+        pub fn database(&self) -> common_infrastructure::db::Database {
+            self.database.clone()
+        }
+    }
+
+    #[cfg(all(feature = "postgresql", not(feature = "sqlite")))]
+    const POSTGRES_ADMIN_URL: &str = "postgres://postgres:postgres@127.0.0.1:55002/postgres";
+
+    impl Drop for TestDatabase {
+        #[cfg(feature = "sqlite")]
+        fn drop(&mut self) {
+            for suffix in ["", "-wal", "-shm"] {
+                let _ = std::fs::remove_file(format!("{}{suffix}", self.path.display()));
+            }
+        }
+
+        #[cfg(all(feature = "postgresql", not(feature = "sqlite")))]
+        fn drop(&mut self) {
+            use diesel::{Connection, RunQueryDsl};
+            if let Ok(mut admin) = diesel::PgConnection::establish(POSTGRES_ADMIN_URL) {
+                let _ = diesel::sql_query(format!(
+                    "DROP DATABASE IF EXISTS {} WITH (FORCE)",
+                    self.name
+                ))
+                .execute(&mut admin);
+            }
+        }
+    }
+
+    thread_local! {
+        /// The state of the test running on this thread.
+        static CURRENT: std::cell::RefCell<Option<crate::app_state::AppState>> =
+            const { std::cell::RefCell::new(None) };
     }
 
     /// Set environment variables so that `EnvironmentService::new()` produces
@@ -181,20 +184,36 @@ END $$;
         });
     }
 
-    /// An `AppState` on the shared test database, for tests that call
-    /// services directly. Call it after `handle_test_startup`.
+    /// The `AppState` of the running test (on its own database), for tests
+    /// that call services directly. Call it after `handle_test_startup`.
     pub fn app_state() -> crate::app_state::AppState {
-        crate::app_state::AppState::build(
-            podfetch_persistence::db::database(),
-            std::sync::Arc::new(common_infrastructure::runtime::ENVIRONMENT_SERVICE.clone()),
-        )
+        CURRENT.with(|current| {
+            current
+                .borrow()
+                .clone()
+                .expect("app_state() needs a running test application (handle_test_startup)")
+        })
+    }
+
+    /// The running test's database.
+    pub fn test_database() -> common_infrastructure::db::Database {
+        app_state().database
+    }
+
+    /// A connection to the running test's database.
+    pub fn test_connection()
+    -> r2d2::PooledConnection<diesel::r2d2::ConnectionManager<common_infrastructure::db::DBType>>
+    {
+        test_database()
+            .connection()
+            .expect("test database connection")
     }
 
     /// Loads an episode with its file state by its feed episode id.
     pub fn episode_by_feed_id(feed_episode_id: &str) -> crate::episodes::PodcastEpisodeEntity {
         use podfetch_catalog::domain::podcast_episode::PodcastEpisodeRepository;
         podfetch_catalog::persistence::podcast_episode::DieselPodcastEpisodeRepository::new(
-            podfetch_persistence::db::database(),
+            test_database(),
         )
         .find_by_episode_id(feed_episode_id)
         .unwrap()
@@ -207,7 +226,7 @@ END $$;
     pub fn episode_by_id(id: &str) -> crate::episodes::PodcastEpisodeEntity {
         use podfetch_catalog::domain::podcast_episode::PodcastEpisodeRepository;
         podfetch_catalog::persistence::podcast_episode::DieselPodcastEpisodeRepository::new(
-            podfetch_persistence::db::database(),
+            test_database(),
         )
         .find_by_id(uuid::Uuid::parse_str(id).unwrap())
         .unwrap()
@@ -233,11 +252,9 @@ END $$;
             download_location: changed.download_location.clone(),
             deleted: changed.deleted,
         };
-        podfetch_media::persistence::DieselEpisodeFileRepository::new(
-            podfetch_persistence::db::database(),
-        )
-        .modify(&episode.id, &mut |stored| *stored = file.clone())
-        .unwrap();
+        podfetch_media::persistence::DieselEpisodeFileRepository::new(test_database())
+            .modify(&episode.id, &mut |stored| *stored = file.clone())
+            .unwrap();
         episode_by_id(&episode.id)
     }
 
@@ -270,154 +287,30 @@ END $$;
 
     pub async fn handle_test_startup<'a>() -> TestServerWrapper<'a> {
         ensure_test_env_vars();
+        // The database is the test's own; only what is still shared
+        // (environment, files on disk) is serialized by the lock.
+        let test_database = TestDatabase::create().await;
         let mutex = lock_global_mutex_recovering_poison();
-
-        #[cfg(all(feature = "postgresql", not(feature = "sqlite")))]
-        {
-            ensure_shared_postgres_container().await;
-            truncate_postgres_tables();
-        }
-
-        // Clean DB BEFORE building the router so insert_default_settings
-        // starts with a fresh database every time.
-        #[cfg(feature = "sqlite")]
-        cleanup_sqlite();
-
         let application = crate::application::Application::build(
             std::sync::Arc::new(common_infrastructure::runtime::ENVIRONMENT_SERVICE.clone()),
-            podfetch_persistence::db::database(),
+            test_database.database(),
         )
         .expect("test application starts");
+        let state = application.state().clone();
+        CURRENT.with(|current| *current.borrow_mut() = Some(state.clone()));
         let mut test_server = TestServer::new(application.router());
         test_server.add_header("Authorization", "Basic cG9zdGdyZXM6cG9zdGdyZXM=");
-        TestServerWrapper { test_server, mutex }
+        TestServerWrapper {
+            test_server,
+            mutex,
+            state,
+            _database: test_database,
+        }
     }
 
-    #[cfg(feature = "sqlite")]
     impl Drop for TestServerWrapper<'_> {
         fn drop(&mut self) {
-            use diesel::RunQueryDsl;
-            use podfetch_persistence::db::get_connection;
-            for table in [
-                "event_deliveries",
-                "events",
-                "audiobookshelf_book_chapters",
-                "audiobookshelf_book_audio_files",
-                "audiobookshelf_book_series",
-                "audiobookshelf_series",
-                "audiobookshelf_book_narrators",
-                "audiobookshelf_narrators",
-                "audiobookshelf_book_authors",
-                "audiobookshelf_authors",
-                "audiobookshelf_books",
-                "audiobookshelf_listening_sessions",
-                "audiobookshelf_media_progress",
-                "audiobookshelf_playback_sessions",
-                "audiobookshelf_libraries",
-            ] {
-                let _ = diesel::sql_query(format!("DELETE FROM {table}"))
-                    .execute(&mut get_connection());
-            }
-            {
-                use podfetch_persistence::schema::listening_events::dsl::listening_events;
-                diesel::delete(listening_events)
-                    .execute(&mut get_connection())
-                    .unwrap();
-            }
-            {
-                use podfetch_persistence::schema::playlist_items::dsl::playlist_items;
-                diesel::delete(playlist_items)
-                    .execute(&mut get_connection())
-                    .unwrap();
-            }
-            {
-                use podfetch_persistence::schema::favorite_podcast_episodes::dsl::favorite_podcast_episodes;
-                diesel::delete(favorite_podcast_episodes)
-                    .execute(&mut get_connection())
-                    .unwrap();
-            }
-            {
-                use podfetch_persistence::schema::subscriptions::dsl::subscriptions;
-                diesel::delete(subscriptions)
-                    .execute(&mut get_connection())
-                    .unwrap();
-            }
-            {
-                use podfetch_persistence::schema::episodes::dsl::episodes;
-                diesel::delete(episodes)
-                    .execute(&mut get_connection())
-                    .unwrap();
-            }
-            {
-                use podfetch_persistence::schema::episode_sponsor_segments::dsl::episode_sponsor_segments;
-                diesel::delete(episode_sponsor_segments)
-                    .execute(&mut get_connection())
-                    .unwrap();
-            }
-            {
-                use podfetch_persistence::schema::podcast_episodes::dsl::podcast_episodes;
-                diesel::delete(podcast_episodes)
-                    .execute(&mut get_connection())
-                    .unwrap();
-            }
-            {
-                use podfetch_persistence::schema::sponsorblock_user_settings::dsl::sponsorblock_user_settings;
-                diesel::delete(sponsorblock_user_settings)
-                    .execute(&mut get_connection())
-                    .unwrap();
-            }
-            {
-                use podfetch_persistence::schema::tags_podcasts::dsl::tags_podcasts;
-                diesel::delete(tags_podcasts)
-                    .execute(&mut get_connection())
-                    .unwrap();
-            }
-            {
-                use podfetch_persistence::schema::tags::dsl::tags;
-                diesel::delete(tags).execute(&mut get_connection()).unwrap();
-            }
-            {
-                use podfetch_persistence::schema::invites::dsl::invites;
-                diesel::delete(invites)
-                    .execute(&mut get_connection())
-                    .unwrap();
-            }
-            {
-                use podfetch_persistence::schema::settings::dsl::settings;
-                diesel::delete(settings)
-                    .execute(&mut get_connection())
-                    .unwrap();
-            }
-            {
-                use podfetch_persistence::schema::podcast_settings::dsl::podcast_settings;
-                diesel::delete(podcast_settings)
-                    .execute(&mut get_connection())
-                    .unwrap();
-            }
-            {
-                use podfetch_persistence::schema::podcasts::dsl::podcasts;
-                diesel::delete(podcasts)
-                    .execute(&mut get_connection())
-                    .unwrap();
-            }
-            {
-                use podfetch_persistence::schema::notifications::dsl::notifications;
-                diesel::delete(notifications)
-                    .execute(&mut get_connection())
-                    .unwrap();
-            }
-            {
-                use podfetch_persistence::schema::devices::dsl::devices;
-                diesel::delete(devices)
-                    .execute(&mut get_connection())
-                    .unwrap();
-            }
-            {
-                use podfetch_persistence::schema::users::dsl::users;
-                diesel::delete(users)
-                    .execute(&mut get_connection())
-                    .unwrap();
-            }
+            CURRENT.with(|current| *current.borrow_mut() = None);
         }
     }
 }

@@ -483,6 +483,9 @@ pub fn get_transcript_router() -> OpenApiRouter<AppState> {
 #[cfg(all(test, feature = "sqlite"))]
 mod tests {
     use crate::test_support::tests::handle_test_startup;
+    use crate::test_support::tests::{
+        test_connection as get_connection, test_database as database,
+    };
     use crate::test_utils::test_builder::user_test_builder::tests::UserTestDataBuilder;
     use axum::Extension;
     use axum::extract::{Path, State};
@@ -490,7 +493,6 @@ mod tests {
     use diesel::prelude::*;
     use podfetch_identity::api::Principal;
     use podfetch_identity::domain::user::User;
-    use podfetch_persistence::db::{database, get_connection};
     use podfetch_persistence::schema::podcast_episodes::dsl as pe_dsl;
     use podfetch_transcripts::domain::{
         PodcastEpisodeTranscriptRepository, TranscriptSegment, TranscriptSource, TranscriptStatus,
@@ -858,6 +860,7 @@ mod tests {
     #[tokio::test]
     #[serial]
     async fn enqueue_transcription_rejects_non_privileged_user() {
+        let _server = crate::test_support::tests::handle_test_startup().await;
         let non_privileged = non_admin_user();
 
         let result = super::enqueue_transcription(

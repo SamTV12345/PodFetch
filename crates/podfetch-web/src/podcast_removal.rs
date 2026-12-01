@@ -76,11 +76,11 @@ pub fn remove_podcast(state: &AppState, podcast_id: Uuid) -> Result<(), CustomEr
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::tests::test_connection as get_connection;
     use crate::test_support::tests::{app_state, handle_test_startup};
     use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
     use diesel::RunQueryDsl;
     use diesel::sql_types::{BigInt, Text};
-    use podfetch_persistence::db::get_connection;
     use serial_test::serial;
 
     /// Tables that reference episodes without a foreign key.

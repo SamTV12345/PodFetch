@@ -2,6 +2,7 @@
 
 #[cfg(test)]
 mod tests {
+    use crate::test_support::tests::test_database as database;
     use crate::test_support::tests::{app_state, handle_test_startup};
     use common_infrastructure::config::EnvironmentService;
     use podfetch_casting::devices::{CastDevice, CastDeviceRepository, kind};
@@ -13,7 +14,6 @@ mod tests {
     use podfetch_identity::persistence::adapters::UserAdminRepositoryImpl;
     use podfetch_identity::services::user_auth::service::UserAuthService;
     use podfetch_kernel::UserId;
-    use podfetch_persistence::db::database;
     use serial_test::serial;
     use std::sync::Arc;
     use std::time::Duration;

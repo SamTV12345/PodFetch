@@ -81,7 +81,7 @@ mod tests {
         podfetch_notifications::domain::Notification,
         common_infrastructure::error::CustomError,
     > {
-        NotificationRepositoryImpl::new(podfetch_persistence::db::database())
+        NotificationRepositoryImpl::new(crate::test_support::tests::test_database())
             .create(notification.into())
     }
 

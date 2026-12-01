@@ -539,6 +539,7 @@ mod tests {
     #[tokio::test]
     #[serial]
     async fn test_user_handlers_return_forbidden_for_non_admin_or_foreign_user() {
+        let _server = crate::test_support::tests::handle_test_startup().await;
         let non_admin = non_admin_user();
 
         let get_users_result =
@@ -630,6 +631,7 @@ mod tests {
     #[tokio::test]
     #[serial]
     async fn test_additional_user_handlers_return_forbidden_for_non_admin() {
+        let _server = crate::test_support::tests::handle_test_startup().await;
         let non_admin = non_admin_user();
 
         let get_user_result = super::get_user(

@@ -4,12 +4,12 @@
 mod tests {
 
     use crate::test_support::tests::handle_test_startup;
+    use crate::test_support::tests::test_database as database;
     use common_infrastructure::config::EnvironmentService;
     use podfetch_catalog::domain::ordering::{OrderCriteria, OrderOption};
     use podfetch_identity::api::Principal;
     use podfetch_identity::persistence::adapters::UserAdminRepositoryImpl;
     use podfetch_identity::services::user_auth::service::UserAuthService;
-    use podfetch_persistence::db::database;
     use serial_test::serial;
     use std::sync::Arc;
     use uuid::Uuid;

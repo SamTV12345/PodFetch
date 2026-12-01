@@ -4,6 +4,7 @@
 #[cfg(test)]
 mod tests {
 
+    use crate::test_support::tests::test_connection as get_connection;
     use crate::test_support::tests::{app_state, handle_test_startup};
     use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
     use diesel::{ExpressionMethods, RunQueryDsl};
@@ -11,7 +12,6 @@ mod tests {
     use podfetch_kernel::UserId;
     use podfetch_listening::domain::episode::{EpisodeRepository, Listener};
     use podfetch_listening::handlers::CLEANUP_ON_USER_DELETED;
-    use podfetch_persistence::db::get_connection;
     use podfetch_persistence::schema::podcast_episodes::dsl as pe;
     use serde_json::{Value, json};
     use serial_test::serial;

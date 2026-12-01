@@ -162,6 +162,7 @@ mod tests {
     use crate::controllers::playlist_controller::PlaylistDtoPost;
     use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
     use crate::test_support::tests::handle_test_startup;
+    use crate::test_support::tests::test_connection as get_connection;
     use crate::test_utils::test_builder::user_test_builder::tests::UserTestDataBuilder;
     use axum::extract::{Path, State};
     use axum::{Extension, Json};
@@ -172,7 +173,6 @@ mod tests {
     use diesel::dsl::count_star;
     use podfetch_identity::api::Principal;
     use podfetch_identity::domain::user::User;
-    use podfetch_persistence::db::get_connection;
     use podfetch_persistence::schema::playlist_items::dsl as pli_dsl;
     use podfetch_persistence::schema::podcast_episodes::dsl as pe_dsl;
     use serde_json::json;
