@@ -9,7 +9,6 @@
 //! be retried.
 
 use crate::app_state::AppState;
-use crate::usecases::watchtime::WatchtimeUseCase as WatchtimeService;
 use common_infrastructure::error::CustomError;
 use podfetch_catalog::domain::chapter::PodcastEpisodeChapterRepository;
 use podfetch_catalog::persistence::chapter::PodcastEpisodeChapterRepositoryImpl;
@@ -30,7 +29,7 @@ pub fn clear_references(
     episode_ids: &[Uuid],
 ) -> Result<(), CustomError> {
     LibraryPodcastRemoval::new(database()).forget_podcast(podcast_id, episode_ids)?;
-    WatchtimeService::delete_watchtime(podcast_id)?;
+    crate::usecases::watchtime::watchtime().delete_watchtime(podcast_id)?;
     crate::services::transcript::service::default_service().forget_episodes(episode_ids)?;
     let episode_ids: Vec<String> = episode_ids.iter().map(Uuid::to_string).collect();
     state.media.files.forget(&episode_ids)?;

@@ -18,7 +18,6 @@ use crate::podcast_episode::{
 use crate::podcast_episode_dto::PodcastEpisodeDto;
 use crate::url_rewriting::resolve_server_url_from_headers;
 use crate::usecases::timeline::TimelineItem;
-use crate::usecases::watchtime::WatchtimeUseCase as WatchtimeService;
 use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
 use axum::http::StatusCode;
@@ -86,6 +85,7 @@ pub async fn find_all_chapters_of_podcast_episode(
     tag = "podcast_episodes"
 )]
 pub async fn get_podcast_episode_by_id(
+    State(state): State<AppState>,
     Path(id): Path<String>,
     Extension(requester): Extension<Principal>,
     Extension(api_key): Extension<FeedApiKey>,
@@ -111,7 +111,9 @@ pub async fn get_podcast_episode_by_id(
                 })
         },
         |episode_id, username| {
-            WatchtimeService::get_watchtime(episode_id, username)
+            state
+                .watchtime_service
+                .get_watchtime(episode_id, username)
                 .map(|episode| episode.as_ref().map(map_episode_to_dto))
         },
     )
@@ -416,7 +418,9 @@ pub async fn set_all_podcast_episodes_played(
     let podcast_id = resolve_podcast_uuid(&state.podcasts, &id)?;
     let username = requester.username.clone();
     let changed = tokio::task::spawn_blocking(move || {
-        WatchtimeService::set_podcast_episodes_played(podcast_id, &username, request.played)
+        state
+            .watchtime_service
+            .set_podcast_episodes_played(podcast_id, &username, request.played)
     })
     .await
     .map_err(|_| CustomError::from(CustomErrorInner::Unknown(Warning)))??;

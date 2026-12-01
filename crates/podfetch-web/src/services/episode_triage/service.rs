@@ -2,7 +2,6 @@ use crate::controllers::podcast_episode_controller::PodcastEpisodeWithHistory;
 use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
 use crate::history::map_episode_to_dto;
 use crate::podcast_episode_dto::PodcastEpisodeDto;
-use crate::usecases::watchtime::WatchtimeUseCase as WatchtimeService;
 use chrono::Utc;
 use common_infrastructure::error::{CustomError, CustomErrorInner, ErrorSeverity};
 use podfetch_identity::api::Principal;
@@ -53,7 +52,8 @@ impl EpisodeTriageService {
         api_key: Option<&str>,
         server_url: &str,
     ) -> PodcastEpisodeWithHistory {
-        let history = WatchtimeService::get_watchtime(&episode.episode_id, &user.username)
+        let history = crate::usecases::watchtime::watchtime()
+            .get_watchtime(&episode.episode_id, &user.username)
             .ok()
             .flatten();
 

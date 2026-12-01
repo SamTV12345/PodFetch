@@ -26,14 +26,30 @@ use common_infrastructure::error::ErrorSeverity::Warning;
 use common_infrastructure::runtime::DEFAULT_DEVICE;
 use uuid::Uuid;
 
-#[derive(Clone, Default)]
-pub struct WatchtimeUseCase;
+#[derive(Clone)]
+pub struct WatchtimeUseCase {
+    episodes: std::sync::Arc<crate::episodes::Episodes>,
+    podcasts: std::sync::Arc<crate::services::podcast::service::PodcastService>,
+}
+
+/// The watchtime use case for code without injected dependencies.
+///
+/// Transitional (step 7): goes once every caller gets it passed.
+pub fn watchtime() -> WatchtimeUseCase {
+    WatchtimeUseCase::new(
+        std::sync::Arc::new(crate::episodes::episodes()),
+        std::sync::Arc::new(crate::services::podcast::service::podcasts()),
+    )
+}
 
 const LISTENING_DELTA_GRACE_SECONDS: i64 = 15;
 
 impl WatchtimeUseCase {
-    pub fn new() -> Self {
-        Self
+    pub fn new(
+        episodes: std::sync::Arc<crate::episodes::Episodes>,
+        podcasts: std::sync::Arc<crate::services::podcast::service::PodcastService>,
+    ) -> Self {
+        Self { episodes, podcasts }
     }
 
     fn repo() -> DieselEpisodeRepository {
@@ -80,6 +96,7 @@ impl WatchtimeUseCase {
     /// Every new `play` action is additionally recorded as a listening event so
     /// that listening done in GPodder clients shows up on the statistics page.
     pub fn upsert_episode_by_guid(
+        &self,
         episode: podfetch_listening::domain::episode::Episode,
     ) -> Result<Episode, CustomError> {
         let repo = Self::repo();
@@ -92,7 +109,7 @@ impl WatchtimeUseCase {
             let is_duplicate =
                 existing.timestamp == episode.timestamp && existing.position == episode.position;
             if !is_duplicate {
-                Self::record_gpodder_listening_event(&episode, Some(&existing));
+                self.record_gpodder_listening_event(&episode, Some(&existing));
             }
             if let Some(position) = episode.position {
                 repo.update_position(existing.id, position, episode.timestamp)
@@ -112,7 +129,7 @@ impl WatchtimeUseCase {
         }
 
         let inserted = repo.insert_episode(&episode).map_err(CustomError::from)?;
-        Self::record_gpodder_listening_event(&episode, None);
+        self.record_gpodder_listening_event(&episode, None);
         Ok(inserted)
     }
 
@@ -121,10 +138,11 @@ impl WatchtimeUseCase {
     /// Failures are logged and swallowed: a missing statistics entry must never
     /// make the client's sync request fail.
     fn record_gpodder_listening_event(
+        &self,
         action: &podfetch_listening::domain::episode::Episode,
         previous: Option<&podfetch_listening::domain::episode::Episode>,
     ) {
-        if let Err(err) = Self::try_record_gpodder_listening_event(action, previous) {
+        if let Err(err) = self.try_record_gpodder_listening_event(action, previous) {
             tracing::warn!(
                 "Could not record listening event for GPodder action of {}: {err:?}",
                 action.username
@@ -133,6 +151,7 @@ impl WatchtimeUseCase {
     }
 
     fn try_record_gpodder_listening_event(
+        &self,
         action: &podfetch_listening::domain::episode::Episode,
         previous: Option<&podfetch_listening::domain::episode::Episode>,
     ) -> Result<(), CustomError> {
@@ -152,7 +171,7 @@ impl WatchtimeUseCase {
             return Ok(());
         }
 
-        let Some(podcast_episode) = Self::find_podcast_episode_for_action(action)? else {
+        let Some(podcast_episode) = self.find_podcast_episode_for_action(action)? else {
             return Ok(());
         };
         let user_id = Self::get_user_id_by_username(&action.username)?;
@@ -172,14 +191,16 @@ impl WatchtimeUseCase {
     }
 
     fn find_podcast_episode_for_action(
+        &self,
         action: &podfetch_listening::domain::episode::Episode,
     ) -> Result<Option<PodcastEpisode>, CustomError> {
         if let Some(guid) = action.guid.as_deref().filter(|g| !g.is_empty())
-            && let Some(found) = crate::episodes::episodes().get_podcast_episode_by_guid(guid)?
+            && let Some(found) = self.episodes.get_podcast_episode_by_guid(guid)?
         {
             return Ok(Some(found));
         }
-        crate::episodes::episodes().get_podcast_episode_by_url(&action.episode, None)
+        self.episodes
+            .get_podcast_episode_by_url(&action.episode, None)
     }
 
     /// Seconds listened for a GPodder `play` action.
@@ -222,10 +243,12 @@ impl WatchtimeUseCase {
             .map_err(Into::into)
     }
 
-    pub fn get_watchtime(episode_id: &str, username: &str) -> Result<Option<Episode>, CustomError> {
-        let Some(podcast_episode) =
-            crate::episodes::episodes().get_podcast_episode_by_id(episode_id)?
-        else {
+    pub fn get_watchtime(
+        &self,
+        episode_id: &str,
+        username: &str,
+    ) -> Result<Option<Episode>, CustomError> {
+        let Some(podcast_episode) = self.episodes.get_podcast_episode_by_id(episode_id)? else {
             return Ok(None);
         };
         let Ok(listener) = Self::listener(username) else {
@@ -241,6 +264,7 @@ impl WatchtimeUseCase {
     /// podcast from the catalog; actions without a known episode are left
     /// out.
     pub fn get_last_watched_episodes(
+        &self,
         user: &Principal,
     ) -> Result<Vec<(PodcastEpisode, Episode, Podcast)>, CustomError> {
         use std::collections::HashMap;
@@ -250,7 +274,8 @@ impl WatchtimeUseCase {
             .find_last_played(&listener)
             .map_err(CustomError::from)?;
         let guids: Vec<String> = played.iter().filter_map(|a| a.guid.clone()).collect();
-        let episodes: HashMap<String, PodcastEpisode> = crate::episodes::episodes()
+        let episodes: HashMap<String, PodcastEpisode> = self
+            .episodes
             .get_podcast_episodes_by_guids(&guids)?
             .into_iter()
             .map(|episode| (episode.guid.clone(), episode))
@@ -259,7 +284,8 @@ impl WatchtimeUseCase {
             .values()
             .filter_map(|episode| Uuid::parse_str(&episode.podcast_id).ok())
             .collect();
-        let podcasts: HashMap<String, Podcast> = crate::services::podcast::service::podcasts()
+        let podcasts: HashMap<String, Podcast> = self
+            .podcasts
             .get_podcasts_by_ids(&podcast_ids)?
             .into_iter()
             .map(|podcast| (podcast.id.clone(), podcast))
@@ -274,9 +300,9 @@ impl WatchtimeUseCase {
             .collect())
     }
 
-    pub fn delete_watchtime(podcast_id: Uuid) -> Result<(), CustomError> {
+    pub fn delete_watchtime(&self, podcast_id: Uuid) -> Result<(), CustomError> {
         crate::listening::listening_events().delete_by_podcast_id(podcast_id)?;
-        let podcast = crate::services::podcast::service::podcasts().get_podcast(podcast_id)?;
+        let podcast = self.podcasts.get_podcast(podcast_id)?;
         Self::repo()
             .delete_by_podcast_feed(&podcast.rssfeed)
             .map(|_| ())
@@ -284,19 +310,21 @@ impl WatchtimeUseCase {
     }
 
     pub fn log_watchtime(
+        &self,
         podcast_episode_id: &str,
         watch_time: i32,
         username: String,
     ) -> Result<(), CustomError> {
-        let found_episode =
-            crate::episodes::episodes().get_podcast_episode_by_id(podcast_episode_id)?;
+        let found_episode = self
+            .episodes
+            .get_podcast_episode_by_id(podcast_episode_id)?;
 
         let Some(found_episode) = found_episode else {
             return Err(CustomErrorInner::NotFound(Warning).into());
         };
 
         let podcast_uuid = Self::parse_id(&found_episode.podcast_id)?;
-        let podcast = crate::services::podcast::service::podcasts().get_podcast(podcast_uuid)?;
+        let podcast = self.podcasts.get_podcast(podcast_uuid)?;
 
         let now = Utc::now().naive_utc();
         let user_id = Self::get_user_id_by_username(&username)?;
@@ -357,12 +385,13 @@ impl WatchtimeUseCase {
     /// the web device, so GPodder clients pick them up on their next sync.
     /// No listening events are created - nothing was actually listened to.
     pub fn set_podcast_episodes_played(
+        &self,
         podcast_id: Uuid,
         username: &str,
         played: bool,
     ) -> Result<usize, CustomError> {
-        let podcast = crate::services::podcast::service::podcasts().get_podcast(podcast_id)?;
-        let episodes = crate::episodes::episodes().get_episodes_by_podcast_id(podcast_id)?;
+        let podcast = self.podcasts.get_podcast(podcast_id)?;
+        let episodes = self.episodes.get_episodes_by_podcast_id(podcast_id)?;
         let now = Utc::now().naive_utc();
         let repo = Self::repo();
         let listener = Self::listener(username)?;
@@ -468,7 +497,7 @@ impl WatchtimeApplicationService for WatchtimeUseCase {
         username: String,
         request: PodcastWatchedPostModel,
     ) -> Result<(), Self::Error> {
-        Self::log_watchtime(&request.podcast_episode_id, request.time, username)
+        self.log_watchtime(&request.podcast_episode_id, request.time, username)
     }
 
     fn get_last_watched(
@@ -477,7 +506,7 @@ impl WatchtimeApplicationService for WatchtimeUseCase {
         api_key: Option<&str>,
         server_url: &str,
     ) -> Result<Vec<Self::LastWatchedItem>, Self::Error> {
-        Self::get_last_watched_episodes(user).map(|items| {
+        self.get_last_watched_episodes(user).map(|items| {
             items
                 .into_iter()
                 .map(|(podcast_episode, episode, podcast)| {
@@ -501,7 +530,7 @@ impl WatchtimeApplicationService for WatchtimeUseCase {
         episode_id: &str,
         username: &str,
     ) -> Result<Option<Self::EpisodeDto>, Self::Error> {
-        Self::get_watchtime(episode_id, username)
+        self.get_watchtime(episode_id, username)
             .map(|episode| episode.as_ref().map(map_episode_to_dto))
     }
 }

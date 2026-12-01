@@ -3,7 +3,6 @@
 //! handles `AgentMsg::Status` / `SessionEnded` from the LAN agent.
 
 use crate::app_state::AppState;
-use crate::usecases::watchtime::WatchtimeUseCase;
 use podfetch_casting::mopidy::driver::MopidyEvent;
 use podfetch_casting::orchestrator::ActiveSession;
 use tokio::sync::mpsc;
@@ -38,7 +37,11 @@ fn persist_watchtime(session: &ActiveSession, position_secs: f64) {
     let username = session.username.clone();
     let position = position_secs.max(0.0).min(f64::from(i32::MAX)) as i32;
     tokio::task::spawn_blocking(move || {
-        if let Err(err) = WatchtimeUseCase::log_watchtime(&podcast_episode_id, position, username) {
+        if let Err(err) = crate::usecases::watchtime::watchtime().log_watchtime(
+            &podcast_episode_id,
+            position,
+            username,
+        ) {
             warn!("mopidy watchtime persist failed: {err}");
         }
     });
