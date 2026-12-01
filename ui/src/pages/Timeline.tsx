@@ -1,12 +1,14 @@
 import {Fragment, useState} from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatTime} from '../utils/Utilities'
-import type { Filter } from '../models/Filter'
+import type {components} from "../../schema";
 import { Heading1 } from '../components/Heading1'
 import { Switcher } from '../components/Switcher'
 import { TimelineEpisode } from '../components/TimelineEpisode'
 import {$api} from "../utils/http";
 import {useQueryClient} from "@tanstack/react-query";
+
+type Filter = components["schemas"]["Filter"]
 
 export const Timeline = () => {
     const filter = $api.useQuery('get', '/api/v1/podcasts/filter')

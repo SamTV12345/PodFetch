@@ -8,7 +8,6 @@ import {
 } from '@/components/ui/dialog'
 import { type FC, useEffect, useState } from 'react'
 import { Switcher } from './Switcher'
-import type { PodcastSetting } from '../models/PodcastSetting'
 import { CustomButtonSecondary } from './CustomButtonSecondary'
 import { useTranslation } from 'react-i18next'
 import { SettingsInfoIcon } from './SettingsInfoIcon'
@@ -25,6 +24,8 @@ import {CustomButtonPrimary} from "./CustomButtonPrimary";
 import { ConfirmModal } from './ConfirmModal'
 import { enqueueSnackbar } from '@/utils/toast'
 import { Settings } from 'lucide-react'
+
+type PodcastSetting = components["schemas"]["PodcastSetting"]
 
 type PodcastSettingsModalProps = {
     podcast: components['schemas']['PodcastDto']
@@ -288,7 +289,7 @@ export const PodcastSettingsModal: FC<PodcastSettingsModalProps> = ({
                                 {t('nfo-format')}
                             </label>
                             <CustomSelect
-                                value={draft.nfoFormat}
+                                value={draft.nfoFormat ?? 'off'}
                                 options={[
                                     { label: 'No NFO files', value: 'off' },
                                     { label: 'Jellyfin TV-show', value: 'tvshow' },

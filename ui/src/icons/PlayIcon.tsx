@@ -1,11 +1,9 @@
 import type {FC} from "react";
 import {Play} from "lucide-react";
-import type {PodcastEpisode} from "../store/CommonSlice";
 
 export type IconProps = {
     className?: string,
-    onClick?: () => void,
-    podcast?: PodcastEpisode
+    onClick?: () => void
 }
 
 export const PlayIcon:FC<IconProps> = ({className, onClick}) => {

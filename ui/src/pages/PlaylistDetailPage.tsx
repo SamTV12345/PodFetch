@@ -1,4 +1,4 @@
-import {useEffect, useState} from "react";
+import {useState} from "react";
 import {useTranslation} from "react-i18next";
 import {Play} from "lucide-react";
 import {useParams} from "react-router-dom";
@@ -6,7 +6,6 @@ import {Heading2} from "../components/Heading2";
 import {PodcastDetailItem} from "../components/PodcastDetailItem";
 import {PodcastInfoModal} from "../components/PodcastInfoModal";
 import {PodcastEpisodeAlreadyPlayed} from "../components/PodcastEpisodeAlreadyPlayed";
-import usePlaylist from "../store/PlaylistSlice";
 import useCommon from "../store/CommonSlice";
 import useAudioPlayer from "../store/AudioPlayerSlice";
 import {startAudioPlayer} from "../utils/audioPlayer";
@@ -18,8 +17,6 @@ import {CustomButtonSecondary} from "../components/CustomButtonSecondary";
 export const PlaylistDetailPage = () => {
     const {t} = useTranslation()
     const params = useParams()
-    const selectedPlaylist = usePlaylist(state => state.selectedPlaylist)
-    const setSelectedPlaylist = usePlaylist(state => state.setSelectedPlaylist)
     const setSelectedEpisodes = useCommon(state => state.setSelectedEpisodes)
     const [infoModalOpen, setInfoModalOpen] = useState(false)
     const [infoModalEpisode, setInfoModalEpisode] = useState<components["schemas"]["PodcastEpisodeDto"] | undefined>(undefined)
@@ -32,11 +29,7 @@ export const PlaylistDetailPage = () => {
         }
     }, {enabled: !!params.id})
 
-    useEffect(() => {
-        if (playlistQuery.data) {
-            setSelectedPlaylist(playlistQuery.data)
-        }
-    }, [playlistQuery.data, setSelectedPlaylist])
+    const selectedPlaylist = playlistQuery.data
 
     const playFromIndex = async (index: number) => {
         if (!selectedPlaylist?.items?.[index]) {

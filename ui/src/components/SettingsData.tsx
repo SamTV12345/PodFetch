@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useSnackbar } from '@/utils/toast'
-import type { Setting } from '../models/Setting'
+import type {components} from "../../schema";
 import { CustomButtonPrimary } from './CustomButtonPrimary'
 import { CustomButtonSecondary } from './CustomButtonSecondary'
 import { CustomInput } from './CustomInput'
@@ -9,6 +9,8 @@ import { Switcher } from './Switcher'
 import { SettingsInfoIcon } from './SettingsInfoIcon'
 import {$api} from '../utils/http'
 import {useQueryClient} from "@tanstack/react-query";
+
+type Setting = components["schemas"]["Setting"]
 
 
 export const Settings = () => {

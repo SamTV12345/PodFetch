@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useSnackbar } from '@/utils/toast'
-import useCommon from '../store/CommonSlice'
 import { formatTime} from '../utils/Utilities'
-import type { User } from '../models/User'
 import { ChangeRoleModal } from './ChangeRoleModal'
 import { Loading } from './Loading'
 import { ErrorIcon } from '../icons/ErrorIcon'
@@ -11,27 +10,22 @@ import { Pencil, Trash2 } from 'lucide-react'
 import {$api} from "../utils/http";
 import type {components} from "../../schema";
 
+type User = components["schemas"]["UserSummary"]
+
 export const UserAdminUsers = () => {
-    const setUsers = useCommon(state => state.setUsers)
-    const users = useCommon(state => state.users)
-    const [error, setError] = useState<boolean>()
+    const queryClient = useQueryClient()
     const {enqueueSnackbar} = useSnackbar()
     const { t } = useTranslation()
     const [changeRoleOpen, setChangeRoleOpen] = useState(false)
     const [userToEdit, setUserToEdit] = useState<components["schemas"]["UserSummary"] | undefined>(undefined)
+    const usersQueryOptions = $api.queryOptions('get', '/api/v1/users', {}, {retry: false})
     const usersQuery = $api.useQuery('get', '/api/v1/users', {}, {retry: false})
     const deleteUserMutation = $api.useMutation('delete', '/api/v1/users/{username}')
+    const users = usersQuery.data ?? []
 
-    useEffect(() => {
-        if (usersQuery.isError) {
-            setError(true)
-            return
-        }
-        if (usersQuery.data) {
-            setUsers(usersQuery.data)
-            setError(false)
-        }
-    }, [setUsers, usersQuery.data, usersQuery.isError])
+    const setUsers = (update: (users: components["schemas"]["UserSummary"][]) => components["schemas"]["UserSummary"][]) => {
+        queryClient.setQueryData<components["schemas"]["UserSummary"][]>(usersQueryOptions.queryKey, (old) => old ? update(old) : old)
+    }
 
     const deleteUser = (user: User) => {
         deleteUserMutation.mutateAsync({
@@ -42,15 +36,15 @@ export const UserAdminUsers = () => {
             }
         }).then(() => {
             enqueueSnackbar(t('user-deleted'), { variant: 'success' })
-            setUsers(users.filter(u => u.username !== user.username))
+            setUsers(current => current.filter(u => u.username !== user.username))
         })
     }
 
-    if (error === undefined) {
+    if (usersQuery.isPending) {
         return <Loading />
     }
 
-    if (error) {
+    if (usersQuery.isError) {
         return <div className="w-full md:w-3/4 mx-auto">
             <ErrorIcon text={t('not-admin')} />
         </div>
@@ -58,7 +52,7 @@ export const UserAdminUsers = () => {
 
     return (
         <div>
-            <ChangeRoleModal open={changeRoleOpen} onOpenChange={setChangeRoleOpen} user={userToEdit} onSuccess={(updatedUser) => { setUsers(users.map(u => u.username === updatedUser.username ? {...u, role: updatedUser.role, explicitConsent: updatedUser.explicitConsent} : u)) }} />
+            <ChangeRoleModal open={changeRoleOpen} onOpenChange={setChangeRoleOpen} user={userToEdit} onSuccess={(updatedUser) => { setUsers(current => current.map(u => u.username === updatedUser.username ? {...u, role: updatedUser.role, explicitConsent: updatedUser.explicitConsent} : u)) }} />
 
             <div className={`
                 scrollbox-x
