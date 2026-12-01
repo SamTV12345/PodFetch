@@ -140,7 +140,7 @@ pub async fn upload(
                 } else {
                     EVENT_ITEM_UPDATED
                 };
-                broadcaster::emit_item_event(event, map_book(&aggregate));
+                broadcaster::emit_item_event(&state.broadcaster, event, map_book(&aggregate));
             }
         }
         Err(e) => {

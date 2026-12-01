@@ -26,10 +26,13 @@ impl BackgroundJobs {
 
         // Gated on a configured backend, although the worker itself no-ops
         // without one, so no task exists at all when the feature is off.
-        let transcription_worker = config
-            .transcription_config
-            .is_some()
-            .then(|| tokio::spawn(crate::services::transcript::worker::run_transcription_worker()));
+        let transcription_worker = config.transcription_config.is_some().then(|| {
+            tokio::spawn(
+                crate::services::transcript::worker::run_transcription_worker(
+                    state.broadcaster.clone(),
+                ),
+            )
+        });
 
         if let Some(oidc_config) = config.oidc_config.as_ref() {
             crate::services::oidc::discovery::spawn_endpoint_discovery(oidc_config);

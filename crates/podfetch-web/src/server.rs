@@ -14,23 +14,38 @@ use podfetch_catalog::persistence::podcast::PodcastEntity as Podcast;
 use podfetch_library::domain::favorite_podcast_episode::FavoritePodcastEpisode;
 use serde::Serialize;
 use socketioxide::SocketIo;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
-pub static SOCKET_IO_LAYER: OnceLock<SocketIo> = OnceLock::new();
-
-/// Handle and command sender for chat server.
+/// The UI's Socket.io connection: broadcasts to the web UI and the
+/// audiobookshelf clients.
 ///
-/// Reduces boilerplate of setting up response channels in WebSocket handlers.
-#[derive(Debug, Clone)]
-pub struct ChatServerHandle;
+/// One per application, cloned to everything that broadcasts. The socket
+/// layer is attached when the router is built; until then (and in processes
+/// without a server, such as the command line) broadcasts are skipped.
+#[derive(Debug, Clone, Default)]
+pub struct ChatServerHandle {
+    io: Arc<OnceLock<SocketIo>>,
+}
 
 impl ChatServerHandle {
-    fn send_broadcast_sync<T>(room_id: &str, msg: &T, event: impl AsRef<str>)
+    /// Connects the handle to the socket layer of the running server.
+    pub fn attach(&self, io: SocketIo) {
+        if self.io.set(io).is_err() {
+            tracing::warn!("Socket.io layer was attached twice; keeping the first");
+        }
+    }
+
+    /// The socket layer, once attached.
+    pub fn io(&self) -> Option<&SocketIo> {
+        self.io.get()
+    }
+
+    fn send_broadcast_sync<T>(&self, room_id: &str, msg: &T, event: impl AsRef<str>)
     where
         T: ?Sized + Serialize,
     {
         let room_id = format!("/{room_id}");
-        let Some(socket) = SOCKET_IO_LAYER.get() else {
+        let Some(socket) = self.io.get() else {
             tracing::warn!(
                 "Skipping websocket broadcast for event '{}' because socket layer is not initialized",
                 event.as_ref()
@@ -54,6 +69,7 @@ impl ChatServerHandle {
     }
 
     pub fn broadcast_podcast_episode_offline_available(
+        &self,
         podcast_episode: &PodcastEpisode,
         podcast: &Podcast,
     ) {
@@ -64,7 +80,7 @@ impl ChatServerHandle {
             "",
         );
         let podcast: PodcastDto = map_podcast_to_dto(podcast.clone().into(), "");
-        Self::send_broadcast_sync(
+        self.send_broadcast_sync(
             MAIN_ROOM,
             &PodcastEpisodeOfflineAvailableMessage::<PodcastDto, PodcastEpisodeDto> {
                 podcast,
@@ -75,9 +91,9 @@ impl ChatServerHandle {
         );
     }
 
-    pub fn broadcast_podcast_refreshed(podcast: &Podcast) {
+    pub fn broadcast_podcast_refreshed(&self, podcast: &Podcast) {
         let podcast: PodcastDto = map_podcast_to_dto(podcast.clone().into(), "");
-        Self::send_broadcast_sync(
+        self.send_broadcast_sync(
             MAIN_ROOM,
             &PodcastRefreshedMessage::<PodcastDto> {
                 type_of: PodcastType::RefreshPodcast,
@@ -88,8 +104,8 @@ impl ChatServerHandle {
         );
     }
 
-    pub fn broadcast_opml_error(message: String) {
-        Self::send_broadcast_sync(
+    pub fn broadcast_opml_error(&self, message: String) {
+        self.send_broadcast_sync(
             MAIN_ROOM,
             &OpmlErrorMessage {
                 type_of: PodcastType::OpmlErrored,
@@ -99,9 +115,9 @@ impl ChatServerHandle {
         );
     }
 
-    pub fn broadcast_opml_added(podcast: &Podcast) {
+    pub fn broadcast_opml_added(&self, podcast: &Podcast) {
         let podcast: PodcastDto = map_podcast_to_dto(podcast.clone().into(), "");
-        Self::send_broadcast_sync(
+        self.send_broadcast_sync(
             MAIN_ROOM,
             &OpmlAddedMessage::<PodcastDto> {
                 type_of: PodcastType::OpmlAdded,
@@ -112,8 +128,8 @@ impl ChatServerHandle {
         );
     }
 
-    pub fn broadcast_podcast_episode_deleted_locally(podcast_episode: &PodcastEpisode) {
-        Self::send_broadcast_sync(
+    pub fn broadcast_podcast_episode_deleted_locally(&self, podcast_episode: &PodcastEpisode) {
+        self.send_broadcast_sync(
             MAIN_ROOM,
             &PodcastEpisodeDeleteMessage {
                 podcast_episode: PodcastEpisodeDto::from_episode_with_user(
@@ -129,10 +145,10 @@ impl ChatServerHandle {
         );
     }
 
-    pub fn broadcast_podcast_downloaded(podcast: Podcast) {
+    pub fn broadcast_podcast_downloaded(&self, podcast: Podcast) {
         let podcast_name = podcast.name.clone();
         let podcast: PodcastDto = map_podcast_to_dto(podcast.into(), "");
-        Self::send_broadcast_sync(
+        self.send_broadcast_sync(
             MAIN_ROOM,
             &PodcastAddedMessage::<PodcastDto> {
                 type_of: PodcastType::AddPodcast,
@@ -147,19 +163,23 @@ impl ChatServerHandle {
     /// filters by `session.session_id` on the client. The current namespace
     /// model does not split by user, so we broadcast to MAIN_ROOM and rely
     /// on the orchestrator to only emit for sessions it owns.
-    pub fn broadcast_cast_status(status: CastStatus) {
-        Self::send_broadcast_sync(MAIN_ROOM, &CastStatusMessage { status }, "cast:status");
+    pub fn broadcast_cast_status(&self, status: CastStatus) {
+        self.send_broadcast_sync(MAIN_ROOM, &CastStatusMessage { status }, "cast:status");
     }
 
-    pub fn broadcast_cast_ended(session_id: CastSessionId, reason: CastEndedReason) {
-        Self::send_broadcast_sync(
+    pub fn broadcast_cast_ended(&self, session_id: CastSessionId, reason: CastEndedReason) {
+        self.send_broadcast_sync(
             MAIN_ROOM,
             &CastEndedMessage { session_id, reason },
             "cast:ended",
         );
     }
 
-    pub fn broadcast_added_podcast_episodes(podcast: &Podcast, episodes: Vec<PodcastEpisode>) {
+    pub fn broadcast_added_podcast_episodes(
+        &self,
+        podcast: &Podcast,
+        episodes: Vec<PodcastEpisode>,
+    ) {
         let podcast: PodcastDto = map_podcast_to_dto(podcast.clone().into(), "");
         let podcast_name = podcast.name.clone();
         let podcast_episodes: Vec<PodcastEpisodeDto> = episodes
@@ -173,7 +193,7 @@ impl ChatServerHandle {
                 )
             })
             .collect();
-        Self::send_broadcast_sync(
+        self.send_broadcast_sync(
             MAIN_ROOM,
             &PodcastEpisodesAdded::<PodcastDto, PodcastEpisodeDto> {
                 podcast_episodes,
@@ -188,8 +208,13 @@ impl ChatServerHandle {
     /// Broadcasts a transcription job's status change (`pending` after a
     /// retryable failure, `running`, `done`, or `failed`) so the UI can show
     /// live progress for an in-flight generated transcript.
-    pub fn broadcast_transcription_status(episode_id: &str, status: &str, error: Option<&str>) {
-        Self::send_broadcast_sync(
+    pub fn broadcast_transcription_status(
+        &self,
+        episode_id: &str,
+        status: &str,
+        error: Option<&str>,
+    ) {
+        self.send_broadcast_sync(
             MAIN_ROOM,
             &TranscriptionStatusMessage {
                 episode_id: episode_id.to_string(),

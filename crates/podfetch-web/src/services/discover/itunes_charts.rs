@@ -6,8 +6,6 @@
 
 use common_infrastructure::error::ErrorSeverity::Error as ErrorSev;
 use common_infrastructure::error::{CustomError, CustomErrorInner, map_reqwest_error};
-use common_infrastructure::http::get_http_client;
-use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
@@ -27,6 +25,7 @@ pub struct ItunesChartsService;
 
 impl ItunesChartsService {
     pub async fn top_podcasts(
+        http: &reqwest::Client,
         country: &str,
         genre_id: Option<u32>,
         limit: u32,
@@ -42,11 +41,7 @@ impl ItunesChartsService {
             }
         };
 
-        let result = get_http_client(&ENVIRONMENT_SERVICE)
-            .get(&url)
-            .send()
-            .await
-            .map_err(map_reqwest_error)?;
+        let result = http.get(&url).send().await.map_err(map_reqwest_error)?;
         let status = result.status();
         let body = result.text().await.map_err(map_reqwest_error)?;
 

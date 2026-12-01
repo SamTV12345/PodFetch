@@ -309,7 +309,7 @@ fn upsert_progress_from_payload(
         .audiobookshelf_media_progress_service
         .list_for_user(user.id)
         .unwrap_or_default();
-    broadcaster::emit_user_updated(user, &all_progress);
+    broadcaster::emit_user_updated(&state.broadcaster, user, &all_progress);
     Ok(updated)
 }
 

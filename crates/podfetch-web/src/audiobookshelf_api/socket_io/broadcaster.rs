@@ -10,7 +10,7 @@ use crate::audiobookshelf_api::socket_io::events::{
     self, EVENT_LIBRARY_ADDED, EVENT_LIBRARY_REMOVED, EVENT_LIBRARY_UPDATED,
     EVENT_USER_ITEM_PROGRESS_UPDATED, EVENT_USER_UPDATED,
 };
-use crate::server::SOCKET_IO_LAYER;
+use crate::server::ChatServerHandle;
 use podfetch_audiobooks::account::Account as User;
 use podfetch_audiobooks::domain::library::Library;
 use podfetch_audiobooks::domain::media_progress::MediaProgress;
@@ -22,41 +22,47 @@ pub fn user_room(user_id: uuid::Uuid) -> String {
 /// Emit `user_item_progress_updated` to all of the given user's sockets.
 /// No-op when the socket.io layer is not yet initialised (tests, startup).
 pub fn emit_progress_updated(
+    ui: &ChatServerHandle,
     user_id: uuid::Uuid,
     progress: &MediaProgress,
     session_id: &str,
     device_description: &str,
 ) {
     let payload = events::build_progress_updated_payload(progress, session_id, device_description);
-    emit_to_user_room(user_id, EVENT_USER_ITEM_PROGRESS_UPDATED, payload);
+    emit_to_user_room(ui, user_id, EVENT_USER_ITEM_PROGRESS_UPDATED, payload);
 }
 
-pub fn emit_user_updated(user: &User, media_progress: &[MediaProgress]) {
+pub fn emit_user_updated(ui: &ChatServerHandle, user: &User, media_progress: &[MediaProgress]) {
     let payload = events::build_user_updated_payload(user, media_progress);
-    emit_to_user_room(user.id, EVENT_USER_UPDATED, payload);
+    emit_to_user_room(ui, user.id, EVENT_USER_UPDATED, payload);
 }
 
-pub fn emit_library_added(library: &Library) {
+pub fn emit_library_added(ui: &ChatServerHandle, library: &Library) {
     let payload = events::build_library_payload(library);
-    emit_broadcast(EVENT_LIBRARY_ADDED, payload);
+    emit_broadcast(ui, EVENT_LIBRARY_ADDED, payload);
 }
 
-pub fn emit_library_updated(library: &Library) {
+pub fn emit_library_updated(ui: &ChatServerHandle, library: &Library) {
     let payload = events::build_library_payload(library);
-    emit_broadcast(EVENT_LIBRARY_UPDATED, payload);
+    emit_broadcast(ui, EVENT_LIBRARY_UPDATED, payload);
 }
 
-pub fn emit_library_removed(library: &Library) {
+pub fn emit_library_removed(ui: &ChatServerHandle, library: &Library) {
     let payload = events::build_library_payload(library);
-    emit_broadcast(EVENT_LIBRARY_REMOVED, payload);
+    emit_broadcast(ui, EVENT_LIBRARY_REMOVED, payload);
 }
 
-pub fn emit_item_event(event: &str, payload: serde_json::Value) {
-    emit_broadcast(event, payload);
+pub fn emit_item_event(ui: &ChatServerHandle, event: &str, payload: serde_json::Value) {
+    emit_broadcast(ui, event, payload);
 }
 
-fn emit_to_user_room(user_id: uuid::Uuid, event: &str, payload: serde_json::Value) {
-    let Some(io) = SOCKET_IO_LAYER.get() else {
+fn emit_to_user_room(
+    ui: &ChatServerHandle,
+    user_id: uuid::Uuid,
+    event: &str,
+    payload: serde_json::Value,
+) {
+    let Some(io) = ui.io() else {
         tracing::trace!(
             "audiobookshelf socket.io not initialised; dropping event {event} for user {user_id}"
         );
@@ -76,8 +82,8 @@ fn emit_to_user_room(user_id: uuid::Uuid, event: &str, payload: serde_json::Valu
     });
 }
 
-fn emit_broadcast(event: &str, payload: serde_json::Value) {
-    let Some(io) = SOCKET_IO_LAYER.get() else {
+fn emit_broadcast(ui: &ChatServerHandle, event: &str, payload: serde_json::Value) {
+    let Some(io) = ui.io() else {
         tracing::trace!("audiobookshelf socket.io not initialised; dropping broadcast {event}");
         return;
     };
@@ -103,7 +109,7 @@ mod tests {
 
     #[test]
     fn emit_progress_no_op_when_layer_unset_does_not_panic() {
-        // Outside startup, SOCKET_IO_LAYER may be unset; we must degrade
+        // Before the socket layer is attached we must degrade
         // gracefully rather than crash the request that triggered it.
         let now = chrono::Utc::now().naive_utc();
         let progress = MediaProgress {
@@ -121,7 +127,12 @@ mod tests {
             started_at: now,
             finished_at: None,
         };
-        // Should not panic even when SOCKET_IO_LAYER may or may not be initialised.
-        emit_progress_updated(uuid::Uuid::from_u128(1), &progress, "play_x", "Test Device");
+        emit_progress_updated(
+            &ChatServerHandle::default(),
+            uuid::Uuid::from_u128(1),
+            &progress,
+            "play_x",
+            "Test Device",
+        );
     }
 }

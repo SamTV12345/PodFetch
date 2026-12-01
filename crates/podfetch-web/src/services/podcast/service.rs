@@ -8,7 +8,6 @@ use common_infrastructure::error::ErrorSeverity::Error;
 use common_infrastructure::error::{
     CustomError, CustomErrorInner, ErrorSeverity, map_reqwest_error,
 };
-use common_infrastructure::http::get_http_client;
 use common_infrastructure::runtime::{ENVIRONMENT_SERVICE, ITUNES_URL};
 use podfetch_catalog::domain::ordering::{OrderCriteria, OrderOption};
 use podfetch_catalog::domain::podcast::{NewPodcast, PodcastQuery, PodcastRepository};
@@ -31,11 +30,10 @@ fn favorite_repo() -> DieselFavoriteRepository {
 }
 
 impl PodcastService {
-    pub async fn find_podcast(podcast: &str) -> ItunesWrapper {
+    pub async fn find_podcast(http: &reqwest::Client, podcast: &str) -> ItunesWrapper {
         let query = vec![("term", podcast), ("entity", "podcast")];
         let result = async {
-            get_http_client(&ENVIRONMENT_SERVICE)
-                .get(ITUNES_URL)
+            http.get(ITUNES_URL)
                 .query(&query)
                 .send()
                 .await?
@@ -50,12 +48,15 @@ impl PodcastService {
         })
     }
 
-    pub async fn find_podcast_on_podindex(podcast: &str) -> Result<PodindexResponse, CustomError> {
+    pub async fn find_podcast_on_podindex(
+        http: &reqwest::Client,
+        podcast: &str,
+    ) -> Result<PodindexResponse, CustomError> {
         let headers = podfetch_catalog::subscribe::podindex_headers(&ENVIRONMENT_SERVICE);
 
         let query = vec![("q", podcast)];
 
-        let result = get_http_client(&ENVIRONMENT_SERVICE)
+        let result = http
             .get("https://api.podcastindex.org/api/1.0/search/byterm")
             .query(&query)
             .headers(headers)
@@ -83,6 +84,7 @@ impl PodcastService {
     /// Hit Podcastindex `/podcasts/trending`. Passing empty slices / None for
     /// filters yields globally trending podcasts.
     pub async fn trending_on_podindex(
+        http: &reqwest::Client,
         categories: &[u32],
         language: Option<&str>,
         max: u32,
@@ -112,7 +114,7 @@ impl PodcastService {
         url.push('?');
         url.push_str(&query);
 
-        let result = get_http_client(&ENVIRONMENT_SERVICE)
+        let result = http
             .get(&url)
             .headers(headers)
             .send()

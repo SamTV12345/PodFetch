@@ -100,6 +100,10 @@ pub struct AppState {
     pub session_service: Arc<SessionService>,
     pub settings_service: Arc<SettingsService>,
     pub media: crate::media::MediaServices,
+    /// Broadcasts to the web UI and the audiobookshelf clients.
+    pub broadcaster: crate::server::ChatServerHandle,
+    /// The HTTP client for outgoing requests (proxy and user agent set).
+    pub http: reqwest::Client,
     /// The episodes as the web layer shows them (catalog + file state).
     pub episodes: Arc<crate::episodes::Episodes>,
     pub catalog: Arc<dyn podfetch_catalog::api::CatalogApi>,
@@ -194,11 +198,17 @@ impl AppState {
             database.clone(),
             podfetch_events::EventBusConfig::default(),
         );
+        let broadcaster = crate::server::ChatServerHandle::default();
+        let http = common_infrastructure::http::get_async_sync_client(&environment)
+            .build()
+            .expect("HTTP client");
         let media = crate::media::MediaServices::build(
             database.clone(),
             environment.clone(),
             settings_service.clone(),
             Arc::new(crate::media::BusEvents(event_bus.clone())),
+            broadcaster.clone(),
+            http.clone(),
         );
         let episodes = Arc::new(crate::episodes::Episodes::new(
             database.clone(),
@@ -375,6 +385,8 @@ impl AppState {
             settings_service,
             media,
             episodes,
+            broadcaster,
+            http,
             catalog,
             stats_service,
             subscription_service,

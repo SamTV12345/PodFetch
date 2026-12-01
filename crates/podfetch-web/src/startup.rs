@@ -25,7 +25,6 @@ use crate::controllers::user_controller::{get_invite, get_user_router, onboard_u
 use crate::controllers::watch_time_controller::get_watchtime_router;
 use crate::controllers::websocket_controller::get_websocket_router;
 use crate::routes::global_routes;
-use crate::server::SOCKET_IO_LAYER;
 use crate::services::podcast::service::PodcastService;
 use crate::services::settings::service::SettingsService;
 use axum::Router;
@@ -408,7 +407,7 @@ pub(crate) fn build_router(state: AppState) -> Router {
             crate::services::mopidy::consumer::spawn_status_consumer(state.clone(), rx);
         }
     }
-    SOCKET_IO_LAYER.get_or_init(|| io);
+    state.broadcaster.attach(io);
 
     let api_config = get_api_config(state.clone());
     let agent_ws_router = get_agent_ws_router().with_state(state.clone());
