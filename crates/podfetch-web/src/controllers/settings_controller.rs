@@ -151,9 +151,9 @@ pub async fn run_cleanup(
     let settings =
         settings::cleanup_settings(state.settings_service.as_ref(), requester.is_admin())
             .map_err(map_settings_controller_error)?;
-    let library = state.media.library.clone();
+    let state = state.clone();
     tokio::task::spawn_blocking(move || {
-        crate::media::cleanup_old_episodes(&library, settings.auto_cleanup_days);
+        crate::media::cleanup_old_episodes(&state, settings.auto_cleanup_days);
     })
     .await
     .map_err(|e| {

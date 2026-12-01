@@ -207,11 +207,9 @@ impl AppState {
             Arc::new(crate::media::BusEvents(event_bus.clone())),
             broadcaster.clone(),
             http.clone(),
+            podcasts.clone(),
         );
-        let episodes = Arc::new(crate::episodes::Episodes::new(
-            database.clone(),
-            media.files.clone(),
-        ));
+        let episodes = media.episodes.clone();
         let episode_triage_service = Arc::new(EpisodeTriageService::new(
             Arc::new(EpisodeTriageRepositoryImpl::new(database.clone())),
             episodes.clone(),
@@ -307,7 +305,7 @@ impl AppState {
         podfetch_transcripts::handlers::subscribe(
             &event_bus,
             transcript_service.clone(),
-            Arc::new(crate::media::TranscriptSources),
+            Arc::new(media.transcript_sources()),
             environment.transcription_config.is_some(),
         );
         let user_admin_service = Arc::new(UserAdminService::new(

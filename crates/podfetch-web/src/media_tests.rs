@@ -628,7 +628,7 @@ mod tests {
             });
         }
 
-        crate::media::cleanup_old_episodes(&app_state().media.library, 1);
+        crate::media::cleanup_old_episodes(&app_state(), 1);
 
         assert!(!exists(&old_path));
         assert_eq!(episode_by_id(&old).download_location, None);

@@ -21,7 +21,10 @@ impl JobListener for UiJobListener {
 }
 
 /// Runs the transcription worker while a Whisper backend is configured.
-pub async fn run_transcription_worker(ui: ChatServerHandle) {
+pub async fn run_transcription_worker(
+    ui: ChatServerHandle,
+    sources: crate::media::TranscriptSources,
+) {
     let Some(config) = ENVIRONMENT_SERVICE.transcription_config.clone() else {
         tracing::info!("Transcription worker not starting: no transcription backend configured");
         return;
@@ -30,7 +33,7 @@ pub async fn run_transcription_worker(ui: ChatServerHandle) {
         config,
         Arc::new(TranscriptionJobRepositoryImpl::new(database())),
         Arc::new(crate::services::transcript::service::default_service()),
-        Arc::new(crate::media::TranscriptSources),
+        Arc::new(sources),
         Arc::new(UiJobListener(ui)),
         Arc::new(AtomicBool::new(false)),
     )
