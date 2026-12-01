@@ -3,7 +3,6 @@ import {useTranslation} from 'react-i18next'
 import {Archive, CirclePlay, ListPlus, X} from 'lucide-react'
 import type {components} from "../../schema"
 import {formatTime} from '../utils/Utilities'
-import useCommon from "../store/CommonSlice"
 import useAudioPlayer from "../store/AudioPlayerSlice"
 import {startAudioPlayer} from "../utils/audioPlayer"
 import { SafeHtml } from './SafeHtml'
@@ -25,7 +24,7 @@ export const EpisodeTriageRow: FC<EpisodeTriageRowProps> = ({item, onQueue, onDi
     const episode = item.podcastEpisode
     const history = item.podcastHistoryItem
     const setCurrentEpisodeIndex = useAudioPlayer(state => state.setCurrentPodcastEpisode)
-    const setCurrentEpisodes = useCommon(state => state.setSelectedEpisodes)
+    const setCurrentEpisodes = useAudioPlayer(state => state.setQueue)
 
     const playPercentage = useMemo(() => {
         return history?.total ? (history.position ?? 0) * 100 / history.total : 0

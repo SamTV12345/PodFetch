@@ -4,7 +4,6 @@ import {$api} from "../utils/http";
 import {t} from "i18next";
 import type {components} from "../../schema";
 import {startAudioPlayer} from "../utils/audioPlayer";
-import useCommon from "../store/CommonSlice";
 import useAudioPlayer from "../store/AudioPlayerSlice";
 
 type PodcastEpisodeChapterTableProps = {
@@ -13,7 +12,7 @@ type PodcastEpisodeChapterTableProps = {
 }
 
 export const PodcastEpisodeChapterTable: FC<PodcastEpisodeChapterTableProps> = ({podcastEpisode, className}) => {
-    const setSelectedEpisodes = useCommon(state=>state.setSelectedEpisodes)
+    const setSelectedEpisodes = useAudioPlayer(state => state.setQueue)
     const setCurrentEpisodeIndex = useAudioPlayer(state=>state.setCurrentPodcastEpisode)
     const chapters = $api.useQuery('get', '/api/v1/podcasts/episodes/{id}/chapters', {
         params: {

@@ -1,7 +1,6 @@
 import {type FC, useMemo} from 'react'
 import {CirclePlay} from 'lucide-react'
 import type {components} from "../../schema";
-import useCommon from "../store/CommonSlice";
 import useAudioPlayer from "../store/AudioPlayerSlice";
 import {startAudioPlayer} from "../utils/audioPlayer";
 
@@ -13,7 +12,7 @@ type EpisodeCardProps = {
 
 export const EpisodeCard: FC<EpisodeCardProps> = ({ podcast, podcastEpisode,  podcastHistory }) => {
     const setCurrentEpisodeIndex = useAudioPlayer(state=>state.setCurrentPodcastEpisode)
-    const setCurrentEpisodes = useCommon(state=>state.setSelectedEpisodes)
+    const setCurrentEpisodes = useAudioPlayer(state => state.setQueue)
     const playPercentage = useMemo(()=>{
         return podcastHistory?.total ? (podcastHistory.position ?? 0) * 100 / podcastHistory.total : 0
     }, [podcastHistory])

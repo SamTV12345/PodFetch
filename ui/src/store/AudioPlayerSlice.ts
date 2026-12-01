@@ -14,7 +14,11 @@ export type AudioPlayerPlay = components["schemas"]["PodcastEpisodeWithHistory"]
     chapters: components['schemas']['PodcastChapterDto'][]
 }
 
+type EpisodeWithHistory = components["schemas"]["PodcastEpisodeWithHistory"]
+
 type AudioPlayerProps = {
+    /** What plays next: the list the current episode was started from. */
+    queue: EpisodeWithHistory[],
     isPlaying: boolean,
     currentPodcastEpisodeIndex: number | undefined,
     currentPodcast: components["schemas"]["PodcastDto"]|undefined,
@@ -22,6 +26,9 @@ type AudioPlayerProps = {
     volume: number,
     loadedPodcastEpisode?: AudioPlayerPlay
     playBackRate: number,
+    setQueue: (queue: EpisodeWithHistory[]) => void,
+    /** Applies a change to a queued episode (e.g. it finished downloading). */
+    patchQueuedEpisode: (episodeId: string, update: (episode: EpisodeWithHistory) => EpisodeWithHistory) => void,
     setPlaying: (isPlaying: boolean) => void,
     setCurrentPodcastEpisode: (currentPodcastEpisode: number) => void,
     setMetadata: (metadata: AudioMetadata) => void,
@@ -34,6 +41,14 @@ type AudioPlayerProps = {
 
 
 const useAudioPlayer = create<AudioPlayerProps>()((set, get) => ({
+    queue: [],
+    setQueue: (queue) => set({queue}),
+    patchQueuedEpisode: (episodeId, update) => {
+        const {queue} = get()
+        if (queue.some(e => e.podcastEpisode.episode_id === episodeId)) {
+            set({queue: queue.map(e => e.podcastEpisode.episode_id === episodeId ? update(e) : e)})
+        }
+    },
     isPlaying: false,
     currentPodcastEpisodeIndex: undefined,
     loadedPodcastEpisode: undefined,

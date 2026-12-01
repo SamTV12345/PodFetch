@@ -13,7 +13,6 @@ import { useDebounce } from '../utils/useDebounce'
 import { startAudioPlayer } from '../utils/audioPlayer'
 import { $api } from '../utils/http'
 import type { components } from '../../schema'
-import useCommon from '../store/CommonSlice'
 import useAudioPlayer from '../store/AudioPlayerSlice'
 
 type SearchMode = 'metadata' | 'transcripts'
@@ -37,7 +36,7 @@ const snippetToSafeHtml = (snippet: string) => {
 
 const TranscriptSearchResults = ({ query }: { query: string }) => {
     const { t } = useTranslation()
-    const setSelectedEpisodes = useCommon(state => state.setSelectedEpisodes)
+    const setSelectedEpisodes = useAudioPlayer(state => state.setQueue)
     const setCurrentEpisodeIndex = useAudioPlayer(state => state.setCurrentPodcastEpisode)
 
     const search = $api.useQuery('get', '/api/v1/transcripts/search', {

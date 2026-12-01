@@ -1,5 +1,6 @@
 import { type InfiniteData, type QueryClient, useInfiniteQuery } from '@tanstack/react-query'
 import type { components } from '../../schema'
+import useAudioPlayer from '../store/AudioPlayerSlice'
 import { client } from '../utils/http'
 import { getKey, INFINITE } from './queryKeys'
 
@@ -42,6 +43,44 @@ export const usePodcastEpisodes = (podcastId: string, onlyUnplayed: boolean) =>
         enabled: podcastId.length > 0,
     })
 
+const TRIAGE_PAGE_SIZE = 30
+
+/** Episode lists of the whole library, paged by the date of the last episode. */
+export type TriageListPath = '/api/v1/episodes/inbox' | '/api/v1/episodes/archive'
+
+export const triageListKey = (path: TriageListPath) => [...getKey(path), INFINITE] as const
+
+/** The inbox or the archive, loaded page by page. */
+export const useTriageList = (path: TriageListPath) =>
+    useInfiniteQuery({
+        queryKey: triageListKey(path),
+        queryFn: async ({ pageParam, signal }) => {
+            const { data, error } = await client.GET(path, {
+                signal,
+                params: { query: { lastEpisodeDate: pageParam, limit: TRIAGE_PAGE_SIZE } },
+            })
+            if (error) {
+                throw error
+            }
+            return data ?? []
+        },
+        initialPageParam: undefined as string | undefined,
+        getNextPageParam: (lastPage) =>
+            lastPage.length < TRIAGE_PAGE_SIZE ? undefined : lastPage.at(-1)?.podcastEpisode.date_of_recording,
+    })
+
+/** Drops episodes from the inbox or the archive (`all` empties it). */
+export const removeFromTriageList = (queryClient: QueryClient, path: TriageListPath, episodeId: string | 'all') => {
+    queryClient.setQueryData<InfiniteData<EpisodeWithHistory[], string | undefined>>(triageListKey(path), (data) =>
+        data && {
+            ...data,
+            pages: data.pages.map((page) =>
+                episodeId === 'all' ? [] : page.filter((item) => item.podcastEpisode.id !== episodeId),
+            ),
+        },
+    )
+}
+
 const mapEpisodeList = (
     data: EpisodeListCache | undefined,
     map: (episode: EpisodeWithHistory) => EpisodeWithHistory,
@@ -69,6 +108,19 @@ export const updateCachedEpisode = (
     )
 }
 
+/**
+ * Applies a change the server made (or will make) to an episode everywhere
+ * the UI holds it: every cached list and the player queue.
+ */
+export const updateEpisode = (
+    queryClient: QueryClient,
+    episodeId: string,
+    update: (episode: EpisodeWithHistory) => EpisodeWithHistory,
+) => {
+    updateCachedEpisode(queryClient, episodeId, update)
+    useAudioPlayer.getState().patchQueuedEpisode(episodeId, update)
+}
+
 /** Merges fields of the episode itself (download status, urls, favored, …). */
 export const patchEpisode =
     (patch: Partial<EpisodeDto>) =>
@@ -76,6 +128,14 @@ export const patchEpisode =
         ...episode,
         podcastEpisode: { ...episode.podcastEpisode, ...patch },
     })
+
+/** The episode with its listening position at `position` seconds. */
+export const withPosition = (episode: EpisodeWithHistory, position: number): EpisodeWithHistory => ({
+    ...episode,
+    podcastHistoryItem: episode.podcastHistoryItem
+        ? { ...episode.podcastHistoryItem, position }
+        : episode.podcastHistoryItem,
+})
 
 /** The episode as listened to the end, as the server records it. */
 export const withPlayedHistory = (episode: EpisodeWithHistory, totalTime: number): EpisodeWithHistory => {
@@ -100,7 +160,8 @@ export const withPlayedHistory = (episode: EpisodeWithHistory, totalTime: number
 
 /**
  * A download request only queues the download. Polls the podcast's episodes
- * until this one is on the server (or gives up), then updates the caches.
+ * until this one is on the server (or gives up), then updates the caches
+ * and the queue.
  * Resolves to whether the download finished.
  */
 export const waitForDownload = async (
@@ -116,7 +177,7 @@ export const waitForDownload = async (
         })
         const downloaded = data?.find((item) => item.podcastEpisode.episode_id === episodeId)?.podcastEpisode
         if (downloaded?.status) {
-            updateCachedEpisode(queryClient, episodeId, patchEpisode(downloaded))
+            updateEpisode(queryClient, episodeId, patchEpisode(downloaded))
             return true
         }
     }
