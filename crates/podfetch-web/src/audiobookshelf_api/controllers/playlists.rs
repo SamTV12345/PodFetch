@@ -80,7 +80,7 @@ pub async fn list_playlists(
     let playlists = repo().list_by_user(user.id)?;
     let dtos: Vec<Value> = playlists
         .into_iter()
-        .map(|p| expand_playlist(&p, &library_id))
+        .map(|p| expand_playlist(&state, &p, &library_id))
         .collect::<Result<_, _>>()?;
     Ok(Json(json!({ "playlists": dtos })))
 }
@@ -99,7 +99,7 @@ pub async fn get_playlist(
 ) -> Result<Json<Value>, CustomError> {
     let playlist = ensure_owned(&id, user.id)?;
     let library_id = library_id(&state)?;
-    Ok(Json(expand_playlist(&playlist, &library_id)?))
+    Ok(Json(expand_playlist(&state, &playlist, &library_id)?))
 }
 
 #[utoipa::path(
@@ -136,7 +136,7 @@ pub async fn create_playlist(
             position: idx as i32,
         })?;
     }
-    Ok(Json(expand_playlist(&playlist, &library_id)?))
+    Ok(Json(expand_playlist(&state, &playlist, &library_id)?))
 }
 
 #[utoipa::path(
@@ -174,7 +174,7 @@ pub async fn update_playlist(
         }
     }
     let playlist = ensure_owned(&id, user.id)?;
-    Ok(Json(expand_playlist(&playlist, &library_id)?))
+    Ok(Json(expand_playlist(&state, &playlist, &library_id)?))
 }
 
 #[utoipa::path(
@@ -220,7 +220,7 @@ pub async fn add_item(
         episode: episode_id,
         position: existing.len() as i32,
     })?;
-    Ok(Json(expand_playlist(&playlist, &library_id)?))
+    Ok(Json(expand_playlist(&state, &playlist, &library_id)?))
 }
 
 #[utoipa::path(
@@ -254,7 +254,7 @@ pub async fn remove_item_by_library_item(
     })?;
     let playlist = ensure_owned(&id, user.id)?;
     let library_id = library_id(&state)?;
-    Ok(Json(expand_playlist(&playlist, &library_id)?))
+    Ok(Json(expand_playlist(&state, &playlist, &library_id)?))
 }
 
 #[utoipa::path(
@@ -278,7 +278,7 @@ pub async fn remove_item_by_episode(
     remove_items_in(&id, user.id, |_| vec![ep])?;
     let playlist = ensure_owned(&id, user.id)?;
     let library_id = library_id(&state)?;
-    Ok(Json(expand_playlist(&playlist, &library_id)?))
+    Ok(Json(expand_playlist(&state, &playlist, &library_id)?))
 }
 
 #[utoipa::path(
@@ -313,7 +313,7 @@ pub async fn batch_add(
         existing.push(new_item);
         next_pos += 1;
     }
-    Ok(Json(expand_playlist(&playlist, &library_id)?))
+    Ok(Json(expand_playlist(&state, &playlist, &library_id)?))
 }
 
 #[utoipa::path(
@@ -345,7 +345,7 @@ pub async fn batch_remove(
     remove_items_in(&id, user.id, |_| to_remove.clone())?;
     let playlist = ensure_owned(&id, user.id)?;
     let library_id = library_id(&state)?;
-    Ok(Json(expand_playlist(&playlist, &library_id)?))
+    Ok(Json(expand_playlist(&state, &playlist, &library_id)?))
 }
 
 // ── helpers ─────────────────────────────────────────────────────────────────
@@ -410,13 +410,18 @@ fn remove_items_in(
     Ok(())
 }
 
-pub fn expand_playlist(playlist: &Playlist, library_id: &str) -> Result<Value, CustomError> {
+pub fn expand_playlist(
+    state: &AppState,
+    playlist: &Playlist,
+    library_id: &str,
+) -> Result<Value, CustomError> {
     let items = repo().list_items_by_playlist_id(&playlist.id)?;
     let now_ms = Utc::now().naive_utc().and_utc().timestamp_millis();
     let mut item_values: Vec<Value> = Vec::with_capacity(items.len());
     for (idx, pmi) in items.iter().enumerate() {
-        let Some(episode) =
-            crate::episodes::episodes().get_podcast_episode_by_internal_id(pmi.episode)?
+        let Some(episode) = state
+            .episodes
+            .get_podcast_episode_by_internal_id(pmi.episode)?
         else {
             continue;
         };

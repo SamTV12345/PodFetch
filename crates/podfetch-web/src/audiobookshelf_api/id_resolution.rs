@@ -158,10 +158,12 @@ mod tests {
         assert_eq!(LibraryItemKind::Unknown.media_type_str(), "podcast");
     }
 
-    #[test]
-    fn resolvers_reject_wrong_prefixes_before_any_db_lookup() {
-        // The prefix mismatch short-circuits with NotFound *before* touching
-        // the DB, so this is safe to assert without a database.
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn resolvers_reject_wrong_prefixes_before_any_db_lookup() {
+        // The prefix mismatch short-circuits with NotFound *before* any
+        // lookup; the test server only provides the services' connection.
+        let _server = crate::test_support::tests::handle_test_startup().await;
         assert!(
             resolve_podcast_library_item(
                 &crate::services::podcast::service::podcasts(),

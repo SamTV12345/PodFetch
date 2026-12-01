@@ -54,7 +54,7 @@ pub async fn rescan_episodes(
         settings::rescan_episodes(&scan_service, requester.is_admin()).map_err(map_rescan_error)?;
 
     let apply_stats = if opts.any_enabled() {
-        apply_settings_to_downloaded_episodes(&state.media.rescanner, &opts)?
+        apply_settings_to_downloaded_episodes(&state, &state.media.rescanner, &opts)?
     } else {
         RescanApplyStats::default()
     };
@@ -76,13 +76,14 @@ pub async fn rescan_episodes(
 }
 
 fn apply_settings_to_downloaded_episodes(
+    state: &AppState,
     rescanner: &podfetch_media::rescan::EpisodeRescanner,
     opts: &RescanOptions,
 ) -> Result<RescanApplyStats, CustomError> {
     let mut apply_stats = RescanApplyStats::default();
     let mut last_id = uuid::Uuid::nil();
     loop {
-        let page = crate::episodes::episodes().get_nth_page_of_podcast_episodes(last_id)?;
+        let page = state.episodes.get_nth_page_of_podcast_episodes(last_id)?;
         if page.is_empty() {
             break;
         }
