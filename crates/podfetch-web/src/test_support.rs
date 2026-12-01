@@ -283,9 +283,10 @@ END $$;
         #[cfg(feature = "sqlite")]
         cleanup_sqlite();
 
-        let application = crate::application::Application::build(std::sync::Arc::new(
-            common_infrastructure::runtime::ENVIRONMENT_SERVICE.clone(),
-        ))
+        let application = crate::application::Application::build(
+            std::sync::Arc::new(common_infrastructure::runtime::ENVIRONMENT_SERVICE.clone()),
+            podfetch_persistence::db::database(),
+        )
         .expect("test application starts");
         let mut test_server = TestServer::new(application.router());
         test_server.add_header("Authorization", "Basic cG9zdGdyZXM6cG9zdGdyZXM=");

@@ -45,27 +45,14 @@ pub async fn start_command_line(state: &AppState, mut args: Args) -> Result<(), 
                             let replaced_feed = feed.replace(['\'', ' '], "");
                             println!("Refreshing podcast {replaced_feed}");
 
-                            let podcast =
-                                podfetch_web::services::podcast::service::PodcastService::new(
-                                    podfetch_persistence::db::database(),
-                                    podfetch_web::url_rewriting::UrlConfig::from_environment(
-                                        &common_infrastructure::runtime::ENVIRONMENT_SERVICE,
-                                    ),
-                                )
+                            let podcast = state
+                                .podcasts
                                 .get_podcast_by_rss_feed(&replaced_feed)
                                 .expect("Error getting podcast");
 
-                            podfetch_web::feeds::FeedPipeline::standalone(
-                                podfetch_persistence::db::database(),
-                                std::sync::Arc::new(
-                                    common_infrastructure::runtime::ENVIRONMENT_SERVICE.clone(),
-                                ),
-                            )
-                            .refresh_episodes(&podcast)?;
+                            state.feeds.refresh_episodes(&podcast)?;
                             podfetch_web::media::auto_download_now(
-                                std::sync::Arc::new(
-                                    common_infrastructure::runtime::ENVIRONMENT_SERVICE.clone(),
-                                ),
+                                &state.media.auto_download,
                                 &podcast.id,
                             )
                         }
@@ -76,40 +63,21 @@ pub async fn start_command_line(state: &AppState, mut args: Args) -> Result<(), 
                     }
                 }
                 "refresh-all" => {
-                    let podcasts = podfetch_web::services::podcast::service::PodcastService::new(
-                        podfetch_persistence::db::database(),
-                        podfetch_web::url_rewriting::UrlConfig::from_environment(
-                            &common_infrastructure::runtime::ENVIRONMENT_SERVICE,
-                        ),
-                    )
-                    .get_all_podcasts_raw()?;
-                    let feeds = podfetch_web::feeds::FeedPipeline::standalone(
-                        podfetch_persistence::db::database(),
-                        std::sync::Arc::new(
-                            common_infrastructure::runtime::ENVIRONMENT_SERVICE.clone(),
-                        ),
-                    );
+                    let podcasts = state.podcasts.get_all_podcasts_raw()?;
+                    let feeds = &state.feeds;
                     for podcast in podcasts {
                         println!("Refreshing podcast {}", podcast.name);
 
                         feeds.refresh_episodes(&podcast)?;
                         podfetch_web::media::auto_download_now(
-                            std::sync::Arc::new(
-                                common_infrastructure::runtime::ENVIRONMENT_SERVICE.clone(),
-                            ),
+                            &state.media.auto_download,
                             &podcast.id,
                         )?;
                     }
                     Ok(())
                 }
                 "list" => {
-                    let podcasts = podfetch_web::services::podcast::service::PodcastService::new(
-                        podfetch_persistence::db::database(),
-                        podfetch_web::url_rewriting::UrlConfig::from_environment(
-                            &common_infrastructure::runtime::ENVIRONMENT_SERVICE,
-                        ),
-                    )
-                    .get_all_podcasts_raw();
+                    let podcasts = state.podcasts.get_all_podcasts_raw();
                     match podcasts {
                         Ok(podcasts) => {
                             println!("Id - Name - RSS Feed");
@@ -277,7 +245,7 @@ pub async fn start_command_line(state: &AppState, mut args: Args) -> Result<(), 
             Ok(())
         }
         "debug" => {
-            create_debug_message();
+            create_debug_message(state);
             Ok(())
         }
         _ => {
@@ -434,7 +402,7 @@ fn do_user_update(state: &AppState, mut user: User) {
     }
 }
 
-pub fn create_debug_message() {
+pub fn create_debug_message(state: &AppState) {
     println!("OS: {}", built_info::CFG_OS);
     println!("Target: {}", built_info::TARGET);
     println!("Endian: {}", built_info::CFG_ENDIAN);
@@ -452,13 +420,7 @@ pub fn create_debug_message() {
     println!("Rustc Version: {}", built_info::RUSTC_VERSION);
     println!("Rustc: {}", built_info::RUSTC_VERSION);
 
-    let podcasts = podfetch_web::services::podcast::service::PodcastService::new(
-        podfetch_persistence::db::database(),
-        podfetch_web::url_rewriting::UrlConfig::from_environment(
-            &common_infrastructure::runtime::ENVIRONMENT_SERVICE,
-        ),
-    )
-    .get_all_podcasts_raw();
+    let podcasts = state.podcasts.get_all_podcasts_raw();
 
     match podcasts {
         Ok(podcasts) => {

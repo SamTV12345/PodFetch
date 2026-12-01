@@ -3,8 +3,7 @@
 //! from that: the media library stores the podcast's directory and cover,
 //! the transcripts get the feed's transcript tags.
 //!
-//! Built once in the composition root ([`crate::app_state::AppState`]); the
-//! command line builds its own with [`FeedPipeline::standalone`].
+//! Built once in the composition root ([`crate::app_state::AppState`]).
 
 use crate::episodes::{Episodes, PodcastEpisodeEntity};
 use crate::media::{PodcastSettingsRepo, SettingsAdapter};
@@ -142,45 +141,6 @@ impl FeedPipeline {
             episodes,
             covers,
         }
-    }
-
-    /// The pipeline wired on its own, for one-shot processes (the command
-    /// line) that build no `AppState`.
-    pub fn standalone(database: Database, environment: Arc<EnvironmentService>) -> Self {
-        let podcasts = Arc::new(PodcastService::new(
-            database.clone(),
-            crate::url_rewriting::UrlConfig::from_environment(&environment),
-        ));
-        let files = Arc::new(podfetch_media::files::EpisodeFileService::new(Arc::new(
-            podfetch_media::persistence::DieselEpisodeFileRepository::new(database.clone()),
-        )));
-        let transcripts = Arc::new(TranscriptService::new(
-            Arc::new(
-                podfetch_transcripts::persistence::PodcastEpisodeTranscriptRepositoryImpl::new(
-                    database.clone(),
-                ),
-            ),
-            Arc::new(
-                podfetch_transcripts::persistence::TranscriptionJobRepositoryImpl::new(
-                    database.clone(),
-                ),
-            ),
-            podfetch_storage::FileHandleWrapper::from_environment(&environment),
-            Arc::new(crate::services::transcript::service::CatalogLanguages(
-                podcasts.clone(),
-            )),
-        ));
-        Self::new(
-            database.clone(),
-            environment,
-            podcasts,
-            Arc::new(Episodes::new(database.clone(), files)),
-            transcripts,
-            Arc::new(SettingsService::new(Arc::new(
-                podfetch_persistence::adapters::SettingsRepositoryImpl::new(database.clone()),
-            ))),
-            Arc::new(podfetch_persistence::adapters::PodcastSettingsRepositoryImpl::new(database)),
-        )
     }
 
     /// Whether `user` may add `adding` more podcasts. Every endpoint that

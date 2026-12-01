@@ -1,16 +1,21 @@
 //! The composition root of PodFetch.
 //!
-//! [`Application`] is the one place that opens the database, wires every
-//! service into an [`AppState`], builds the HTTP router and starts the
-//! background jobs. Everything else gets its dependencies handed in.
+//! [`Application`] migrates the database it is given, wires every service
+//! into an [`AppState`], builds the HTTP router and starts the background
+//! jobs. Everything else gets its dependencies handed in.
 //!
 //! ```no_run
 //! # async fn start() -> Result<(), Box<dyn std::error::Error>> {
+//! use common_infrastructure::db::Database;
 //! use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 //! use podfetch_web::application::Application;
 //! use std::sync::Arc;
 //!
-//! let app = Application::build(Arc::new(ENVIRONMENT_SERVICE.clone()))?;
+//! let database = Database::from_url(
+//!     &ENVIRONMENT_SERVICE.database_url,
+//!     ENVIRONMENT_SERVICE.max_database_connections(),
+//! )?;
+//! let app = Application::build(Arc::new(ENVIRONMENT_SERVICE.clone()), database)?;
 //! app.run().await?;
 //! # Ok(())
 //! # }
@@ -54,10 +59,13 @@ pub struct Application {
 impl Application {
     /// Validates the configuration, migrates the database, wires all services
     /// and seeds what a fresh installation needs (settings, standard user).
-    pub fn build(config: Arc<EnvironmentService>) -> Result<Self, StartupError> {
+    pub fn build(
+        config: Arc<EnvironmentService>,
+        database: common_infrastructure::db::Database,
+    ) -> Result<Self, StartupError> {
         validate_config(&config)?;
-        podfetch_persistence::run_migrations();
-        let state = AppState::build(podfetch_persistence::db::database(), config.clone());
+        podfetch_persistence::migrate(&database);
+        let state = AppState::build(database, config.clone());
 
         FileService::create_podcast_root_directory_exists(&config)
             .map_err(StartupError::PodcastDirectory)?;
