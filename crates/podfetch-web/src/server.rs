@@ -25,9 +25,17 @@ use std::sync::{Arc, OnceLock};
 #[derive(Debug, Clone, Default)]
 pub struct ChatServerHandle {
     io: Arc<OnceLock<SocketIo>>,
+    urls: crate::url_rewriting::UrlConfig,
 }
 
 impl ChatServerHandle {
+    pub fn new(urls: crate::url_rewriting::UrlConfig) -> Self {
+        Self {
+            io: Arc::default(),
+            urls,
+        }
+    }
+
     /// Connects the handle to the socket layer of the running server.
     pub fn attach(&self, io: SocketIo) {
         if self.io.set(io).is_err() {
@@ -74,6 +82,7 @@ impl ChatServerHandle {
         podcast: &Podcast,
     ) {
         let podcast_episode: PodcastEpisodeDto = PodcastEpisodeDto::from_episode_with_user(
+            &self.urls,
             podcast_episode.clone(),
             None,
             None::<FavoritePodcastEpisode>,
@@ -133,6 +142,7 @@ impl ChatServerHandle {
             MAIN_ROOM,
             &PodcastEpisodeDeleteMessage {
                 podcast_episode: PodcastEpisodeDto::from_episode_with_user(
+                    &self.urls,
                     podcast_episode.clone(),
                     None,
                     None::<FavoritePodcastEpisode>,
@@ -186,6 +196,7 @@ impl ChatServerHandle {
             .into_iter()
             .map(|episode| {
                 PodcastEpisodeDto::from_episode_with_user(
+                    &self.urls,
                     episode,
                     None,
                     None::<FavoritePodcastEpisode>,

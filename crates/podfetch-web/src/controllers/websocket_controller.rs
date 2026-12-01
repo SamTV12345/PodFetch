@@ -79,6 +79,7 @@ pub async fn get_rss_feed(
         .into_iter()
         .map(|c| {
             PodcastEpisodeDto::from_episode_with_api_key(
+                &state.urls,
                 c,
                 api_key.clone(),
                 None::<FavoritePodcastEpisode>,
@@ -228,6 +229,7 @@ pub async fn get_rss_feed_for_podcast(
         .into_iter()
         .map(|c| {
             PodcastEpisodeDto::from_episode_with_api_key(
+                &state.urls,
                 c,
                 api_key.clone(),
                 None::<FavoritePodcastEpisode>,

@@ -32,6 +32,7 @@ pub struct WatchtimeUseCase {
     actions: Arc<DieselEpisodeRepository>,
     listening_events: Arc<podfetch_listening::services::listening_event::ListeningEventService>,
     identity: Arc<podfetch_identity::api::Identity>,
+    urls: crate::url_rewriting::UrlConfig,
 }
 
 const LISTENING_DELTA_GRACE_SECONDS: i64 = 15;
@@ -41,8 +42,10 @@ impl WatchtimeUseCase {
         episodes: std::sync::Arc<crate::episodes::Episodes>,
         podcasts: std::sync::Arc<crate::services::podcast::service::PodcastService>,
         database: common_infrastructure::db::Database,
+        urls: crate::url_rewriting::UrlConfig,
     ) -> Self {
         Self {
+            urls,
             episodes,
             podcasts,
             actions: Arc::new(DieselEpisodeRepository::new(database.clone())),
@@ -525,6 +528,7 @@ impl WatchtimeApplicationService for WatchtimeUseCase {
                 .map(|(podcast_episode, episode, podcast)| {
                     PodcastWatchedEpisodeModelWithPodcastEpisode {
                         podcast_episode: PodcastEpisodeDto::from_episode_with_user(
+                            &self.urls,
                             podcast_episode,
                             api_key,
                             None::<FavoritePodcastEpisode>,

@@ -1,8 +1,8 @@
 use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
+use crate::url_rewriting::UrlConfig;
 use crate::url_rewriting::resolve_image_url;
 use chrono::NaiveDateTime;
 use common_infrastructure::config::FileHandlerType;
-use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 use podfetch_library::domain::favorite_podcast_episode::FavoritePodcastEpisode;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -42,12 +42,14 @@ impl PodcastEpisodeDto {
     /// `api_key` is the caller's own key; local file and proxy URLs carry it
     /// when authentication is enabled so players can fetch them directly.
     pub fn from_episode_with_user(
+        urls: &UrlConfig,
         episode: PodcastEpisode,
         api_key: Option<&str>,
         favorite: Option<FavoritePodcastEpisode>,
         server_url: &str,
     ) -> Self {
         let local_url = map_url(
+            urls,
             &episode,
             &episode.file_episode_path,
             &episode.url,
@@ -57,6 +59,7 @@ impl PodcastEpisodeDto {
         );
         let local_image_url = resolve_image_url(
             &map_url(
+                urls,
                 &episode,
                 &episode.file_image_path,
                 &episode.image_url,
@@ -89,12 +92,14 @@ impl PodcastEpisodeDto {
     }
 
     pub fn from_episode_with_api_key(
+        urls: &UrlConfig,
         episode: PodcastEpisode,
         api_key: Option<String>,
         favorite: Option<FavoritePodcastEpisode>,
         server_url: &str,
     ) -> Self {
         let local_url = map_file_url_with_api_key(
+            urls,
             &episode,
             &episode.file_episode_path,
             &episode.url,
@@ -103,6 +108,7 @@ impl PodcastEpisodeDto {
         );
         let local_image_url = resolve_image_url(
             &map_file_url_with_api_key(
+                urls,
                 &episode,
                 &episode.file_image_path,
                 &episode.image_url,
@@ -135,6 +141,7 @@ impl PodcastEpisodeDto {
 }
 
 fn map_file_url_with_api_key(
+    urls: &UrlConfig,
     podcast_episode: &PodcastEpisode,
     local_url: &Option<String>,
     remote_url: &str,
@@ -145,10 +152,10 @@ fn map_file_url_with_api_key(
         Some(location) => {
             let handle = FileHandlerType::from_stored(location);
             match handle {
-                FileHandlerType::Local => {
-                    map_local_file_url_with_api_key(local_url, remote_url, api_key, server_url)
-                }
-                FileHandlerType::S3 => map_s3_url(local_url, remote_url),
+                FileHandlerType::Local => map_local_file_url_with_api_key(
+                    urls, local_url, remote_url, api_key, server_url,
+                ),
+                FileHandlerType::S3 => map_s3_url(urls, local_url, remote_url),
             }
         }
         None => remote_url.to_string(),
@@ -156,6 +163,7 @@ fn map_file_url_with_api_key(
 }
 
 pub fn map_local_file_url_with_api_key(
+    urls: &UrlConfig,
     url: &Option<String>,
     remote_url: &str,
     api_key: &Option<String>,
@@ -172,7 +180,7 @@ pub fn map_local_file_url_with_api_key(
             url_encoded = server_url.to_owned();
             url_encoded.push_str(&urlencoded);
 
-            if ENVIRONMENT_SERVICE.any_auth_enabled {
+            if urls.auth_enabled {
                 match &api_key {
                     None => url_encoded,
                     Some(api_key) => format!("{}{}{}", url_encoded, "?apiKey=", api_key),
@@ -186,6 +194,7 @@ pub fn map_local_file_url_with_api_key(
 }
 
 fn map_url(
+    urls: &UrlConfig,
     episode: &PodcastEpisode,
     local_url: &Option<String>,
     remote_url: &str,
@@ -197,8 +206,10 @@ fn map_url(
         Some(location) => {
             let handle = FileHandlerType::from_stored(location);
             match handle {
-                FileHandlerType::Local => map_file_url(local_url, remote_url, api_key, server_url),
-                FileHandlerType::S3 => map_s3_url(local_url, remote_url),
+                FileHandlerType::Local => {
+                    map_file_url(urls, local_url, remote_url, api_key, server_url)
+                }
+                FileHandlerType::S3 => map_s3_url(urls, local_url, remote_url),
             }
         }
         None => match r#type {
@@ -208,7 +219,7 @@ fn map_url(
                     return remote_url.to_string();
                 }
                 let mut url = url::Url::from_str(&format!("{server_url}proxy/podcast")).unwrap();
-                if ENVIRONMENT_SERVICE.any_auth_enabled
+                if urls.auth_enabled
                     && let Some(key) = api_key
                 {
                     url.query_pairs_mut().append_pair("apiKey", key);
@@ -222,6 +233,7 @@ fn map_url(
 }
 
 pub fn map_file_url(
+    urls: &UrlConfig,
     url: &Option<String>,
     remote_url: &str,
     api_key: Option<&str>,
@@ -237,7 +249,7 @@ pub fn map_file_url(
             url_encoded = format!("{server_url}{url_encoded}");
 
             match api_key {
-                Some(key) if ENVIRONMENT_SERVICE.any_auth_enabled => {
+                Some(key) if urls.auth_enabled => {
                     format!("{url_encoded}?apiKey={key}")
                 }
                 _ => url_encoded,
@@ -247,7 +259,7 @@ pub fn map_file_url(
     }
 }
 
-pub fn map_s3_url(url: &Option<String>, remote_url: &str) -> String {
+pub fn map_s3_url(urls: &UrlConfig, url: &Option<String>, remote_url: &str) -> String {
     match url {
         Some(url) => {
             let mut url_encoded = PathBuf::from(url)
@@ -255,7 +267,7 @@ pub fn map_s3_url(url: &Option<String>, remote_url: &str) -> String {
                 .map(|c| urlencoding::encode(c.as_os_str().to_str().unwrap()))
                 .collect::<Vec<Cow<str>>>()
                 .join("/");
-            url_encoded = format!("{}/{}", ENVIRONMENT_SERVICE.s3_config.endpoint, url_encoded);
+            url_encoded = format!("{}/{}", urls.s3_endpoint, url_encoded);
             url_encoded
         }
         None => remote_url.to_string(),

@@ -1,6 +1,5 @@
 use common_infrastructure::config::FileHandlerType;
 use common_infrastructure::error::{CustomError, CustomErrorInner, ErrorSeverity};
-use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 use http::HeaderMap;
 use podfetch_catalog::domain::ordering::{OrderCriteria, OrderOption};
 use podfetch_catalog::domain::podcast::Podcast;
@@ -150,6 +149,7 @@ pub fn map_podcast_to_dto(value: Podcast, server_url: &str) -> PodcastDto {
 }
 
 pub fn map_podcast_with_context_to_dto(
+    urls: &crate::url_rewriting::UrlConfig,
     value: Podcast,
     favorite: Option<bool>,
     tags: Vec<Tag>,
@@ -159,11 +159,7 @@ pub fn map_podcast_with_context_to_dto(
     let image_url = match resolve_file_handler_type(value.download_location.clone()) {
         FileHandlerType::Local => resolve_image_url(&value.image_url, server_url),
         FileHandlerType::S3 => {
-            format!(
-                "{}/{}",
-                ENVIRONMENT_SERVICE.s3_config.endpoint.clone(),
-                value.image_url
-            )
+            format!("{}/{}", urls.s3_endpoint, value.image_url)
         }
     };
 

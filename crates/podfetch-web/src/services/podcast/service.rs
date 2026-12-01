@@ -23,11 +23,16 @@ pub struct PodcastService {
     podcast_repo: DieselPodcastRepository,
     favorite_repo: DieselFavoriteRepository,
     tags: podfetch_library::services::tag::TagService,
+    urls: crate::url_rewriting::UrlConfig,
 }
 
 impl PodcastService {
-    pub fn new(database: common_infrastructure::db::Database) -> Self {
+    pub fn new(
+        database: common_infrastructure::db::Database,
+        urls: crate::url_rewriting::UrlConfig,
+    ) -> Self {
         Self {
+            urls,
             podcast_repo: DieselPodcastRepository::new(database.clone()),
             favorite_repo: DieselFavoriteRepository::new(database.clone()),
             tags: podfetch_library::services::tag::TagService::new(std::sync::Arc::new(
@@ -405,6 +410,7 @@ impl PodcastService {
                 let favorite = favored.get(&podcast.id).copied();
                 let podcast_tags = tags.remove(&podcast.id).unwrap_or_default();
                 map_podcast_with_context_to_dto(
+                    &self.urls,
                     podcast,
                     favorite,
                     podcast_tags,

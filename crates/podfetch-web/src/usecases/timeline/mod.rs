@@ -156,6 +156,7 @@ impl TimelineItem {
                     .map(|&favored| TimelineFavorite { favored });
                 Some((
                     PodcastEpisodeDto::from_episode_with_user(
+                        &state.urls,
                         episode,
                         api_key,
                         favorite_episode,
