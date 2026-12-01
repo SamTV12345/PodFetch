@@ -1,9 +1,8 @@
-import {FC, useEffect, useMemo, useState} from 'react'
+import {FC, useMemo} from 'react'
 import { useTranslation } from 'react-i18next'
 import { CustomGaugeChart } from '../components/CustomGaugeChart'
 import { Heading1 } from '../components/Heading1'
 import { Heading3 } from '../components/Heading3'
-import { Loading } from '../components/Loading'
 import { Ban, CheckCircle2, Cpu, HardDrive, MemoryStick } from 'lucide-react'
 import {$api} from "../utils/http";
 import {components} from "../../schema";

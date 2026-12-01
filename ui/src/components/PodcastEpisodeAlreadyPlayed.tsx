@@ -26,7 +26,7 @@ export const PodcastEpisodeAlreadyPlayed = () => {
                 __html: ''
             }
         }
-        return removeHTML(selectedPodcastEpisode?.podcastEpisode.name!)
+        return removeHTML(selectedPodcastEpisode?.podcastEpisode.name ?? '')
     }, [selectedPodcastEpisode])
 
     return (

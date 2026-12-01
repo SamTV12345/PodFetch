@@ -118,7 +118,7 @@ if (config) {
             rememberMe: false,
             loginType: 'basic'
         })
-        let basicAuth = sessionStorage.getItem('auth') || localStorage.getItem('auth')
+        const basicAuth = sessionStorage.getItem('auth') || localStorage.getItem('auth')
 
         if (!basicAuth || atob(basicAuth).split(':').length !== 2) {
             window.location.replace(postUrl)

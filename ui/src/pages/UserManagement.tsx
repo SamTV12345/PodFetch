@@ -13,9 +13,7 @@ import {useQueryClient} from "@tanstack/react-query";
 import {ProfileCastDevices} from "../components/ProfileCastDevices";
 import {ProfileGPodderSyncGroups} from "../components/ProfileGPodderSyncGroups";
 
-type UserManagementPageProps = {
-
-}
+type UserManagementPageProps = Record<string, never>
 
 
 export const UserManagementPage: FC<UserManagementPageProps> = () => {
@@ -56,7 +54,7 @@ export const UserManagementPage: FC<UserManagementPageProps> = () => {
                 }
             },
         }).then(()=>{
-            queryClient.setQueryData(['get', '/api/v1/users/{username}'], (oldData: any) => {
+            queryClient.setQueryData(['get', '/api/v1/users/{username}'], (oldData: typeof user.data) => {
                 return {
                     ...oldData,
                     ...data

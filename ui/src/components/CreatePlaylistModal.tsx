@@ -39,7 +39,7 @@ export const CreatePlaylistModal: FC<CreatePlaylistModalProps> = ({ open, onOpen
     const wasOpenRef = useRef(false)
     const createPlaylistMutation = $api.useMutation('post', '/api/v1/playlist')
     const updatePlaylistMutation = $api.useMutation('put', '/api/v1/playlist/{playlist_id}')
-    const { handleSubmit, watch, setValue, reset, clearErrors, setError, getValues, control, formState: { errors, isSubmitting } } = useForm<PlaylistFormValues>({
+    const { handleSubmit, watch, reset, clearErrors, setError, getValues, control, formState: { errors, isSubmitting } } = useForm<PlaylistFormValues>({
         defaultValues: {
             id: "-1",
             name: "",
@@ -133,7 +133,7 @@ export const CreatePlaylistModal: FC<CreatePlaylistModalProps> = ({ open, onOpen
             }
 
             closeModal()
-        } catch (e) {
+        } catch {
             enqueueSnackbar(t('error-occured'), { variant: "error" })
         }
     })

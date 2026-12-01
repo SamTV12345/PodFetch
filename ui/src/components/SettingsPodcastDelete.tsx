@@ -1,4 +1,4 @@
-import {FC, Fragment, useEffect, useState} from 'react'
+import {FC, Fragment, useState} from 'react'
 import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import { enqueueSnackbar } from '@/utils/toast'
@@ -98,7 +98,7 @@ export const SettingsPodcastDelete: FC = () => {
                 setConfirmOpen(true)
             }}>{t('delete-podcast-without-files')}</CustomButtonSecondary>
             <hr className="col-span-1 lg:col-span-3"/>
-            {(podcasts.isLoading || !podcasts.data) ?Array.from({length: 10}).map((value, index, array)=>{
+            {(podcasts.isLoading || !podcasts.data) ?Array.from({length: 10}).map((_, index)=>{
                 return <Fragment key={index}>
                     <LoadingSkeletonSpan text={""} loading={podcasts.isLoading} height="30px" />
                     <LoadingSkeletonSpan text={""} loading={podcasts.isLoading} height="30px"/>
@@ -107,7 +107,7 @@ export const SettingsPodcastDelete: FC = () => {
 
                 <Fragment key={p.id}>
                    <CustomCheckbox value={selectedPodcasts.includes(p)} onChange={(v)=>{
-                        let isChecked = v.valueOf() as boolean
+                        const isChecked = v.valueOf() as boolean
 
                         if (isChecked) {
                             if (!selectedPodcasts.includes(p)) {

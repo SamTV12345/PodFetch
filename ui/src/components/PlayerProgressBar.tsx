@@ -15,13 +15,13 @@ const convertToMinutes = (time: number | undefined) => {
     }
 
     const timeToConvert = Number(time?.toFixed(0))
-    let hours = Math.floor(timeToConvert / 3600)
+    const hours = Math.floor(timeToConvert / 3600)
 
-    let minutes = Math.floor(timeToConvert / 60) % 60
-    let seconds = timeToConvert % 60
-    let minutes_p = String(minutes).padStart(2, '0')
-    let hours_p = String(hours).padStart(2, '0')
-    let seconds_p = String(seconds).padStart(2, '0')
+    const minutes = Math.floor(timeToConvert / 60) % 60
+    const seconds = timeToConvert % 60
+    const minutes_p = String(minutes).padStart(2, '0')
+    const hours_p = String(hours).padStart(2, '0')
+    const seconds_p = String(seconds).padStart(2, '0')
 
     if (hours_p === '00') {
         return minutes_p + ':' + seconds_p.substring(0, 2)

@@ -22,7 +22,7 @@ export const PodcastEpisodeChapterTable: FC<PodcastEpisodeChapterTableProps> = (
             }
         }
     })
-    const currentPodcast = $api.useQuery('get', '/api/v1/podcasts/reverse/episode/{id}', {
+    const _currentPodcast = $api.useQuery('get', '/api/v1/podcasts/reverse/episode/{id}', {
         params: {
             path: {
                 id: podcastEpisode.id

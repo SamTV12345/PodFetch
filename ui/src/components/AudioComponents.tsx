@@ -36,7 +36,7 @@ export const AudioComponents = () => {
                         loadedPodcastEpisode: retrievedPodcastEpisode
                     })
                 }
-            } catch (e) {
+            } catch {
                 const chaptersOfEpisode = await episodeChapterQuery.mutateAsync({
                     params: { path: { id: currentPodcastEpisode.podcastEpisode.id } }
                 });

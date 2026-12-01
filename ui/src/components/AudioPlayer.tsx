@@ -2,7 +2,6 @@ import {Activity, FC} from 'react'
 import { AudioAmplifier } from '../models/AudioAmplifier'
 import { DrawerAudioPlayer } from './DrawerAudioPlayer'
 import { HiddenAudioPlayer } from './HiddenAudioPlayer'
-import useCommon from "../store/CommonSlice";
 import useAudioPlayer from "../store/AudioPlayerSlice";
 
 type AudioPlayerProps = {

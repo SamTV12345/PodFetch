@@ -5,7 +5,7 @@ const sample: ActiveCastSession = {
     sessionId: "s1",
     chromecastUuid: "uuid-1",
     deviceName: "Living Room",
-    episodeId: 42,
+    episodeId: '42',
     state: "playing",
     positionSecs: 10,
     volume: 0.5,

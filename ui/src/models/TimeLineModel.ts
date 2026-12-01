@@ -1,5 +1,4 @@
 import {Podcast, PodcastEpisode} from "../store/CommonSlice";
-import {PodcastWatchedModel} from "./PodcastWatchedModel";
 import {Episode} from "./Episode";
 
 export type TimelineHATEOASModel = {

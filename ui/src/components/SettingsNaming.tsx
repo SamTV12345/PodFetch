@@ -1,4 +1,4 @@
-import { FC, useEffect, useState } from 'react'
+import { FC, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Info } from 'lucide-react'
 import { Controller, SubmitHandler, useForm } from 'react-hook-form'
@@ -52,10 +52,10 @@ const Settings: FC<SettingsProps> = ({ intialSettings }) => {
     const previewEpisodeFormatMutation = $api.useMutation('post', '/api/v1/episodes/formatting')
     const previewPodcastFormatMutation = $api.useMutation('post', '/api/v1/podcasts/formatting')
     const saveNamingSettingsMutation = $api.useMutation('put', '/api/v1/settings/name')
-    const { control, formState: {}, handleSubmit, watch}
+    const { control, handleSubmit, watch}
         = useForm<components["schemas"]["UpdateNameSettings"]>({
         defaultValues: {
-            replacementStrategy: intialSettings.replacementStrategy as any,
+            replacementStrategy: intialSettings.replacementStrategy as components["schemas"]["ReplacementStrategy"],
             episodeFormat: intialSettings.episodeFormat,
             replaceInvalidCharacters: intialSettings.replaceInvalidCharacters,
             useExistingFilename: intialSettings.useExistingFilename,

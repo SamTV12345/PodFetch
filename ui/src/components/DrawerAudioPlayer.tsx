@@ -1,4 +1,4 @@
-import {FC, RefObject, useEffect, useState} from 'react'
+import {FC} from 'react'
 import { AudioAmplifier } from '../models/AudioAmplifier'
 import { PlayerTimeControls } from './PlayerTimeControls'
 import { PlayerEpisodeInfo } from './PlayerEpisodeInfo'
@@ -6,9 +6,7 @@ import { PlayerProgressBar } from './PlayerProgressBar'
 import { PlayerVolumeSlider } from './PlayerVolumeSlider'
 import { CastButton } from './CastButton'
 import useAudioPlayer from "../store/AudioPlayerSlice";
-import {Podcast} from "../store/CommonSlice";
 import {$api} from "../utils/http";
-import {components} from "../../schema";
 
 type DrawerAudioPlayerProps = {
     audioAmplifier: AudioAmplifier | undefined

@@ -33,7 +33,7 @@ export const PodcastDetailPage = () => {
     const [onlyUnplayed, setOnlyUnplayed] = useState<boolean>(false)
     const [markPlayedTarget, setMarkPlayedTarget] = useState<boolean | undefined>(undefined)
     const {enqueueSnackbar} = useSnackbar()
-    const {data, error, isLoading} = $api.useQuery('get', '/api/v1/users/{username}', {
+    const {data} = $api.useQuery('get', '/api/v1/users/{username}', {
         params: {
             path: {
                 username: 'me'
@@ -105,7 +105,7 @@ export const PodcastDetailPage = () => {
     }, [currentPodcast.data?.summary])
 
     const isOverflown = (element: string) => {
-        let foundElement = document.getElementById(element)
+        const foundElement = document.getElementById(element)
 
         if (foundElement) {
             return foundElement.scrollHeight > foundElement.clientHeight || foundElement.scrollWidth > foundElement.clientWidth
@@ -228,7 +228,7 @@ export const PodcastDetailPage = () => {
                             }).then(()=>{
                                 setCurrentPodcast({...currentPodcast.data!, active: !currentPodcast.data?.active})
                                 for (const cache of queryClient.getQueryCache().getAll()) {
-                                    if (cache.queryKey[0] === 'get' && (cache.queryKey[1] as string) === '/api/v1/podcasts/{id}' && (cache.queryKey[2] as any).params.path.id == currentDetailedPodcastId) {
+                                    if (cache.queryKey[0] === 'get' && (cache.queryKey[1] as string) === '/api/v1/podcasts/{id}' && (cache.queryKey[2] as { params: { path: { id: string } } }).params.path.id == currentDetailedPodcastId) {
                                         queryClient.setQueryData(cache.queryKey, (oldData: components["schemas"]["PodcastDto"]) => {
                                             return {
                                                 ...oldData,

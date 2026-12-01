@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useRef} from "react";
 
-type Args = any[]
+type Args = never[]
 
 export const useAnimationFrame = <Fn extends (...args: Args)=>void>(
     callback: Fn,

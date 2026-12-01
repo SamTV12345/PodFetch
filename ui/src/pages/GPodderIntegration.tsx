@@ -21,7 +21,7 @@ export const GPodderIntegration = ()=> {
             body: {
                 rssFeedUrl: feedUrl
             }
-        }).then((v: any) => {
+        }).then((v) => {
             handleAddPodcast(200, v.name, t)
         })
     }

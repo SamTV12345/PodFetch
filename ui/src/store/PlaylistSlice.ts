@@ -9,7 +9,7 @@ interface PlaylistState {
 }
 
 
-const usePlaylist = create<PlaylistState>((set, get) => ({
+const usePlaylist = create<PlaylistState>((set) => ({
     playlist: [],
     selectedPlaylist: undefined,
     setPlaylist: (playlist: components["schemas"]["PlaylistDto"][]) => set({playlist}),

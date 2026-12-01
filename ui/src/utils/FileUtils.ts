@@ -15,7 +15,7 @@ export interface MyFile{
 
 export const readFile = (file: File): Promise<FileItem> => {
 
-    return new Promise((res, rej) => {
+    return new Promise((res) => {
         const fileItem: FileItem = {
             name: file.name,
             content: "",

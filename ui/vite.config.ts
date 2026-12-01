@@ -1,6 +1,5 @@
 import {defineConfig, PluginOption} from 'vite'
 import react from '@vitejs/plugin-react'
-import {Browser} from "happy-dom";
 import type {IncomingMessage} from "node:http";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
@@ -30,23 +29,19 @@ function chartingLibrary(): PluginOption {
         },
       })
       const htmlFromServer = await resp.text()
-      const browser = new Browser()
-      const page = browser.newPage();
-
-      page.url = 'https://example.com';
-      page.content = htmlFromServer;
-      const configFromServer = page.mainFrame.document.getElementById('config').getAttribute('data-config')
-      const page2 = browser.newPage();
-
-      page2.url = 'https://example.com/new';
-      page2.content = html;
-      let configNode = page2.mainFrame.document.createElement('span', { is: 'span' });
-      configNode.id = 'config'
-      configNode.setAttribute('data-config', configFromServer)
-      page2.mainFrame.document.getElementsByTagName('body')[0].appendChild(configNode)
-
-      const servableHtml = page2.mainFrame.content
-      await browser.close()
+      // Copy the backend's config element (`<… id="config" data-config="…">`)
+      // into Vite's index.html. The attribute value is copied verbatim, so
+      // its HTML escaping stays valid.
+      const configTag = /<[^>]*\bid=["']config["'][^>]*>/.exec(htmlFromServer)?.[0]
+      const configAttribute = configTag && /\bdata-config=(["'])([\s\S]*?)\1/.exec(configTag)
+      if (!configAttribute) {
+        throw new Error('The backend index.html has no config element')
+      }
+      const [, quote, value] = configAttribute
+      const servableHtml = html.replace(
+        '</body>',
+        `<span id="config" data-config=${quote}${value}${quote}></span></body>`,
+      )
 
       return servableHtml
     }

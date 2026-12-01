@@ -4,7 +4,6 @@ import { CircleUserRound, Info, LogOut, Settings, Users } from 'lucide-react'
 import useCommon from "../store/CommonSlice";
 import {$api} from "../utils/http";
 import {removeLogin} from "../utils/login";
-import {ADMIN_ROLE} from "../models/constants";
 
 
 const AccountTrigger = ()=>{
@@ -30,13 +29,7 @@ export const UserMenu: FC = () => {
         if (isLoading || !data) {
             return []
         }
-        const menuItems: Array<MenuItem> = [
-
-        ]
-
-        if (data.role === ADMIN_ROLE) {
-
-        }
+        const menuItems: Array<MenuItem> = []
 
         menuItems.push({
             icon: <CircleUserRound size={16} />,

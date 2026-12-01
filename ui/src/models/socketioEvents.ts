@@ -45,6 +45,4 @@ export interface ServerToClientEvents {
 }
 
 
-export interface ClientToServerEvents {
-
-}
+export type ClientToServerEvents = Record<string, never>

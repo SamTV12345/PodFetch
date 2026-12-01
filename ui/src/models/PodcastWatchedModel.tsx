@@ -3,7 +3,7 @@ export interface PodcastWatchedModel {
     podcastId: string,
     episodeId: string,
     watchedTime: number,
-    date: String
+    date: string
     total: number
     position: number
 }

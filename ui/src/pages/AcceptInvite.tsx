@@ -12,7 +12,7 @@ import { LoginData } from './Login'
 import {$api} from "../utils/http";
 
 export const AcceptInvite = () => {
-    const { control, handleSubmit, formState: {} } = useForm<LoginData>()
+    const { control, handleSubmit } = useForm<LoginData>()
     const navigate = useNavigate()
     const params = useParams()
     const { t } = useTranslation()

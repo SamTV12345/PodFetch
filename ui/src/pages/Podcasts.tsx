@@ -1,16 +1,12 @@
-import {FC, useEffect, useMemo, useState} from 'react'
-import {useLocation} from 'react-router-dom'
+import {FC, useMemo, useState} from 'react'
 import {useTranslation} from 'react-i18next'
-import {useDebounce} from '../utils/useDebounce'
 import {
-    getFiltersDefault,
     OrderCriteriaSortingType,
     TIME_ASCENDING,
     TIME_DESCENDING,
     TITLE_ASCENDING,
     TITLE_DESCENDING
 } from '../utils/Utilities'
-import useCommon from '../store/CommonSlice'
 import {Order} from '../models/Order'
 import {Filter} from '../models/Filter'
 import {AddPodcastModal} from '../components/AddPodcastModal'
@@ -160,7 +156,7 @@ export const Podcasts: FC<PodcastsProps> = ({onlyFavorites}) => {
                 </span>
 
                 <CustomSelect icon={<ArrowUpDown size={16} />} onChange={(v) => {
-                    let converted = JSON.parse(v) as OrderCriteriaSortingType
+                    const converted = JSON.parse(v) as OrderCriteriaSortingType
                     queryClient.setQueryData(['get', '/api/v1/podcasts/filter'], {
                         ...filters.data,
                         filter: converted.sorting,
@@ -172,7 +168,7 @@ export const Podcasts: FC<PodcastsProps> = ({onlyFavorites}) => {
             {/* Podcast list */}
             <div
                 className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-x-8 gap-y-12">
-                {(podcasts.isLoading ||!podcasts.data) ? Array.from({length: 5}).map((value, index, array) => <LoadingPodcastCard
+                {(podcasts.isLoading ||!podcasts.data) ? Array.from({length: 5}).map((_, index) => <LoadingPodcastCard
                     key={index}/>) : podcastsToShow.map((podcast) => {
                     return <PodcastCard podcast={podcast} key={podcast.id}/>
                 })}

@@ -6,7 +6,6 @@ import {formatTime, removeHTML} from '../utils/Utilities'
 import { Captions, Check, CirclePlay, CloudDownload, Heart } from 'lucide-react'
 import { getConfigFromHtmlFile } from '../utils/config'
 import useCommon from "../store/CommonSlice";
-import {handlePlayofEpisode} from "../utils/PlayHandler";
 import {components, operations} from "../../schema";
 import {$api} from "../utils/http";
 import {useQueryClient} from "@tanstack/react-query";

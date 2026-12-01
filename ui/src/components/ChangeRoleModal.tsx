@@ -7,7 +7,7 @@ import { CustomButtonPrimary } from './CustomButtonPrimary'
 import { CustomSelect } from './CustomSelect'
 import { Switcher } from './Switcher'
 import { $api } from '../utils/http'
-import { components } from '../../schema'
+import { components, paths } from '../../schema'
 
 const roleOptions = [
     { translationKey: 'admin', value: 'admin' },
@@ -43,7 +43,7 @@ export const ChangeRoleModal: FC<ChangeRoleModalProps> = ({ open, onOpenChange, 
                 }
             },
             body: {
-                role: role as any,
+                role: role as paths['/api/v1/users/{username}/role']['put']['requestBody']['content']['application/json']['role'],
                 explicitConsent: explicitConsent
             }
         })
