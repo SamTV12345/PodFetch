@@ -1,10 +1,13 @@
 import useCommon from '@/app/CommonSlice'
 import type { components } from '../../../schema'
 import type { AudioPlayerPlay } from './AudioPlayerSlice'
+import useAudioPlayer from './AudioPlayerSlice'
+import { startAudioPlayer } from './audioPlayer'
 
 type Episode = components['schemas']['PodcastEpisodeDto']
 type Chapter = components['schemas']['PodcastChapterDto']
 type History = components['schemas']['EpisodeDto']
+type EpisodeWithHistory = components['schemas']['PodcastEpisodeWithHistory']
 
 /** From this share on, an episode counts as listened to. */
 export const PLAYED_THRESHOLD = 0.95
@@ -39,4 +42,29 @@ export const handlePlayofEpisode = (
         return undefined
     }
     return toPlayable(episode, chapters, history)
+}
+
+/**
+ * Plays `queue[index]` and makes `queue` what plays next. An episode that was
+ * listened to (nearly) to the end starts over, any other where it was left -
+ * unless `fromStart` asks to start at the beginning anyway.
+ */
+export const playFromList = async (queue: EpisodeWithHistory[], index: number, { fromStart = false } = {}) => {
+    const item = queue[index]
+    if (!item) {
+        return
+    }
+    const { setQueue, setCurrentPodcastEpisode, setMetadata } = useAudioPlayer.getState()
+    const duration = item.podcastEpisode.total_time
+    const finished = playedFraction(item.podcastEpisode, item.podcastHistoryItem) >= PLAYED_THRESHOLD
+    const startPosition = fromStart || finished ? 0 : (item.podcastHistoryItem?.position ?? 0)
+
+    setQueue(queue)
+    setCurrentPodcastEpisode(index)
+    setMetadata({
+        currentTime: startPosition,
+        duration,
+        percentage: duration > 0 ? (startPosition / duration) * 100 : 0,
+    })
+    await startAudioPlayer(item.podcastEpisode.local_url, startPosition)
 }

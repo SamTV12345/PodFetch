@@ -10,6 +10,13 @@ import { server } from './msw/server'
 // must be answered by a handler it declares.
 server.listen({ onUnhandledFrame: 'error' })
 
+// jsdom has no layout, so no ResizeObserver; components only need it to exist.
+globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+}
+
 beforeAll(async () => {
     await i18n.changeLanguage('en')
 })

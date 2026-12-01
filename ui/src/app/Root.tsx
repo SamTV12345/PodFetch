@@ -1,18 +1,16 @@
 import { useEffect } from 'react'
 import { Outlet } from 'react-router-dom'
 import App from '@/App'
+import { useCurrentUser } from '@/features/auth/useCurrentUser'
 import { EpisodeSearchModal } from '@/features/episodes/EpisodeSearchModal'
 import { AudioComponents } from '@/features/player/AudioComponents'
-import { $api } from '@/lib/http'
 import { Header } from './layout/Header'
 import { MainContentPanel } from './layout/MainContentPanel'
 import { Sidebar } from './layout/Sidebar'
 import { connectSocket } from './socket'
 
 export const Root = () => {
-    const user = $api.useQuery('get', '/api/v1/users/{username}', {
-        params: { path: { username: 'me' } },
-    })
+    const user = useCurrentUser()
 
     useEffect(() => {
         if (user.data) {

@@ -10,6 +10,7 @@ import { Switcher } from '@/components/Switcher'
 import { $api } from '@/lib/http'
 import { useSnackbar } from '@/lib/toast'
 import type { components } from '../../../schema'
+import { NFO_FORMATS } from './nfoFormats'
 
 type Setting = components['schemas']['Setting']
 
@@ -201,11 +202,7 @@ export const Settings = () => {
                     <CustomSelect
                         id="nfo-format"
                         value={settings?.nfoFormat ?? 'off'}
-                        options={[
-                            { label: 'No NFO files', value: 'off' },
-                            { label: 'Jellyfin TV-show', value: 'tvshow' },
-                            { label: 'Music album', value: 'album' },
-                        ]}
+                        options={NFO_FORMATS}
                         onChange={(v) => {
                             update({ nfoFormat: v })
                         }}

@@ -6,18 +6,13 @@ import { Heading3 } from '@/components/Heading3'
 import { ChartLoadingSkeleton } from '@/components/ui/ChartLoadingSkeleton'
 import { LoadingSkeletonDD } from '@/components/ui/LoadingSkeletonDD'
 import { LoadingSkeletonSpan } from '@/components/ui/LoadingSkeletonSpan'
+import { useCurrentUser } from '@/features/auth/useCurrentUser'
 import { $api } from '@/lib/http'
 import type { components } from '../../../schema'
 import { CustomGaugeChart } from './CustomGaugeChart'
 
 export const SystemInfoPage: FC = () => {
-    const user = $api.useQuery('get', '/api/v1/users/{username}', {
-        params: {
-            path: {
-                username: 'me',
-            },
-        },
-    })
+    const user = useCurrentUser()
     const systemInfo = $api.useQuery('get', '/api/v1/sys/info')
     const infoVersion = $api.useQuery('get', '/api/v1/info')
     const configModel = $api.useQuery('get', '/api/v1/sys/config')

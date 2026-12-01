@@ -3,7 +3,7 @@ import { type FC, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Chip } from '@/components/Chip'
 import { CustomButtonPrimary } from '@/components/CustomButtonPrimary'
-import { ADMIN_ROLE } from '@/features/admin/roles'
+import { useCurrentUser, useIsAdmin } from '@/features/auth/useCurrentUser'
 import { $api } from '@/lib/http'
 import { useSnackbar } from '@/lib/toast'
 import type { components } from '../../../schema'
@@ -24,10 +24,8 @@ export const ProfileCastDevices: FC = () => {
     const [showAgentInfo, setShowAgentInfo] = useState(false)
     const [discovered, setDiscovered] = useState<DiscoveredDevice[] | null>(null)
 
-    const me = $api.useQuery('get', '/api/v1/users/{username}', {
-        params: { path: { username: 'me' } },
-    })
-    const isAdmin = me.data?.role === ADMIN_ROLE
+    const me = useCurrentUser()
+    const isAdmin = useIsAdmin()
 
     const devicesQuery = $api.useQuery('get', '/api/v1/cast/devices')
     const discoverMutation = $api.useMutation('post', '/api/v1/cast/devices/discover')

@@ -73,8 +73,7 @@ test('the download button says the download started, then that it finished', asy
 })
 
 const setUnplayedFilter = async (page: Page, enabled: boolean) => {
-    const toggle = page.locator('div.flex.gap-4.justify-end', { hasText: 'Unplayed' })
-    const input = toggle.locator('input[type="checkbox"]')
+    const input = page.getByRole('switch', { name: 'Unplayed' })
     if ((await input.isChecked()) !== enabled) {
         // The switch's track is the label around the visually hidden checkbox.
         await input.locator('xpath=..').click()

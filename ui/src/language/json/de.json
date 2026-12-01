@@ -443,5 +443,8 @@
   "podcast-settings": "Podcast-Einstellungen",
   "move-up": "Nach oben",
   "move-down": "Nach unten",
-  "tag-name": "Name des Tags"
+  "tag-name": "Name des Tags",
+  "nfo-format-off": "Keine NFO-Dateien",
+  "nfo-format-tvshow": "Jellyfin-Serie",
+  "nfo-format-album": "Musikalbum"
 }

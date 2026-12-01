@@ -5,7 +5,7 @@ import { Chip } from '@/components/Chip'
 import { CustomButtonPrimary } from '@/components/CustomButtonPrimary'
 import { CustomInput } from '@/components/CustomInput'
 import { LoadingSkeletonSpan } from '@/components/ui/LoadingSkeletonSpan'
-import { ADMIN_ROLE } from '@/features/admin/roles'
+import { useIsAdmin } from '@/features/auth/useCurrentUser'
 import { $api } from '@/lib/http'
 import { placeholderKeys } from '@/lib/placeholderKeys'
 import { getKey } from '@/lib/queryKeys'
@@ -20,10 +20,7 @@ export const MopidyIntegration = () => {
     const [url, setUrl] = useState('')
     const [shared, setShared] = useState(true)
 
-    const me = $api.useQuery('get', '/api/v1/users/{username}', {
-        params: { path: { username: 'me' } },
-    })
-    const isAdmin = me.data?.role === ADMIN_ROLE
+    const isAdmin = useIsAdmin()
 
     const serversQuery = $api.useQuery('get', '/api/v1/mopidy/servers')
     const addServer = $api.useMutation('post', '/api/v1/mopidy/servers')

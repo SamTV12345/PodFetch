@@ -8,6 +8,7 @@ import { CustomButtonPrimary } from '@/components/CustomButtonPrimary'
 import { CustomInput } from '@/components/CustomInput'
 import { Heading1 } from '@/components/Heading1'
 import { Heading2 } from '@/components/Heading2'
+import { useCurrentUser } from '@/features/auth/useCurrentUser'
 import { $api } from '@/lib/http'
 import { getKey } from '@/lib/queryKeys'
 import type { components } from '../../../schema'
@@ -19,13 +20,7 @@ type UserManagementPageProps = Record<string, never>
 export const UserManagementPage: FC<UserManagementPageProps> = () => {
     const { t } = useTranslation()
     const queryClient = useQueryClient()
-    const user = $api.useQuery('get', '/api/v1/users/{username}', {
-        params: {
-            path: {
-                username: 'me',
-            },
-        },
-    })
+    const user = useCurrentUser()
     const updateProfile = $api.useMutation('put', '/api/v1/users/{username}')
     const { control, handleSubmit, setValue } = useForm<components['schemas']['UserCoreUpdateModel']>({
         defaultValues: {

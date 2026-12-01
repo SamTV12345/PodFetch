@@ -15,25 +15,11 @@ import { $api } from '@/lib/http'
 import { enqueueSnackbar } from '@/lib/toast'
 import type { components } from '../../../schema'
 import { EpisodeFormatModal } from './EpisodeFormatModal'
+import { REPLACEMENT_STRATEGIES } from './replacementStrategies'
 
 type SettingsProps = {
     intialSettings: components['schemas']['Setting']
 }
-
-export const options = [
-    {
-        translationKey: 'dash-separated',
-        value: 'replace-with-dash',
-    },
-    {
-        translationKey: 'dash-separated-with-space',
-        value: 'replace-with-dash-and-underscore',
-    },
-    {
-        translationKey: 'remove',
-        value: 'remove',
-    },
-]
 
 /** The formatted name, or why the format is invalid. */
 const previewText = (preview: { data?: string; error: unknown }) =>
@@ -184,7 +170,7 @@ const Settings: FC<SettingsProps> = ({ intialSettings }) => {
                                 <CustomSelect
                                     id="colon-replacement"
                                     name={name}
-                                    options={options}
+                                    options={REPLACEMENT_STRATEGIES}
                                     onChange={onChange}
                                     value={value}
                                 />

@@ -7,25 +7,19 @@ import { Spinner } from '@/components/Spinner'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { $api } from '@/lib/http'
 import type { AddTypes } from './AddTypes'
-import { handleAddPodcast } from './addPodcastFeedback'
 import type { AgnosticPodcastDataModel } from './PodcastAddModel'
+import { useAddPodcast } from './useAddPodcast'
 
 type ProviderImportComponent = {
     selectedSearchType: AddTypes
     onClose?: () => void
 }
 
-export type AddPostPostModel = {
-    trackId: number
-    userId: number
-}
-
 export const ProviderImportComponent: FC<ProviderImportComponent> = ({ selectedSearchType, onClose }) => {
     const [searchText, setSearchText] = useState<string>('')
     const debouncedSearchText = useDebouncedValue(searchText.trim(), 500)
     const { t } = useTranslation()
-    const addPodcastFromItunes = $api.useMutation('post', '/api/v1/podcasts/itunes')
-    const addPodcastFromPodindex = $api.useMutation('post', '/api/v1/podcasts/podindex')
+    const { addFromDirectory } = useAddPodcast()
     const searchQuery = $api.useQuery(
         'get',
         '/api/v1/podcasts/{type_of}/{podcast}/search',
@@ -61,47 +55,12 @@ export const ProviderImportComponent: FC<ProviderImportComponent> = ({ selectedS
         return undefined
     }, [searchQuery.data])
 
-    const addPodcast = (podcast: AddPostPostModel) => {
-        switch (selectedSearchType) {
-            case 'itunes': {
-                addPodcastFromItunes
-                    .mutateAsync({
-                        body: podcast,
-                    })
-                    .then(() => {
-                        onClose?.()
-                        handleAddPodcast(200, searchedPodcasts?.find((v) => v.id === podcast.trackId)?.title ?? '', t)
-                    })
-                    .catch((err) => {
-                        if (err.response?.status)
-                            handleAddPodcast(
-                                err.response.status,
-                                searchedPodcasts?.find((v) => v.id === podcast.trackId)?.title ?? '',
-                                t,
-                            )
-                    })
-                break
-            }
-            case 'podindex': {
-                addPodcastFromPodindex
-                    .mutateAsync({
-                        body: podcast,
-                    })
-                    .then(() => {
-                        onClose?.()
-                        handleAddPodcast(200, searchedPodcasts?.find((v) => v.id === podcast.trackId)?.title ?? '', t)
-                    })
-                    .catch((err) => {
-                        if (err.response?.status)
-                            handleAddPodcast(
-                                err.response.status,
-                                searchedPodcasts?.find((v) => v.id === podcast.trackId)?.title ?? '',
-                                t,
-                            )
-                    })
-                break
-            }
-        }
+    const addPodcast = (podcast: AgnosticPodcastDataModel) => {
+        addFromDirectory(selectedSearchType === 'itunes' ? 'itunes' : 'podindex', podcast.id, podcast.title)
+            .then(() => onClose?.())
+            .catch(() => {
+                // reported by the HTTP middleware; keep the dialog open
+            })
     }
 
     return (
@@ -136,10 +95,7 @@ export const ProviderImportComponent: FC<ProviderImportComponent> = ({ selectedS
                                         <CustomButtonSecondary
                                             className="flex"
                                             onClick={() => {
-                                                addPodcast({
-                                                    trackId: podcast.id,
-                                                    userId: 1,
-                                                })
+                                                addPodcast(podcast)
                                             }}
                                         >
                                             <Plus size={16} />
