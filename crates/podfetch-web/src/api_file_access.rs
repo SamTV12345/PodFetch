@@ -1,7 +1,6 @@
 use crate::app_state::AppState;
 use crate::file_access::{FileAccessError, check_permissions_for_files as check_file_access};
 use crate::rss::RSSAPiKey;
-use crate::services::podcast::service::PodcastService;
 use axum::extract::{Request, State};
 use axum::middleware::Next;
 use axum::response::Response;
@@ -30,7 +29,8 @@ pub async fn check_permissions_for_files(
                 .map(|episode| episode.and_then(|e| e.file_image_path))
         },
         |encoded_path| {
-            PodcastService::find_podcast_by_image_path(encoded_path)
+            crate::services::podcast::service::podcasts()
+                .find_podcast_by_image_path(encoded_path)
                 .map(|podcast| podcast.is_some())
         },
     )

@@ -3,7 +3,7 @@
 
 #[cfg(test)]
 mod tests {
-    use crate::services::podcast::service::PodcastService;
+
     use crate::test_support::tests::{app_state, handle_test_startup};
     use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
     use diesel::{ExpressionMethods, RunQueryDsl};
@@ -32,15 +32,16 @@ mod tests {
     }
 
     fn podcast(name: &str) -> String {
-        PodcastService::add_podcast_to_database(
-            name,
-            &format!("dir-{name}"),
-            &format!("https://example.com/{name}.xml"),
-            "http://localhost:8080/ui/default.jpg",
-            name,
-        )
-        .unwrap()
-        .id
+        crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                name,
+                &format!("dir-{name}"),
+                &format!("https://example.com/{name}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                name,
+            )
+            .unwrap()
+            .id
     }
 
     /// An episode of 100 seconds recorded on `date`.
@@ -125,13 +126,14 @@ mod tests {
         let (admin_id, _) = admin();
         let favored = podcast("Favored");
         let other = podcast("Other");
-        PodcastService::update_favor_podcast(
-            &crate::test_support::tests::app_state().event_bus,
-            Uuid::parse_str(&favored).unwrap(),
-            true,
-            admin_id,
-        )
-        .unwrap();
+        crate::services::podcast::service::podcasts()
+            .update_favor_podcast(
+                &crate::test_support::tests::app_state().event_bus,
+                Uuid::parse_str(&favored).unwrap(),
+                true,
+                admin_id,
+            )
+            .unwrap();
         episode(&favored, "fav-new", "2026-04-03T00:00:00Z");
         episode(&favored, "fav-heard", "2026-04-02T00:00:00Z");
         episode(&other, "other-new", "2026-04-04T00:00:00Z");

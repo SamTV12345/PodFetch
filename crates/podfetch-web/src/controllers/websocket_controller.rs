@@ -1,6 +1,5 @@
 use crate::app_state::AppState;
 use crate::controllers::id_resolver::{ResolvedId, parse_resolved_id};
-use crate::services::podcast::service::PodcastService;
 use axum::extract::{Path, State};
 use axum::http::HeaderMap;
 use axum::response::{IntoResponse, Response};
@@ -103,7 +102,9 @@ pub async fn get_rss_feed(
 
     // Map every episode's podcast id to its show so each item can name its
     // originating podcast in the aggregated feed (#2055).
-    let podcast_by_id: HashMap<String, Podcast> = PodcastService::get_all_podcasts_raw()?
+    let podcast_by_id: HashMap<String, Podcast> = state
+        .podcasts
+        .get_all_podcasts_raw()?
         .into_iter()
         .map(|p| (p.id.clone(), p))
         .collect();
@@ -180,7 +181,8 @@ fn resolve_podcast_uuid(id: &str) -> Result<uuid::Uuid, CustomError> {
     match parse_resolved_id(id)? {
         ResolvedId::Uuid(uuid) => Ok(uuid),
         ResolvedId::Legacy(legacy) => {
-            let podcast = PodcastService::get_podcast_by_legacy_id(legacy)?;
+            let podcast =
+                crate::services::podcast::service::podcasts().get_podcast_by_legacy_id(legacy)?;
             uuid::Uuid::parse_str(&podcast.id)
                 .map_err(|_| CustomErrorInner::NotFound(Warning).into())
         }
@@ -215,7 +217,7 @@ pub async fn get_rss_feed_for_podcast(
     }
     let api_key = api_key.and_then(|c| c.api_key);
     let podcast_uuid = resolve_podcast_uuid(&id)?;
-    let podcast = PodcastService::get_podcast(podcast_uuid)?;
+    let podcast = state.podcasts.get_podcast(podcast_uuid)?;
 
     let downloaded_episodes: Vec<PodcastEpisodeDto> = crate::episodes::episodes()
         .find_all_downloaded_podcast_episodes_by_podcast_id(podcast_uuid)?
@@ -554,14 +556,15 @@ mod tests {
     fn create_podcast_for_rss() -> Podcast {
         let unique = Uuid::new_v4().to_string();
         let slug = format!("rss-podcast-{unique}");
-        crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            &format!("RSS Podcast {unique}"),
-            &slug,
-            &format!("https://example.com/{slug}.xml"),
-            "http://localhost:8080/ui/default.jpg",
-            &slug,
-        )
-        .unwrap()
+        crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                &format!("RSS Podcast {unique}"),
+                &slug,
+                &format!("https://example.com/{slug}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                &slug,
+            )
+            .unwrap()
     }
 
     fn insert_downloaded_episode(

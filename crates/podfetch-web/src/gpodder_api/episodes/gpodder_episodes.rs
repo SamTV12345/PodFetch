@@ -107,8 +107,6 @@ pub async fn get_favorites(
     Path(username): Path<String>,
     Extension(flag): Extension<Session>,
 ) -> Result<Json<Vec<GpodderFavoriteEpisode>>, CustomError> {
-    use crate::services::podcast::service::PodcastService;
-
     let username = trim_from_path(&username);
     ensure_session_user::<CustomError>(&flag.username, username.0).map_err(map_gpodder_error)?;
 
@@ -122,7 +120,7 @@ pub async fn get_favorites(
             .episodes
             .get_podcast_episode_by_internal_id(fav.episode_id)
             && let Ok(podcast_uuid) = uuid::Uuid::parse_str(&episode.podcast_id)
-            && let Ok(podcast) = PodcastService::get_podcast(podcast_uuid)
+            && let Ok(podcast) = state.podcasts.get_podcast(podcast_uuid)
         {
             result.push(GpodderFavoriteEpisode {
                 title: episode.name,
@@ -308,14 +306,16 @@ pub mod tests {
             .unwrap();
         create_auth_gpodder(&mut test_server, &user).await;
 
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            "GPodder Stats Podcast",
-            "gpodder-stats",
-            "https://example.com/gpodder-stats.xml",
-            "http://localhost:8080/ui/default.jpg",
-            "gpodder-stats",
-        )
-        .unwrap();
+        let podcast = state
+            .podcasts
+            .add_podcast_to_database(
+                "GPodder Stats Podcast",
+                "gpodder-stats",
+                "https://example.com/gpodder-stats.xml",
+                "http://localhost:8080/ui/default.jpg",
+                "gpodder-stats",
+            )
+            .unwrap();
         let guid = uuid::Uuid::new_v4().to_string();
         let episode_id = insert_podcast_episode(&podcast.id, &guid);
 

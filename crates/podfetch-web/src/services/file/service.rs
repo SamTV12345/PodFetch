@@ -3,7 +3,6 @@ use podfetch_catalog::persistence::podcast::PodcastEntity as Podcast;
 use std::path::Path;
 
 use crate::podcast_settings::PodcastSetting;
-use crate::services::podcast::service::PodcastService;
 use crate::services::podcast_settings::service::PodcastSettingsService;
 use crate::services::settings::service::SettingsService;
 use common_infrastructure::error::{CustomError, CustomErrorInner, ErrorSeverity};
@@ -29,10 +28,12 @@ impl FileService {
     /// Whether the podcast's own cover is on disk already (its stored image
     /// URL is a local path that exists).
     pub fn check_if_podcast_main_image_downloaded(podcast_id: &str) -> bool {
-        let podcast = PodcastService::get_podcast_by_directory_id(podcast_id).unwrap_or_else(|e| {
-            tracing::error!("Could not load podcast {podcast_id}: {e}");
-            None
-        });
+        let podcast = crate::services::podcast::service::podcasts()
+            .get_podcast_by_directory_id(podcast_id)
+            .unwrap_or_else(|e| {
+                tracing::error!("Could not load podcast {podcast_id}: {e}");
+                None
+            });
         match podcast {
             Some(podcast) => {
                 if !podcast.image_url.contains("http") {

@@ -28,15 +28,14 @@ impl podfetch_listening::services::stats::PodcastLookup for CatalogPodcasts {
         std::collections::HashMap<uuid::Uuid, podfetch_listening::services::stats::PodcastInfo>,
         common_infrastructure::error::CustomError,
     > {
-        Ok(
-            crate::services::podcast::service::PodcastService::get_podcasts_by_ids(podcast_ids)?
-                .into_iter()
-                .filter_map(|podcast| {
-                    let id = uuid::Uuid::parse_str(&podcast.id).ok()?;
-                    Some((id, podcast_listening_info(podcast.name, podcast.image_url)))
-                })
-                .collect(),
-        )
+        Ok(crate::services::podcast::service::podcasts()
+            .get_podcasts_by_ids(podcast_ids)?
+            .into_iter()
+            .filter_map(|podcast| {
+                let id = uuid::Uuid::parse_str(&podcast.id).ok()?;
+                Some((id, podcast_listening_info(podcast.name, podcast.image_url)))
+            })
+            .collect())
     }
 }
 

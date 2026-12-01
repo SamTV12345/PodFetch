@@ -9,7 +9,6 @@
 //! be retried.
 
 use crate::app_state::AppState;
-use crate::services::podcast::service::PodcastService;
 use crate::usecases::watchtime::WatchtimeUseCase as WatchtimeService;
 use common_infrastructure::error::CustomError;
 use podfetch_catalog::domain::chapter::PodcastEpisodeChapterRepository;
@@ -43,7 +42,7 @@ pub fn clear_references(
 /// own (chapters, podcast settings, episodes, the podcast), then announces
 /// `podcast.removed`.
 pub fn remove_podcast(state: &AppState, podcast_id: Uuid) -> Result<(), CustomError> {
-    let podcast = PodcastService::get_podcast(podcast_id)?;
+    let podcast = state.podcasts.get_podcast(podcast_id)?;
     let episode_ids = crate::episodes::episodes()
         .get_episodes_by_podcast_id(podcast_id)?
         .iter()
@@ -61,7 +60,7 @@ pub fn remove_podcast(state: &AppState, podcast_id: Uuid) -> Result<(), CustomEr
     PodcastEpisodeChapterRepositoryImpl::new(database()).delete_by_episode_ids(&episode_ids)?;
     PodcastSettingsRepositoryImpl::new(database()).delete_settings(podcast_id)?;
     state.episodes.delete_episodes_of_podcast(podcast_id)?;
-    PodcastService::delete_podcast(podcast_id)?;
+    state.podcasts.delete_podcast(podcast_id)?;
 
     crate::podcast_events::publish(
         &state.event_bus,
@@ -192,15 +191,16 @@ mod tests {
 
     /// One row in every table that references the podcast or its episodes.
     fn seed(user_id: &str) -> (String, Vec<String>) {
-        let podcast_id = PodcastService::add_podcast_to_database(
-            "Removal",
-            "dir-removal",
-            "https://example.com/removal.xml",
-            "http://localhost:8080/ui/default.jpg",
-            "removal",
-        )
-        .unwrap()
-        .id;
+        let podcast_id = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                "Removal",
+                "dir-removal",
+                "https://example.com/removal.xml",
+                "http://localhost:8080/ui/default.jpg",
+                "removal",
+            )
+            .unwrap()
+            .id;
         let episodes: Vec<String> = (0..2).map(|_| Uuid::now_v7().to_string()).collect();
         for (i, id) in episodes.iter().enumerate() {
             run(&format!(

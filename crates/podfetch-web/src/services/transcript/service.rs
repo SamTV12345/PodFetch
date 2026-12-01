@@ -20,7 +20,8 @@ pub struct CatalogLanguages;
 
 impl PodcastLanguages for CatalogLanguages {
     fn language_of_episode(&self, episode_id: Uuid) -> Option<String> {
-        crate::services::podcast::service::PodcastService::get_podcast_by_episode_id(episode_id)
+        crate::services::podcast::service::podcasts()
+            .get_podcast_by_episode_id(episode_id)
             .ok()
             .and_then(|podcast| podcast.language)
     }

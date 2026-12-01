@@ -579,7 +579,7 @@ impl Episodes {
 /// Stores a new podcast image (podcasts own it; the episode pipeline
 /// calls this when a feed brings a new one).
 pub fn update_podcast_image(id: &str, image_url: &str) -> Result<(), CustomError> {
-    crate::services::podcast::service::PodcastService::update_podcast_image(
+    crate::services::podcast::service::podcasts().update_podcast_image(
         id,
         image_url,
         &common_infrastructure::runtime::ENVIRONMENT_SERVICE

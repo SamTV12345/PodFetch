@@ -259,11 +259,11 @@ impl WatchtimeUseCase {
             .values()
             .filter_map(|episode| Uuid::parse_str(&episode.podcast_id).ok())
             .collect();
-        let podcasts: HashMap<String, Podcast> =
-            crate::services::podcast::service::PodcastService::get_podcasts_by_ids(&podcast_ids)?
-                .into_iter()
-                .map(|podcast| (podcast.id.clone(), podcast))
-                .collect();
+        let podcasts: HashMap<String, Podcast> = crate::services::podcast::service::podcasts()
+            .get_podcasts_by_ids(&podcast_ids)?
+            .into_iter()
+            .map(|podcast| (podcast.id.clone(), podcast))
+            .collect();
         Ok(played
             .into_iter()
             .filter_map(|action| {
@@ -276,7 +276,7 @@ impl WatchtimeUseCase {
 
     pub fn delete_watchtime(podcast_id: Uuid) -> Result<(), CustomError> {
         crate::listening::listening_events().delete_by_podcast_id(podcast_id)?;
-        let podcast = crate::services::podcast::service::PodcastService::get_podcast(podcast_id)?;
+        let podcast = crate::services::podcast::service::podcasts().get_podcast(podcast_id)?;
         Self::repo()
             .delete_by_podcast_feed(&podcast.rssfeed)
             .map(|_| ())
@@ -296,7 +296,7 @@ impl WatchtimeUseCase {
         };
 
         let podcast_uuid = Self::parse_id(&found_episode.podcast_id)?;
-        let podcast = crate::services::podcast::service::PodcastService::get_podcast(podcast_uuid)?;
+        let podcast = crate::services::podcast::service::podcasts().get_podcast(podcast_uuid)?;
 
         let now = Utc::now().naive_utc();
         let user_id = Self::get_user_id_by_username(&username)?;
@@ -361,7 +361,7 @@ impl WatchtimeUseCase {
         username: &str,
         played: bool,
     ) -> Result<usize, CustomError> {
-        let podcast = crate::services::podcast::service::PodcastService::get_podcast(podcast_id)?;
+        let podcast = crate::services::podcast::service::podcasts().get_podcast(podcast_id)?;
         let episodes = crate::episodes::episodes().get_episodes_by_podcast_id(podcast_id)?;
         let now = Utc::now().naive_utc();
         let repo = Self::repo();

@@ -16,7 +16,6 @@ use crate::podcast_episode::{
     require_privileged as web_require_privileged,
 };
 use crate::podcast_episode_dto::PodcastEpisodeDto;
-use crate::services::podcast::service::PodcastService;
 use crate::url_rewriting::resolve_server_url_from_headers;
 use crate::usecases::timeline::TimelineItem;
 use crate::usecases::watchtime::WatchtimeUseCase as WatchtimeService;
@@ -188,7 +187,7 @@ pub async fn get_available_podcasts_not_in_webview(
     // the catalog already has.
     let mut not_in_catalog = Vec::new();
     for feed in state.subscription_service.get_subscribed_feeds()? {
-        if PodcastService::find_by_rss_feed(&feed.podcast)?.is_none() {
+        if state.podcasts.find_by_rss_feed(&feed.podcast)?.is_none() {
             not_in_catalog.push(feed);
         }
     }
@@ -296,8 +295,8 @@ pub(crate) fn spawn_single_episode_download(
             .and_then(|episode| {
                 let episode = episode
                     .ok_or_else(|| -> CustomError { CustomErrorInner::NotFound(Warning).into() })?;
-                let podcast =
-                    PodcastService::get_podcast(resolve_podcast_uuid(&episode.podcast_id)?)?;
+                let podcast = crate::services::podcast::service::podcasts()
+                    .get_podcast(resolve_podcast_uuid(&episode.podcast_id)?)?;
                 Ok((episode, podcast))
             });
         let result = found.and_then(|(episode, podcast)| {
@@ -355,7 +354,8 @@ pub(crate) fn resolve_podcast_uuid(id: &str) -> Result<uuid::Uuid, CustomError> 
     match parse_resolved_id(id)? {
         ResolvedId::Uuid(uuid) => Ok(uuid),
         ResolvedId::Legacy(legacy) => {
-            let podcast = PodcastService::get_podcast_by_legacy_id(legacy)?;
+            let podcast =
+                crate::services::podcast::service::podcasts().get_podcast_by_legacy_id(legacy)?;
             uuid::Uuid::parse_str(&podcast.id)
                 .map_err(|_| CustomErrorInner::NotFound(Warning).into())
         }
@@ -708,14 +708,15 @@ mod tests {
     async fn test_find_all_podcast_episodes_and_get_single_by_id() {
         let server = handle_test_startup().await;
 
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            "Episode Query Podcast",
-            "episode-query",
-            "https://example.com/episode-query.xml",
-            "http://localhost:8080/ui/default.jpg",
-            "episode-query",
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                "Episode Query Podcast",
+                "episode-query",
+                "https://example.com/episode-query.xml",
+                "http://localhost:8080/ui/default.jpg",
+                "episode-query",
+            )
+            .unwrap();
         let inserted_episode = insert_episode(
             &podcast.id,
             "episode-query-1",
@@ -764,14 +765,15 @@ mod tests {
     async fn test_like_podcast_episode_persists_favorite() {
         let server = handle_test_startup().await;
 
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            "Like Podcast",
-            "like-podcast",
-            "https://example.com/like.xml",
-            "http://localhost:8080/ui/default.jpg",
-            "like-podcast",
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                "Like Podcast",
+                "like-podcast",
+                "https://example.com/like.xml",
+                "http://localhost:8080/ui/default.jpg",
+                "like-podcast",
+            )
+            .unwrap();
         let inserted_episode = insert_episode(
             &podcast.id,
             "like-episode-1",
@@ -816,14 +818,15 @@ mod tests {
             .execute(&mut get_connection())
             .unwrap();
         // A subscribed feed the catalog already has is not offered.
-        crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            "Already Here",
-            "already-here",
-            "https://example.com/already-here.xml",
-            "http://localhost:8080/ui/default.jpg",
-            "already-here",
-        )
-        .unwrap();
+        crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                "Already Here",
+                "already-here",
+                "https://example.com/already-here.xml",
+                "http://localhost:8080/ui/default.jpg",
+                "already-here",
+            )
+            .unwrap();
         diesel::insert_into(subs_dsl::subscriptions)
             .values((
                 subs_dsl::id.eq(Uuid::new_v4().to_string()),
@@ -856,14 +859,15 @@ mod tests {
     async fn test_get_timeline_returns_items_without_external_calls() {
         let server = handle_test_startup().await;
 
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            "Timeline Podcast",
-            "timeline-podcast",
-            "https://example.com/timeline.xml",
-            "http://localhost:8080/ui/default.jpg",
-            "timeline-podcast",
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                "Timeline Podcast",
+                "timeline-podcast",
+                "https://example.com/timeline.xml",
+                "http://localhost:8080/ui/default.jpg",
+                "timeline-podcast",
+            )
+            .unwrap();
         insert_episode(
             &podcast.id,
             "timeline-episode-1",
@@ -886,14 +890,15 @@ mod tests {
     async fn test_find_all_chapters_of_episode_returns_empty_when_none_exist() {
         let server = handle_test_startup().await;
 
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            "Chapter Podcast",
-            "chapter-podcast",
-            "https://example.com/chapter.xml",
-            "http://localhost:8080/ui/default.jpg",
-            "chapter-podcast",
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                "Chapter Podcast",
+                "chapter-podcast",
+                "https://example.com/chapter.xml",
+                "http://localhost:8080/ui/default.jpg",
+                "chapter-podcast",
+            )
+            .unwrap();
         let episode = insert_episode(
             &podcast.id,
             "chapter-episode-1",
@@ -920,14 +925,15 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let slug = format!("delete-local-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            &unique_name("Delete Local Podcast"),
-            &slug,
-            &format!("https://example.com/{slug}.xml"),
-            "http://localhost:8080/ui/default.jpg",
-            &slug,
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                &unique_name("Delete Local Podcast"),
+                &slug,
+                &format!("https://example.com/{slug}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                &slug,
+            )
+            .unwrap();
         let episode = insert_episode(
             &podcast.id,
             &format!("delete-local-episode-{unique}"),
@@ -964,14 +970,15 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let slug = format!("invalid-like-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            &unique_name("Invalid Like Podcast"),
-            &slug,
-            &format!("https://example.com/{slug}.xml"),
-            "http://localhost:8080/ui/default.jpg",
-            &slug,
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                &unique_name("Invalid Like Podcast"),
+                &slug,
+                &format!("https://example.com/{slug}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                &slug,
+            )
+            .unwrap();
         let episode = insert_episode(
             &podcast.id,
             &format!("invalid-like-episode-{unique}"),
@@ -1053,14 +1060,15 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let slug = format!("resync-db-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            &unique_name("Resync DB Podcast"),
-            &slug,
-            &format!("https://example.com/{slug}.xml"),
-            "http://localhost:8080/ui/default.jpg",
-            &slug,
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                &unique_name("Resync DB Podcast"),
+                &slug,
+                &format!("https://example.com/{slug}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                &slug,
+            )
+            .unwrap();
         let episode = insert_episode(
             &podcast.id,
             &format!("resync-db-episode-{unique}"),
@@ -1094,14 +1102,15 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let slug = format!("delete-all-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            &unique_name("Delete All Podcast"),
-            &slug,
-            &format!("https://example.com/{slug}.xml"),
-            "http://localhost:8080/ui/default.jpg",
-            &slug,
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                &unique_name("Delete All Podcast"),
+                &slug,
+                &format!("https://example.com/{slug}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                &slug,
+            )
+            .unwrap();
         let episode = insert_episode(
             &podcast.id,
             &format!("delete-all-episode-{unique}"),
@@ -1146,14 +1155,15 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let slug = format!("download-all-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            &unique_name("Download All Podcast"),
-            &slug,
-            &format!("https://example.com/{slug}.xml"),
-            "http://localhost:8080/ui/default.jpg",
-            &slug,
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                &unique_name("Download All Podcast"),
+                &slug,
+                &format!("https://example.com/{slug}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                &slug,
+            )
+            .unwrap();
 
         let response = server
             .test_server
@@ -1172,14 +1182,15 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let slug = format!("download-range-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            &unique_name("Download Range Podcast"),
-            &slug,
-            &format!("https://example.com/{slug}.xml"),
-            "http://localhost:8080/ui/default.jpg",
-            &slug,
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                &unique_name("Download Range Podcast"),
+                &slug,
+                &format!("https://example.com/{slug}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                &slug,
+            )
+            .unwrap();
 
         let response = server
             .test_server
@@ -1199,14 +1210,15 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let slug = format!("resync-files-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            &unique_name("Resync Files Podcast"),
-            &slug,
-            &format!("https://example.com/{slug}.xml"),
-            "http://localhost:8080/ui/default.jpg",
-            &slug,
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                &unique_name("Resync Files Podcast"),
+                &slug,
+                &format!("https://example.com/{slug}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                &slug,
+            )
+            .unwrap();
 
         let response = server
             .test_server
@@ -1295,14 +1307,15 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let slug = format!("delete-keeps-fav-{unique}");
 
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            &unique_name("Delete Keeps Favorite Podcast"),
-            &slug,
-            &format!("https://example.com/{slug}.xml"),
-            "http://localhost:8080/ui/default.jpg",
-            &slug,
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                &unique_name("Delete Keeps Favorite Podcast"),
+                &slug,
+                &format!("https://example.com/{slug}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                &slug,
+            )
+            .unwrap();
         let fav_episode = insert_episode(
             &podcast.id,
             &format!("fav-episode-{unique}"),
@@ -1382,14 +1395,15 @@ mod tests {
     #[serial]
     async fn test_mark_all_episodes_played_and_unplayed() {
         let server = handle_test_startup().await;
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            "Mark Played Podcast",
-            "mark-played",
-            "https://example.com/mark-played.xml",
-            "http://localhost:8080/ui/default.jpg",
-            "mark-played",
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                "Mark Played Podcast",
+                "mark-played",
+                "https://example.com/mark-played.xml",
+                "http://localhost:8080/ui/default.jpg",
+                "mark-played",
+            )
+            .unwrap();
         for i in 0..3 {
             insert_episode(
                 &podcast.id,
@@ -1471,16 +1485,17 @@ mod tests {
 
     fn podcast_with_directory(directory: &str) -> String {
         let name = format!("Delete Test {}", Uuid::new_v4().simple());
-        crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            &name,
-            &name,
-            &format!("https://example.com/{}.xml", Uuid::new_v4().simple()),
-            "http://localhost:8080/ui/default.jpg",
-            directory,
-        )
-        .unwrap()
-        .id
-        .clone()
+        crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                &name,
+                &name,
+                &format!("https://example.com/{}.xml", Uuid::new_v4().simple()),
+                "http://localhost:8080/ui/default.jpg",
+                directory,
+            )
+            .unwrap()
+            .id
+            .clone()
     }
 
     fn favorite_rows_for_podcast(podcast_id: &str) -> i64 {

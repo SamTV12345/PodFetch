@@ -18,7 +18,6 @@
 //! stays UUID-shaped.
 
 use crate::controllers::id_resolver::{ResolvedId, parse_resolved_id};
-use crate::services::podcast::service::PodcastService;
 use common_infrastructure::error::ErrorSeverity::Debug;
 use common_infrastructure::error::{CustomError, CustomErrorInner};
 use uuid::Uuid;
@@ -34,11 +33,12 @@ fn resolve_podcast_suffix(suffix: &str) -> Result<Uuid, CustomError> {
         ResolvedId::Uuid(uuid) => {
             // Confirm it exists so a bogus-but-well-formed UUID still 404s,
             // matching the pre-change behaviour of `get_podcast`.
-            let _ = PodcastService::get_podcast(uuid)?;
+            let _ = crate::services::podcast::service::podcasts().get_podcast(uuid)?;
             Ok(uuid)
         }
         ResolvedId::Legacy(legacy) => {
-            let podcast = PodcastService::get_podcast_by_legacy_id(legacy)?;
+            let podcast =
+                crate::services::podcast::service::podcasts().get_podcast_by_legacy_id(legacy)?;
             Uuid::parse_str(&podcast.id)
                 .map_err(|_| CustomError::from(CustomErrorInner::NotFound(Debug)))
         }

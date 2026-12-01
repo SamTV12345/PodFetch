@@ -1,7 +1,6 @@
 use crate::app_state::AppState;
 use crate::auth_middleware::FeedApiKey;
 use crate::services::episode_scan::service::EpisodeScanServiceImpl;
-use crate::services::podcast::service::PodcastService;
 use crate::settings::{
     self, Mode, OpmlError, OpmlPodcast, RescanError, Setting, SettingsControllerError,
     UpdateNameSettings,
@@ -172,7 +171,9 @@ pub async fn get_opml(
     Path(type_of): Path<String>,
     headers: HeaderMap,
 ) -> Result<Response<String>, CustomError> {
-    let podcasts_found = PodcastService::get_all_podcasts_raw()?
+    let podcasts_found = state
+        .podcasts
+        .get_all_podcasts_raw()?
         .into_iter()
         .map(|podcast| OpmlPodcast {
             id: podcast.id,

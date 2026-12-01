@@ -449,7 +449,7 @@ impl FileStateListener for UiFileListener {
         let episode = parse_id(episode_id)
             .and_then(|id| crate::episodes::episodes().get_podcast_episode_by_internal_id(id));
         let podcast = parse_id(podcast_id)
-            .and_then(crate::services::podcast::service::PodcastService::get_podcast);
+            .and_then(|id| crate::services::podcast::service::podcasts().get_podcast(id));
         match (episode, podcast) {
             (Ok(Some(episode)), Ok(podcast)) => {
                 self.0
@@ -478,8 +478,7 @@ pub fn cleanup_old_episodes(
     library: &podfetch_media::library::MediaLibrary,
     days_from_settings: i32,
 ) {
-    let Ok(podcasts) = crate::services::podcast::service::PodcastService::get_all_podcasts_raw()
-    else {
+    let Ok(podcasts) = crate::services::podcast::service::podcasts().get_all_podcasts_raw() else {
         return;
     };
 

@@ -5,7 +5,6 @@ use crate::audiobookshelf_api::id_resolution::{
 };
 use crate::audiobookshelf_api::mapping::book::map_book;
 use crate::audiobookshelf_api::mapping::podcast::map_podcast;
-use crate::services::podcast::service::PodcastService;
 use axum::body::Body;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
@@ -50,7 +49,7 @@ pub async fn list_library_items(
 
     let mut all_items: Vec<Value> = match library.media_type {
         MediaType::Podcast => {
-            let podcasts = PodcastService::get_all_podcasts_raw()?;
+            let podcasts = state.podcasts.get_all_podcasts_raw()?;
             podcasts
                 .into_iter()
                 .map(|podcast_entity| {
@@ -110,7 +109,7 @@ pub async fn get_library_item(
         LibraryItemKind::Podcast => {
             // Accept legacy `li_pod_{int}` as well as `li_pod_{uuid}`.
             let podcast_id = resolve_podcast_library_item(&id)?;
-            let podcast_entity = PodcastService::get_podcast(podcast_id)?;
+            let podcast_entity = state.podcasts.get_podcast(podcast_id)?;
             let domain_podcast: podfetch_catalog::domain::podcast::Podcast = podcast_entity.into();
             let episodes: Vec<crate::episodes::PodcastEpisodeEntity> =
                 state.episodes.get_episodes_by_podcast_id(podcast_id)?;
@@ -151,7 +150,7 @@ pub async fn get_item_cover(
         LibraryItemKind::Podcast => {
             // Accept legacy `li_pod_{int}` as well as `li_pod_{uuid}`.
             let pid = resolve_podcast_library_item(&id)?;
-            let podcast_entity = PodcastService::get_podcast(pid)?;
+            let podcast_entity = state.podcasts.get_podcast(pid)?;
             let podcast: podfetch_catalog::domain::podcast::Podcast = podcast_entity.into();
             serve_podcast_cover(&podcast).await
         }
@@ -253,7 +252,7 @@ pub async fn get_item_file(
             // UUID forms.
             let podcast_id = resolve_podcast_library_item(&id)?;
             let episode_db_id = resolve_episode_ino(&ino)?;
-            let _ = PodcastService::get_podcast(podcast_id)?;
+            let _ = state.podcasts.get_podcast(podcast_id)?;
             let episode = crate::episodes::episodes()
                 .get_episodes_by_podcast_id(podcast_id)?
                 .into_iter()

@@ -381,14 +381,15 @@ mod tests {
         let username = user.username.clone();
 
         let feed = "https://example.com/favorite-sync-feed.xml";
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            "Favorite Sync Podcast",
-            "favorite-sync",
-            feed,
-            "http://localhost:8080/ui/default.jpg",
-            "favorite-sync",
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                "Favorite Sync Podcast",
+                "favorite-sync",
+                feed,
+                "http://localhost:8080/ui/default.jpg",
+                "favorite-sync",
+            )
+            .unwrap();
 
         let device = register_device(&server, &username).await;
         let subscribe = |add: Vec<&str>, remove: Vec<&str>| {
@@ -418,13 +419,14 @@ mod tests {
 
         // Removing the favorite in the web UI removes it from the app too.
         let podcast_id = uuid::Uuid::parse_str(&podcast.id).unwrap();
-        crate::services::podcast::service::PodcastService::update_favor_podcast(
-            &crate::test_support::tests::app_state().event_bus,
-            podcast_id,
-            false,
-            user.id,
-        )
-        .unwrap();
+        crate::services::podcast::service::podcasts()
+            .update_favor_podcast(
+                &crate::test_support::tests::app_state().event_bus,
+                podcast_id,
+                false,
+                user.id,
+            )
+            .unwrap();
         crate::test_support::tests::process_events().await;
         let changes = device_subscriptions(&server, &username, &device).await;
         assert!(!changes.add.contains(&feed.to_string()));

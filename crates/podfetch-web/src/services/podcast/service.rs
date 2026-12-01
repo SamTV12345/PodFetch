@@ -19,17 +19,28 @@ use podfetch_persistence::db::database;
 use std::collections::HashMap;
 use uuid::Uuid;
 
-pub struct PodcastService;
-
-fn podcast_repo() -> DieselPodcastRepository {
-    DieselPodcastRepository::new(database())
+/// The podcasts as the web layer works with them: the catalog's podcasts
+/// with the library's favorites.
+pub struct PodcastService {
+    podcast_repo: DieselPodcastRepository,
+    favorite_repo: DieselFavoriteRepository,
 }
 
-fn favorite_repo() -> DieselFavoriteRepository {
-    DieselFavoriteRepository::new(database())
+/// The podcast service for code without injected dependencies.
+///
+/// Transitional (step 7): goes once every caller gets the service passed.
+pub fn podcasts() -> PodcastService {
+    PodcastService::new(database())
 }
 
 impl PodcastService {
+    pub fn new(database: common_infrastructure::db::Database) -> Self {
+        Self {
+            podcast_repo: DieselPodcastRepository::new(database.clone()),
+            favorite_repo: DieselFavoriteRepository::new(database),
+        }
+    }
+
     pub async fn find_podcast(http: &reqwest::Client, podcast: &str) -> ItunesWrapper {
         let query = vec![("term", podcast), ("entity", "podcast")];
         let result = async {
@@ -154,8 +165,8 @@ impl PodcastService {
         );
     }
 
-    pub fn get_podcast_by_episode_id(id: Uuid) -> Result<Podcast, CustomError> {
-        podcast_repo()
+    pub fn get_podcast_by_episode_id(&self, id: Uuid) -> Result<Podcast, CustomError> {
+        self.podcast_repo
             .find_by_episode_id(id)
             .map_err(CustomError::from)?
             .map(Into::into)
@@ -163,83 +174,90 @@ impl PodcastService {
     }
 
     pub fn get_favorite_state(
+        &self,
         user_id: Uuid,
         podcast_id: Uuid,
     ) -> Result<Option<bool>, CustomError> {
-        favorite_repo()
+        self.favorite_repo
             .find_by_user_id_and_podcast_id(user_id, podcast_id)
             .map(|opt| opt.map(|f| f.favored))
             .map_err(CustomError::from)
     }
 
-    #[tracing::instrument]
-    pub fn get_all_podcasts_raw() -> Result<Vec<Podcast>, CustomError> {
-        podcast_repo()
+    #[tracing::instrument(skip(self))]
+    pub fn get_all_podcasts_raw(&self) -> Result<Vec<Podcast>, CustomError> {
+        self.podcast_repo
             .find_all()
             .map_err(CustomError::from)
             .map(|rows| rows.into_iter().map(Into::into).collect())
     }
 
     pub fn find_by_rss_feed(
+        &self,
         rss_feed: &str,
     ) -> Result<Option<podfetch_catalog::domain::podcast::Podcast>, CustomError> {
-        podcast_repo()
+        self.podcast_repo
             .find_by_rss_feed(rss_feed)
             .map_err(CustomError::from)
     }
 
     pub fn find_by_id(
+        &self,
         id: Uuid,
     ) -> Result<Option<podfetch_catalog::domain::podcast::Podcast>, CustomError> {
-        podcast_repo().find_by_id(id).map_err(CustomError::from)
+        self.podcast_repo.find_by_id(id).map_err(CustomError::from)
     }
 
-    pub fn get_podcast_by_rss_feed(rss_feed: &str) -> Result<Podcast, CustomError> {
-        podcast_repo()
+    pub fn get_podcast_by_rss_feed(&self, rss_feed: &str) -> Result<Podcast, CustomError> {
+        self.podcast_repo
             .find_by_rss_feed(rss_feed)
             .map_err(CustomError::from)?
             .map(Into::into)
             .ok_or_else(|| CustomErrorInner::NotFound(ErrorSeverity::Warning).into())
     }
 
-    pub fn get_podcast_by_directory_id(podcast_id: &str) -> Result<Option<Podcast>, CustomError> {
-        podcast_repo()
+    pub fn get_podcast_by_directory_id(
+        &self,
+        podcast_id: &str,
+    ) -> Result<Option<Podcast>, CustomError> {
+        self.podcast_repo
             .find_by_directory_id(podcast_id)
             .map_err(CustomError::from)
             .map(|opt| opt.map(Into::into))
     }
 
-    pub fn find_podcast_by_image_path(path: &str) -> Result<Option<Podcast>, CustomError> {
-        podcast_repo()
+    pub fn find_podcast_by_image_path(&self, path: &str) -> Result<Option<Podcast>, CustomError> {
+        self.podcast_repo
             .find_by_image_path(path)
             .map_err(CustomError::from)
             .map(|opt| opt.map(Into::into))
     }
 
-    pub fn update_podcast_name(id: Uuid, new_name: &str) -> Result<(), CustomError> {
-        podcast_repo()
+    pub fn update_podcast_name(&self, id: Uuid, new_name: &str) -> Result<(), CustomError> {
+        self.podcast_repo
             .update_name(id, new_name)
             .map_err(CustomError::from)
     }
 
-    pub fn delete_podcast(id: Uuid) -> Result<(), CustomError> {
-        podcast_repo().delete(id).map_err(CustomError::from)
+    pub fn delete_podcast(&self, id: Uuid) -> Result<(), CustomError> {
+        self.podcast_repo.delete(id).map_err(CustomError::from)
     }
 
-    pub fn delete_favorites_by_user_id(user_id: Uuid) -> Result<(), CustomError> {
-        favorite_repo()
+    pub fn delete_favorites_by_user_id(&self, user_id: Uuid) -> Result<(), CustomError> {
+        self.favorite_repo
             .delete_by_user_id(user_id)
             .map_err(CustomError::from)
     }
 
     pub fn add_podcast_to_database(
+        &self,
         collection_name: &str,
         collection_id: &str,
         feed_url: &str,
         image_url_1: &str,
         directory_name_to_insert: &str,
     ) -> Result<Podcast, CustomError> {
-        podcast_repo()
+        self.podcast_repo
             .create(NewPodcast {
                 name: collection_name.to_string(),
                 directory_id: collection_id.to_string(),
@@ -253,29 +271,32 @@ impl PodcastService {
     }
 
     pub fn update_original_image_url(
+        &self,
         original_image_url_to_set: &str,
         podcast_id_to_find: Uuid,
     ) -> Result<(), CustomError> {
-        podcast_repo()
+        self.podcast_repo
             .update_original_image_url(podcast_id_to_find, original_image_url_to_set)
             .map_err(CustomError::from)
     }
 
     pub fn update_podcast_image(
+        &self,
         directory_id: &str,
         image_url: &str,
         download_location: &str,
     ) -> Result<(), CustomError> {
-        podcast_repo()
+        self.podcast_repo
             .update_image_url_and_download_location(directory_id, image_url, download_location)
             .map_err(CustomError::from)
     }
 
     pub fn update_podcast_urls_on_redirect(
+        &self,
         podcast_id_to_update: Uuid,
         new_url: &str,
     ) -> Result<(), CustomError> {
-        podcast_repo()
+        self.podcast_repo
             .update_rss_feed(podcast_id_to_update, new_url)
             .map_err(CustomError::from)
     }
@@ -298,12 +319,13 @@ impl PodcastService {
     /// Sets the user's favorite flag. gPodder sync mirrors the change into
     /// the subscriptions when it handles `library.podcast_favor_changed`.
     pub fn update_favor_podcast(
+        &self,
         bus: &EventBus,
         id: Uuid,
         favored: bool,
         user_id: Uuid,
     ) -> Result<(), CustomError> {
-        favorite_repo()
+        self.favorite_repo
             .update_podcast_favor(id, favored, user_id)
             .map_err(CustomError::from)?;
         crate::podcast_events::publish(
@@ -318,8 +340,8 @@ impl PodcastService {
     }
 
     /// Resolve a podcast by its pre-migration integer id (backwards-compat).
-    pub fn get_podcast_by_legacy_id(legacy_id: i64) -> Result<Podcast, CustomError> {
-        podcast_repo()
+    pub fn get_podcast_by_legacy_id(&self, legacy_id: i64) -> Result<Podcast, CustomError> {
+        self.podcast_repo
             .find_by_legacy_id(legacy_id)
             .map_err(CustomError::from)?
             .map(Into::into)
@@ -328,8 +350,8 @@ impl PodcastService {
 
     /// Resolve a podcast by its pre-migration integer id, returning the raw row
     /// (panics on db error, mirroring [`get_podcast_by_id`]).
-    pub fn get_podcast_by_legacy_id_raw(legacy_id: i64) -> Option<Podcast> {
-        podcast_repo()
+    pub fn get_podcast_by_legacy_id_raw(&self, legacy_id: i64) -> Option<Podcast> {
+        self.podcast_repo
             .find_by_legacy_id(legacy_id)
             .ok()
             .flatten()
@@ -337,27 +359,31 @@ impl PodcastService {
     }
 
     pub fn get_favored_podcasts(
+        &self,
         requester: Principal,
         api_key: Option<&str>,
         server_url: &str,
     ) -> Result<Vec<PodcastDto>, CustomError> {
-        let podcasts = podcast_repo()
+        let podcasts = self
+            .podcast_repo
             .search(PodcastQuery {
                 order: OrderCriteria::Asc,
                 order_option: OrderOption::Title,
                 title: None,
-                only_ids: Some(Self::favored_podcast_ids(requester.id.into())?),
+                only_ids: Some(self.favored_podcast_ids(requester.id.into())?),
             })
             .map_err(CustomError::from)?;
-        Self::with_library_context(podcasts, requester.id.into(), api_key, server_url)
+        self.with_library_context(podcasts, requester.id.into(), api_key, server_url)
     }
 
     /// The user's favorite flags for the given podcasts.
     pub fn favorites_of_podcasts(
+        &self,
         user_id: Uuid,
         podcast_ids: &[Uuid],
     ) -> Result<HashMap<Uuid, bool>, CustomError> {
-        Ok(favorite_repo()
+        Ok(self
+            .favorite_repo
             .find_by_user_and_podcasts(user_id, podcast_ids)
             .map_err(CustomError::from)?
             .into_iter()
@@ -365,8 +391,9 @@ impl PodcastService {
             .collect())
     }
 
-    pub fn favored_podcast_ids(user_id: Uuid) -> Result<Vec<Uuid>, CustomError> {
-        Ok(favorite_repo()
+    pub fn favored_podcast_ids(&self, user_id: Uuid) -> Result<Vec<Uuid>, CustomError> {
+        Ok(self
+            .favorite_repo
             .find_favored_by_user_id(user_id)
             .map_err(CustomError::from)?
             .into_iter()
@@ -377,13 +404,15 @@ impl PodcastService {
     /// API composition: podcasts come from the catalog, favorite flag and
     /// tags from the library, fetched in bulk for the whole list.
     fn with_library_context(
+        &self,
         podcasts: Vec<podfetch_catalog::domain::podcast::Podcast>,
         user_id: Uuid,
         api_key: Option<&str>,
         server_url: &str,
     ) -> Result<Vec<PodcastDto>, CustomError> {
         let ids: Vec<Uuid> = podcasts.iter().map(|podcast| podcast.id).collect();
-        let favored: HashMap<Uuid, bool> = favorite_repo()
+        let favored: HashMap<Uuid, bool> = self
+            .favorite_repo
             .find_by_user_and_podcasts(user_id, &ids)
             .map_err(CustomError::from)?
             .into_iter()
@@ -406,18 +435,19 @@ impl PodcastService {
             .collect())
     }
 
-    pub fn update_active_podcast(id: Uuid) -> Result<(), CustomError> {
-        let found = podcast_repo()
+    pub fn update_active_podcast(&self, id: Uuid) -> Result<(), CustomError> {
+        let found = self
+            .podcast_repo
             .find_by_id(id)
             .map_err(CustomError::from)?
             .ok_or_else(|| CustomError::from(CustomErrorInner::NotFound(ErrorSeverity::Warning)))?;
-        podcast_repo()
+        self.podcast_repo
             .update_active(id, !found.active)
             .map_err(CustomError::from)
     }
 
-    pub fn get_podcasts_by_ids(ids: &[Uuid]) -> Result<Vec<Podcast>, CustomError> {
-        podcast_repo()
+    pub fn get_podcasts_by_ids(&self, ids: &[Uuid]) -> Result<Vec<Podcast>, CustomError> {
+        self.podcast_repo
             .search(PodcastQuery {
                 order: OrderCriteria::Asc,
                 order_option: OrderOption::Title,
@@ -428,8 +458,8 @@ impl PodcastService {
             .map_err(CustomError::from)
     }
 
-    pub fn get_podcast(podcast_id_to_be_searched: Uuid) -> Result<Podcast, CustomError> {
-        podcast_repo()
+    pub fn get_podcast(&self, podcast_id_to_be_searched: Uuid) -> Result<Podcast, CustomError> {
+        self.podcast_repo
             .find_by_id(podcast_id_to_be_searched)
             .map_err(CustomError::from)?
             .map(Into::into)
@@ -437,15 +467,21 @@ impl PodcastService {
     }
 
     pub fn get_podcasts(
+        &self,
         u: &Principal,
         api_key: Option<&str>,
         server_url: &str,
     ) -> Result<Vec<PodcastDto>, CustomError> {
-        let podcasts = podcast_repo().find_all().map_err(CustomError::from)?;
-        Self::with_library_context(podcasts, u.id.into(), api_key, server_url)
+        let podcasts = self.podcast_repo.find_all().map_err(CustomError::from)?;
+        self.with_library_context(podcasts, u.id.into(), api_key, server_url)
     }
 
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the search filters of the podcast list endpoint, passed through as is"
+    )]
     pub fn search_podcasts_favored(
+        &self,
         order: OrderCriteria,
         title: Option<String>,
         latest_pub: OrderOption,
@@ -454,23 +490,29 @@ impl PodcastService {
         api_key: Option<&str>,
         server_url: &str,
     ) -> Result<Vec<PodcastDto>, CustomError> {
-        let podcasts = podcast_repo()
+        let podcasts = self
+            .podcast_repo
             .search(PodcastQuery {
                 order,
                 order_option: latest_pub,
                 title,
-                only_ids: Some(Self::favored_podcast_ids(designated_user_id)?),
+                only_ids: Some(self.favored_podcast_ids(designated_user_id)?),
             })
             .map_err(CustomError::from)?;
         let mut dtos =
-            Self::with_library_context(podcasts, designated_user_id, api_key, server_url)?;
+            self.with_library_context(podcasts, designated_user_id, api_key, server_url)?;
         if let Some(tag) = tag {
             dtos.retain(|podcast| podcast.tags.iter().any(|t| t.name == tag));
         }
         Ok(dtos)
     }
 
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the search filters of the podcast list endpoint, passed through as is"
+    )]
     pub fn search_podcasts(
+        &self,
         order: OrderCriteria,
         title: Option<String>,
         latest_pub: OrderOption,
@@ -479,7 +521,8 @@ impl PodcastService {
         api_key: Option<&str>,
         server_url: &str,
     ) -> Result<Vec<PodcastDto>, CustomError> {
-        let podcasts = podcast_repo()
+        let podcasts = self
+            .podcast_repo
             .search(PodcastQuery {
                 order,
                 order_option: latest_pub,
@@ -488,7 +531,7 @@ impl PodcastService {
             })
             .map_err(CustomError::from)?;
         let mut dtos =
-            Self::with_library_context(podcasts, requester.id.into(), api_key, server_url)?;
+            self.with_library_context(podcasts, requester.id.into(), api_key, server_url)?;
         if let Some(tag) = tag {
             dtos.retain(|podcast| podcast.tags.iter().any(|t| t.id == tag));
         }

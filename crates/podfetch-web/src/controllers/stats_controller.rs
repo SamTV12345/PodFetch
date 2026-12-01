@@ -156,22 +156,24 @@ mod tests {
             .clone()
             .unwrap_or_else(|| "user123".to_string());
 
-        let podcast_a = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            "Stats Podcast A",
-            "stats-a",
-            "https://example.com/stats-a.xml",
-            "http://localhost:8080/ui/default.jpg",
-            "stats-a",
-        )
-        .unwrap();
-        let podcast_b = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            "Stats Podcast B",
-            "stats-b",
-            "https://example.com/stats-b.xml",
-            "http://localhost:8080/ui/default.jpg",
-            "stats-b",
-        )
-        .unwrap();
+        let podcast_a = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                "Stats Podcast A",
+                "stats-a",
+                "https://example.com/stats-a.xml",
+                "http://localhost:8080/ui/default.jpg",
+                "stats-a",
+            )
+            .unwrap();
+        let podcast_b = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                "Stats Podcast B",
+                "stats-b",
+                "https://example.com/stats-b.xml",
+                "http://localhost:8080/ui/default.jpg",
+                "stats-b",
+            )
+            .unwrap();
 
         let episode_a1 = insert_episode(&podcast_a.id, "stats-ep-a1", "stats-guid-a1", "A1");
         let episode_a2 = insert_episode(&podcast_a.id, "stats-ep-a2", "stats-guid-a2", "A2");
@@ -248,14 +250,15 @@ mod tests {
             .clone()
             .unwrap_or_else(|| "user123".to_string());
 
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            "Stats Date Range",
-            "stats-date-range",
-            "https://example.com/stats-date.xml",
-            "http://localhost:8080/ui/default.jpg",
-            "stats-date",
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                "Stats Date Range",
+                "stats-date-range",
+                "https://example.com/stats-date.xml",
+                "http://localhost:8080/ui/default.jpg",
+                "stats-date",
+            )
+            .unwrap();
         let episode = insert_episode(&podcast.id, "stats-ep-range", "stats-guid-range", "Range");
         let user_id = admin_user_id();
 
@@ -337,8 +340,8 @@ mod tests {
         for i in 0..3 {
             let unique = Uuid::new_v4().to_string();
             let podcast_slug = format!("stats-top-limit-{i}-{unique}");
-            let podcast =
-                crate::services::podcast::service::PodcastService::add_podcast_to_database(
+            let podcast = crate::services::podcast::service::podcasts()
+                .add_podcast_to_database(
                     &unique_name("Stats Top Limit Podcast"),
                     &podcast_slug,
                     &format!("https://example.com/{podcast_slug}.xml"),
@@ -403,14 +406,15 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let podcast_slug = format!("stats-rfc3339-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            &unique_name("Stats RFC3339 Podcast"),
-            &podcast_slug,
-            &format!("https://example.com/{podcast_slug}.xml"),
-            "http://localhost:8080/ui/default.jpg",
-            &podcast_slug,
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                &unique_name("Stats RFC3339 Podcast"),
+                &podcast_slug,
+                &format!("https://example.com/{podcast_slug}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                &podcast_slug,
+            )
+            .unwrap();
         let episode = insert_episode(
             &podcast.id,
             &format!("stats-rfc3339-episode-{unique}"),
@@ -458,8 +462,8 @@ mod tests {
         for i in 0..2 {
             let unique = Uuid::new_v4().to_string();
             let podcast_slug = format!("stats-min-top-limit-{i}-{unique}");
-            let podcast =
-                crate::services::podcast::service::PodcastService::add_podcast_to_database(
+            let podcast = crate::services::podcast::service::podcasts()
+                .add_podcast_to_database(
                     &unique_name("Stats Min Top Limit Podcast"),
                     &podcast_slug,
                     &format!("https://example.com/{podcast_slug}.xml"),
@@ -511,14 +515,15 @@ mod tests {
         let podcast_slug = format!("stats-rewrite-podcast-{unique}");
 
         // Store a relative image path so resolve_image_url can prefix it with the server URL.
-        let podcast = crate::services::podcast::service::PodcastService::add_podcast_to_database(
-            &unique_name("Stats Rewrite Podcast"),
-            &podcast_slug,
-            &format!("https://example.com/{podcast_slug}.xml"),
-            &format!("podcasts/{podcast_slug}/cover.jpg"),
-            &podcast_slug,
-        )
-        .unwrap();
+        let podcast = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                &unique_name("Stats Rewrite Podcast"),
+                &podcast_slug,
+                &format!("https://example.com/{podcast_slug}.xml"),
+                &format!("podcasts/{podcast_slug}/cover.jpg"),
+                &podcast_slug,
+            )
+            .unwrap();
         let episode = insert_episode(
             &podcast.id,
             &format!("stats-rewrite-episode-{unique}"),

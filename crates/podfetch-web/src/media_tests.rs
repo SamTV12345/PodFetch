@@ -3,7 +3,7 @@
 
 #[cfg(test)]
 mod tests {
-    use crate::services::podcast::service::PodcastService;
+
     use crate::test_support::tests::{
         app_state, change_episode_files, episode_by_id, handle_test_startup, process_events,
     };
@@ -40,15 +40,16 @@ mod tests {
     }
 
     fn podcast(name: &str) -> String {
-        PodcastService::add_podcast_to_database(
-            name,
-            &format!("dir-{name}"),
-            &format!("https://example.com/{name}.xml"),
-            "http://localhost:8080/ui/default.jpg",
-            name,
-        )
-        .unwrap()
-        .id
+        crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                name,
+                &format!("dir-{name}"),
+                &format!("https://example.com/{name}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                name,
+            )
+            .unwrap()
+            .id
     }
 
     /// A catalog episode the segments can belong to; returns its id.

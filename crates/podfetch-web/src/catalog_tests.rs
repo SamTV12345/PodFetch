@@ -2,7 +2,7 @@
 
 #[cfg(test)]
 mod tests {
-    use crate::services::podcast::service::PodcastService;
+
     use crate::test_support::tests::{app_state, handle_test_startup};
     use diesel::{ExpressionMethods, RunQueryDsl};
     use podfetch_persistence::db::get_connection;
@@ -11,15 +11,16 @@ mod tests {
     use uuid::Uuid;
 
     fn podcast(name: &str) -> Uuid {
-        let id = PodcastService::add_podcast_to_database(
-            name,
-            &format!("dir-{name}"),
-            &format!("https://example.com/{name}.xml"),
-            "http://localhost:8080/ui/default.jpg",
-            name,
-        )
-        .unwrap()
-        .id;
+        let id = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                name,
+                &format!("dir-{name}"),
+                &format!("https://example.com/{name}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                name,
+            )
+            .unwrap()
+            .id;
         Uuid::parse_str(&id).unwrap()
     }
 
@@ -178,15 +179,16 @@ mod tests {
     ) {
         let feeds = Arc::new(Feeds::default());
         let sync = FeedSync::new(podfetch_persistence::db::database(), feeds.clone());
-        let podcast_id = PodcastService::add_podcast_to_database(
-            "sync",
-            "dir-sync",
-            FEED,
-            "http://localhost:8080/ui/default.jpg",
-            "sync",
-        )
-        .unwrap()
-        .id;
+        let podcast_id = crate::services::podcast::service::podcasts()
+            .add_podcast_to_database(
+                "sync",
+                "dir-sync",
+                FEED,
+                "http://localhost:8080/ui/default.jpg",
+                "sync",
+            )
+            .unwrap()
+            .id;
         let podcast = app_state()
             .catalog
             .podcast(Uuid::parse_str(&podcast_id).unwrap())
@@ -512,7 +514,9 @@ mod tests {
         let (subscriptions, feeds, storage) = subscribe_fixture(0);
         feeds.set(NEW_FEED, rss("", ""));
         // Another feed with the same directory id is in the catalog already.
-        PodcastService::add_podcast_to_database("old", "42", FEED, "", "podcasts/Mine").unwrap();
+        crate::services::podcast::service::podcasts()
+            .add_podcast_to_database("old", "42", FEED, "", "podcasts/Mine")
+            .unwrap();
 
         let podcast = subscriptions
             .subscribe(SubscribeRequest {
