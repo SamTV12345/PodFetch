@@ -1,5 +1,6 @@
 import {type FC, useEffect} from "react";
 import {useTranslation} from "react-i18next";
+import {getKey} from '../api/queryKeys'
 import {RefreshCw} from "lucide-react";
 import {Heading1} from "../components/Heading1";
 import {Heading2} from "../components/Heading2";
@@ -54,12 +55,8 @@ export const UserManagementPage: FC<UserManagementPageProps> = () => {
                 }
             },
         }).then(()=>{
-            queryClient.setQueryData(['get', '/api/v1/users/{username}'], (oldData: typeof user.data) => {
-                return {
-                    ...oldData,
-                    ...data
-                }
-            })
+            // The account (and the menu showing its name) is cached per username; refetch it.
+            return queryClient.invalidateQueries({queryKey: getKey('/api/v1/users/{username}')})
         })
     }
 

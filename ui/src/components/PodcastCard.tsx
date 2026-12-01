@@ -6,6 +6,8 @@ import {CustomInput} from "./CustomInput";
 import {CustomCheckbox} from "./CustomCheckbox";
 import {useTranslation} from "react-i18next";
 import type {components} from "../../schema";
+import {updateCachedPodcast} from "../api/podcasts";
+import {getKey} from "../api/queryKeys";
 import {$api} from "../utils/http";
 import {useQueryClient} from "@tanstack/react-query";
 
@@ -30,14 +32,8 @@ export const PodcastCard: FC<PodcastCardProps> = ({podcast}) => {
     const selectedTagIds = useMemo(() => new Set(podcast.tags.map(tag => tag.id)), [podcast.tags])
     const tagNameAlreadyExists = availableTags.some((tag) => tag.name.toLowerCase() === newTag.trim().toLowerCase())
 
-    const updatePodcastSearchCaches = (updater: (p: components["schemas"]["PodcastDto"]) => components["schemas"]["PodcastDto"]) => {
-        queryClient.setQueriesData<components["schemas"]["PodcastDto"][]>({queryKey: ['get', '/api/v1/podcasts/search']}, (oldData) => {
-            if (!oldData) {
-                return oldData
-            }
-            return oldData.map(p => p.id === podcast.id ? updater(p) : p)
-        })
-    }
+    const updatePodcastSearchCaches = (updater: (p: components["schemas"]["PodcastDto"]) => components["schemas"]["PodcastDto"]) =>
+        updateCachedPodcast(queryClient, podcast.id, updater)
 
     const likePodcast = () => {
         toggleFavoriteMutation.mutate({
@@ -106,7 +102,7 @@ export const PodcastCard: FC<PodcastCardProps> = ({podcast}) => {
             }
         }).then((createdTag) => {
             setNewTag('')
-            queryClient.invalidateQueries({queryKey: ['get', '/api/v1/tags']})
+            queryClient.invalidateQueries({queryKey: getKey('/api/v1/tags')})
 
             if (!createdTag) {
                 return

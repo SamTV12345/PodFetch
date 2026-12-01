@@ -7,6 +7,8 @@ import {decodeHTMLEntities} from "./decodingUtilities";
 import {enqueueSnackbar} from "@/utils/toast";
 import {t} from "i18next";
 import {QueryClient} from "@tanstack/react-query";
+import {patchEpisode, updateCachedEpisode} from "../api/episodes";
+import {addCachedPodcast} from "../api/podcasts";
 
 const queryClient = new QueryClient({
     defaultOptions: {
@@ -33,35 +35,9 @@ export function connectSocket(apiKey: string) {
             return
         }
         enqueueSnackbar(t('new-podcast-episode-added', {name: decodeHTMLEntities(data.podcast_episode.name)}), {variant: 'success'})
-        const queries = queryClient.getQueryCache().getAll()
-
-        for (const cache of queries) {
-            if (cache.queryKey.length === 3 && cache.queryKey[0] === 'get' && (cache.queryKey[1] as string) === '/api/v1/podcasts/{id}/episodes' && (cache.queryKey[2] as { params: { path: { id: string } } }).params.path.id === data.podcast_episode.podcast_id.toString()) {
-                queryClient.setQueryData(cache.queryKey, (oldData: components["schemas"]["PodcastEpisodeWithHistory"][]) => {
-                    if (!oldData) {
-                        return oldData
-                    }
-
-                    console.log(oldData)
-
-                    return oldData.map(p => {
-                        if (p.podcastEpisode.id === data.podcast_episode.id) {
-                            const foundDownload = JSON.parse(JSON.stringify(p)) as components["schemas"]["PodcastEpisodeWithHistory"]
-
-                            foundDownload.podcastEpisode.status = true
-                            foundDownload.podcastEpisode.url = data.podcast_episode.url
-                            foundDownload.podcastEpisode.local_url = data.podcast_episode.local_url
-                            foundDownload.podcastEpisode.image_url = data.podcast_episode.image_url
-                            foundDownload.podcastEpisode.local_image_url = data.podcast_episode.local_image_url
-
-                            return foundDownload
-                        }
-
-                        return p
-                    }) satisfies  components["schemas"]["PodcastEpisodeWithHistory"][]
-                })
-            }
-        }
+        const {status, url, local_url, image_url, local_image_url} = {...data.podcast_episode, status: true}
+        updateCachedEpisode(queryClient, data.podcast_episode.episode_id,
+            patchEpisode({status, url, local_url, image_url, local_image_url}))
     })
 
     socket.on('opmlError', (data) => {
@@ -104,13 +80,7 @@ export function connectSocket(apiKey: string) {
     socket.on('addedPodcast', (data) => {
         const podcast = data.podcast
 
-        for (const cache of queryClient.getQueryCache().getAll()) {
-            if (cache.queryKey[0] === 'get' && (cache.queryKey[1] as string) === '/api/v1/podcasts/search') {
-                queryClient.setQueryData(cache.queryKey, (oldData: components["schemas"]["PodcastDto"][]) => {
-                    return [podcast, ...oldData]
-                })
-            }
-        }
+        addCachedPodcast(queryClient, podcast)
         enqueueSnackbar(t('new-podcast-added', {name: decodeHTMLEntities(podcast.name)}), {variant: 'success'})
     })
 
@@ -128,6 +98,7 @@ export function connectSocket(apiKey: string) {
 
         enqueueSnackbar(t('podcast-episode-deleted', {name: decodeHTMLEntities(data.podcast_episode.name)}), {variant: 'success'})
         useCommon.getState().setSelectedEpisodes(updatedPodcastEpisodes)
+        updateCachedEpisode(queryClient, data.podcast_episode.episode_id, patchEpisode({...data.podcast_episode, status: false}))
     })
 
     socket.on('opmlAdded', () => {

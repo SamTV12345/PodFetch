@@ -1,17 +1,16 @@
-import {type FC, Fragment, useMemo, useRef} from 'react'
-import {useParams} from 'react-router-dom'
+import {type FC, Fragment, useMemo} from 'react'
 import {useTranslation} from 'react-i18next'
 import {useSnackbar} from '@/utils/toast'
-import {formatTime, removeHTML} from '../utils/Utilities'
+import {formatTime, } from '../utils/Utilities'
 import { Captions, Check, CirclePlay, CloudDownload, Heart } from 'lucide-react'
 import { getConfigFromHtmlFile } from '../utils/config'
 import useCommon from "../store/CommonSlice";
-import type {components, operations} from "../../schema";
+import type {components} from "../../schema";
 import {$api} from "../utils/http";
 import {useQueryClient} from "@tanstack/react-query";
 import useAudioPlayer from "../store/AudioPlayerSlice";
 import {startAudioPlayer} from "../utils/audioPlayer";
-import {InfiniteScrollSentinel} from "./InfiniteScrollSentinel";
+import {patchEpisode, updateCachedEpisode, waitForDownload, withPlayedHistory} from "../api/episodes";
 import {usePlaybackLogger} from "../hooks/usePlaybackLogger";
 import { SafeHtml } from './SafeHtml'
 
@@ -19,12 +18,10 @@ type PodcastDetailItemProps = {
     episode: components["schemas"]["PodcastEpisodeWithHistory"],
     currentEpisodes: components["schemas"]["PodcastEpisodeWithHistory"][],
     index: number,
-    onlyUnplayed: boolean,
     onShowInfo?: (episode: components["schemas"]["PodcastEpisodeDto"]) => void
 }
 
-export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, currentEpisodes, onlyUnplayed, onShowInfo}) => {
-    const params = useParams()
+export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, currentEpisodes, onShowInfo}) => {
     const { enqueueSnackbar } = useSnackbar()
     const { t } =  useTranslation()
     const selectedEpisodes = useCommon(state => state.selectedEpisodes)
@@ -40,8 +37,6 @@ export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, 
     const setMetadata = useAudioPlayer(state => state.setMetadata)
     const queryClient = useQueryClient()
     const logCurrentPlaybackTime = usePlaybackLogger()
-    const fetchPodcastEpisodes = $api.useMutation('get', '/api/v1/podcasts/{id}/episodes')
-    const exhaustedRef = useRef(false)
     const downloadEpisodeMutation = $api.useMutation('put', '/api/v1/podcasts/{id}/episodes/download')
     const favorEpisodeMutation = $api.useMutation('put', '/api/v1/podcasts/{id}/episodes/favor')
     const transcriptionEnabled = getConfigFromHtmlFile()?.transcriptionEnabled ?? false
@@ -65,56 +60,6 @@ export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, 
         return { key: 'transcription-pending', tooltip: undefined, done: false }
     }, [generatedTranscript])
 
-    /** Polls until the episode is on the server; resolves to whether it got there. */
-    const waitForDownloadCompletion = async (episodeId: string): Promise<boolean> => {
-        if (!params.id) {
-            return false
-        }
-        const maxAttempts = 20
-        for (let i = 0; i < maxAttempts; i++) {
-            await new Promise(resolve => setTimeout(resolve, 1500))
-            const resp = await fetchPodcastEpisodes.mutateAsync({
-                params: {
-                    path: {
-                        id: params.id
-                    },
-                    query: {
-                        only_unlistened: false
-                    }
-                }
-            })
-
-            const dto = resp?.find(item => item.podcastEpisode.episode_id === episodeId)?.podcastEpisode
-            if (!dto || !dto.status) {
-                continue
-            }
-
-            for (const cache of queryClient.getQueryCache().getAll()) {
-                if (cache.queryKey[0] === "get" && (cache.queryKey[1] as string) === ("/api/v1/podcasts/{id}/episodes")
-                    && (cache.queryKey[2] as {params: operations['find_all_podcast_episodes_of_podcast']['parameters']}).params.path.id === params.id) {
-                    queryClient.setQueryData(cache.queryKey, (oldData?: components["schemas"]["PodcastEpisodeWithHistory"][]) => {
-                        if (!oldData) {
-                            return oldData
-                        }
-                        return oldData.map(item => {
-                            if (item.podcastEpisode.episode_id !== episodeId) {
-                                return item
-                            }
-                            return {
-                                ...item,
-                                podcastEpisode: dto
-                            }
-                        })
-                    })
-                }
-            }
-
-            setEpisodeDownloaded(episodeId)
-            return true
-        }
-        return false
-    }
-
     const playedTime = useMemo(()=>{
         if(percentagePlayed === -1){
             return t('not-yet-played')
@@ -123,93 +68,6 @@ export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, 
             percentage: percentagePlayed+"%"
         })
     },[percentagePlayed])
-
-    const loadMoreEpisodes = () => {
-        if (!params.id || currentEpisodes.length === 0) {
-            return
-        }
-
-        const lastEpisode = currentEpisodes[currentEpisodes.length - 1]
-        if (!lastEpisode) {
-            return
-        }
-
-        fetchPodcastEpisodes.mutateAsync({
-            params: {
-                path: {
-                    id: params.id,
-                },
-                query: {
-                    last_podcast_episode: lastEpisode.podcastEpisode.date_of_recording,
-                    only_unlistened: onlyUnplayed
-                }
-            }
-        }).then((response) => {
-            if (!response || response.length === 0) {
-                exhaustedRef.current = true
-                return
-            }
-            for (const cache of queryClient.getQueryCache().getAll()) {
-                if (cache.queryKey[0] === "get" && (cache.queryKey[1] as string) === ("/api/v1/podcasts/{id}/episodes")
-                    && (cache.queryKey[2] as {params: operations['find_all_podcast_episodes_of_podcast']['parameters']}).params.path.id === params.id) {
-                    queryClient.setQueryData(cache.queryKey, (oldData?: components["schemas"]["PodcastEpisodeWithHistory"][]) => {
-                        if (!oldData) {
-                            return response
-                        }
-                        return [...oldData, ...response]
-                    })
-                }
-            }
-        })
-    }
-
-    const markEpisodeAsPlayedInCache = (episodeId: string, totalTime: number) => {
-        if (!params.id) {
-            return
-        }
-        const now = new Date().toISOString()
-        for (const cache of queryClient.getQueryCache().getAll()) {
-            if (cache.queryKey[0] === "get" && (cache.queryKey[1] as string) === ("/api/v1/podcasts/{id}/episodes")
-                && (cache.queryKey[2] as {params: operations['find_all_podcast_episodes_of_podcast']['parameters']}).params.path.id === params.id) {
-                queryClient.setQueryData(cache.queryKey, (oldData?: components["schemas"]["PodcastEpisodeWithHistory"][]) => {
-                    if (!oldData) {
-                        return oldData
-                    }
-                    return oldData.map(item => {
-                        if (item.podcastEpisode.episode_id !== episodeId) {
-                            return item
-                        }
-                        if (item.podcastHistoryItem) {
-                            return {
-                                ...item,
-                                podcastHistoryItem: {
-                                    ...item.podcastHistoryItem,
-                                    action: "play",
-                                    position: totalTime,
-                                    total: totalTime,
-                                    timestamp: now
-                                }
-                            }
-                        }
-                        return {
-                            ...item,
-                            podcastHistoryItem: {
-                                action: "play",
-                                device: "webview",
-                                episode: item.podcastEpisode.episode_id,
-                                guid: item.podcastEpisode.guid,
-                                podcast: item.podcastEpisode.podcast_id,
-                                started: 0,
-                                timestamp: now,
-                                total: totalTime,
-                                position: totalTime
-                            }
-                        }
-                    })
-                })
-            }
-        }
-    }
 
     return (
         <Fragment key={'episode_' + episode.podcastEpisode.id}>
@@ -253,7 +111,9 @@ export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, 
                             }).then(async () => {
                                 // The request only queues the download.
                                 enqueueSnackbar(t('episode-download-started'), { variant: "info" })
-                                if (await waitForDownloadCompletion(episode.podcastEpisode.episode_id)) {
+                                const episodeId = episode.podcastEpisode.episode_id
+                                if (await waitForDownload(queryClient, episode.podcastEpisode.podcast_id, episodeId)) {
+                                    setEpisodeDownloaded(episodeId)
                                     enqueueSnackbar(t('episode-downloaded-to-server'), { variant: "success" })
                                 }
                             })
@@ -264,42 +124,12 @@ export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, 
                             // Prevent icon click from triggering info modal
                             e.stopPropagation()
                             const totalTime = episode.podcastEpisode.total_time || 0
-                            const now = new Date().toISOString()
                             logCurrentPlaybackTime(episode.podcastEpisode.episode_id, totalTime)
-                            const mappedEpisodes: components["schemas"]["PodcastEpisodeWithHistory"][] = selectedEpisodes.map(s => {
-                                if (s.podcastEpisode.episode_id !== episode.podcastEpisode.episode_id) {
-                                    return s
-                                }
-                                if (s.podcastHistoryItem) {
-                                    return {
-                                        ...s,
-                                        podcastHistoryItem: {
-                                            ...s.podcastHistoryItem,
-                                            action: "play",
-                                            position: totalTime,
-                                            total: totalTime,
-                                            timestamp: now
-                                        }
-                                    }
-                                }
-                                const podcastHistoryItem: components["schemas"]["EpisodeDto"] = {
-                                    action: "play",
-                                    device: "webview",
-                                    episode: s.podcastEpisode.episode_id,
-                                    guid: s.podcastEpisode.guid,
-                                    podcast: s.podcastEpisode.podcast_id,
-                                    started: 0,
-                                    timestamp: now,
-                                    total: totalTime,
-                                    position: totalTime
-                                }
-                                return {
-                                    ...s,
-                                    podcastHistoryItem
-                                }
-                            })
+                            const mappedEpisodes = selectedEpisodes.map(s =>
+                                s.podcastEpisode.episode_id === episode.podcastEpisode.episode_id ? withPlayedHistory(s, totalTime) : s
+                            )
                             setSelectedEpisodes(mappedEpisodes)
-                            markEpisodeAsPlayedInCache(episode.podcastEpisode.episode_id, totalTime)
+                            updateCachedEpisode(queryClient, episode.podcastEpisode.episode_id, e => withPlayedHistory(e, totalTime))
                         }} />
                         {transcriptionEnabled && episode.podcastEpisode.status && (
                             <Captions
@@ -348,28 +178,8 @@ export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, 
                                           favored: !episode.podcastEpisode.favored
                                       }
                                   })
-                                  for (const cache of queryClient.getQueryCache().getAll()) {
-                                      if (cache.queryKey[0] === "get" && (cache.queryKey[1] as string) === ("/api/v1/podcasts/{id}/episodes")
-                                          && (cache.queryKey[2] as {params: operations['find_all_podcast_episodes_of_podcast']['parameters']}).params.path.id === params.id) {
-                                          queryClient.setQueryData(cache.queryKey, (oldData?: components["schemas"]["PodcastEpisodeWithHistory"][]) => {
-                                              if (!oldData) {
-                                                  return []
-                                              }
-                                              return oldData.map(s => {
-                                                  if (s.podcastEpisode.id === episode.podcastEpisode.id) {
-                                                      return {
-                                                          ...s,
-                                                          podcastEpisode: {
-                                                              ...s.podcastEpisode,
-                                                              favored: !s.podcastEpisode.favored
-                                                          }
-                                                      }
-                                                  }
-                                                  return s
-                                              })
-                                          })
-                                      }
-                                  }
+                                  updateCachedEpisode(queryClient, episode.podcastEpisode.episode_id,
+                                      patchEpisode({favored: !episode.podcastEpisode.favored}))
                               }}
                         />
                     </span>
@@ -426,14 +236,6 @@ export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, 
                 }} />
             </div>
 
-            {/* Infinite scroll */
-            index === (currentEpisodes.length -5) &&
-                <InfiniteScrollSentinel
-                    className="h-1 w-full"
-                    onEnter={loadMoreEpisodes}
-                    disabled={fetchPodcastEpisodes.isPending || !params.id || exhaustedRef.current}
-                />
-            }
         </Fragment>
     )
 }

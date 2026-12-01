@@ -1,7 +1,6 @@
 import {Fragment, useEffect, useMemo, useState} from 'react'
 import {useParams} from 'react-router-dom'
 import {useTranslation} from 'react-i18next'
-import {removeHTML} from '../utils/Utilities'
 import useAudioPlayer from '../store/AudioPlayerSlice'
 import {Chip} from '../components/Chip'
 import {Heading2} from '../components/Heading2'
@@ -17,6 +16,10 @@ import {ADMIN_ROLE} from "../models/constants";
 import {Loading} from "../components/Loading";
 import {useQueryClient} from "@tanstack/react-query";
 import type {components} from "../../schema";
+import {usePodcastEpisodes} from "../api/episodes";
+import {updateCachedPodcast} from "../api/podcasts";
+import {getKey} from "../api/queryKeys";
+import {InfiniteScrollSentinel} from "../components/InfiniteScrollSentinel";
 import {ConfirmModal} from "../components/ConfirmModal";
 import {CustomButtonSecondary} from "../components/CustomButtonSecondary";
 import {useSnackbar} from "@/utils/toast";
@@ -56,16 +59,8 @@ export const PodcastDetailPage = () => {
             }
         }
     })
-    const currentPodcastEpisodes = $api.useQuery('get', '/api/v1/podcasts/{id}/episodes', {
-        params: {
-            query: {
-                only_unlistened: onlyUnplayed
-            },
-            path: {
-                id: currentDetailedPodcastId
-            }
-        }
-    })
+    const episodesQuery = usePodcastEpisodes(currentDetailedPodcastId, onlyUnplayed)
+    const episodes = useMemo(() => episodesQuery.data?.pages.flat() ?? [], [episodesQuery.data])
 
     const refreshPodcastEpisodes = $api.useMutation('post','/api/v1/podcasts/{id}/refresh')
     const togglePodcastActive = $api.useMutation('put', '/api/v1/podcasts/{id}/active')
@@ -78,7 +73,7 @@ export const PodcastDetailPage = () => {
                 params: {path: {id: currentDetailedPodcastId}},
                 body: {played}
             })
-            await queryClient.invalidateQueries({queryKey: ['get', '/api/v1/podcasts/{id}/episodes']})
+            await queryClient.invalidateQueries({queryKey: getKey('/api/v1/podcasts/{id}/episodes')})
             enqueueSnackbar(t(played ? 'all-episodes-marked-played' : 'all-episodes-marked-unplayed', {count: result.changed}), {variant: 'success'})
         } catch {
             // surfaced by middleware
@@ -227,17 +222,10 @@ export const PodcastDetailPage = () => {
                                     }
                                 }
                             }).then(()=>{
-                                setCurrentPodcast({...currentPodcast.data!, active: !currentPodcast.data?.active})
-                                for (const cache of queryClient.getQueryCache().getAll()) {
-                                    if (cache.queryKey[0] === 'get' && (cache.queryKey[1] as string) === '/api/v1/podcasts/{id}' && (cache.queryKey[2] as { params: { path: { id: string } } }).params.path.id === currentDetailedPodcastId) {
-                                        queryClient.setQueryData(cache.queryKey, (oldData: components["schemas"]["PodcastDto"]) => {
-                                            return {
-                                                ...oldData,
-                                                active: !oldData.active
-                                            }
-                                        })
-                                    }
+                                if (currentPodcast.data) {
+                                    setCurrentPodcast({...currentPodcast.data, active: !currentPodcast.data.active})
                                 }
+                                updateCachedPodcast(queryClient, currentDetailedPodcastId, podcast => ({...podcast, active: !podcast.active}))
                             })
                         }}/>
                     </div>
@@ -286,11 +274,17 @@ export const PodcastDetailPage = () => {
                         onAccept={() => markAllEpisodes(markPlayedTarget !== false)}
                     />
 
-                    {currentPodcastEpisodes.data?.map((episode, index) => (
-                        <PodcastDetailItem episode={episode} currentEpisodes={currentPodcastEpisodes.data ?? []}
+                    {episodes.map((episode, index) => (
+                        <PodcastDetailItem episode={episode} currentEpisodes={episodes}
                                            key={episode.podcastEpisode.id} index={index}
-                                           onlyUnplayed={onlyUnplayed} onShowInfo={(ep) => { setInfoModalEpisode(ep); setInfoModalOpen(true) }}/>
+                                           onShowInfo={(ep) => { setInfoModalEpisode(ep); setInfoModalOpen(true) }}/>
                     ))}
+                    <InfiniteScrollSentinel
+                        className="h-1 w-full"
+                        rootMargin="800px"
+                        onEnter={() => episodesQuery.fetchNextPage()}
+                        disabled={!episodesQuery.hasNextPage || episodesQuery.isFetchingNextPage}
+                    />
                 </div>
             </div>
 

@@ -1,0 +1,124 @@
+import { type InfiniteData, type QueryClient, useInfiniteQuery } from '@tanstack/react-query'
+import type { components } from '../../schema'
+import { client } from '../utils/http'
+import { getKey, INFINITE } from './queryKeys'
+
+export type EpisodeWithHistory = components['schemas']['PodcastEpisodeWithHistory']
+export type EpisodeDto = components['schemas']['PodcastEpisodeDto']
+
+/** Episode lists are cached either as one page or, paginated, as pages. */
+type EpisodeListCache = EpisodeWithHistory[] | InfiniteData<EpisodeWithHistory[], string | undefined>
+
+const EPISODES_PATH = '/api/v1/podcasts/{id}/episodes'
+
+export const podcastEpisodesKey = (podcastId: string, onlyUnplayed: boolean) =>
+    [...getKey(EPISODES_PATH), { params: { path: { id: podcastId }, query: { only_unlistened: onlyUnplayed } } }, INFINITE] as const
+
+/**
+ * The episodes of a podcast, newest first, loaded page by page. The API pages
+ * by the recording date of the last episode it returned.
+ */
+export const usePodcastEpisodes = (podcastId: string, onlyUnplayed: boolean) =>
+    useInfiniteQuery({
+        queryKey: podcastEpisodesKey(podcastId, onlyUnplayed),
+        queryFn: async ({ pageParam, signal }) => {
+            const { data, error } = await client.GET(EPISODES_PATH, {
+                signal,
+                params: {
+                    path: { id: podcastId },
+                    query: {
+                        only_unlistened: onlyUnplayed,
+                        ...(pageParam ? { last_podcast_episode: pageParam } : {}),
+                    },
+                },
+            })
+            if (error) {
+                throw error
+            }
+            return data ?? []
+        },
+        initialPageParam: undefined as string | undefined,
+        getNextPageParam: (lastPage) => lastPage.at(-1)?.podcastEpisode.date_of_recording,
+        enabled: podcastId.length > 0,
+    })
+
+const mapEpisodeList = (
+    data: EpisodeListCache | undefined,
+    map: (episode: EpisodeWithHistory) => EpisodeWithHistory,
+): EpisodeListCache | undefined => {
+    if (!data) {
+        return data
+    }
+    if (Array.isArray(data)) {
+        return data.map(map)
+    }
+    return { ...data, pages: data.pages.map((page) => page.map(map)) }
+}
+
+/**
+ * Applies `update` to one episode (by `episode_id`) in every cached episode
+ * list, whichever podcast, filter or page it is on.
+ */
+export const updateCachedEpisode = (
+    queryClient: QueryClient,
+    episodeId: string,
+    update: (episode: EpisodeWithHistory) => EpisodeWithHistory,
+) => {
+    queryClient.setQueriesData<EpisodeListCache>({ queryKey: getKey(EPISODES_PATH) }, (data) =>
+        mapEpisodeList(data, (episode) => (episode.podcastEpisode.episode_id === episodeId ? update(episode) : episode)),
+    )
+}
+
+/** Merges fields of the episode itself (download status, urls, favored, …). */
+export const patchEpisode =
+    (patch: Partial<EpisodeDto>) =>
+    (episode: EpisodeWithHistory): EpisodeWithHistory => ({
+        ...episode,
+        podcastEpisode: { ...episode.podcastEpisode, ...patch },
+    })
+
+/** The episode as listened to the end, as the server records it. */
+export const withPlayedHistory = (episode: EpisodeWithHistory, totalTime: number): EpisodeWithHistory => {
+    const now = new Date().toISOString()
+    return {
+        ...episode,
+        podcastHistoryItem: {
+            ...(episode.podcastHistoryItem ?? {
+                device: 'webview',
+                episode: episode.podcastEpisode.episode_id,
+                guid: episode.podcastEpisode.guid,
+                podcast: episode.podcastEpisode.podcast_id,
+                started: 0,
+            }),
+            action: 'play',
+            position: totalTime,
+            total: totalTime,
+            timestamp: now,
+        },
+    }
+}
+
+/**
+ * A download request only queues the download. Polls the podcast's episodes
+ * until this one is on the server (or gives up), then updates the caches.
+ * Resolves to whether the download finished.
+ */
+export const waitForDownload = async (
+    queryClient: QueryClient,
+    podcastId: string,
+    episodeId: string,
+    { attempts = 20, intervalMs = 1500 } = {},
+): Promise<boolean> => {
+    for (let i = 0; i < attempts; i++) {
+        await new Promise((resolve) => setTimeout(resolve, intervalMs))
+        const { data } = await client.GET(EPISODES_PATH, {
+            params: { path: { id: podcastId }, query: { only_unlistened: false } },
+        })
+        const downloaded = data?.find((item) => item.podcastEpisode.episode_id === episodeId)?.podcastEpisode
+        if (downloaded?.status) {
+            updateCachedEpisode(queryClient, episodeId, patchEpisode(downloaded))
+            return true
+        }
+    }
+    return false
+}
