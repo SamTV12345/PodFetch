@@ -108,6 +108,14 @@ pub struct AppState {
     pub broadcaster: crate::server::ChatServerHandle,
     /// The HTTP client for outgoing requests (proxy and user agent set).
     pub http: reqwest::Client,
+    /// Streams remote episodes through PodFetch (follows long redirect chains).
+    pub proxy_http: reqwest::Client,
+    pub jwks: Arc<crate::auth_middleware::JwksCache>,
+    /// The UI's asset file names, resolved on first use.
+    pub index_assets: Arc<std::sync::OnceLock<(String, String)>>,
+    pub audiobookshelf_file_watcher: Arc<
+        std::sync::OnceLock<Arc<podfetch_audiobooks::services::file_watcher::AudiobookFileWatcher>>,
+    >,
     /// The episodes as the web layer shows them (catalog + file state).
     pub episodes: Arc<crate::episodes::Episodes>,
     pub catalog: Arc<dyn podfetch_catalog::api::CatalogApi>,
@@ -423,6 +431,13 @@ impl AppState {
             episodes,
             broadcaster,
             http,
+            proxy_http: reqwest::Client::builder()
+                .redirect(reqwest::redirect::Policy::limited(50))
+                .build()
+                .expect("proxy HTTP client"),
+            jwks: Arc::default(),
+            index_assets: Arc::default(),
+            audiobookshelf_file_watcher: Arc::default(),
             catalog,
             stats_service,
             subscription_service,
