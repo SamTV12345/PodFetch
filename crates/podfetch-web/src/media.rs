@@ -32,7 +32,6 @@ use podfetch_media::rescan::EpisodeRescanner;
 use podfetch_media::settings::{MediaSettings, MediaSettingsSource};
 use podfetch_media::sponsorblock::{SponsorblockClient, SponsorblockService, SponsorblockSwitch};
 use podfetch_persistence::adapters::PodcastSettingsRepositoryImpl;
-use podfetch_persistence::db::database;
 use std::str::FromStr;
 use std::sync::Arc;
 use uuid::Uuid;
@@ -170,35 +169,9 @@ impl MediaServices {
 ///
 /// Its events go to the outbox; the server delivers them when it runs.
 pub fn auto_download_now(
-    environment: Arc<common_infrastructure::config::EnvironmentService>,
+    auto_download: &AutoDownload,
     podcast_id: &str,
 ) -> Result<(), CustomError> {
-    let auto_download = MediaServices::build(
-        database(),
-        environment.clone(),
-        Arc::new(SettingsService::new(Arc::new(
-            podfetch_persistence::adapters::SettingsRepositoryImpl::new(database()),
-        ))),
-        Arc::new(BusEvents(podfetch_events::EventBus::new(
-            database(),
-            podfetch_events::EventBusConfig::default(),
-        ))),
-        // No server, no UI to tell.
-        crate::server::ChatServerHandle::default(),
-        common_infrastructure::http::get_async_sync_client(&environment)
-            .build()
-            .map_err(|e| {
-                tracing::error!("Could not build the HTTP client: {e}");
-                CustomError::from(common_infrastructure::error::CustomErrorInner::Unknown(
-                    common_infrastructure::error::ErrorSeverity::Error,
-                ))
-            })?,
-        Arc::new(crate::services::podcast::service::PodcastService::new(
-            database(),
-            crate::url_rewriting::UrlConfig::from_environment(&environment),
-        )),
-    )
-    .auto_download;
     auto_download.podcast_refreshed(podcast_id)?;
     while !auto_download
         .queue()

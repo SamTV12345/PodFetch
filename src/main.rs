@@ -37,7 +37,17 @@ async fn main() -> std::io::Result<()> {
         return agent::run_agent(config).await;
     }
 
-    let app = match Application::build(Arc::new(ENVIRONMENT_SERVICE.clone())) {
+    let database = match common_infrastructure::db::Database::from_url(
+        &ENVIRONMENT_SERVICE.database_url,
+        ENVIRONMENT_SERVICE.max_database_connections(),
+    ) {
+        Ok(database) => database,
+        Err(e) => {
+            eprintln!("PodFetch cannot start: could not open the database: {e}");
+            exit(1);
+        }
+    };
+    let app = match Application::build(Arc::new(ENVIRONMENT_SERVICE.clone()), database) {
         Ok(app) => app,
         Err(e) => {
             eprintln!("PodFetch cannot start: {e}");
