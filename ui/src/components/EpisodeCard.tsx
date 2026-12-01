@@ -1,6 +1,6 @@
-import {FC, useMemo} from 'react'
+import {type FC, useMemo} from 'react'
 import {CirclePlay} from 'lucide-react'
-import {components} from "../../schema";
+import type {components} from "../../schema";
 import useCommon from "../store/CommonSlice";
 import useAudioPlayer from "../store/AudioPlayerSlice";
 import {startAudioPlayer} from "../utils/audioPlayer";

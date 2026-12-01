@@ -92,6 +92,7 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
 
   return (
     <style
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: CSS generated from the chart config, no outside input
       dangerouslySetInnerHTML={{
         __html: Object.entries(THEMES)
           .map(

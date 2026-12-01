@@ -1,13 +1,14 @@
-import { FC, useEffect, useMemo, useRef, useState } from 'react'
+import { type FC, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Bell, BellOff, CheckCircle2, CircleAlert, RotateCw, X } from 'lucide-react'
 import { useQueryClient } from "@tanstack/react-query";
-import { components } from "../../schema";
+import type { components } from "../../schema";
 import { cn } from "../lib/utils";
 import { formatTime, removeHTML } from '../utils/Utilities'
 import { $api } from "../utils/http";
 import { Skeleton } from "./ui/skeleton";
+import { SafeHtml } from './SafeHtml'
 
 type NotificationModel = components["schemas"]["Notification"]
 
@@ -29,10 +30,10 @@ const NotificationText: FC<{ notification: NotificationModel }> = ({ notificatio
     const { t } = useTranslation()
 
     if (notification.typeOfMessage === "Download") {
-        return <span dangerouslySetInnerHTML={removeHTML(t('notification.episode-now-available', { episode: notification.message }))} />
+        return <SafeHtml as="span" html={t('notification.episode-now-available', { episode: notification.message })} />
     }
 
-    return <span dangerouslySetInnerHTML={removeHTML(notification.message)} />
+    return <SafeHtml as="span" html={notification.message} />
 }
 
 const NotificationLoadingState = () => (

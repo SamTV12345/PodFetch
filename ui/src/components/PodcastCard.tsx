@@ -1,11 +1,11 @@
-import {FC, useMemo, useRef, useState} from 'react'
+import {type FC, useMemo, useRef, useState} from 'react'
 import {Link} from 'react-router-dom'
 import {Heart, Plus, Tag} from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {CustomInput} from "./CustomInput";
 import {CustomCheckbox} from "./CustomCheckbox";
 import {useTranslation} from "react-i18next";
-import {components} from "../../schema";
+import type {components} from "../../schema";
 import {$api} from "../utils/http";
 import {useQueryClient} from "@tanstack/react-query";
 

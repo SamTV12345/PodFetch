@@ -1,5 +1,5 @@
-import {Activity, FC} from 'react'
-import { AudioAmplifier } from '../models/AudioAmplifier'
+import {Activity, type FC} from 'react'
+import type { AudioAmplifier } from '../models/AudioAmplifier'
 import { DrawerAudioPlayer } from './DrawerAudioPlayer'
 import { HiddenAudioPlayer } from './HiddenAudioPlayer'
 import useAudioPlayer from "../store/AudioPlayerSlice";

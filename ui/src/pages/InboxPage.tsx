@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {$api} from "../utils/http"
-import {components} from "../../schema"
+import type {components} from "../../schema"
 import {Heading1} from "../components/Heading1"
 import {EpisodeTriageRow} from "../components/EpisodeTriageRow"
 import {InfiniteScrollSentinel} from "../components/InfiniteScrollSentinel"
@@ -23,6 +23,7 @@ export const InboxPage = () => {
     const triageMutation = $api.useMutation('put', '/api/v1/episodes/{id}/triage')
     const clearMutation = $api.useMutation('post', '/api/v1/episodes/inbox/clear')
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: stable loader, runs once on mount and on demand
     const loadPage = useCallback((cursor?: string) => {
         fetchInbox
             .mutateAsync({params: {query: {lastEpisodeDate: cursor, limit: PAGE_SIZE}}})
@@ -40,7 +41,6 @@ export const InboxPage = () => {
                     setExhausted(true)
                 }
             })
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
     useEffect(() => {

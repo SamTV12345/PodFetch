@@ -10,7 +10,7 @@
 ```sh
 pnpm install
 pnpm dev          # Vite dev server, proxies the API to http://localhost:8000
-pnpm lint         # ESLint (TypeScript, React hooks, accessibility)
+pnpm lint         # Biome (correctness, React hooks, accessibility)
 pnpm test         # unit and component tests (Vitest)
 pnpm e2e          # end-to-end tests (Playwright)
 ```

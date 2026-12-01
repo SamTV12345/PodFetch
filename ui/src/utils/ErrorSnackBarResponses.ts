@@ -1,5 +1,5 @@
 import {enqueueSnackbar} from "@/utils/toast";
-import {TFunction} from "i18next";
+import type {TFunction} from "i18next";
 
 export const handleAddPodcast = (resp: number|null, podcast: string, t: TFunction)=>{
 

@@ -1,5 +1,5 @@
-import { FC, useState } from 'react'
-import { IconProps } from './PlayIcon'
+import { type FC, useState } from 'react'
+import type { IconProps } from './PlayIcon'
 import { Volume, Volume1, Volume2, VolumeX } from 'lucide-react'
 import {getAudioPlayer} from "../utils/audioPlayer";
 

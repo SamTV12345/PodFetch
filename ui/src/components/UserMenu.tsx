@@ -1,5 +1,5 @@
-import {FC, useMemo} from 'react'
-import { CustomDropdownMenu, MenuItem } from './CustomDropdownMenu'
+import {type FC, useMemo} from 'react'
+import { CustomDropdownMenu, type MenuItem } from './CustomDropdownMenu'
 import { CircleUserRound, Info, LogOut, Settings, Users } from 'lucide-react'
 import useCommon from "../store/CommonSlice";
 import {$api} from "../utils/http";

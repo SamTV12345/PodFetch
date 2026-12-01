@@ -1,4 +1,4 @@
-import {FC, useId, useMemo} from 'react'
+import {type FC, useId, useMemo} from 'react'
 import {Cell, Pie, PieChart, Tooltip} from 'recharts'
 
 interface CustomGaugeChartProps {

@@ -2,7 +2,7 @@ import { useSnackbar } from '@/utils/toast'
 import { useTranslation } from 'react-i18next'
 import { $api } from '../utils/http'
 import useCast from '../store/CastSlice'
-import { components } from '../../schema'
+import type { components } from '../../schema'
 
 type CastControlCommand = components['schemas']['CastControlRequest']
 

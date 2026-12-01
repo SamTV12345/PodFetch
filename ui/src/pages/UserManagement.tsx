@@ -1,4 +1,4 @@
-import {FC, useEffect} from "react";
+import {type FC, useEffect} from "react";
 import {useTranslation} from "react-i18next";
 import {RefreshCw} from "lucide-react";
 import {Heading1} from "../components/Heading1";
@@ -8,7 +8,7 @@ import {Controller, useForm} from "react-hook-form";
 import {CustomButtonPrimary} from "../components/CustomButtonPrimary";
 import {v4} from "uuid";
 import {$api} from "../utils/http";
-import {components} from "../../schema";
+import type {components} from "../../schema";
 import {useQueryClient} from "@tanstack/react-query";
 import {ProfileCastDevices} from "../components/ProfileCastDevices";
 import {ProfileGPodderSyncGroups} from "../components/ProfileGPodderSyncGroups";

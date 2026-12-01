@@ -1,8 +1,8 @@
-import {FC, useMemo} from "react";
+import {type FC, useMemo} from "react";
 import {CirclePlay} from "lucide-react";
 import {$api} from "../utils/http";
 import {t} from "i18next";
-import {components} from "../../schema";
+import type {components} from "../../schema";
 import {startAudioPlayer} from "../utils/audioPlayer";
 import useCommon from "../store/CommonSlice";
 import useAudioPlayer from "../store/AudioPlayerSlice";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { generatePodcastDefaultSettings } from './PodcastDefaultSettings'
-import { Setting } from './Setting'
+import type { Setting } from './Setting'
 
 const globalSettings: Setting = {
     id: 'global',

@@ -1,6 +1,6 @@
-import {FC} from "react";
+import type {FC} from "react";
 import {Play} from "lucide-react";
-import {PodcastEpisode} from "../store/CommonSlice";
+import type {PodcastEpisode} from "../store/CommonSlice";
 
 export type IconProps = {
     className?: string,

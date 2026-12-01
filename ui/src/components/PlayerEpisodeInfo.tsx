@@ -1,7 +1,7 @@
-import { FC } from 'react'
+import type { FC } from 'react'
 import { Maximize2 } from 'lucide-react'
 import useCommon from '../store/CommonSlice'
-import {components} from "../../schema";
+import type {components} from "../../schema";
 
 type PlayerEpisodeInfoProps = {
     podcastEpisode?: components["schemas"]["PodcastEpisodeDto"],

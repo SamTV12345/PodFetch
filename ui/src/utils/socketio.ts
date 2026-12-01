@@ -1,8 +1,8 @@
-import io, {Socket} from "socket.io-client";
+import io, {type Socket} from "socket.io-client";
 import useOpmlImport from "../store/opmlImportSlice";
 import useCommon from "../store/CommonSlice";
 import useCast from "../store/CastSlice";
-import {components} from "../../schema";
+import type {components} from "../../schema";
 import {decodeHTMLEntities} from "./decodingUtilities";
 import {enqueueSnackbar} from "@/utils/toast";
 import {t} from "i18next";

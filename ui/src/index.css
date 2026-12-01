@@ -378,6 +378,7 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator {
     @apply w-0;
 }
 
+/* biome-ignore lint/correctness/noUnknownFunction: Tailwind's theme() function */
 @media (width >= theme(--breakpoint-xs)) {
     .i18n-dropdown {
         @apply pl-6;
@@ -402,14 +403,6 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator {
         /* Shadows */
         radial-gradient(farthest-side at 0 50%, rgba(0,0,0,var(--shadow-opacity)), rgba(0,0,0,0)),
         radial-gradient(farthest-side at 100% 50%, rgba(0,0,0,var(--shadow-opacity)), rgba(0,0,0,0)) 100% 0;
-    background:
-        /* Shadow covers */
-        linear-gradient(to right, var(--bg-color) 50%, rgba(255,255,255,0)),
-        linear-gradient(to right, rgba(255,255,255,0), var(--bg-color) 50%) 100% 0,
-
-        /* Shadows */
-        radial-gradient(farthest-side at 0 50%, rgba(0,0,0,var(--shadow-opacity)), rgba(0,0,0,0)),
-        radial-gradient(farthest-side at 100% 50%, rgba(0,0,0,var(--shadow-opacity)), rgba(0,0,0,0)) 100% 0;
     background-attachment: local, local, scroll, scroll;
     background-color: var(--bg-color);
     background-repeat: no-repeat;
@@ -419,14 +412,6 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator {
 }
 
 .scrollbox-y {
-	background:
-		/* Shadow covers */
-		linear-gradient(var(--bg-color) 50%, rgba(255,255,255,0)),
-		linear-gradient(rgba(255,255,255,0), var(--bg-color) 50%) 0 100%,
-
-		/* Shadows */
-		radial-gradient(farthest-side at 50% 0, rgba(0,0,0,var(--shadow-opacity)), rgba(0,0,0,0)),
-		radial-gradient(farthest-side at  100%, rgba(0,0,0,var(--shadow-opacity)), rgba(0,0,0,0)) 0 100%;
 	background:
 		/* Shadow covers */
 		linear-gradient(var(--bg-color) 50%, rgba(255,255,255,0)),

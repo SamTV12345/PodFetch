@@ -1,4 +1,4 @@
-import {FC} from "react";
+import type {FC} from "react";
 import {Skeleton} from "./skeleton";
 
 type LoadingSkeletonProps = {
@@ -11,6 +11,6 @@ export const LoadingSkeletonDD: FC<LoadingSkeletonProps> = ({
     text
                                                           }) => {
     return (
-        <dd className="ui-text-muted">{loading == true ? <Skeleton style={{height: '100%'}}/>: text}</dd>
+        <dd className="ui-text-muted">{loading === true ? <Skeleton style={{height: '100%'}}/>: text}</dd>
     )
 }

@@ -1,4 +1,4 @@
-import {Podcast, PodcastEpisode} from "../store/CommonSlice";
+import type {Podcast, PodcastEpisode} from "../store/CommonSlice";
 
 export interface PodcastWatchedEpisodeModel {
     id: string,

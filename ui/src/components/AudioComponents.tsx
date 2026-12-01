@@ -1,5 +1,5 @@
 import {Activity, useEffect, useState} from 'react'
-import { AudioAmplifier } from '../models/AudioAmplifier'
+import type { AudioAmplifier } from '../models/AudioAmplifier'
 import { AudioPlayer } from './AudioPlayer'
 import { DetailedAudioPlayer } from './DetailedAudioPlayer'
 import useAudioPlayer from "../store/AudioPlayerSlice";

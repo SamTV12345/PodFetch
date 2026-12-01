@@ -1,4 +1,4 @@
-import {FC, InputHTMLAttributes, useEffect, useRef, useState} from 'react'
+import {type FC, type InputHTMLAttributes, useEffect, useRef, useState} from 'react'
 import {LoadingSkeletonSpan} from "./ui/LoadingSkeletonSpan";
 
 

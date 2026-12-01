@@ -7,8 +7,8 @@ import {LoadingSkeletonSpan} from "../components/ui/LoadingSkeletonSpan";
 import {useQueryClient} from "@tanstack/react-query";
 import {CustomButtonPrimary} from "../components/CustomButtonPrimary";
 import {CustomButtonSecondary} from "../components/CustomButtonSecondary";
-import {CustomSelect, Option} from "../components/CustomSelect";
-import {components} from "../../schema";
+import {CustomSelect, type Option} from "../components/CustomSelect";
+import type {components} from "../../schema";
 
 type TagColor = "Green" | "Red" | "Blue"
 

@@ -1,5 +1,5 @@
-import {FC} from 'react'
-import { AudioAmplifier } from '../models/AudioAmplifier'
+import type {FC} from 'react'
+import type { AudioAmplifier } from '../models/AudioAmplifier'
 import { PlayerTimeControls } from './PlayerTimeControls'
 import { PlayerEpisodeInfo } from './PlayerEpisodeInfo'
 import { PlayerProgressBar } from './PlayerProgressBar'

@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {$api} from "../utils/http"
-import {components} from "../../schema"
+import type {components} from "../../schema"
 import {Heading1} from "../components/Heading1"
 import {EpisodeTriageRow} from "../components/EpisodeTriageRow"
 import {InfiniteScrollSentinel} from "../components/InfiniteScrollSentinel"
@@ -16,6 +16,7 @@ export const EpisodesArchivePage = () => {
     const [loaded, setLoaded] = useState(false)
     const fetchArchive = $api.useMutation('get', '/api/v1/episodes/archive')
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: stable loader, runs once on mount and on demand
     const loadPage = useCallback((cursor?: string) => {
         fetchArchive
             .mutateAsync({params: {query: {lastEpisodeDate: cursor, limit: PAGE_SIZE}}})
@@ -33,7 +34,6 @@ export const EpisodesArchivePage = () => {
                     setExhausted(true)
                 }
             })
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
     useEffect(() => {

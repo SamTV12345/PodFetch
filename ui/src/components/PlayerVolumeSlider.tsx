@@ -1,7 +1,7 @@
-import { FC } from 'react'
+import type { FC } from 'react'
 import { Slider } from '@/components/ui/slider'
 import useAudioPlayer from '../store/AudioPlayerSlice'
-import { AudioAmplifier } from '../models/AudioAmplifier'
+import type { AudioAmplifier } from '../models/AudioAmplifier'
 import { VolumeIcon } from '../icons/VolumeIcon'
 import { useKeyDown } from '../hooks/useKeyDown'
 import { VOLUME_STEP } from '../utils/Utilities';

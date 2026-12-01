@@ -21,6 +21,7 @@ export const renderWithProviders = (ui: ReactElement, { route = '/', ...options 
             mutations: { retry: false },
         },
     })
+    // biome-ignore lint/correctness/noComponentHookFactories: one wrapper per render, around that render's own query client
     const Wrapper = ({ children }: { children: ReactNode }) => (
         <QueryClientProvider client={queryClient}>
             <I18nextProvider i18n={i18n}>

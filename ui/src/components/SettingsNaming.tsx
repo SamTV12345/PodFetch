@@ -1,7 +1,7 @@
-import { FC, useState } from 'react'
+import { type FC, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Info } from 'lucide-react'
-import { Controller, SubmitHandler, useForm } from 'react-hook-form'
+import { Controller, type SubmitHandler, useForm } from 'react-hook-form'
 import { enqueueSnackbar } from '@/utils/toast'
 import { CustomButtonPrimary } from './CustomButtonPrimary'
 import { CustomSelect } from './CustomSelect'
@@ -12,7 +12,7 @@ import { SettingsInfoIcon } from './SettingsInfoIcon'
 import {EpisodeFormatModal} from "./EpisodeFormatModal";
 import {useDebounce} from "../utils/useDebounce";
 import {$api} from "../utils/http";
-import {components} from "../../schema";
+import type {components} from "../../schema";
 
 type SettingsProps = {
     intialSettings: components["schemas"]["Setting"]

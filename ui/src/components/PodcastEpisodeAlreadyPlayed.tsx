@@ -1,12 +1,13 @@
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import {Trans, useTranslation} from 'react-i18next'
+import { SafeHtml } from './SafeHtml'
 import useCommon from '../store/CommonSlice'
 import {CustomButtonPrimary} from "./CustomButtonPrimary";
 import {CustomButtonSecondary} from "./CustomButtonSecondary";
 import {useMemo} from "react";
 import useAudioPlayer from "../store/AudioPlayerSlice";
 import {removeHTML} from "../utils/Utilities";
-import {components} from "../../schema";
+import type {components} from "../../schema";
 import {startAudioPlayer} from "../utils/audioPlayer";
 import {usePlaybackLogger} from "../hooks/usePlaybackLogger";
 
@@ -20,15 +21,6 @@ export const PodcastEpisodeAlreadyPlayed = () => {
     const setCurrentPodcastEpisode = useAudioPlayer(state => state.setCurrentPodcastEpisode)
     const setPodcastAlreadyPlayed = useCommon(state => state.setPodcastAlreadyPlayed)
 
-    const displayPodcastName = useMemo(() => {
-        if(!selectedPodcastEpisode) {
-            return {
-                __html: ''
-            }
-        }
-        return removeHTML(selectedPodcastEpisode?.podcastEpisode.name ?? '')
-    }, [selectedPodcastEpisode])
-
     return (
         <Dialog open={infoModalOpen} onOpenChange={(open) => { if (!open) setPodcastAlreadyPlayed(false) }}>
             <DialogContent className="max-w-2xl">
@@ -36,7 +28,7 @@ export const PodcastEpisodeAlreadyPlayed = () => {
 
                 <div className="ui-text mb-5">
                     <Trans t={t} i18nKey={'you-already-listened'} components={{
-                        name: <span dangerouslySetInnerHTML={displayPodcastName}/>
+                        name: <SafeHtml as="span" html={selectedPodcastEpisode?.podcastEpisode.name} />
                     }}/>
                 </div>
 

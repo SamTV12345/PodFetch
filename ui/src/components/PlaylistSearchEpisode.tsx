@@ -1,7 +1,7 @@
-import {DragEvent, useMemo, useState} from "react";
+import {type DragEvent, useMemo, useState} from "react";
 import {useTranslation} from "react-i18next";
 import {ArrowDown, ArrowUp, Trash2} from "lucide-react";
-import {components} from "../../schema";
+import type {components} from "../../schema";
 import {EpisodeSearch} from "./EpisodeSearch";
 
 type PlaylistSearchEpisodeProps = {

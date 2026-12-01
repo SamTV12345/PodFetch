@@ -1,4 +1,4 @@
-import { FC, useState } from 'react'
+import { type FC, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Search } from 'lucide-react'
 import {formatTime, removeHTML} from '../utils/Utilities'
@@ -7,7 +7,8 @@ import { CustomInput } from './CustomInput'
 import { Spinner } from './Spinner'
 import { EmptyResultIcon } from '../icons/EmptyResultIcon'
 import {$api} from "../utils/http";
-import {components} from "../../schema";
+import type {components} from "../../schema";
+import { SafeHtml } from './SafeHtml'
 
 type EpisodeSearchProps = {
     classNameResults?: string,
@@ -102,7 +103,7 @@ export const EpisodeSearch: FC<EpisodeSearchProps> = ({ classNameResults = '', o
                             <div className="flex min-w-0 flex-col gap-2">
                                 <span className="text-sm ui-text-muted">{formatTime(episode.date_of_recording)}</span>
                                 <span className="font-bold leading-tight ui-text transition-color group-hover:ui-text-hover break-words [overflow-wrap:anywhere]">{episode.name}</span>
-                                <div className="leading-[1.75] line-clamp-3 text-sm ui-text break-words [overflow-wrap:anywhere]" dangerouslySetInnerHTML={removeHTML(episode.description)}></div>
+                                <SafeHtml className="leading-[1.75] line-clamp-3 text-sm ui-text break-words [overflow-wrap:anywhere]" html={episode.description} />
                             </div>
                         </li>
                     ))}

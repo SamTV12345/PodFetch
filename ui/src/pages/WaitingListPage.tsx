@@ -1,7 +1,7 @@
 import {useTranslation} from 'react-i18next'
 import {useQueryClient} from "@tanstack/react-query"
 import {$api} from "../utils/http"
-import {components} from "../../schema"
+import type {components} from "../../schema"
 import {Heading1} from "../components/Heading1"
 import {Loading} from "../components/Loading"
 import {EpisodeTriageRow} from "../components/EpisodeTriageRow"

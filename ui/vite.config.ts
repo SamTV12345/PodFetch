@@ -1,4 +1,4 @@
-import {defineConfig, PluginOption} from 'vite'
+import {defineConfig, type PluginOption} from 'vite'
 import react from '@vitejs/plugin-react'
 import type {IncomingMessage} from "node:http";
 import path from "node:path";

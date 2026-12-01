@@ -1,4 +1,4 @@
-import {FC, Fragment, useState} from 'react'
+import {type FC, Fragment, useState} from 'react'
 import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import { enqueueSnackbar } from '@/utils/toast'
@@ -6,7 +6,7 @@ import { CustomButtonSecondary } from './CustomButtonSecondary'
 import {CustomButtonPrimary} from "./CustomButtonPrimary";
 import {CustomCheckbox} from "./CustomCheckbox";
 import {$api} from "../utils/http";
-import {components} from "../../schema";
+import type {components} from "../../schema";
 import {LoadingSkeletonSpan} from "./ui/LoadingSkeletonSpan";
 import {useQueryClient} from "@tanstack/react-query";
 import {AddPodcastModal} from "./AddPodcastModal";

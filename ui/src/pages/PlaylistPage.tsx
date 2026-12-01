@@ -8,7 +8,7 @@ import {CustomButtonSecondary} from "../components/CustomButtonSecondary";
 import {CreatePlaylistModal} from "../components/CreatePlaylistModal";
 import usePlaylist from "../store/PlaylistSlice";
 import {$api} from "../utils/http";
-import {components} from "../../schema";
+import type {components} from "../../schema";
 
 export const PlaylistPage = () => {
     const {t} = useTranslation()

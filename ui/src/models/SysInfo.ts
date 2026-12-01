@@ -1,5 +1,5 @@
-import {CPUModel} from "./CPUModel";
-import {SysUser} from "./SysUser";
+import type {CPUModel} from "./CPUModel";
+import type {SysUser} from "./SysUser";
 
 export interface SysInfo {
     IS_SUPPORTED: boolean,

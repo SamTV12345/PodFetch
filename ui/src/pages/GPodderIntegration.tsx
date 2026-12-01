@@ -2,7 +2,7 @@ import {useTranslation} from "react-i18next";
 import {handleAddPodcast} from "../utils/ErrorSnackBarResponses";
 import {CustomButtonPrimary} from "../components/CustomButtonPrimary";
 import {$api} from "../utils/http";
-import {components} from "../../schema";
+import type {components} from "../../schema";
 import {useQueryClient} from "@tanstack/react-query";
 import {LoadingSkeletonSpan} from "../components/ui/LoadingSkeletonSpan";
 
@@ -15,7 +15,7 @@ export const GPodderIntegration = ()=> {
 
     const addPodcast = (feedUrl: string)=>{
         queryClient.setQueryData(['get', '/api/v1/podcasts/available/gpodder'], (oldData?: components["schemas"]["GPodderAvailablePodcast"][])=>{
-           return oldData?.filter(d=>d.podcast!=feedUrl)
+           return oldData?.filter(d=>d.podcast!==feedUrl)
         })
         addPodcastMutation.mutateAsync({
             body: {

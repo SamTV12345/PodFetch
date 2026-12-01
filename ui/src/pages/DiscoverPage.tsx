@@ -1,11 +1,11 @@
-import { FC, useCallback, useEffect, useMemo, useState } from 'react'
+import { type FC, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { $api } from '../utils/http'
 import { Heading1 } from '../components/Heading1'
 import { CustomButtonPrimary } from '../components/CustomButtonPrimary'
-import { CustomSelect, Option } from '../components/CustomSelect'
+import { CustomSelect, type Option } from '../components/CustomSelect'
 import { handleAddPodcast } from '../utils/ErrorSnackBarResponses'
 import type { components } from '../../schema'
 

@@ -1,4 +1,4 @@
-import {DependencyList, EffectCallback, useEffect, useRef} from "react";
+import {type DependencyList, type EffectCallback, useEffect, useRef} from "react";
 import {useAnimationFrame} from "./AnimationFrameHook";
 
 const defaultDeps: DependencyList = []
@@ -18,7 +18,5 @@ export const useDebounce = (
             return
         }
         render()
-        // The caller's dependency list decides when to debounce.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, deps)
 }

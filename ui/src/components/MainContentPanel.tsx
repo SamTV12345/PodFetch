@@ -1,4 +1,4 @@
-import { FC, PropsWithChildren } from 'react'
+import type { FC, PropsWithChildren } from 'react'
 import useCommon from '../store/CommonSlice'
 
 export const MainContentPanel: FC<PropsWithChildren> = ({ children }) => {

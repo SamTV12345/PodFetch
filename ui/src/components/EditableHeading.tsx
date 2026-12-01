@@ -1,7 +1,7 @@
-import {FC, useState} from "react";
+import {type FC, useState} from "react";
 import {$api} from "../utils/http";
 import {useQueryClient} from "@tanstack/react-query";
-import {components} from "../../schema";
+import type {components} from "../../schema";
 
 export type EditableHeadingProps = {
     initialText: string;

@@ -1,9 +1,9 @@
-import { FC, ReactNode, useEffect, useState } from 'react'
+import { type FC, type ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Toggle } from '@base-ui/react/toggle'
 import { ToggleGroup } from '@base-ui/react/toggle-group'
 import { Monitor, Moon, Sun } from 'lucide-react'
-import { applyThemeToDOM, getStoredThemePreference, onSystemThemeChange, setThemePreference, ThemePreference } from '../utils/theme'
+import { applyThemeToDOM, getStoredThemePreference, onSystemThemeChange, setThemePreference, type ThemePreference } from '../utils/theme'
 
 const ICON_SIZE = 18
 

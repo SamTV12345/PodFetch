@@ -1,4 +1,4 @@
-import {FC, PropsWithChildren, Suspense} from 'react'
+import {type FC, type PropsWithChildren, Suspense} from 'react'
 import {createBrowserRouter, createRoutesFromElements, Navigate, Route} from 'react-router-dom'
 import {
     DiscoverViewLazyLoad,

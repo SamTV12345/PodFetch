@@ -1,18 +1,18 @@
-import {FC, useMemo, useState} from 'react'
+import {type FC, useMemo, useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {
-    OrderCriteriaSortingType,
+    type OrderCriteriaSortingType,
     TIME_ASCENDING,
     TIME_DESCENDING,
     TITLE_ASCENDING,
     TITLE_DESCENDING
 } from '../utils/Utilities'
 import {Order} from '../models/Order'
-import {Filter} from '../models/Filter'
+import type {Filter} from '../models/Filter'
 import {AddPodcastModal} from '../components/AddPodcastModal'
 import {CustomButtonPrimary} from '../components/CustomButtonPrimary'
 import {CustomInput} from '../components/CustomInput'
-import {CustomSelect, Option} from '../components/CustomSelect'
+import {CustomSelect, type Option} from '../components/CustomSelect'
 import {Heading1} from '../components/Heading1'
 import {PodcastCard} from '../components/PodcastCard'
 import { ArrowUpDown, Plus, RotateCw, Search } from 'lucide-react'

@@ -1,9 +1,9 @@
-import { FC, useEffect, useRef, useState } from 'react'
+import { type FC, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Upload, X } from 'lucide-react'
-import { FileItem, readFile } from '../utils/FileUtils'
+import { type FileItem, readFile } from '../utils/FileUtils'
 import useOpmlImport from '../store/opmlImportSlice'
-import { AddTypes } from '../models/AddTypes'
+import type { AddTypes } from '../models/AddTypes'
 import { CustomButtonPrimary } from './CustomButtonPrimary'
 import {$api} from "../utils/http";
 

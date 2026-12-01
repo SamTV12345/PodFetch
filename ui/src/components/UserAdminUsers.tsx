@@ -3,13 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { useSnackbar } from '@/utils/toast'
 import useCommon from '../store/CommonSlice'
 import { formatTime} from '../utils/Utilities'
-import { User } from '../models/User'
+import type { User } from '../models/User'
 import { ChangeRoleModal } from './ChangeRoleModal'
 import { Loading } from './Loading'
 import { ErrorIcon } from '../icons/ErrorIcon'
 import { Pencil, Trash2 } from 'lucide-react'
 import {$api} from "../utils/http";
-import {components} from "../../schema";
+import type {components} from "../../schema";
 
 export const UserAdminUsers = () => {
     const setUsers = useCommon(state => state.setUsers)

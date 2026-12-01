@@ -1,4 +1,4 @@
-import {FC, useEffect, useMemo} from 'react'
+import {type FC, useEffect, useMemo} from 'react'
 import {
     SKIPPED_TIME
 } from '../utils/Utilities'

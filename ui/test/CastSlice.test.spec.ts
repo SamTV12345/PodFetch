@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest"
-import useCast, { ActiveCastSession } from "../src/store/CastSlice"
+import useCast, { type ActiveCastSession } from "../src/store/CastSlice"
 
 const sample: ActiveCastSession = {
     sessionId: "s1",

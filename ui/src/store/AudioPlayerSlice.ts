@@ -1,5 +1,5 @@
 import {create} from "zustand";
-import {components} from "../../schema";
+import type {components} from "../../schema";
 
 
 

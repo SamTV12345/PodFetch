@@ -1,4 +1,4 @@
-import { FC, useState } from 'react'
+import { type FC, useState } from 'react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useTranslation } from 'react-i18next'
 import { enqueueSnackbar } from '@/utils/toast'
@@ -6,7 +6,7 @@ import { CustomButtonPrimary } from './CustomButtonPrimary'
 import { CustomSelect } from './CustomSelect'
 import { Switcher } from './Switcher'
 import { $api } from '../utils/http'
-import { components } from '../../schema'
+import type { components } from '../../schema'
 
 const roleOptions = [
     { translationKey: 'admin', value: 'admin' },

@@ -1,7 +1,7 @@
 import {Fragment, useState} from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatTime} from '../utils/Utilities'
-import { Filter } from '../models/Filter'
+import type { Filter } from '../models/Filter'
 import { Heading1 } from '../components/Heading1'
 import { Switcher } from '../components/Switcher'
 import { TimelineEpisode } from '../components/TimelineEpisode'

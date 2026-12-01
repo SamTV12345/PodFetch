@@ -1,6 +1,6 @@
-import createClient, {Middleware} from "openapi-fetch";
+import createClient, {type Middleware} from "openapi-fetch";
 import createTanstackQueryClient from "openapi-react-query";
-import {paths} from "../../schema";
+import type {paths} from "../../schema";
 import {APIError} from "./ErrorDefinition";
 import { enqueueSnackbar } from "@/utils/toast";
 import i18n from "../language/i18n";

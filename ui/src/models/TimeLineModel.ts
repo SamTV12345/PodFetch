@@ -1,5 +1,5 @@
-import {Podcast, PodcastEpisode} from "../store/CommonSlice";
-import {Episode} from "./Episode";
+import type {Podcast, PodcastEpisode} from "../store/CommonSlice";
+import type {Episode} from "./Episode";
 
 export type TimelineHATEOASModel = {
     data: TimeLineModel[],
