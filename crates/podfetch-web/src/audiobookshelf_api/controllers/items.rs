@@ -263,7 +263,9 @@ pub async fn get_item_file(
             // Local downloaded file wins; if PodFetch never downloaded this
             // episode (RSS-only), redirect to the original enclosure URL so
             // the mobile-app player can still stream from the source CDN.
-            let local_opt = crate::episodes::stored_path(episode.id)?
+            let local_opt = state
+                .episodes
+                .stored_path(episode.id)?
                 .filter(|p| std::path::Path::new(p).is_file());
             match local_opt {
                 Some(local) => PathBuf::from(local),

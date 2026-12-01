@@ -1,7 +1,6 @@
 use crate::app_state::AppState;
 use crate::gpodder::{ensure_session_user, map_gpodder_error, parse_since_epoch};
 use crate::history::map_episode_to_dto;
-use crate::usecases::watchtime::WatchtimeUseCase as WatchtimeService;
 use axum::extract::{Path, Query, State};
 use axum::{Extension, Json};
 use common_infrastructure::error::ErrorSeverity::Warning;
@@ -119,7 +118,7 @@ pub async fn get_device_updates(
     )?;
 
     let since_date = parse_since_epoch::<CustomError>(query.since).map_err(map_gpodder_error)?;
-    let actions = WatchtimeService::get_actions_by_username(
+    let actions = state.watchtime_service.get_actions_by_username(
         username,
         since_date,
         Some(deviceid.0.to_string()),

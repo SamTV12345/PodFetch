@@ -571,9 +571,10 @@ pub async fn delete_all_downloaded_files(
     let podcast_id = resolve_podcast_uuid(&state.podcasts, &id)?;
 
     let library = state.media.library.clone();
+    let episodes = state.episodes.clone();
     let affected = tokio::task::spawn_blocking(move || {
         // Favorites keep their files, as with the automatic cleanup.
-        let keep = crate::library::liked_episodes_of_podcast(podcast_id)?;
+        let keep = episodes.liked_episodes_of_podcast(podcast_id)?;
         library.remove_files(&podcast_id.to_string(), &keep)
     })
     .await

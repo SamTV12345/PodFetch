@@ -25,6 +25,7 @@ use utoipa_axum::routes;
     tag="gpodder"
 )]
 pub async fn get_episode_actions(
+    State(state): State<AppState>,
     Extension(flag): Extension<Session>,
     Query(since): Query<EpisodeSinceRequest>,
     Path(username): Path<String>,
@@ -32,7 +33,7 @@ pub async fn get_episode_actions(
     let username = trim_from_path(&username);
     ensure_session_user::<CustomError>(&flag.username, username.0).map_err(map_gpodder_error)?;
     let since_date = parse_since_epoch::<CustomError>(since.since).map_err(map_gpodder_error)?;
-    let mut actions = WatchtimeService::get_actions_by_username(
+    let mut actions = state.watchtime_service.get_actions_by_username(
         username.0,
         since_date,
         since.device.clone(),

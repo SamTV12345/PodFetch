@@ -45,14 +45,18 @@ impl TimelineItem {
     ) -> Result<TimelineItem, CustomError> {
         let user_id: Uuid = user.id.into();
         let favored_only = params.favored_only.unwrap_or(false);
-        let _ = crate::library::filters().save_timeline_decision(user_id, favored_only);
+        let _ = state
+            .filter_service
+            .save_timeline_decision(user_id, favored_only);
 
         let catalog = DieselPodcastEpisodeRepository::new(state.database.clone());
-        let actions = crate::listening::episode_actions();
+        let actions = podfetch_listening::persistence::episode::DieselEpisodeRepository::new(
+            state.database.clone(),
+        );
         let listener = Listener::new(user.id.as_uuid(), user.username.clone());
 
         // Library: which podcasts / episodes the listing is restricted to.
-        let favorite_episodes = crate::library::favorite_episodes();
+        let favorite_episodes = &state.favorite_podcast_episode_service;
         let filter = EpisodeFilter {
             podcast_ids: favored_only
                 .then(|| state.podcasts.favored_podcast_ids(user_id))

@@ -829,7 +829,10 @@ fn insert_test_episode_with_path(
     let created: podfetch_catalog::domain::podcast_episode::PodcastEpisode =
         repo.create(new).expect("create episode");
     crate::test_support::tests::change_episode_files(
-        &crate::episodes::with_file(created.clone()).unwrap(),
+        &crate::test_support::tests::app_state()
+            .episodes
+            .with_file(created.clone())
+            .unwrap(),
         |e| {
             e.file_episode_path = Some(file_path.to_string());
             e.download_location = Some(file_path.to_string());
