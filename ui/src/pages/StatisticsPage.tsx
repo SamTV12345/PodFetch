@@ -201,7 +201,7 @@ export const StatisticsPage = () => {
                                 </span>
                                 <div className="h-2 rounded-full ui-input-surface overflow-hidden">
                                     <div
-                                        className="h-full rounded-full ui-bg-accent"
+                                        className="h-full rounded-full bg-primary"
                                         style={{
                                             width: `${Math.max(4, (weekday.listenedSeconds / maxWeekdaySeconds) * 100)}%`
                                         }}

@@ -282,7 +282,7 @@ const TabButton: FC<{ label: string; active: boolean; onClick: () => void }> = (
         aria-selected={active}
         onClick={onClick}
         className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-            active ? 'ui-text-accent border-[var(--color-mustard-500)]' : 'ui-text-muted border-transparent hover:ui-text'
+            active ? 'ui-text border-(--fg-color)' : 'ui-text-muted border-transparent hover:ui-text'
         }`}
     >
         {label}
