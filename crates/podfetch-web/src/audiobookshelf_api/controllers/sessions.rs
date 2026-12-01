@@ -84,7 +84,7 @@ async fn start_session(
     let podcast_id = resolve_podcast_library_item(&state.podcasts, item_id)?;
     let episode_uuid = episode_id
         .ok_or_else(|| CustomError::from(CustomErrorInner::NotFound(Debug)))
-        .and_then(resolve_episode)?;
+        .and_then(|id| resolve_episode(&state.episodes, id))?;
 
     let podcast: podfetch_catalog::domain::podcast::Podcast =
         state.podcasts.get_podcast(podcast_id)?.into();

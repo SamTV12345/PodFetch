@@ -54,11 +54,14 @@ fn resolve_podcast_suffix(
 /// - UUID  → returned as-is (existence is verified at the call site against the
 ///   podcast's episode list, mirroring the pre-change flow).
 /// - i64   → resolved via [`Episodes::get_podcast_episode_by_legacy_id`](crate::episodes::Episodes::get_podcast_episode_by_legacy_id).
-fn resolve_episode_suffix(suffix: &str) -> Result<Uuid, CustomError> {
+fn resolve_episode_suffix(
+    episodes: &crate::episodes::Episodes,
+    suffix: &str,
+) -> Result<Uuid, CustomError> {
     match parse_resolved_id(suffix)? {
         ResolvedId::Uuid(uuid) => Ok(uuid),
         ResolvedId::Legacy(legacy) => {
-            let episode = crate::episodes::episodes()
+            let episode = episodes
                 .get_podcast_episode_by_legacy_id(legacy)?
                 .ok_or_else(|| CustomError::from(CustomErrorInner::NotFound(Debug)))?;
             Uuid::parse_str(&episode.id)
@@ -81,20 +84,26 @@ pub fn resolve_podcast_library_item(
 }
 
 /// Resolve an `ep_{uuid|int}` episode id to the episode's current UUID.
-pub fn resolve_episode(episode_id: &str) -> Result<Uuid, CustomError> {
+pub fn resolve_episode(
+    episodes: &crate::episodes::Episodes,
+    episode_id: &str,
+) -> Result<Uuid, CustomError> {
     let suffix = episode_id
         .strip_prefix("ep_")
         .ok_or_else(|| CustomError::from(CustomErrorInner::NotFound(Debug)))?;
-    resolve_episode_suffix(suffix)
+    resolve_episode_suffix(episodes, suffix)
 }
 
 /// Resolve an `ino_ep_{uuid|int}` audio-file ino to the episode's current
 /// UUID.
-pub fn resolve_episode_ino(ino: &str) -> Result<Uuid, CustomError> {
+pub fn resolve_episode_ino(
+    episodes: &crate::episodes::Episodes,
+    ino: &str,
+) -> Result<Uuid, CustomError> {
     let suffix = ino
         .strip_prefix("ino_ep_")
         .ok_or_else(|| CustomError::from(CustomErrorInner::NotFound(Debug)))?;
-    resolve_episode_suffix(suffix)
+    resolve_episode_suffix(episodes, suffix)
 }
 
 /// Classifies an incoming library-item id by ABS media type *without* touching
@@ -175,8 +184,22 @@ mod tests {
             resolve_podcast_library_item(&crate::services::podcast::service::podcasts(), "pod_42")
                 .is_err()
         );
-        assert!(resolve_episode("ino_ep_7").is_err());
-        assert!(resolve_episode("li_pod_42").is_err());
-        assert!(resolve_episode_ino("ep_7").is_err());
+        assert!(
+            resolve_episode(
+                &crate::test_support::tests::app_state().episodes,
+                "ino_ep_7"
+            )
+            .is_err()
+        );
+        assert!(
+            resolve_episode(
+                &crate::test_support::tests::app_state().episodes,
+                "li_pod_42"
+            )
+            .is_err()
+        );
+        assert!(
+            resolve_episode_ino(&crate::test_support::tests::app_state().episodes, "ep_7").is_err()
+        );
     }
 }

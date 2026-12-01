@@ -80,7 +80,8 @@ pub async fn start_cast_session(
             common_infrastructure::error::ErrorSeverity::Warning,
         ))
     })?;
-    let episode_string_id = crate::episodes::episodes()
+    let episode_string_id = state
+        .episodes
         .get_podcast_episode_by_internal_id(episode_uuid)?
         .map(|e| e.episode_id);
 

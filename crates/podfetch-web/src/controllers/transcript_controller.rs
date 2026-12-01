@@ -228,7 +228,7 @@ pub async fn get_transcripts_of_episode(
     Path(id): Path<String>,
     Extension(_requester): Extension<Principal>,
 ) -> Result<Json<Vec<TranscriptDto>>, CustomError> {
-    let episode_id = resolve_episode_uuid(&id)?;
+    let episode_id = resolve_episode_uuid(&state.episodes, &id)?;
     let mut transcripts: Vec<TranscriptDto> = state
         .transcript_service
         .get_by_episode_id(episode_id)?
@@ -275,7 +275,7 @@ pub async fn get_preferred_transcript(
     Path(id): Path<String>,
     Extension(_requester): Extension<Principal>,
 ) -> Result<Json<TranscriptWithSegmentsDto>, CustomError> {
-    let episode_id = resolve_episode_uuid(&id)?;
+    let episode_id = resolve_episode_uuid(&state.episodes, &id)?;
     let preferred = state
         .transcript_service
         .get_preferred_segments(episode_id)?;
@@ -302,7 +302,7 @@ pub async fn get_transcript_file(
     Path((id, tid)): Path<(String, String)>,
     Extension(_requester): Extension<Principal>,
 ) -> Result<Response, CustomError> {
-    let episode_id = resolve_episode_uuid(&id)?;
+    let episode_id = resolve_episode_uuid(&state.episodes, &id)?;
     let transcript_id = parse_transcript_uuid(&tid)?;
     let transcript = find_archived_transcript_for_episode(&state, episode_id, transcript_id)?;
     stream_transcript_file(transcript).await
@@ -326,7 +326,7 @@ pub async fn get_transcript_file_with_api_key(
         return Err(CustomErrorInner::Forbidden(Warning).into());
     }
 
-    let episode_id = resolve_episode_uuid(&id)?;
+    let episode_id = resolve_episode_uuid(&state.episodes, &id)?;
     let transcript_id = parse_transcript_uuid(&tid)?;
     let transcript = find_archived_transcript_for_episode(&state, episode_id, transcript_id)?;
     stream_transcript_file(transcript).await
@@ -359,8 +359,8 @@ pub async fn enqueue_transcription(
             .into_response());
     }
 
-    let episode_id =
-        resolve_episode_uuid(&id).map_err(common_infrastructure::error::ErrorType::from)?;
+    let episode_id = resolve_episode_uuid(&state.episodes, &id)
+        .map_err(common_infrastructure::error::ErrorType::from)?;
     match state
         .transcript_service
         .enqueue_job(episode_id)

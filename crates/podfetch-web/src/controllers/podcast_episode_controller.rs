@@ -58,7 +58,7 @@ pub async fn find_all_chapters_of_podcast_episode(
     Path(id): Path<String>,
 ) -> Result<Json<Vec<PodcastChapterDto>>, CustomError> {
     // no auth needed for this endpoint
-    let episode_id = resolve_episode_uuid(&id)?;
+    let episode_id = resolve_episode_uuid(&state.episodes, &id)?;
 
     let chapters_of_podcast: Vec<PodcastChapterDto> = state
         .podcast_episode_chapter_service
@@ -97,7 +97,8 @@ pub async fn get_podcast_episode_by_id(
         &id,
         &requester_username,
         |episode_id| {
-            crate::episodes::episodes()
+            state
+                .episodes
                 .get_podcast_episode_by_id(episode_id)
                 .map(|opt| {
                     opt.map(|podcast_inner| {
@@ -147,7 +148,8 @@ pub async fn find_all_podcast_episodes_of_podcast(
         last_podcast_episode.last_podcast_episode.clone(),
         last_podcast_episode.only_unlistened,
         |podcast_id, last_episode, only_unlistened, _username| {
-            crate::episodes::episodes()
+            state
+                .episodes
                 .get_podcast_episodes_of_podcast(podcast_id, last_episode, only_unlistened, &user)
                 .map(|episodes| {
                     episodes
@@ -258,7 +260,7 @@ pub async fn like_podcast_episode(
     Extension(requester): Extension<Principal>,
     Json(fav): Json<FavoritePut>,
 ) -> Result<StatusCode, CustomError> {
-    let episode_id = resolve_episode_uuid(&id)?;
+    let episode_id = resolve_episode_uuid(&state.episodes, &id)?;
     println!("User id is {}, Episode id is {}", requester.id, episode_id);
     state.favorite_podcast_episode_service.set_favorite(
         requester.id.into(),
@@ -287,7 +289,12 @@ pub async fn download_podcast_episodes_of_podcast(
     web_require_privileged::<CustomError>(requester.is_privileged_user())
         .map_err(map_podcast_episode_controller_error)?;
 
-    spawn_single_episode_download(state.media.library.clone(), state.podcasts.clone(), id);
+    spawn_single_episode_download(
+        state.media.library.clone(),
+        state.episodes.clone(),
+        state.podcasts.clone(),
+        id,
+    );
 
     Ok(StatusCode::from_u16(200).unwrap())
 }
@@ -297,11 +304,12 @@ pub async fn download_podcast_episodes_of_podcast(
 /// per-episode download endpoint and the inbox "queue for download" action.
 pub(crate) fn spawn_single_episode_download(
     library: std::sync::Arc<podfetch_media::library::MediaLibrary>,
+    episodes: std::sync::Arc<crate::episodes::Episodes>,
     podcasts: std::sync::Arc<crate::services::podcast::service::PodcastService>,
     episode_id: String,
 ) {
     tokio::task::spawn_blocking(move || {
-        let found = crate::episodes::episodes()
+        let found = episodes
             .get_podcast_episode_by_id(&episode_id)
             .and_then(|episode| {
                 let episode = episode
@@ -343,7 +351,8 @@ pub async fn delete_podcast_episode_locally(
 
     let library = state.media.library.clone();
     tokio::task::spawn_blocking(move || {
-        let episode = crate::episodes::episodes()
+        let episode = state
+            .episodes
             .get_podcast_episode_by_id(&id)?
             .ok_or_else(|| -> CustomError { CustomErrorInner::NotFound(Warning).into() })?;
         library.delete_on_request(&crate::media::media_episode(&episode))
@@ -377,11 +386,14 @@ pub(crate) fn resolve_podcast_uuid(
 
 /// Resolve an episode `{id}` path segment (UUID or legacy integer) to the
 /// canonical episode `Uuid`.
-pub(crate) fn resolve_episode_uuid(id: &str) -> Result<uuid::Uuid, CustomError> {
+pub(crate) fn resolve_episode_uuid(
+    episodes: &crate::episodes::Episodes,
+    id: &str,
+) -> Result<uuid::Uuid, CustomError> {
     match parse_resolved_id(id)? {
         ResolvedId::Uuid(uuid) => Ok(uuid),
         ResolvedId::Legacy(legacy) => {
-            let episode = crate::episodes::episodes()
+            let episode = episodes
                 .get_podcast_episode_by_legacy_id(legacy)?
                 .ok_or_else(|| CustomError::from(CustomErrorInner::NotFound(Warning)))?;
             uuid::Uuid::parse_str(&episode.id)

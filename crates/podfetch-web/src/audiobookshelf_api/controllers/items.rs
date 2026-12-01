@@ -55,10 +55,10 @@ pub async fn list_library_items(
                 .map(|podcast_entity| {
                     let domain_podcast: podfetch_catalog::domain::podcast::Podcast =
                         podcast_entity.into();
-                    let episodes: Vec<crate::episodes::PodcastEpisodeEntity> =
-                        crate::episodes::episodes()
-                            .get_episodes_by_podcast_id(domain_podcast.id)
-                            .unwrap_or_default();
+                    let episodes: Vec<crate::episodes::PodcastEpisodeEntity> = state
+                        .episodes
+                        .get_episodes_by_podcast_id(domain_podcast.id)
+                        .unwrap_or_default();
                     map_podcast(&domain_podcast, &episodes, &library.id)
                 })
                 .collect()
@@ -251,9 +251,10 @@ pub async fn get_item_file(
             // Accept legacy `li_pod_{int}` + `ino_ep_{int}` as well as the
             // UUID forms.
             let podcast_id = resolve_podcast_library_item(&state.podcasts, &id)?;
-            let episode_db_id = resolve_episode_ino(&ino)?;
+            let episode_db_id = resolve_episode_ino(&state.episodes, &ino)?;
             let _ = state.podcasts.get_podcast(podcast_id)?;
-            let episode = crate::episodes::episodes()
+            let episode = state
+                .episodes
                 .get_episodes_by_podcast_id(podcast_id)?
                 .into_iter()
                 .map(podfetch_catalog::domain::podcast_episode::PodcastEpisode::from)

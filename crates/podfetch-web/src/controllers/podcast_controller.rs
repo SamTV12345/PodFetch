@@ -99,7 +99,8 @@ pub async fn search_podcast_of_episode(
     let podcast = match parse_resolved_id(&id)? {
         ResolvedId::Uuid(uuid) => state.podcasts.get_podcast_by_episode_id(uuid)?,
         ResolvedId::Legacy(legacy) => {
-            let episode = crate::episodes::episodes()
+            let episode = state
+                .episodes
                 .get_podcast_episode_by_legacy_id(legacy)?
                 .ok_or_else(|| CustomErrorInner::NotFound(ErrorSeverity::Warning))?;
             let episode_uuid = uuid::Uuid::parse_str(&episode.id)

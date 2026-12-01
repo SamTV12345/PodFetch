@@ -103,7 +103,8 @@ pub async fn get_recent_episodes(
     )> = Vec::new();
     for podcast_entity in podcasts {
         let domain_podcast: podfetch_catalog::domain::podcast::Podcast = podcast_entity.into();
-        let eps: Vec<crate::episodes::PodcastEpisodeEntity> = crate::episodes::episodes()
+        let eps: Vec<crate::episodes::PodcastEpisodeEntity> = state
+            .episodes
             .get_episodes_by_podcast_id(domain_podcast.id)
             .unwrap_or_default()
             .into_iter()

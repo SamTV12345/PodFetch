@@ -103,7 +103,7 @@ pub async fn get_episode_sponsorblock(
     Path(id): Path<String>,
     Extension(requester): Extension<Principal>,
 ) -> Result<Json<SponsorblockEpisodeResponse>, CustomError> {
-    let episode_id = resolve_episode_uuid(&id)?.to_string();
+    let episode_id = resolve_episode_uuid(&state.episodes, &id)?.to_string();
     let sponsorblock = &state.media.sponsorblock;
 
     let segments = sponsorblock
