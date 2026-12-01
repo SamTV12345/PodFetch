@@ -67,6 +67,7 @@ pub async fn get_episode_actions(
     )
 ]
 pub async fn upload_episode_actions(
+    State(state): State<AppState>,
     Path(username): Path<String>,
     Extension(flag): Extension<Session>,
     Json(podcast_episode): Json<Vec<EpisodeDto>>,
@@ -77,7 +78,12 @@ pub async fn upload_episode_actions(
     let mut inserted_episodes = vec![];
     podcast_episode.iter().for_each(|episode| {
         let episode = map_episode_dto_to_episode(episode, &listener);
-        inserted_episodes.push(WatchtimeService::upsert_episode_by_guid(episode).unwrap());
+        inserted_episodes.push(
+            state
+                .watchtime_service
+                .upsert_episode_by_guid(episode)
+                .unwrap(),
+        );
     });
     Ok(Json(EpisodeActionPostResponse {
         update_urls: vec![],

@@ -241,7 +241,7 @@ impl AppState {
             environment.default_file_handler.clone(),
             Arc::new(crate::services::transcript::service::CatalogLanguages),
         ));
-        let watchtime_service = Arc::new(WatchtimeUseCase::new());
+        let watchtime_service = Arc::new(WatchtimeUseCase::new(episodes.clone(), podcasts.clone()));
         let identity: Arc<dyn podfetch_identity::api::IdentityApi> =
             Arc::new(podfetch_identity::api::Identity::new(Arc::new(
                 UserAdminRepositoryImpl::new(database.clone()),

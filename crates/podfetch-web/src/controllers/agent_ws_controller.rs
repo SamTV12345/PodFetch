@@ -1,5 +1,4 @@
 use crate::app_state::AppState;
-use crate::usecases::watchtime::WatchtimeUseCase;
 use axum::Router;
 use axum::extract::State;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
@@ -261,7 +260,11 @@ fn persist_watchtime_async(session: &ActiveSession, position_secs: f64) {
     let username = session.username.clone();
     let position = position_secs.max(0.0).min(f64::from(i32::MAX)) as i32;
     tokio::task::spawn_blocking(move || {
-        if let Err(err) = WatchtimeUseCase::log_watchtime(&podcast_episode_id, position, username) {
+        if let Err(err) = crate::usecases::watchtime::watchtime().log_watchtime(
+            &podcast_episode_id,
+            position,
+            username,
+        ) {
             warn!("cast watchtime persist failed: {err}");
         }
     });
