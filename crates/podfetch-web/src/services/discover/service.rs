@@ -37,20 +37,22 @@ pub struct DiscoverService;
 
 impl DiscoverService {
     pub async fn trending(
+        http: &reqwest::Client,
         categories: &[u32],
         language: Option<&str>,
         limit: u32,
     ) -> Result<PodindexResponse, CustomError> {
         let max = limit.clamp(1, 100);
-        PodcastService::trending_on_podindex(categories, language, max).await
+        PodcastService::trending_on_podindex(http, categories, language, max).await
     }
 
     pub async fn charts(
+        http: &reqwest::Client,
         country: &str,
         genre: Option<u32>,
         limit: u32,
     ) -> Result<Vec<ItunesChartEntry>, CustomError> {
-        ItunesChartsService::top_podcasts(country, genre, limit).await
+        ItunesChartsService::top_podcasts(http, country, genre, limit).await
     }
 
     pub fn categories() -> Vec<CategoryDto> {
@@ -77,6 +79,7 @@ impl DiscoverService {
     /// preferred language, then filter out feeds whose URL matches one the
     /// user is already subscribed to.
     pub async fn for_you(
+        http: &reqwest::Client,
         user: &Principal,
         language: Option<&str>,
         limit: u32,
@@ -111,7 +114,7 @@ impl DiscoverService {
         let max = limit.clamp(1, 100);
         let over_fetch = (max * 2).min(200);
         let trending =
-            PodcastService::trending_on_podindex(&top_cats, language, over_fetch).await?;
+            PodcastService::trending_on_podindex(http, &top_cats, language, over_fetch).await?;
 
         let filtered: Vec<Feed> = trending
             .feeds

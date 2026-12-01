@@ -77,18 +77,19 @@ async fn blocking<T: Send + 'static>(
 /// Adds a podcast and runs its first refresh.
 pub async fn subscribe(
     bus: Arc<EventBus>,
+    ui: ChatServerHandle,
     request: SubscribeRequest,
 ) -> Result<PodcastEntity, CustomError> {
     let podcast: PodcastEntity = blocking(move || subscriptions().subscribe(request))
         .await?
         .into();
-    ChatServerHandle::broadcast_podcast_downloaded(podcast.clone());
+    ui.broadcast_podcast_downloaded(podcast.clone());
     let refreshed = podcast.clone();
     blocking(move || {
         tracing::debug!("Inserting podcast episodes of {}", refreshed.name);
         match crate::catalog_ports::refresh_episodes(&refreshed) {
             Ok(episodes) => {
-                ChatServerHandle::broadcast_added_podcast_episodes(&refreshed, episodes);
+                ui.broadcast_added_podcast_episodes(&refreshed, episodes);
                 PodcastService::announce_refreshed(&refreshed, &bus);
             }
             // The podcast is added; the next refresh tries again.
@@ -106,12 +107,14 @@ pub async fn subscribe(
 /// Adds a podcast from iTunes.
 pub async fn subscribe_itunes(
     bus: Arc<EventBus>,
+    ui: ChatServerHandle,
     collection_id: i32,
     added_by: Option<Uuid>,
 ) -> Result<PodcastEntity, CustomError> {
     let request = blocking(move || directories().itunes(collection_id)).await?;
     subscribe(
         bus,
+        ui,
         SubscribeRequest {
             added_by,
             ..request
@@ -123,12 +126,14 @@ pub async fn subscribe_itunes(
 /// Adds a podcast from Podindex.
 pub async fn subscribe_podindex(
     bus: Arc<EventBus>,
+    ui: ChatServerHandle,
     feed_id: i32,
     added_by: Option<Uuid>,
 ) -> Result<PodcastEntity, CustomError> {
     let request = blocking(move || directories().podindex(feed_id)).await?;
     subscribe(
         bus,
+        ui,
         SubscribeRequest {
             added_by,
             ..request

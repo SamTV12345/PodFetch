@@ -33,7 +33,7 @@ pub struct PodcastSearchQuery {
     tag = "audiobookshelf"
 )]
 pub async fn search_podcast(
-    State(_state): State<AppState>,
+    State(state): State<AppState>,
     AuthenticatedUser(_user): AuthenticatedUser,
     Query(query): Query<PodcastSearchQuery>,
 ) -> Result<Json<Vec<Value>>, CustomError> {
@@ -41,7 +41,7 @@ pub async fn search_podcast(
     if term.is_empty() {
         return Ok(Json(Vec::new()));
     }
-    let wrapper = PodcastService::find_podcast(term).await;
+    let wrapper = PodcastService::find_podcast(&state.http, term).await;
     let results: Vec<Value> = wrapper
         .results()
         .iter()

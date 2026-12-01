@@ -1,5 +1,4 @@
 use crate::app_state::AppState;
-use crate::server::ChatServerHandle;
 use crate::usecases::watchtime::WatchtimeUseCase;
 use axum::Router;
 use axum::extract::State;
@@ -215,7 +214,7 @@ async fn handle_agent_message(
         }
         AgentMsg::Status { status } => {
             if let Some(session) = state.cast_orchestrator.record_status(status.clone()) {
-                ChatServerHandle::broadcast_cast_status(status.clone());
+                state.broadcaster.broadcast_cast_status(status.clone());
                 persist_watchtime_async(&session, status.position_secs);
             }
         }
@@ -223,7 +222,9 @@ async fn handle_agent_message(
             if let Some(session) = state.cast_orchestrator.drop_session(&session_id) {
                 // Persist a final position before the session goes away.
                 persist_watchtime_async(&session, session.last_status.position_secs);
-                ChatServerHandle::broadcast_cast_ended(session_id, map_session_end_reason(reason));
+                state
+                    .broadcaster
+                    .broadcast_cast_ended(session_id, map_session_end_reason(reason));
             }
         }
         AgentMsg::Pong => {}

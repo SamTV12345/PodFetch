@@ -28,7 +28,7 @@ pub async fn scan_library(
     }
     let report = state.audiobookshelf_scanner.scan_library(&library_id)?;
     if let Ok(Some(library)) = state.audiobookshelf_library_service.find_by_id(&library_id) {
-        broadcaster::emit_library_updated(&library);
+        broadcaster::emit_library_updated(&state.broadcaster, &library);
     }
     // Emit item_added/item_updated per book (audiobookshelf parity:
     // LibraryScanner.libraryItemEmitter('item_added'|'item_updated', item)).
@@ -43,7 +43,7 @@ pub async fn scan_library(
             } else {
                 EVENT_ITEM_UPDATED
             };
-            broadcaster::emit_item_event(event, map_book(&aggregate));
+            broadcaster::emit_item_event(&state.broadcaster, event, map_book(&aggregate));
         }
     }
     Ok(Json(json!({

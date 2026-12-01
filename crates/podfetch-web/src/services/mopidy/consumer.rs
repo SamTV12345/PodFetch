@@ -3,7 +3,6 @@
 //! handles `AgentMsg::Status` / `SessionEnded` from the LAN agent.
 
 use crate::app_state::AppState;
-use crate::server::ChatServerHandle;
 use crate::usecases::watchtime::WatchtimeUseCase;
 use podfetch_casting::mopidy::driver::MopidyEvent;
 use podfetch_casting::orchestrator::ActiveSession;
@@ -17,14 +16,14 @@ pub fn spawn_status_consumer(state: AppState, mut rx: mpsc::Receiver<MopidyEvent
             match event {
                 MopidyEvent::Status(status) => {
                     if let Some(session) = state.cast_orchestrator.record_status(status.clone()) {
-                        ChatServerHandle::broadcast_cast_status(status.clone());
+                        state.broadcaster.broadcast_cast_status(status.clone());
                         persist_watchtime(&session, status.position_secs);
                     }
                 }
                 MopidyEvent::SessionEnded { session_id, reason } => {
                     if let Some(session) = state.cast_orchestrator.drop_session(&session_id) {
                         persist_watchtime(&session, session.last_status.position_secs);
-                        ChatServerHandle::broadcast_cast_ended(session_id, reason);
+                        state.broadcaster.broadcast_cast_ended(session_id, reason);
                     }
                 }
             }

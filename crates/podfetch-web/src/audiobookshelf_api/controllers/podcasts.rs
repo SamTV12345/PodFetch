@@ -16,9 +16,8 @@ use axum::extract::State;
 use chrono::DateTime;
 use common_infrastructure::error::ErrorSeverity::Error as ErrSeverityError;
 use common_infrastructure::error::{CustomError, CustomErrorInner, map_reqwest_error};
-use common_infrastructure::http::{COMMON_USER_AGENT, get_http_client};
+use common_infrastructure::http::COMMON_USER_AGENT;
 use common_infrastructure::request::add_basic_auth_headers_conditionally;
-use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 use podfetch_catalog::subscribe::SubscribeRequest;
 use podfetch_identity::api::Principal;
 use reqwest::header::HeaderMap as ReqwestHeaderMap;
@@ -42,7 +41,7 @@ pub struct GetPodcastFeedRequest {
     tag = "audiobookshelf"
 )]
 pub async fn get_podcast_feed(
-    State(_state): State<AppState>,
+    State(state): State<AppState>,
     AuthenticatedUser(user): AuthenticatedUser,
     Json(body): Json<GetPodcastFeedRequest>,
 ) -> Result<Json<Value>, CustomError> {
@@ -60,7 +59,7 @@ pub async fn get_podcast_feed(
         .into());
     }
 
-    let channel = fetch_and_parse_feed(&feed_url).await?;
+    let channel = fetch_and_parse_feed(&state.http, &feed_url).await?;
     Ok(Json(json!({ "podcast": shape_feed(&channel, &feed_url) })))
 }
 
@@ -123,6 +122,7 @@ pub async fn create_podcast(
     let metadata = &body.media.metadata;
     let inserted = crate::subscriptions::subscribe(
         state.event_bus.clone(),
+        state.broadcaster.clone(),
         SubscribeRequest {
             feed_url: feed_url.clone(),
             title: metadata.title.clone(),
@@ -147,11 +147,14 @@ pub async fn create_podcast(
     Ok(Json(map_podcast(&podcast, &episodes, &library.id)))
 }
 
-async fn fetch_and_parse_feed(feed_url: &str) -> Result<Channel, CustomError> {
+async fn fetch_and_parse_feed(
+    http: &reqwest::Client,
+    feed_url: &str,
+) -> Result<Channel, CustomError> {
     let mut headers = ReqwestHeaderMap::new();
     headers.insert("User-Agent", COMMON_USER_AGENT.parse().unwrap());
     add_basic_auth_headers_conditionally(feed_url.to_string(), &mut headers);
-    let response = get_http_client(&ENVIRONMENT_SERVICE)
+    let response = http
         .get(feed_url)
         .headers(headers)
         .send()

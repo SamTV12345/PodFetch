@@ -49,12 +49,13 @@ pub struct ForYouQuery {
     tag = "discover"
 )]
 pub async fn get_trending(
+    State(state): State<AppState>,
     Query(query): Query<TrendingQuery>,
 ) -> Result<Json<PodindexResponse>, CustomError> {
     let limit = query.limit.unwrap_or(50);
     let cats = parse_category_ids(query.cat.as_deref());
     let lang = query.lang.as_deref().filter(|s| !s.is_empty());
-    let response = DiscoverService::trending(&cats, lang, limit).await?;
+    let response = DiscoverService::trending(&state.http, &cats, lang, limit).await?;
     Ok(Json(response))
 }
 
@@ -66,10 +67,11 @@ pub async fn get_trending(
     tag = "discover"
 )]
 pub async fn get_charts(
+    State(state): State<AppState>,
     Query(query): Query<ChartsQuery>,
 ) -> Result<Json<Vec<ItunesChartEntry>>, CustomError> {
     let limit = query.limit.unwrap_or(100);
-    let entries = DiscoverService::charts(&query.country, query.genre, limit).await?;
+    let entries = DiscoverService::charts(&state.http, &query.country, query.genre, limit).await?;
     Ok(Json(entries))
 }
 
@@ -97,7 +99,8 @@ pub async fn get_for_you(
 ) -> Result<Json<Vec<Feed>>, CustomError> {
     let limit = query.limit.unwrap_or(50);
     let language = state.identity.language(requester.id)?;
-    let feeds = DiscoverService::for_you(&requester, language.as_deref(), limit).await?;
+    let feeds =
+        DiscoverService::for_you(&state.http, &requester, language.as_deref(), limit).await?;
     Ok(Json(feeds))
 }
 

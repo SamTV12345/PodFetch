@@ -326,6 +326,7 @@ pub async fn sync_session(
 
     let progress = upsert_progress(&state, &session, false)?;
     broadcaster::emit_progress_updated(
+        &state.broadcaster,
         user.id,
         &progress,
         &session.id,
@@ -376,6 +377,7 @@ pub async fn close_session(
     let is_finished = session.duration > 0.0 && session.current_time / session.duration > 0.95;
     let progress = upsert_progress(&state, &session, is_finished)?;
     broadcaster::emit_progress_updated(
+        &state.broadcaster,
         user.id,
         &progress,
         &session.id,

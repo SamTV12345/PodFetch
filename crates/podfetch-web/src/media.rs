@@ -17,7 +17,6 @@ use crate::services::settings::service::SettingsService;
 use common_infrastructure::config::EnvironmentService;
 use common_infrastructure::db::Database;
 use common_infrastructure::error::{CustomError, CustomErrorInner, ErrorSeverity};
-use common_infrastructure::http::get_http_client;
 use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 use podfetch_catalog::api::{CatalogApi, LocalCatalog};
 use podfetch_catalog::domain::podcast_episode::PodcastEpisode as PodcastEpisodeDomain;
@@ -56,6 +55,8 @@ impl MediaServices {
         environment: Arc<EnvironmentService>,
         settings: Arc<SettingsService>,
         events: Arc<dyn MediaEvents>,
+        broadcaster: crate::server::ChatServerHandle,
+        http: reqwest::Client,
     ) -> Self {
         let catalog_api: Arc<dyn CatalogApi> = Arc::new(LocalCatalog::new(database.clone()));
         let catalog: Arc<dyn Catalog> = Arc::new(CatalogAdapter(catalog_api.clone()));
@@ -67,7 +68,7 @@ impl MediaServices {
         )));
         let sponsorblock = Arc::new(SponsorblockService::new(
             Arc::new(DieselSponsorblockRepository::new(database)),
-            SponsorblockClient::new(get_http_client(&environment)),
+            SponsorblockClient::new(http),
             Arc::new(SettingsSponsorblockSwitch(settings)),
         ));
         let nfo = Arc::new(NfoWriter::new(
@@ -90,7 +91,7 @@ impl MediaServices {
             downloader.clone(),
             files.clone(),
             events,
-            Arc::new(UiFileListener),
+            Arc::new(UiFileListener(broadcaster)),
         ));
         let auto_download = Arc::new(AutoDownload::new(
             catalog.clone(),
@@ -127,6 +128,16 @@ pub fn auto_download_now(podcast_id: &str) -> Result<(), CustomError> {
             database(),
             podfetch_events::EventBusConfig::default(),
         ))),
+        // No server, no UI to tell.
+        crate::server::ChatServerHandle::default(),
+        common_infrastructure::http::get_async_sync_client(&ENVIRONMENT_SERVICE)
+            .build()
+            .map_err(|e| {
+                tracing::error!("Could not build the HTTP client: {e}");
+                CustomError::from(common_infrastructure::error::CustomErrorInner::Unknown(
+                    common_infrastructure::error::ErrorSeverity::Error,
+                ))
+            })?,
     )
     .auto_download;
     auto_download.podcast_refreshed(podcast_id)?;
@@ -431,7 +442,7 @@ impl MediaEvents for BusEvents {
 }
 
 /// Tells the UI about files coming and going.
-struct UiFileListener;
+struct UiFileListener(crate::server::ChatServerHandle);
 
 impl FileStateListener for UiFileListener {
     fn available(&self, episode_id: &str, podcast_id: &str) {
@@ -441,9 +452,8 @@ impl FileStateListener for UiFileListener {
             .and_then(crate::services::podcast::service::PodcastService::get_podcast);
         match (episode, podcast) {
             (Ok(Some(episode)), Ok(podcast)) => {
-                crate::server::ChatServerHandle::broadcast_podcast_episode_offline_available(
-                    &episode, &podcast,
-                );
+                self.0
+                    .broadcast_podcast_episode_offline_available(&episode, &podcast);
             }
             _ => tracing::warn!("Could not announce the download of episode {episode_id}"),
         }
@@ -454,9 +464,7 @@ impl FileStateListener for UiFileListener {
             .and_then(|id| crate::episodes::episodes().get_podcast_episode_by_internal_id(id))
         {
             Ok(Some(episode)) => {
-                crate::server::ChatServerHandle::broadcast_podcast_episode_deleted_locally(
-                    &episode,
-                );
+                self.0.broadcast_podcast_episode_deleted_locally(&episode);
             }
             _ => tracing::warn!("Could not announce the removal of episode {episode_id}"),
         }

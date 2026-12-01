@@ -11,16 +11,17 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 /// Shows the jobs' status in the UI.
-struct UiJobListener;
+struct UiJobListener(ChatServerHandle);
 
 impl JobListener for UiJobListener {
     fn status_changed(&self, episode_id: &str, status: &str, error: Option<&str>) {
-        ChatServerHandle::broadcast_transcription_status(episode_id, status, error);
+        self.0
+            .broadcast_transcription_status(episode_id, status, error);
     }
 }
 
 /// Runs the transcription worker while a Whisper backend is configured.
-pub async fn run_transcription_worker() {
+pub async fn run_transcription_worker(ui: ChatServerHandle) {
     let Some(config) = ENVIRONMENT_SERVICE.transcription_config.clone() else {
         tracing::info!("Transcription worker not starting: no transcription backend configured");
         return;
@@ -30,7 +31,7 @@ pub async fn run_transcription_worker() {
         Arc::new(TranscriptionJobRepositoryImpl::new(database())),
         Arc::new(crate::services::transcript::service::default_service()),
         Arc::new(crate::media::TranscriptSources),
-        Arc::new(UiJobListener),
+        Arc::new(UiJobListener(ui)),
         Arc::new(AtomicBool::new(false)),
     )
     .await;
