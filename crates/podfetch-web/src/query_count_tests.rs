@@ -145,8 +145,18 @@ async fn listings_do_not_run_more_queries_for_more_rows() {
         "timeline: {timeline_few} queries for 3 episodes, {timeline_many} for 30"
     );
 
-    // Measurement run: report the counts (replaced by budgets afterwards).
-    panic!(
-        "MEASURED podcasts={podcasts_few}/{podcasts_many} episodes={episodes_few}/{episodes_many} timeline={timeline_few}/{timeline_many}"
+    // The counts measured when this test was written (incl. the
+    // authentication lookups). Raising a budget needs a reason.
+    assert!(
+        podcasts_few <= 10,
+        "podcast list: {podcasts_few} queries, budget 10"
+    );
+    assert!(
+        episodes_few <= 10,
+        "episode list: {episodes_few} queries, budget 10"
+    );
+    assert!(
+        timeline_few <= 18,
+        "timeline: {timeline_few} queries, budget 18"
     );
 }
