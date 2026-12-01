@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import type { components } from '../../schema'
 import { generatePodcastDefaultSettings } from './PodcastDefaultSettings'
-import type {components} from "../../schema";
 
-type Setting = components["schemas"]["Setting"]
+type Setting = components['schemas']['Setting']
 
 const globalSettings: Setting = {
     id: 'global',

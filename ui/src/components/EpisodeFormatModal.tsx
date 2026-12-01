@@ -16,9 +16,7 @@ export const EpisodeFormatModal: FC<EpisodeFormatModalProps> = ({ open, onOpenCh
                 <div className="mb-4">
                     <DialogTitle render={<Heading2 className="inline align-middle mr-2">{heading}</Heading2>} />
                 </div>
-                <div className="w-96">
-                    {children}
-                </div>
+                <div className="w-96">{children}</div>
             </DialogContent>
         </Dialog>
     )

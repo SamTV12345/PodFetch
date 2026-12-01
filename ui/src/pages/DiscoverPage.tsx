@@ -1,14 +1,14 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { type FC, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {getKey} from '../api/queryKeys'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
-import { $api } from '../utils/http'
-import { Heading1 } from '../components/Heading1'
+import type { components } from '../../schema'
+import { getKey } from '../api/queryKeys'
 import { CustomButtonPrimary } from '../components/CustomButtonPrimary'
 import { CustomSelect, type Option } from '../components/CustomSelect'
+import { Heading1 } from '../components/Heading1'
 import { handleAddPodcast } from '../utils/ErrorSnackBarResponses'
-import type { components } from '../../schema'
+import { $api } from '../utils/http'
 
 type Tab = 'for-you' | 'trending' | 'charts' | 'categories'
 const TABS: Tab[] = ['for-you', 'trending', 'charts', 'categories']
@@ -46,10 +46,7 @@ export const DiscoverPage: FC = () => {
     const navigate = useNavigate()
     const { tab: tabParam } = useParams<{ tab?: string }>()
     const tab: Tab = (TABS as string[]).includes(tabParam ?? '') ? (tabParam as Tab) : DEFAULT_TAB
-    const setTab = useCallback(
-        (next: Tab) => navigate(`/discover/${next}`),
-        [navigate],
-    )
+    const setTab = useCallback((next: Tab) => navigate(`/discover/${next}`), [navigate])
     const [chartCountry, setChartCountry] = useState('')
     const [chartGenre, setChartGenre] = useState('')
     const [trendingCat, setTrendingCat] = useState('')
@@ -68,12 +65,7 @@ export const DiscoverPage: FC = () => {
         }
     }, [meQuery.data?.country, chartCountry])
 
-    const categoriesQuery = $api.useSuspenseQuery(
-        'get',
-        '/api/v1/discover/categories',
-        {},
-        { staleTime: Infinity },
-    )
+    const categoriesQuery = $api.useSuspenseQuery('get', '/api/v1/discover/categories', {}, { staleTime: Infinity })
 
     const forYouQuery = $api.useQuery(
         'get',
@@ -197,9 +189,17 @@ export const DiscoverPage: FC = () => {
 
             <div role="tablist" className="flex gap-2 mt-6 mb-4 border-b ui-border">
                 <TabButton label={t('discover-for-you')} active={tab === 'for-you'} onClick={() => setTab('for-you')} />
-                <TabButton label={t('discover-trending')} active={tab === 'trending'} onClick={() => setTab('trending')} />
+                <TabButton
+                    label={t('discover-trending')}
+                    active={tab === 'trending'}
+                    onClick={() => setTab('trending')}
+                />
                 <TabButton label={t('discover-charts')} active={tab === 'charts'} onClick={() => setTab('charts')} />
-                <TabButton label={t('discover-categories')} active={tab === 'categories'} onClick={() => setTab('categories')} />
+                <TabButton
+                    label={t('discover-categories')}
+                    active={tab === 'categories'}
+                    onClick={() => setTab('categories')}
+                />
             </div>
 
             {tab === 'for-you' && (
@@ -213,7 +213,9 @@ export const DiscoverPage: FC = () => {
             {tab === 'trending' && (
                 <section>
                     <div className="flex items-center gap-3 mb-4">
-                        <label className="text-sm ui-text-muted" htmlFor="trending-category">{t('discover-category')}</label>
+                        <label className="text-sm ui-text-muted" htmlFor="trending-category">
+                            {t('discover-category')}
+                        </label>
                         <CustomSelect
                             id="trending-category"
                             options={categoryOptions}
@@ -232,7 +234,9 @@ export const DiscoverPage: FC = () => {
             {tab === 'charts' && (
                 <section>
                     <div className="flex flex-wrap items-center gap-3 mb-4">
-                        <label className="text-sm ui-text-muted" htmlFor="chart-country">{t('discover-country')}</label>
+                        <label className="text-sm ui-text-muted" htmlFor="chart-country">
+                            {t('discover-country')}
+                        </label>
                         <CustomSelect
                             id="chart-country"
                             options={COUNTRY_OPTIONS}
@@ -240,7 +244,9 @@ export const DiscoverPage: FC = () => {
                             onChange={(v) => setChartCountry(v)}
                             placeholder={t('discover-country')}
                         />
-                        <label className="text-sm ui-text-muted" htmlFor="chart-genre">{t('discover-genre')}</label>
+                        <label className="text-sm ui-text-muted" htmlFor="chart-genre">
+                            {t('discover-genre')}
+                        </label>
                         <CustomSelect
                             id="chart-genre"
                             options={genreOptions}
@@ -263,7 +269,8 @@ export const DiscoverPage: FC = () => {
             {tab === 'categories' && (
                 <section className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                     {(categoriesQuery.data ?? []).map((c: Category) => (
-                        <button type="button"
+                        <button
+                            type="button"
                             key={c.podindexId}
                             className="ui-surface rounded-xl py-4 text-left px-4 hover:ui-bg-accent-subtle"
                             onClick={() => {
@@ -312,7 +319,9 @@ const LocaleBar: FC<{
     return (
         <div className="ui-surface rounded-xl p-4 mt-4 flex flex-wrap items-center gap-3">
             <span className="text-sm ui-text-muted">{t('discover-locale-hint')}</span>
-            <label className="text-sm ui-text-muted" htmlFor="for-you-country">{t('discover-country')}</label>
+            <label className="text-sm ui-text-muted" htmlFor="for-you-country">
+                {t('discover-country')}
+            </label>
             <CustomSelect
                 id="for-you-country"
                 options={COUNTRY_OPTIONS}
@@ -320,7 +329,9 @@ const LocaleBar: FC<{
                 onChange={(v) => setCountry(v)}
                 placeholder={t('discover-country')}
             />
-            <label className="text-sm ui-text-muted" htmlFor="for-you-language">{t('discover-language')}</label>
+            <label className="text-sm ui-text-muted" htmlFor="for-you-language">
+                {t('discover-language')}
+            </label>
             <CustomSelect
                 id="for-you-language"
                 options={LANGUAGE_OPTIONS}

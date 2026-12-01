@@ -4,6 +4,7 @@ import {
     createCodeChallenge,
     isExpectedState,
     OIDC_STATE_KEY,
+    type OidcConfig,
     PKCE_VERIFIER_KEY,
     randomUrlSafeString,
     readCallback,
@@ -11,7 +12,6 @@ import {
     startLogin,
     takeLoginError,
     urlAfterCallback,
-    type OidcConfig,
 } from './oidc'
 
 const pocketId: OidcConfig = {
@@ -40,10 +40,12 @@ describe('buildAuthorizationUrl', () => {
     })
 
     it('keeps query parameters that are part of the configured endpoint', () => {
-        const url = new URL(buildAuthorizationUrl(
-            { ...pocketId, authorizationEndpoint: 'https://idp.example.com/oauth2/auth?tenant=home' },
-            { state: 's', codeChallenge: 'c' },
-        ))
+        const url = new URL(
+            buildAuthorizationUrl(
+                { ...pocketId, authorizationEndpoint: 'https://idp.example.com/oauth2/auth?tenant=home' },
+                { state: 's', codeChallenge: 'c' },
+            ),
+        )
         expect(url.searchParams.get('tenant')).toBe('home')
         expect(url.searchParams.get('state')).toBe('s')
     })
@@ -52,13 +54,17 @@ describe('buildAuthorizationUrl', () => {
 describe('readCallback', () => {
     it('detects an authorization code with state', () => {
         expect(readCallback('?code=abc&state=xyz&iss=https%3A%2F%2Fid.example.com')).toEqual({
-            kind: 'code', code: 'abc', state: 'xyz',
+            kind: 'code',
+            code: 'abc',
+            state: 'xyz',
         })
     })
 
     it('detects provider errors instead of treating them as "not logged in yet"', () => {
         expect(readCallback('?error=invalid_state&error_description=The+state+is+missing')).toEqual({
-            kind: 'error', error: 'invalid_state', description: 'The state is missing',
+            kind: 'error',
+            error: 'invalid_state',
+            description: 'The state is missing',
         })
     })
 
@@ -86,10 +92,12 @@ describe('urlAfterCallback', () => {
     })
 
     it('stays on other pages and keeps unrelated parameters', () => {
-        expect(urlAfterCallback(
-            { pathname: '/ui/podcasts', search: '?code=a&state=b&session_state=c&iss=d&tab=1' },
-            '/ui/',
-        )).toBe('/ui/podcasts?tab=1')
+        expect(
+            urlAfterCallback(
+                { pathname: '/ui/podcasts', search: '?code=a&state=b&session_state=c&iss=d&tab=1' },
+                '/ui/',
+            ),
+        ).toBe('/ui/podcasts?tab=1')
     })
 })
 
@@ -101,8 +109,9 @@ describe('random values and PKCE', () => {
     })
 
     it('computes the S256 code challenge (RFC 7636 appendix B)', async () => {
-        expect(await createCodeChallenge('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'))
-            .toBe('E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM')
+        expect(await createCodeChallenge('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk')).toBe(
+            'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
+        )
     })
 })
 

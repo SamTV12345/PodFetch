@@ -1,14 +1,14 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {getKey} from '../api/queryKeys'
-import { useQueryClient } from '@tanstack/react-query'
-import { $api } from '../utils/http'
+import { getKey } from '../api/queryKeys'
+import { Chip } from '../components/Chip'
 import { CustomButtonPrimary } from '../components/CustomButtonPrimary'
 import { CustomInput } from '../components/CustomInput'
-import { useSnackbar } from '../utils/toast'
-import { ADMIN_ROLE } from '../models/constants'
-import { Chip } from '../components/Chip'
 import { LoadingSkeletonSpan } from '../components/ui/LoadingSkeletonSpan'
+import { ADMIN_ROLE } from '../models/constants'
+import { $api } from '../utils/http'
+import { useSnackbar } from '../utils/toast'
 
 export const MopidyIntegration = () => {
     const { t } = useTranslation()
@@ -29,8 +29,7 @@ export const MopidyIntegration = () => {
     const testServer = $api.useMutation('post', '/api/v1/mopidy/servers/test')
     const deleteServer = $api.useMutation('delete', '/api/v1/mopidy/servers/{id}')
 
-    const invalidate = () =>
-        queryClient.invalidateQueries({ queryKey: getKey('/api/v1/mopidy/servers') })
+    const invalidate = () => queryClient.invalidateQueries({ queryKey: getKey('/api/v1/mopidy/servers') })
 
     const onTest = async () => {
         try {
@@ -79,25 +78,27 @@ export const MopidyIntegration = () => {
                     </label>
                     <label className="flex flex-col gap-1 text-sm ui-text" htmlFor="mopidy-server-url">
                         {t('mopidy-server-url')}
-                        <CustomInput id="mopidy-server-url" placeholder="http://mopidy.local:6680" value={url} onChange={(e) => setUrl(e.target.value)} />
+                        <CustomInput
+                            id="mopidy-server-url"
+                            placeholder="http://mopidy.local:6680"
+                            value={url}
+                            onChange={(e) => setUrl(e.target.value)}
+                        />
                     </label>
                     <label className="flex items-center gap-2 text-sm ui-text">
                         <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} />
                         {t('mopidy-server-shared')}
                     </label>
                     <div className="flex gap-2">
-                        <button type="button"
+                        <button
+                            type="button"
                             className="ui-bg-surface hover:bg-(--surface-hover) px-3 py-2 rounded-md text-sm ui-text"
                             onClick={onTest}
                             disabled={!url || testServer.isPending}
                         >
                             {t('mopidy-test-connection')}
                         </button>
-                        <CustomButtonPrimary
-                            onClick={onAdd}
-                            disabled={!name || !url}
-                            loading={addServer.isPending}
-                        >
+                        <CustomButtonPrimary onClick={onAdd} disabled={!name || !url} loading={addServer.isPending}>
                             {t('mopidy-add-server')}
                         </CustomButtonPrimary>
                     </div>
@@ -117,10 +118,20 @@ export const MopidyIntegration = () => {
                     <tbody>
                         {Array.from({ length: 3 }).map((_, index) => (
                             <tr key={index}>
-                                <td className="px-2 py-4 ui-text"><LoadingSkeletonSpan height="20px" loading /></td>
-                                <td className="px-2 py-4 ui-text"><LoadingSkeletonSpan height="20px" loading /></td>
-                                <td className="px-2 py-4 ui-text"><LoadingSkeletonSpan height="20px" loading /></td>
-                                {isAdmin && <td className="px-2 py-4"><LoadingSkeletonSpan height="20px" loading width="60px" /></td>}
+                                <td className="px-2 py-4 ui-text">
+                                    <LoadingSkeletonSpan height="20px" loading />
+                                </td>
+                                <td className="px-2 py-4 ui-text">
+                                    <LoadingSkeletonSpan height="20px" loading />
+                                </td>
+                                <td className="px-2 py-4 ui-text">
+                                    <LoadingSkeletonSpan height="20px" loading />
+                                </td>
+                                {isAdmin && (
+                                    <td className="px-2 py-4">
+                                        <LoadingSkeletonSpan height="20px" loading width="60px" />
+                                    </td>
+                                )}
                             </tr>
                         ))}
                     </tbody>
@@ -144,12 +155,15 @@ export const MopidyIntegration = () => {
                                 <td className="px-2 py-4 ui-text">{server.url}</td>
                                 <td className="px-2 py-4">
                                     <Chip index={server.kind === 'mopidy_shared' ? 0 : 4}>
-                                        {server.kind === 'mopidy_shared' ? t('mopidy-kind-shared') : t('mopidy-kind-personal')}
+                                        {server.kind === 'mopidy_shared'
+                                            ? t('mopidy-kind-shared')
+                                            : t('mopidy-kind-personal')}
                                     </Chip>
                                 </td>
                                 {isAdmin && (
                                     <td className="px-2 py-4">
-                                        <button type="button"
+                                        <button
+                                            type="button"
                                             className="ui-text-accent hover:underline disabled:opacity-50"
                                             onClick={() => onDelete(server.id)}
                                             disabled={deleteServer.isPending}

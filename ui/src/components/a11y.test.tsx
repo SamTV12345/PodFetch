@@ -7,16 +7,22 @@ import { Switcher } from './Switcher'
 
 const LabelledSwitch = () => {
     const [on, setOn] = useState(false)
-    return <>
-        <label htmlFor="auto">Auto update</label>
-        <Switcher id="auto" checked={on} onChange={setOn} />
-    </>
+    return (
+        <>
+            <label htmlFor="auto">Auto update</label>
+            <Switcher id="auto" checked={on} onChange={setOn} />
+        </>
+    )
 }
 
 describe('IconButton', () => {
     it('is a named button that works with the keyboard', async () => {
         const onClick = vi.fn()
-        render(<IconButton label="Mark as played" onClick={onClick}><svg aria-hidden="true" /></IconButton>)
+        render(
+            <IconButton label="Mark as played" onClick={onClick}>
+                <svg aria-hidden="true" />
+            </IconButton>,
+        )
 
         const button = screen.getByRole('button', { name: 'Mark as played' })
         expect(button).toHaveAttribute('type', 'button')

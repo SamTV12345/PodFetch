@@ -9,10 +9,9 @@ import { Sidebar } from '../components/Sidebar'
 import { $api } from '../utils/http'
 import { connectSocket } from '../utils/socketio'
 
-
 export const Root = () => {
     const user = $api.useQuery('get', '/api/v1/users/{username}', {
-        params: { path: { username: 'me' } }
+        params: { path: { username: 'me' } },
     })
 
     useEffect(() => {

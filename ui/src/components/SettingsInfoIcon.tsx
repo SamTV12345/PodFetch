@@ -1,7 +1,7 @@
-import type { FC } from 'react'
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { useTranslation } from 'react-i18next'
 import { Info } from 'lucide-react'
+import type { FC } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 
 type SettingsInfoIconProps = {
     headerKey: string

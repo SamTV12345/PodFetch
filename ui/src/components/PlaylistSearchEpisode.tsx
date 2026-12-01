@@ -1,20 +1,20 @@
-import {type DragEvent, useMemo, useState} from "react";
-import {useTranslation} from "react-i18next";
-import {ArrowDown, ArrowUp, Trash2} from "lucide-react";
-import type {components} from "../../schema";
-import {EpisodeSearch} from "./EpisodeSearch";
+import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
+import { type DragEvent, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { components } from '../../schema'
+import { EpisodeSearch } from './EpisodeSearch'
 
 type PlaylistSearchEpisodeProps = {
-    items: components["schemas"]["PodcastEpisodeWithHistory"][]
-    setItems: (items: components["schemas"]["PodcastEpisodeWithHistory"][]) => void
+    items: components['schemas']['PodcastEpisodeWithHistory'][]
+    setItems: (items: components['schemas']['PodcastEpisodeWithHistory'][]) => void
 }
 
-export const PlaylistSearchEpisode = ({items, setItems}: PlaylistSearchEpisodeProps)=> {
-    const {t} = useTranslation()
-    const [itemCurrentlyDragged, setItemCurrentlyDragged] = useState<components["schemas"]["PodcastEpisodeDto"]>()
+export const PlaylistSearchEpisode = ({ items, setItems }: PlaylistSearchEpisodeProps) => {
+    const { t } = useTranslation()
+    const [itemCurrentlyDragged, setItemCurrentlyDragged] = useState<components['schemas']['PodcastEpisodeDto']>()
 
     const episodeIds = useMemo(() => {
-        return new Set(items.map(item => item.podcastEpisode.id))
+        return new Set(items.map((item) => item.podcastEpisode.id))
     }, [items])
 
     const moveItem = (from: number, to: number) => {
@@ -28,11 +28,11 @@ export const PlaylistSearchEpisode = ({items, setItems}: PlaylistSearchEpisodePr
         setItems(newItems)
     }
 
-    const addEpisode = (episode: components["schemas"]["PodcastEpisodeDto"]) => {
+    const addEpisode = (episode: components['schemas']['PodcastEpisodeDto']) => {
         if (episodeIds.has(episode.id)) {
             return
         }
-        setItems([...items, {podcastEpisode: episode}])
+        setItems([...items, { podcastEpisode: episode }])
     }
 
     return (
@@ -47,16 +47,10 @@ export const PlaylistSearchEpisode = ({items, setItems}: PlaylistSearchEpisodePr
             <div className="mt-4 rounded-xl border ui-border">
                 <div className="flex items-center justify-between border-b ui-border px-4 py-3">
                     <span className="font-medium">{t('playlists')}</span>
-                    <span className="text-xs ui-text-muted">
-                        {t('item_other', {count: items.length})}
-                    </span>
+                    <span className="text-xs ui-text-muted">{t('item_other', { count: items.length })}</span>
                 </div>
                 <div className="max-h-[18rem] overflow-y-auto">
-                    {!items.length && (
-                        <div className="p-4 text-sm ui-text-muted">
-                            {t('playlist-search-help')}
-                        </div>
-                    )}
+                    {!items.length && <div className="p-4 text-sm ui-text-muted">{t('playlist-search-help')}</div>}
                     {items.map((item, index) => (
                         // biome-ignore lint/a11y/noNoninteractiveElementInteractions lint/a11y/noStaticElementInteractions: drag-and-drop is a mouse shortcut; the move up/down buttons do the same by keyboard
                         <div
@@ -64,7 +58,7 @@ export const PlaylistSearchEpisode = ({items, setItems}: PlaylistSearchEpisodePr
                             className="grid grid-cols-[2rem_1fr_auto] items-center gap-2 border-b ui-border px-3 py-2"
                             draggable
                             onDragStart={(event: DragEvent<HTMLDivElement>) => {
-                                event.dataTransfer.setData("text/plain", index.toString())
+                                event.dataTransfer.setData('text/plain', index.toString())
                                 setItemCurrentlyDragged(item.podcastEpisode)
                             }}
                             onDragOver={(event) => {
@@ -74,7 +68,7 @@ export const PlaylistSearchEpisode = ({items, setItems}: PlaylistSearchEpisodePr
                             }}
                             onDrop={(event) => {
                                 event.preventDefault()
-                                const dragIndex = parseInt(event.dataTransfer.getData("text/plain"))
+                                const dragIndex = parseInt(event.dataTransfer.getData('text/plain'), 10)
                                 moveItem(dragIndex, index)
                             }}
                         >

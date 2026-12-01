@@ -38,8 +38,8 @@ export const startAudioPlayer = async (audioUrl: string, position: number) => {
         applyPosition()
     } else {
         const onReady = () => applyPosition()
-        audioPlayer.addEventListener('loadedmetadata', onReady, {once: true})
-        audioPlayer.addEventListener('canplay', onReady, {once: true})
+        audioPlayer.addEventListener('loadedmetadata', onReady, { once: true })
+        audioPlayer.addEventListener('canplay', onReady, { once: true })
         setTimeout(() => applyPosition(), 1200)
     }
 

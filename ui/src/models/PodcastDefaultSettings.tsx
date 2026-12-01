@@ -1,4 +1,4 @@
-import type {components} from "../../schema";
+import type { components } from '../../schema'
 
 /**
  * Build the per-podcast settings shown when a podcast has no explicit override
@@ -9,7 +9,7 @@ import type {components} from "../../schema";
  */
 export const generatePodcastDefaultSettings = (
     podcastId: string,
-    globalSettings?: components['schemas']['Setting']
+    globalSettings?: components['schemas']['Setting'],
 ) => {
     return {
         activated: false,
@@ -19,16 +19,16 @@ export const generatePodcastDefaultSettings = (
         autoDownload: globalSettings?.autoDownload ?? true,
         autoUpdate: globalSettings?.autoUpdate ?? true,
         directPaths: globalSettings?.directPaths ?? false,
-        episodeFormat: globalSettings?.episodeFormat ?? "",
+        episodeFormat: globalSettings?.episodeFormat ?? '',
         episodeNumbering: globalSettings?.episodeNumbering ?? false,
-        podcastFormat: globalSettings?.podcastFormat ?? "",
+        podcastFormat: globalSettings?.podcastFormat ?? '',
         podcastPrefill: globalSettings?.podcastPrefill ?? 0,
         replaceInvalidCharacters: globalSettings?.replaceInvalidCharacters ?? false,
-        replacementStrategy: globalSettings?.replacementStrategy ?? "replace-with-dash-and-underscore",
+        replacementStrategy: globalSettings?.replacementStrategy ?? 'replace-with-dash-and-underscore',
         useExistingFilename: globalSettings?.useExistingFilename ?? false,
         useOneCoverForAllEpisodes: globalSettings?.useOneCoverForAllEpisodes ?? false,
-        nfoFormat: globalSettings?.nfoFormat ?? "off",
-        coverFilename: globalSettings?.coverFilename ?? "image",
-        autoTranscribe: false
+        nfoFormat: globalSettings?.nfoFormat ?? 'off',
+        coverFilename: globalSettings?.coverFilename ?? 'image',
+        autoTranscribe: false,
     } satisfies components['schemas']['PodcastSetting']
 }

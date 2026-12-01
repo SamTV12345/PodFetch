@@ -1,5 +1,5 @@
-import {type FC, useId, useMemo} from 'react'
-import {Cell, Pie, PieChart, Tooltip} from 'recharts'
+import { type FC, useId, useMemo } from 'react'
+import { Cell, Pie, PieChart, Tooltip } from 'recharts'
 
 interface CustomGaugeChartProps {
     fill?: string | string[]
@@ -14,9 +14,7 @@ const TERABYTE = 1e12
 
 function formatLabel(value: number, unit?: 'capacity' | 'percent') {
     if (unit === 'capacity') {
-        return value > TERABYTE
-            ? `${(value / TERABYTE).toFixed(2)} TB`
-            : `${(value / GIGABYTE).toFixed(2)} GB`
+        return value > TERABYTE ? `${(value / TERABYTE).toFixed(2)} TB` : `${(value / GIGABYTE).toFixed(2)} GB`
     }
     if (unit === 'percent') {
         return `${value.toFixed(2)} %`
@@ -34,13 +32,16 @@ function formatLabel(value: number, unit?: 'capacity' | 'percent') {
  * so a 240° sweep starting at 210° and ending at -30° produces a gauge
  * opening at the bottom.
  */
-export const CustomGaugeChart: FC<CustomGaugeChartProps> = ({fill, labels, labelUnit, max, value}) => {
+export const CustomGaugeChart: FC<CustomGaugeChartProps> = ({ fill, labels, labelUnit, max, value }) => {
     const gradientId = useId()
     const sliderBg = 'var(--slider-bg-color)'
-    const data = useMemo(() => ([
-        {name: labels?.[0] ?? 'used', value},
-        {name: labels?.[1] ?? 'free', value: Math.max(0, max - value)},
-    ]), [labels, value, max])
+    const data = useMemo(
+        () => [
+            { name: labels?.[0] ?? 'used', value },
+            { name: labels?.[1] ?? 'free', value: Math.max(0, max - value) },
+        ],
+        [labels, value, max],
+    )
 
     const usedFill = Array.isArray(fill) ? `url(#${gradientId})` : (fill ?? 'var(--accent-color)')
     const percent = max > 0 ? Math.round((value / max) * 100) : 0
@@ -54,8 +55,8 @@ export const CustomGaugeChart: FC<CustomGaugeChartProps> = ({fill, labels, label
                 {Array.isArray(fill) && (
                     <defs>
                         <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
-                            <stop offset="0%" stopColor={fill[0]}/>
-                            <stop offset="100%" stopColor={fill[1]}/>
+                            <stop offset="0%" stopColor={fill[0]} />
+                            <stop offset="100%" stopColor={fill[1]} />
                         </linearGradient>
                     </defs>
                 )}
@@ -74,8 +75,8 @@ export const CustomGaugeChart: FC<CustomGaugeChartProps> = ({fill, labels, label
                     cornerRadius={16}
                     isAnimationActive={false}
                 >
-                    <Cell fill={usedFill}/>
-                    <Cell fill={sliderBg}/>
+                    <Cell fill={usedFill} />
+                    <Cell fill={sliderBg} />
                 </Pie>
                 {/* Style the tooltip via inline styles - Recharts injects
                     them on the floating wrapper, so Tailwind classes on the

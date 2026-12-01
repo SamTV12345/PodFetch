@@ -1,13 +1,20 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
-import { http, HttpResponse } from 'msw'
+import { HttpResponse, http } from 'msw'
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { API } from '../../test/api'
 import { anEpisode } from '../../test/fixtures'
 import { server } from '../../test/msw/server'
+import {
+    patchEpisode,
+    podcastEpisodesKey,
+    updateCachedEpisode,
+    updateEpisode,
+    usePodcastEpisodes,
+    withPlayedHistory,
+} from './episodes'
 import { getKey, INFINITE } from './queryKeys'
-import { podcastEpisodesKey, patchEpisode, updateCachedEpisode, updateEpisode, usePodcastEpisodes, withPlayedHistory } from './episodes'
 
 // notifyOnChangeProps 'all': renderHook reads the result after the fact, so
 // tracked-property re-renders would miss changes.
@@ -27,9 +34,17 @@ describe('updateCachedEpisode', () => {
         updateCachedEpisode(queryClient, 'b', patchEpisode({ status: true }))
 
         const plain = queryClient.getQueryData<ReturnType<typeof anEpisode>[]>(plainKey)
-        expect(plain?.map((e) => [e.podcastEpisode.episode_id, e.podcastEpisode.status])).toEqual([['a', false], ['b', true]])
-        const paged = queryClient.getQueryData<{ pages: ReturnType<typeof anEpisode>[][] }>(podcastEpisodesKey('podcast-1', false))
-        expect(paged?.pages.flat().map((e) => [e.podcastEpisode.episode_id, e.podcastEpisode.status])).toEqual([['a', false], ['b', true]])
+        expect(plain?.map((e) => [e.podcastEpisode.episode_id, e.podcastEpisode.status])).toEqual([
+            ['a', false],
+            ['b', true],
+        ])
+        const paged = queryClient.getQueryData<{ pages: ReturnType<typeof anEpisode>[][] }>(
+            podcastEpisodesKey('podcast-1', false),
+        )
+        expect(paged?.pages.flat().map((e) => [e.podcastEpisode.episode_id, e.podcastEpisode.status])).toEqual([
+            ['a', false],
+            ['b', true],
+        ])
     })
 })
 
@@ -37,15 +52,35 @@ describe('withPlayedHistory', () => {
     it('records a first play to the end', () => {
         const played = withPlayedHistory(anEpisode({ episode_id: 'a', total_time: 600 }), 600)
 
-        expect(played.podcastHistoryItem).toMatchObject({ action: 'play', episode: 'a', position: 600, total: 600, started: 0 })
+        expect(played.podcastHistoryItem).toMatchObject({
+            action: 'play',
+            episode: 'a',
+            position: 600,
+            total: 600,
+            started: 0,
+        })
     })
 
     it('keeps the existing history and moves it to the end', () => {
-        const episode = anEpisode({ episode_id: 'a' }, {
-            action: 'play', device: 'phone', episode: 'a', podcast: 'podcast-1', position: 30, started: 10, timestamp: '2026-01-01T00:00:00Z',
-        })
+        const episode = anEpisode(
+            { episode_id: 'a' },
+            {
+                action: 'play',
+                device: 'phone',
+                episode: 'a',
+                podcast: 'podcast-1',
+                position: 30,
+                started: 10,
+                timestamp: '2026-01-01T00:00:00Z',
+            },
+        )
 
-        expect(withPlayedHistory(episode, 600).podcastHistoryItem).toMatchObject({ device: 'phone', started: 10, position: 600, total: 600 })
+        expect(withPlayedHistory(episode, 600).podcastHistoryItem).toMatchObject({
+            device: 'phone',
+            started: 10,
+            position: 600,
+            total: 600,
+        })
     })
 })
 
@@ -57,16 +92,22 @@ describe('usePodcastEpisodes', () => {
                 const cursor = new URL(request.url).searchParams.get('last_podcast_episode')
                 cursors.push(cursor)
                 if (cursor === null) {
-                    return HttpResponse.json([anEpisode({ episode_id: 'new', date_of_recording: '2026-02-01T00:00:00Z' })])
+                    return HttpResponse.json([
+                        anEpisode({ episode_id: 'new', date_of_recording: '2026-02-01T00:00:00Z' }),
+                    ])
                 }
                 if (cursor === '2026-02-01T00:00:00Z') {
-                    return HttpResponse.json([anEpisode({ episode_id: 'old', date_of_recording: '2026-01-01T00:00:00Z' })])
+                    return HttpResponse.json([
+                        anEpisode({ episode_id: 'old', date_of_recording: '2026-01-01T00:00:00Z' }),
+                    ])
                 }
                 return HttpResponse.json([])
             }),
         )
         const queryClient = newClient()
-        const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        const wrapper = ({ children }: { children: ReactNode }) => (
+            <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        )
         const { result } = renderHook(() => usePodcastEpisodes('podcast-1', false), { wrapper })
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true))
@@ -96,7 +137,9 @@ describe('updateEpisode', () => {
 
         updateEpisode(queryClient, 'a', patchEpisode({ status: true, local_url: 'http://localhost:3000/a.mp3' }))
 
-        const paged = queryClient.getQueryData<{ pages: ReturnType<typeof anEpisode>[][] }>(podcastEpisodesKey('podcast-1', false))
+        const paged = queryClient.getQueryData<{ pages: ReturnType<typeof anEpisode>[][] }>(
+            podcastEpisodesKey('podcast-1', false),
+        )
         expect(paged?.pages[0]?.[0]?.podcastEpisode.status).toBe(true)
         const queue = useAudioPlayer.getState().queue
         expect(queue.map((e) => [e.podcastEpisode.episode_id, e.podcastEpisode.local_url])).toEqual([

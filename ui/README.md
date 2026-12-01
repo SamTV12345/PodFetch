@@ -2,8 +2,8 @@
 
 ## Features
 
-  * Search and download podcasts
-  * Listen to podcasts
+- Search and download podcasts
+- Listen to podcasts
 
 ## Development
 
@@ -26,9 +26,9 @@ query by role and accessible name, the way a user finds things.
 - The API is mocked with [MSW](https://mswjs.io/). Unhandled requests fail
   the test, so each test declares what the server answers:
 
-  ```tsx
-  server.use(apiGet('/api/v1/users/{username}', aUser({ role: 'admin' })))
-  ```
+    ```tsx
+    server.use(apiGet('/api/v1/users/{username}', aUser({ role: 'admin' })))
+    ```
 
-  `apiGet` (`test/api.ts`) checks the response body against the OpenAPI
-  schema; `test/fixtures.ts` has builders for common objects.
+    `apiGet` (`test/api.ts`) checks the response body against the OpenAPI
+    schema; `test/fixtures.ts` has builders for common objects.

@@ -13,7 +13,8 @@
     "test": "vitest",
     "generate:types": "npx openapi-typescript  http://localhost:8000/api-docs/openapi.json -o ./schema.d.ts",
     "e2e": "playwright test",
-    "lint": "biome lint"
+    "lint": "biome check",
+    "format": "biome check --write"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

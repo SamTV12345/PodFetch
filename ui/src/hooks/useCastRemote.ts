@@ -1,8 +1,8 @@
-import { useSnackbar } from '@/utils/toast'
 import { useTranslation } from 'react-i18next'
-import { $api } from '../utils/http'
-import useCast from '../store/CastSlice'
+import { useSnackbar } from '@/utils/toast'
 import type { components } from '../../schema'
+import useCast from '../store/CastSlice'
+import { $api } from '../utils/http'
 
 type CastControlCommand = components['schemas']['CastControlRequest']
 
@@ -48,16 +48,20 @@ export const useCastRemote = (): CastRemote => {
         positionSecs: activeSession?.positionSecs ?? 0,
         durationSecs: activeSession?.durationSecs ?? 0,
         deviceName: activeSession?.deviceName ?? '',
-        pause: () => send({ cmd: 'pause' }, () =>
-            activeSession && updateStatus(activeSession.sessionId, { state: 'paused' })),
-        resume: () => send({ cmd: 'resume' }, () =>
-            activeSession && updateStatus(activeSession.sessionId, { state: 'playing' })),
+        pause: () =>
+            send({ cmd: 'pause' }, () => activeSession && updateStatus(activeSession.sessionId, { state: 'paused' })),
+        resume: () =>
+            send({ cmd: 'resume' }, () => activeSession && updateStatus(activeSession.sessionId, { state: 'playing' })),
         seek: (positionSecs: number) =>
-            send({ cmd: 'seek', position_secs: positionSecs }, () =>
-                activeSession && updateStatus(activeSession.sessionId, { positionSecs })),
+            send(
+                { cmd: 'seek', position_secs: positionSecs },
+                () => activeSession && updateStatus(activeSession.sessionId, { positionSecs }),
+            ),
         setVolume: (volume: number) =>
-            send({ cmd: 'set_volume', volume }, () =>
-                activeSession && updateStatus(activeSession.sessionId, { volume })),
+            send(
+                { cmd: 'set_volume', volume },
+                () => activeSession && updateStatus(activeSession.sessionId, { volume }),
+            ),
         stop: async () => {
             await send({ cmd: 'stop' })
             setActiveSession(undefined)

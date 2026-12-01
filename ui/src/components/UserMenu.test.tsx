@@ -37,10 +37,7 @@ describe('UserMenu', () => {
     })
 
     it('shows a regular user only their profile', async () => {
-        server.use(
-            apiGet('/api/v1/sys/config', aConfig()),
-            apiGet('/api/v1/users/{username}', aUser({ role: 'user' })),
-        )
+        server.use(apiGet('/api/v1/sys/config', aConfig()), apiGet('/api/v1/users/{username}', aUser({ role: 'user' })))
         await openMenu()
 
         expect(await screen.findByRole('menuitem', { name: 'Profile' })).toBeInTheDocument()

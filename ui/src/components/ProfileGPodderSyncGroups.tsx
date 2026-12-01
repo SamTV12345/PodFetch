@@ -1,9 +1,9 @@
-import { type FC, useState } from 'react'
-import { Globe, Laptop, Monitor, Server, Smartphone, TabletSmartphone, X } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
-import { $api } from '../utils/http'
+import { Globe, Laptop, Monitor, Server, Smartphone, TabletSmartphone, X } from 'lucide-react'
+import { type FC, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { components } from '../../schema'
+import { $api } from '../utils/http'
 import { CustomButtonPrimary } from './CustomButtonPrimary'
 import { CustomButtonSecondary } from './CustomButtonSecondary'
 import { CustomCheckbox } from './CustomCheckbox'
@@ -118,9 +118,10 @@ export const ProfileGPodderSyncGroups: FC = () => {
                         const otherGroup = groups.findIndex((g) => g.includes(d.deviceId))
                         return {
                             value: d.deviceId,
-                            label: otherGroup >= 0
-                                ? `${deviceName(d.deviceId)} (${t('gpodder-in-group', { number: otherGroup + 1 })})`
-                                : deviceName(d.deviceId),
+                            label:
+                                otherGroup >= 0
+                                    ? `${deviceName(d.deviceId)} (${t('gpodder-in-group', { number: otherGroup + 1 })})`
+                                    : deviceName(d.deviceId),
                         }
                     })
                 const mergeOptions = data.groups
@@ -232,9 +233,7 @@ export const ProfileGPodderSyncGroups: FC = () => {
                             <span className="text-xs ui-text-muted">{t('gpodder-create-group-hint')}</span>
                         )}
                         {selected.length > 0 && (
-                            <CustomButtonSecondary onClick={() => setSelected([])}>
-                                {t('cancel')}
-                            </CustomButtonSecondary>
+                            <CustomButtonSecondary onClick={() => setSelected([])}>{t('cancel')}</CustomButtonSecondary>
                         )}
                     </div>
                 )}

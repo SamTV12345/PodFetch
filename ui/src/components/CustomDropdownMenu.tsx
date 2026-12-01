@@ -1,22 +1,17 @@
 import type { FC, ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { NavLink } from 'react-router-dom'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 
 type CustomDropdownMenuProps = {
-    menuItems: Array<MenuItem>,
+    menuItems: Array<MenuItem>
     trigger: ReactNode
 }
 
 export type MenuItem = {
-    icon?: ReactNode,
-    translationKey: string,
-    onClick?: () => void,
+    icon?: ReactNode
+    translationKey: string
+    onClick?: () => void
     path?: string
 }
 
@@ -25,9 +20,7 @@ export const CustomDropdownMenu: FC<CustomDropdownMenuProps> = ({ menuItems, tri
 
     return (
         <DropdownMenu>
-            <DropdownMenuTrigger className="flex items-center">
-                {trigger}
-            </DropdownMenuTrigger>
+            <DropdownMenuTrigger className="flex items-center">{trigger}</DropdownMenuTrigger>
 
             <DropdownMenuContent
                 align="end"
@@ -41,11 +34,13 @@ export const CustomDropdownMenu: FC<CustomDropdownMenuProps> = ({ menuItems, tri
                     >
                         {menuItem.path ? (
                             <NavLink className="flex items-center gap-2 w-full" to={menuItem.path}>
-                                {menuItem.icon}<span>{t(menuItem.translationKey)}</span>
+                                {menuItem.icon}
+                                <span>{t(menuItem.translationKey)}</span>
                             </NavLink>
                         ) : (
                             <>
-                                {menuItem.icon}<span>{t(menuItem.translationKey)}</span>
+                                {menuItem.icon}
+                                <span>{t(menuItem.translationKey)}</span>
                             </>
                         )}
                     </DropdownMenuItem>

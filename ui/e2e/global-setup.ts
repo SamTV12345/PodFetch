@@ -1,11 +1,11 @@
-import { request } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
+import { request } from '@playwright/test'
 import { FEED_BASE, SEED_FILE, type Seed } from './helpers'
 
 const BASE_URL = 'http://127.0.0.1:8000'
 
-const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /**
  * Seeds the freshly started server once for the whole suite: adds the fixture
@@ -26,9 +26,7 @@ export default async function globalSetup() {
 
     const episodeIdsByTitle: Record<string, string> = {}
     for (let attempt = 0; attempt < 90 && Object.keys(episodeIdsByTitle).length < 2; attempt++) {
-        const episodes = await (
-            await api.get(`/api/v1/podcasts/${podcast.id}/episodes?only_unlistened=false`)
-        ).json()
+        const episodes = await (await api.get(`/api/v1/podcasts/${podcast.id}/episodes?only_unlistened=false`)).json()
         for (const e of episodes) {
             if (e.podcastEpisode.status) {
                 episodeIdsByTitle[e.podcastEpisode.name] = e.podcastEpisode.id
@@ -45,9 +43,7 @@ export default async function globalSetup() {
     const smokeEpisodeId = episodeIdsByTitle['Smoke Episode 1']
     let transcriptParsed = false
     for (let attempt = 0; attempt < 60 && !transcriptParsed; attempt++) {
-        const transcripts = await (
-            await api.get(`/api/v1/podcasts/episodes/${smokeEpisodeId}/transcripts`)
-        ).json()
+        const transcripts = await (await api.get(`/api/v1/podcasts/episodes/${smokeEpisodeId}/transcripts`)).json()
         transcriptParsed = transcripts.some((t: any) => t.source === 'feed' && t.status === 'parsed')
         if (!transcriptParsed) {
             await sleep(1000)

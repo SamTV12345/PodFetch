@@ -1,7 +1,7 @@
-import { useTranslation } from 'react-i18next'
-import { Heading1 } from '../components/Heading1'
 import { Mail, Users } from 'lucide-react'
-import {NavLink, Outlet} from "react-router-dom";
+import { useTranslation } from 'react-i18next'
+import { NavLink, Outlet } from 'react-router-dom'
+import { Heading1 } from '../components/Heading1'
 
 export const UserAdminPage = () => {
     const { t } = useTranslation()
@@ -30,7 +30,7 @@ export const UserAdminPage = () => {
                 </ul>
             </div>
 
-            <Outlet/>
+            <Outlet />
         </>
     )
 }

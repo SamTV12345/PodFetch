@@ -1,12 +1,12 @@
-import React, {type FC, useEffect, useMemo, useRef, useState} from 'react'
-import useAudioPlayer, {type AudioPlayerPlay} from '../store/AudioPlayerSlice'
-import {getAudioPlayer} from "../utils/audioPlayer";
-import {useTranslation} from "react-i18next";
-import {usePlaybackLogger} from "../hooks/usePlaybackLogger";
-import {useCastRemote} from "../hooks/useCastRemote";
+import React, { type FC, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useCastRemote } from '../hooks/useCastRemote'
+import { usePlaybackLogger } from '../hooks/usePlaybackLogger'
+import useAudioPlayer, { type AudioPlayerPlay } from '../store/AudioPlayerSlice'
+import { getAudioPlayer } from '../utils/audioPlayer'
 
 type PlayerProgressBarProps = {
-    className?: string,
+    className?: string
     currentPodcastEpisode?: AudioPlayerPlay
 }
 
@@ -25,30 +25,31 @@ const convertToMinutes = (time: number | undefined) => {
     const seconds_p = String(seconds).padStart(2, '0')
 
     if (hours_p === '00') {
-        return minutes_p + ':' + seconds_p.substring(0, 2)
+        return `${minutes_p}:${seconds_p.substring(0, 2)}`
     }
 
-    return hours_p + ':' + minutes_p + ':' + seconds_p.substring(0,2)
+    return `${hours_p}:${minutes_p}:${seconds_p.substring(0, 2)}`
 }
 
 export const PlayerProgressBar: FC<PlayerProgressBarProps> = ({ className, currentPodcastEpisode }) => {
-    const {t} = useTranslation()
+    const { t } = useTranslation()
     const logCurrentPlaybackTime = usePlaybackLogger()
     const cast = useCastRemote()
     const wrapper = useRef<HTMLDivElement>(null)
-    const localMetadata = useAudioPlayer(state => state.metadata)
-    const localMinute = useAudioPlayer(state => state.metadata?.currentTime)
-    const metadata = cast.isCasting && cast.durationSecs > 0
-        ? {
-              currentTime: cast.positionSecs,
-              duration: cast.durationSecs,
-              percentage: (cast.positionSecs / cast.durationSecs) * 100,
-          }
-        : localMetadata
+    const localMetadata = useAudioPlayer((state) => state.metadata)
+    const localMinute = useAudioPlayer((state) => state.metadata?.currentTime)
+    const metadata =
+        cast.isCasting && cast.durationSecs > 0
+            ? {
+                  currentTime: cast.positionSecs,
+                  duration: cast.durationSecs,
+                  percentage: (cast.positionSecs / cast.durationSecs) * 100,
+              }
+            : localMetadata
     const minute = cast.isCasting ? cast.positionSecs : localMinute
     const [isDragging, setIsDragging] = useState(false)
     const [dragPercentage, setDragPercentage] = useState<number | null>(null)
-    const setCurrentTimeUpdatePercentage = useAudioPlayer(state => state.setCurrentTimeUpdatePercentage)
+    const setCurrentTimeUpdatePercentage = useAudioPlayer((state) => state.setCurrentTimeUpdatePercentage)
 
     const totalDuration = useMemo(() => {
         return convertToMinutes(metadata?.duration)
@@ -129,9 +130,8 @@ export const PlayerProgressBar: FC<PlayerProgressBarProps> = ({ className, curre
         if (!audioPlayer) {
             return
         }
-        const knownDuration = Number.isFinite(audioPlayer.duration) && audioPlayer.duration > 0
-            ? audioPlayer.duration
-            : metadata.duration
+        const knownDuration =
+            Number.isFinite(audioPlayer.duration) && audioPlayer.duration > 0 ? audioPlayer.duration : metadata.duration
         const newTime = Math.floor((percentage / 100) * knownDuration)
         audioPlayer.currentTime = newTime
         setCurrentTimeUpdatePercentage(percentage)
@@ -172,9 +172,10 @@ export const PlayerProgressBar: FC<PlayerProgressBarProps> = ({ className, curre
             if (!audioPlayer) {
                 return
             }
-            const knownDuration = Number.isFinite(audioPlayer.duration) && audioPlayer.duration > 0
-                ? audioPlayer.duration
-                : metadata.duration
+            const knownDuration =
+                Number.isFinite(audioPlayer.duration) && audioPlayer.duration > 0
+                    ? audioPlayer.duration
+                    : metadata.duration
             const newTime = Math.floor((dragPercentage / 100) * knownDuration)
             audioPlayer.currentTime = newTime
             setCurrentTimeUpdatePercentage(dragPercentage)
@@ -202,7 +203,10 @@ export const PlayerProgressBar: FC<PlayerProgressBarProps> = ({ className, curre
         }
     }, [isDragging, dragPercentage, currentPodcastEpisode, metadata])
 
-    const displayPercentage = Math.max(0, Math.min(100, isDragging && dragPercentage !== null ? dragPercentage : (metadata?.percentage ?? 0)))
+    const displayPercentage = Math.max(
+        0,
+        Math.min(100, isDragging && dragPercentage !== null ? dragPercentage : (metadata?.percentage ?? 0)),
+    )
 
     return (
         <div aria-controls="playbar" className="flex items-center gap-3">
@@ -222,10 +226,8 @@ export const PlayerProgressBar: FC<PlayerProgressBarProps> = ({ className, curre
                 onKeyDown={handleKeyDown}
                 onMouseDown={handleMouseDown}
             >
-                <div className="relative ui-slider-fill h-1 text-right" style={{width: displayPercentage + '%'}}>
-                    <span
-                        className="absolute -right-1 -top-1 ui-slider-fill h-3 w-3 rounded-full cursor-grab active:cursor-grabbing">
-                    </span>
+                <div className="relative ui-slider-fill h-1 text-right" style={{ width: `${displayPercentage}%` }}>
+                    <span className="absolute -right-1 -top-1 ui-slider-fill h-3 w-3 rounded-full cursor-grab active:cursor-grabbing"></span>
                 </div>
             </div>
 

@@ -1,22 +1,22 @@
-import {useMemo, useState} from 'react'
-import {useQueryClient} from '@tanstack/react-query'
-import {removeFromTriageList, useTriageList} from '../api/episodes'
-import {getKey} from '../api/queryKeys'
-import {useTranslation} from 'react-i18next'
-import {$api} from "../utils/http"
-import type {components} from "../../schema"
-import {Heading1} from "../components/Heading1"
-import {EpisodeTriageRow} from "../components/EpisodeTriageRow"
-import {InfiniteScrollSentinel} from "../components/InfiniteScrollSentinel"
-import {ConfirmModal} from "../components/ConfirmModal"
-import {CustomButtonPrimary} from "../components/CustomButtonPrimary"
-import {useSnackbar} from "@/utils/toast"
+import { useQueryClient } from '@tanstack/react-query'
+import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useSnackbar } from '@/utils/toast'
+import type { components } from '../../schema'
+import { removeFromTriageList, useTriageList } from '../api/episodes'
+import { getKey } from '../api/queryKeys'
+import { ConfirmModal } from '../components/ConfirmModal'
+import { CustomButtonPrimary } from '../components/CustomButtonPrimary'
+import { EpisodeTriageRow } from '../components/EpisodeTriageRow'
+import { Heading1 } from '../components/Heading1'
+import { InfiniteScrollSentinel } from '../components/InfiniteScrollSentinel'
+import { $api } from '../utils/http'
 
-type Item = components["schemas"]["PodcastEpisodeWithHistory"]
+type Item = components['schemas']['PodcastEpisodeWithHistory']
 
 export const InboxPage = () => {
-    const {t} = useTranslation()
-    const {enqueueSnackbar} = useSnackbar()
+    const { t } = useTranslation()
+    const { enqueueSnackbar } = useSnackbar()
     const queryClient = useQueryClient()
     const inbox = useTriageList('/api/v1/episodes/inbox')
     const items = useMemo(() => inbox.data?.pages.flat() ?? [], [inbox.data])
@@ -26,12 +26,12 @@ export const InboxPage = () => {
 
     const triage = async (item: Item, status: 'queued' | 'dismissed') => {
         await triageMutation.mutateAsync({
-            params: {path: {id: item.podcastEpisode.id}},
-            body: {status},
+            params: { path: { id: item.podcastEpisode.id } },
+            body: { status },
         })
         removeFromTriageList(queryClient, '/api/v1/episodes/inbox', item.podcastEpisode.id)
         if (status === 'queued') {
-            void queryClient.invalidateQueries({queryKey: getKey('/api/v1/episodes/waiting-list')})
+            void queryClient.invalidateQueries({ queryKey: getKey('/api/v1/episodes/waiting-list') })
         }
         enqueueSnackbar(t(status === 'queued' ? 'episode-queued' : 'episode-dismissed'), {
             variant: 'success',
@@ -42,7 +42,7 @@ export const InboxPage = () => {
         setConfirmOpen(false)
         await clearMutation.mutateAsync({})
         removeFromTriageList(queryClient, '/api/v1/episodes/inbox', 'all')
-        enqueueSnackbar(t('inbox-cleared'), {variant: 'success'})
+        enqueueSnackbar(t('inbox-cleared'), { variant: 'success' })
     }
 
     return (
@@ -53,9 +53,7 @@ export const InboxPage = () => {
                     <p className="text-sm ui-text-muted mt-1">{t('inbox-subtitle')}</p>
                 </div>
                 {items.length > 0 && (
-                    <CustomButtonPrimary onClick={() => setConfirmOpen(true)}>
-                        {t('clear-inbox')}
-                    </CustomButtonPrimary>
+                    <CustomButtonPrimary onClick={() => setConfirmOpen(true)}>{t('clear-inbox')}</CustomButtonPrimary>
                 )}
             </div>
 

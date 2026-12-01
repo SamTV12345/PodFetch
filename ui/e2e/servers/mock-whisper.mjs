@@ -26,7 +26,7 @@ http.createServer((req, res) => {
     }
     if (req.method === 'POST' && req.url === '/control/mode') {
         let body = ''
-        req.on('data', chunk => (body += chunk))
+        req.on('data', (chunk) => (body += chunk))
         req.on('end', () => {
             mode = JSON.parse(body || '{}').mode === 'fail' ? 'fail' : 'ok'
             res.writeHead(200)

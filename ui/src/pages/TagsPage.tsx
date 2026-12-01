@@ -1,27 +1,27 @@
-import {Heading1} from "../components/Heading1";
-import {useTranslation} from "react-i18next";
-import {getKey} from '../api/queryKeys'
-import {useMemo, useState} from "react";
-import {CustomInput} from "../components/CustomInput";
-import {$api} from "../utils/http";
-import {LoadingSkeletonSpan} from "../components/ui/LoadingSkeletonSpan";
-import {useQueryClient} from "@tanstack/react-query";
-import {CustomButtonPrimary} from "../components/CustomButtonPrimary";
-import {CustomButtonSecondary} from "../components/CustomButtonSecondary";
-import {CustomSelect, type Option} from "../components/CustomSelect";
-import type {components} from "../../schema";
+import { useQueryClient } from '@tanstack/react-query'
+import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { components } from '../../schema'
+import { getKey } from '../api/queryKeys'
+import { CustomButtonPrimary } from '../components/CustomButtonPrimary'
+import { CustomButtonSecondary } from '../components/CustomButtonSecondary'
+import { CustomInput } from '../components/CustomInput'
+import { CustomSelect, type Option } from '../components/CustomSelect'
+import { Heading1 } from '../components/Heading1'
+import { LoadingSkeletonSpan } from '../components/ui/LoadingSkeletonSpan'
+import { $api } from '../utils/http'
 
-type TagColor = "Green" | "Red" | "Blue"
+type TagColor = 'Green' | 'Red' | 'Blue'
 
 type TagDraft = {
-    name: string,
+    name: string
     color: TagColor
 }
 
-const tagColorValues: { value: TagColor, labelKey: string }[] = [
-    {value: 'Green', labelKey: 'color-green'},
-    {value: 'Red', labelKey: 'color-red'},
-    {value: 'Blue', labelKey: 'color-blue'}
+const tagColorValues: { value: TagColor; labelKey: string }[] = [
+    { value: 'Green', labelKey: 'color-green' },
+    { value: 'Red', labelKey: 'color-red' },
+    { value: 'Blue', labelKey: 'color-blue' },
 ]
 
 const normalizeTagColor = (value: string): TagColor => {
@@ -42,8 +42,8 @@ const tagDotColorClass = (color: string) => {
     }
 }
 
-export const TagsPage = ()=>{
-    const {t}  = useTranslation()
+export const TagsPage = () => {
+    const { t } = useTranslation()
     const tags = $api.useQuery('get', '/api/v1/tags')
     const queryClient = useQueryClient()
     const createTagMutation = $api.useMutation('post', '/api/v1/tags')
@@ -55,10 +55,14 @@ export const TagsPage = ()=>{
     const [drafts, setDrafts] = useState<Record<string, TagDraft>>({})
 
     const availableTags = tags.data ?? []
-    const tagColorOptions: Option[] = useMemo(() => tagColorValues.map((color) => ({
-        value: color.value,
-        label: t(color.labelKey)
-    })), [t])
+    const tagColorOptions: Option[] = useMemo(
+        () =>
+            tagColorValues.map((color) => ({
+                value: color.value,
+                label: t(color.labelKey),
+            })),
+        [t],
+    )
 
     const filteredTags = useMemo(() => {
         const query = search.trim().toLowerCase()
@@ -66,11 +70,11 @@ export const TagsPage = ()=>{
             return availableTags
         }
 
-        return availableTags.filter(tag => tag.name.toLowerCase().includes(query))
+        return availableTags.filter((tag) => tag.name.toLowerCase().includes(query))
     }, [availableTags, search])
 
-    const setTagsCache = (updater: (prev: components["schemas"]["Tag"][]) => components["schemas"]["Tag"][]) => {
-        queryClient.setQueryData(['get', '/api/v1/tags'], (oldData?: components["schemas"]["Tag"][]) => {
+    const setTagsCache = (updater: (prev: components['schemas']['Tag'][]) => components['schemas']['Tag'][]) => {
+        queryClient.setQueryData(['get', '/api/v1/tags'], (oldData?: components['schemas']['Tag'][]) => {
             if (!oldData) {
                 return oldData
             }
@@ -80,11 +84,13 @@ export const TagsPage = ()=>{
 
     const getTagKey = (id: string | number) => String(id)
 
-    const getTagDraft = (tag: components["schemas"]["Tag"]): TagDraft => {
-        return drafts[getTagKey(tag.id)] ?? {
-            name: tag.name,
-            color: normalizeTagColor(tag.color)
-        }
+    const getTagDraft = (tag: components['schemas']['Tag']): TagDraft => {
+        return (
+            drafts[getTagKey(tag.id)] ?? {
+                name: tag.name,
+                color: normalizeTagColor(tag.color),
+            }
+        )
     }
 
     const updateTagDraft = (id: string | number, patch: Partial<TagDraft>) => {
@@ -92,9 +98,9 @@ export const TagsPage = ()=>{
         setDrafts((prev) => ({
             ...prev,
             [key]: {
-                ...(prev[key] ?? {name: '', color: 'Green'}),
-                ...patch
-            } as TagDraft
+                ...(prev[key] ?? { name: '', color: 'Green' }),
+                ...patch,
+            } as TagDraft,
         }))
     }
 
@@ -104,7 +110,7 @@ export const TagsPage = ()=>{
             if (!(key in prev)) {
                 return prev
             }
-            const next = {...prev}
+            const next = { ...prev }
             delete next[key]
             return next
         })
@@ -132,23 +138,25 @@ export const TagsPage = ()=>{
             return
         }
 
-        createTagMutation.mutateAsync({
-            body: {
-                name: normalizedName,
-                color: newTagColor
-            }
-        }).then((createdTag) => {
-            if (!createdTag) {
-                return
-            }
+        createTagMutation
+            .mutateAsync({
+                body: {
+                    name: normalizedName,
+                    color: newTagColor,
+                },
+            })
+            .then((createdTag) => {
+                if (!createdTag) {
+                    return
+                }
 
-            setTagsCache((oldTags) => [...oldTags, createdTag])
-            setNewTagName('')
-            setNewTagColor('Green')
-        })
+                setTagsCache((oldTags) => [...oldTags, createdTag])
+                setNewTagName('')
+                setNewTagColor('Green')
+            })
     }
 
-    const saveTag = (tag: components["schemas"]["Tag"]) => {
+    const saveTag = (tag: components['schemas']['Tag']) => {
         const draft = getTagDraft(tag)
         const normalizedName = draft.name.trim()
         const color = normalizeTagColor(draft.color)
@@ -156,47 +164,57 @@ export const TagsPage = ()=>{
             return
         }
 
-        updateTagMutation.mutate({
-            params: {
-                path: {
-                    tag_id: tag.id
-                }
+        updateTagMutation.mutate(
+            {
+                params: {
+                    path: {
+                        tag_id: tag.id,
+                    },
+                },
+                body: {
+                    name: normalizedName,
+                    color,
+                },
             },
-            body: {
-                name: normalizedName,
-                color
-            }
-        }, {
-            onSuccess: () => {
-                setTagsCache((oldTags) => oldTags.map((existingTag) => {
-                    if (String(existingTag.id) !== String(tag.id)) {
-                        return existingTag
-                    }
-                    return {
-                        ...existingTag,
-                        name: normalizedName,
-                        color
-                    }
-                }))
-                clearTagDraft(tag.id)
-            }
-        })
+            {
+                onSuccess: () => {
+                    setTagsCache((oldTags) =>
+                        oldTags.map((existingTag) => {
+                            if (String(existingTag.id) !== String(tag.id)) {
+                                return existingTag
+                            }
+                            return {
+                                ...existingTag,
+                                name: normalizedName,
+                                color,
+                            }
+                        }),
+                    )
+                    clearTagDraft(tag.id)
+                },
+            },
+        )
     }
 
-    const deleteTag = (tag: components["schemas"]["Tag"]) => {
-        deleteTagMutation.mutate({
-            params: {
-                path: {
-                    tag_id: tag.id
-                }
-            }
-        }, {
-            onSuccess: () => {
-                setTagsCache((oldTags) => oldTags.filter((existingTag) => String(existingTag.id) !== String(tag.id)))
-                clearTagDraft(tag.id)
-                queryClient.invalidateQueries({queryKey: getKey('/api/v1/podcasts/search')})
-            }
-        })
+    const deleteTag = (tag: components['schemas']['Tag']) => {
+        deleteTagMutation.mutate(
+            {
+                params: {
+                    path: {
+                        tag_id: tag.id,
+                    },
+                },
+            },
+            {
+                onSuccess: () => {
+                    setTagsCache((oldTags) =>
+                        oldTags.filter((existingTag) => String(existingTag.id) !== String(tag.id)),
+                    )
+                    clearTagDraft(tag.id)
+                    queryClient.invalidateQueries({ queryKey: getKey('/api/v1/podcasts/search') })
+                },
+            },
+        )
     }
 
     return (
@@ -235,56 +253,80 @@ export const TagsPage = ()=>{
             </div>
 
             <div className="rounded-xl border ui-border overflow-hidden">
-                {(tags.isLoading || !tags.data) ? (
-                    Array.from({length: 5}).map((_, index) => (
-                        <div key={index} className="grid gap-2 p-3 border-b ui-border-b md:grid-cols-[1fr_auto_auto_auto]">
-                            <LoadingSkeletonSpan height="30px" loading={true}/>
-                            <LoadingSkeletonSpan height="30px" loading={true}/>
-                            <LoadingSkeletonSpan height="30px" loading={true}/>
-                            <LoadingSkeletonSpan height="30px" loading={true}/>
+                {tags.isLoading || !tags.data ? (
+                    Array.from({ length: 5 }).map((_, index) => (
+                        <div
+                            key={index}
+                            className="grid gap-2 p-3 border-b ui-border-b md:grid-cols-[1fr_auto_auto_auto]"
+                        >
+                            <LoadingSkeletonSpan height="30px" loading={true} />
+                            <LoadingSkeletonSpan height="30px" loading={true} />
+                            <LoadingSkeletonSpan height="30px" loading={true} />
+                            <LoadingSkeletonSpan height="30px" loading={true} />
                         </div>
                     ))
                 ) : availableTags.length === 0 ? (
                     <div className="p-4 text-sm ui-text-muted">{t('no-tags-created')}</div>
                 ) : filteredTags.length === 0 ? (
-                    <div className="p-4 text-sm ui-text-muted">{t('no-results-found-for')} "{search}"</div>
+                    <div className="p-4 text-sm ui-text-muted">
+                        {t('no-results-found-for')} "{search}"
+                    </div>
                 ) : (
                     filteredTags.map((tag) => {
                         const draft = getTagDraft(tag)
                         const normalizedName = draft.name.trim()
-                        const hasChanges = normalizedName !== tag.name || normalizeTagColor(draft.color) !== normalizeTagColor(tag.color)
-                        const saveDisabled = !hasChanges || !normalizedName || isDuplicateName(normalizedName, tag.id) || updateTagMutation.isPending
+                        const hasChanges =
+                            normalizedName !== tag.name ||
+                            normalizeTagColor(draft.color) !== normalizeTagColor(tag.color)
+                        const saveDisabled =
+                            !hasChanges ||
+                            !normalizedName ||
+                            isDuplicateName(normalizedName, tag.id) ||
+                            updateTagMutation.isPending
 
-                        return <div className="grid items-center gap-2 p-3 border-b last:border-b-0 ui-border-b md:grid-cols-[1fr_8rem_auto_auto]" key={tag.id}>
-                            <div className="grid grid-cols-[auto_1fr] items-center gap-2">
-                                <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${tagDotColorClass(draft.color)}`}></span>
-                                <CustomInput
-                                    aria-label={t('tag-name')}
-                                    value={draft.name}
-                                    onChange={(event) => updateTagDraft(tag.id, {name: event.target.value})}
-                                    onKeyDown={(event) => {
-                                        if (event.key === 'Enter' && !event.nativeEvent.isComposing && !saveDisabled) {
-                                            saveTag(tag)
-                                        }
-                                    }}
-                                />
-                            </div>
-                            <CustomSelect
-                                options={tagColorOptions}
-                                value={draft.color}
-                                onChange={(value) => updateTagDraft(tag.id, {color: normalizeTagColor(value)})}
-                            />
-                            <CustomButtonSecondary disabled={saveDisabled} onClick={() => saveTag(tag)}>
-                                {t('save')}
-                            </CustomButtonSecondary>
-                            <button type="button"
-                                className="px-3 py-2 rounded-md ui-text-inverse bg-red-700 hover:bg-red-600 disabled:opacity-50"
-                                onClick={() => deleteTag(tag)}
-                                disabled={deleteTagMutation.isPending}
+                        return (
+                            <div
+                                className="grid items-center gap-2 p-3 border-b last:border-b-0 ui-border-b md:grid-cols-[1fr_8rem_auto_auto]"
+                                key={tag.id}
                             >
-                                {t('delete')}
-                            </button>
-                        </div>
+                                <div className="grid grid-cols-[auto_1fr] items-center gap-2">
+                                    <span
+                                        aria-hidden="true"
+                                        className={`h-2.5 w-2.5 rounded-full ${tagDotColorClass(draft.color)}`}
+                                    ></span>
+                                    <CustomInput
+                                        aria-label={t('tag-name')}
+                                        value={draft.name}
+                                        onChange={(event) => updateTagDraft(tag.id, { name: event.target.value })}
+                                        onKeyDown={(event) => {
+                                            if (
+                                                event.key === 'Enter' &&
+                                                !event.nativeEvent.isComposing &&
+                                                !saveDisabled
+                                            ) {
+                                                saveTag(tag)
+                                            }
+                                        }}
+                                    />
+                                </div>
+                                <CustomSelect
+                                    options={tagColorOptions}
+                                    value={draft.color}
+                                    onChange={(value) => updateTagDraft(tag.id, { color: normalizeTagColor(value) })}
+                                />
+                                <CustomButtonSecondary disabled={saveDisabled} onClick={() => saveTag(tag)}>
+                                    {t('save')}
+                                </CustomButtonSecondary>
+                                <button
+                                    type="button"
+                                    className="px-3 py-2 rounded-md ui-text-inverse bg-red-700 hover:bg-red-600 disabled:opacity-50"
+                                    onClick={() => deleteTag(tag)}
+                                    disabled={deleteTagMutation.isPending}
+                                >
+                                    {t('delete')}
+                                </button>
+                            </div>
+                        )
                     })
                 )}
             </div>

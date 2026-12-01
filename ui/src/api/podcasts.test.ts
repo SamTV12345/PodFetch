@@ -23,7 +23,10 @@ describe('podcast cache helpers', () => {
 
         expect(queryClient.getQueryData<PodcastDto>(detailKey('a'))?.name).toBe('Renamed')
         expect(queryClient.getQueryData<PodcastDto>(detailKey('b'))?.name).toBe('Fixture Podcast')
-        expect(queryClient.getQueryData<PodcastDto[]>(searchKey)?.map((p) => p.name)).toEqual(['Renamed', 'Fixture Podcast'])
+        expect(queryClient.getQueryData<PodcastDto[]>(searchKey)?.map((p) => p.name)).toEqual([
+            'Renamed',
+            'Fixture Podcast',
+        ])
     })
 
     it('removes a deleted podcast from the lists', () => {

@@ -1,5 +1,5 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
-import { FEED_BASE, episodeRow } from '../helpers'
+import { type APIRequestContext, expect, type Page, test } from '@playwright/test'
+import { episodeRow, FEED_BASE } from '../helpers'
 
 // Library maintenance flows (issues #2306-#2312): podcast cover from
 // <itunes:image> under the configured cover filename, the download toast,
@@ -35,9 +35,8 @@ test.beforeAll(async ({ playwright }) => {
     await expect
         .poll(
             async () =>
-                (await (await api.get(`/api/v1/podcasts/${podcastId}/episodes?only_unlistened=false`)).json())
-                    .length,
-            { timeout: 30_000 }
+                (await (await api.get(`/api/v1/podcasts/${podcastId}/episodes?only_unlistened=false`)).json()).length,
+            { timeout: 30_000 },
         )
         .toBe(EPISODE_COUNT)
 })
@@ -130,16 +129,16 @@ test('clear all dismisses thousands of notifications with one request', async ({
         createdAt: new Date(Date.UTC(2026, 10, 1, 0, 0, index)).toISOString(),
         status: 'unread',
     }))
-    await page.route('**/api/v1/notifications/unread', route => route.fulfill({ json: notifications }))
+    await page.route('**/api/v1/notifications/unread', (route) => route.fulfill({ json: notifications }))
 
     const dismissRequests: string[] = []
-    page.on('request', request => {
+    page.on('request', (request) => {
         const url = new URL(request.url())
         if (url.pathname.startsWith('/api/v1/notifications/dismiss')) {
             dismissRequests.push(url.pathname)
         }
     })
-    await page.route('**/api/v1/notifications/dismiss-all', route => {
+    await page.route('**/api/v1/notifications/dismiss-all', (route) => {
         notifications = []
         return route.fulfill({ status: 200 })
     })

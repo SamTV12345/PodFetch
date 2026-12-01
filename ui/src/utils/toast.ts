@@ -12,9 +12,9 @@
  * buttons, anchor origin, custom variants, ...) is intentionally
  * dropped - none of the call sites pass them.
  */
-import { toast, type ExternalToast } from "sonner"
+import { type ExternalToast, toast } from 'sonner'
 
-export type SnackbarVariant = "default" | "success" | "error" | "warning" | "info"
+export type SnackbarVariant = 'default' | 'success' | 'error' | 'warning' | 'info'
 
 export interface SnackbarOptions extends ExternalToast {
     variant?: SnackbarVariant
@@ -22,24 +22,21 @@ export interface SnackbarOptions extends ExternalToast {
     key?: string | number
 }
 
-export function enqueueSnackbar(
-    message: React.ReactNode,
-    options: SnackbarOptions = {}
-): string | number {
-    const { variant = "default", autoHideDuration, key, ...rest } = options
+export function enqueueSnackbar(message: React.ReactNode, options: SnackbarOptions = {}): string | number {
+    const { variant = 'default', autoHideDuration, key, ...rest } = options
     const data: ExternalToast = {
         ...rest,
         ...(autoHideDuration !== undefined ? { duration: autoHideDuration } : {}),
         ...(key !== undefined ? { id: key } : {}),
     }
     switch (variant) {
-        case "success":
+        case 'success':
             return toast.success(message, data)
-        case "error":
+        case 'error':
             return toast.error(message, data)
-        case "warning":
+        case 'warning':
             return toast.warning(message, data)
-        case "info":
+        case 'info':
             return toast.info(message, data)
         default:
             return toast(message, data)

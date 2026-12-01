@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { apiGet } from '../../test/api'
 import { server } from '../../test/msw/server'
 import { renderWithProviders } from '../../test/render'
+import { AddTypes } from '../models/AddTypes'
 import { ProviderImportComponent } from './ProviderImportComponent'
-import { AddTypes } from "../models/AddTypes"
 
 describe('ProviderImportComponent', () => {
     it('searches iTunes once the user stops typing', async () => {
@@ -15,16 +15,18 @@ describe('ProviderImportComponent', () => {
                 searches.push(params.podcast ?? '')
                 return {
                     resultCount: 1,
-                    results: [{
-                        collectionId: 42,
-                        genreIds: [],
-                        genres: [],
-                        trackViewUrl: 'https://example.com/rust',
-                        collectionName: 'Rust in Production',
-                        artistName: 'Corrode',
-                        trackId: 42,
-                        artworkUrl600: 'https://example.com/cover.jpg',
-                    }],
+                    results: [
+                        {
+                            collectionId: 42,
+                            genreIds: [],
+                            genres: [],
+                            trackViewUrl: 'https://example.com/rust',
+                            collectionName: 'Rust in Production',
+                            artistName: 'Corrode',
+                            trackId: 42,
+                            artworkUrl600: 'https://example.com/cover.jpg',
+                        },
+                    ],
                 }
             }),
         )

@@ -1,3 +1,4 @@
+import { Mic } from 'lucide-react'
 import { useState } from 'react'
 import { Controller, type SubmitHandler, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -8,14 +9,13 @@ import { CustomInput } from '../components/CustomInput'
 import { Heading2 } from '../components/Heading2'
 import { Loading } from '../components/Loading'
 import { OIDCButton } from '../components/OIDCButton'
-import { Mic } from 'lucide-react'
-import {$api} from "../utils/http";
-import {setAuth, setLogin} from "../utils/login";
-import {takeLoginError} from "../utils/oidc";
+import { $api } from '../utils/http'
+import { setAuth, setLogin } from '../utils/login'
+import { takeLoginError } from '../utils/oidc'
 
 export type LoginData = {
-    username: string,
-    password: string,
+    username: string
+    password: string
     rememberMe: boolean
 }
 export const Login = () => {
@@ -30,8 +30,8 @@ export const Login = () => {
         defaultValues: {
             username: '',
             password: '',
-            rememberMe: false
-        }
+            rememberMe: false,
+        },
     })
 
     const onSubmit: SubmitHandler<LoginData> = (data, p) => {
@@ -39,22 +39,25 @@ export const Login = () => {
 
         setLogin({
             rememberMe: data.rememberMe,
-            loginType: 'basic'
+            loginType: 'basic',
         })
 
-        loginMutation.mutateAsync({
-            body: {
-                username: data.username,
-                password: data.password
-            }
-        }).then(()=>{
-            const basicAuthString = btoa(data.username + ':' + data.password)
+        loginMutation
+            .mutateAsync({
+                body: {
+                    username: data.username,
+                    password: data.password,
+                },
+            })
+            .then(() => {
+                const basicAuthString = btoa(`${data.username}:${data.password}`)
 
-            setAuth(basicAuthString)
-            navigate('/')
-        }).catch((e)=>{
-            setAlert(e.toString())
-        })
+                setAuth(basicAuthString)
+                navigate('/')
+            })
+            .catch((e) => {
+                setAlert(e.toString())
+            })
     }
 
     if (!configModel) {
@@ -69,15 +72,15 @@ export const Login = () => {
             </span>
 
             <div className="ui-surface max-w-sm p-8 rounded-2xl shadow-[0_4px_16px_rgba(0,0,0,var(--shadow-opacity))] w-full">
-                <Heading2 className="mb-10 text-center">
-                    {t('sign-in')}
-                </Heading2>
+                <Heading2 className="mb-10 text-center">{t('sign-in')}</Heading2>
 
                 {configModel?.data?.basicAuth && (
                     <form className="flex flex-col gap-6" onSubmit={handleSubmit(onSubmit)}>
-
                         {alert && (
-                            <div className="ui-danger-surface px-6 py-5 rounded-lg relative text-sm ui-text-danger" role="alert">
+                            <div
+                                className="ui-danger-surface px-6 py-5 rounded-lg relative text-sm ui-text-danger"
+                                role="alert"
+                            >
                                 <span className="block font-bold mb-2">{t('error-authenticating')}</span>
 
                                 <span className="block sm:inline">{alert}</span>
@@ -85,44 +88,83 @@ export const Login = () => {
                         )}
 
                         <div className="flex flex-col gap-2">
-                            <label className="text-sm ui-text" htmlFor="username">{t('username')!}</label>
+                            <label className="text-sm ui-text" htmlFor="username">
+                                {t('username')!}
+                            </label>
 
                             <Controller
-                            name="username"
-                            control={control}
-                            render={({ field: { name, onChange, value }}) => (
-                                <CustomInput autoComplete="username" className="w-full" id="username" name={name} onChange={onChange} placeholder={t('your-username')!} value={value} required />
-                            )} />
+                                name="username"
+                                control={control}
+                                render={({ field: { name, onChange, value } }) => (
+                                    <CustomInput
+                                        autoComplete="username"
+                                        className="w-full"
+                                        id="username"
+                                        name={name}
+                                        onChange={onChange}
+                                        placeholder={t('your-username')!}
+                                        value={value}
+                                        required
+                                    />
+                                )}
+                            />
                         </div>
                         <div className="flex flex-col gap-2">
-                            <label className="text-sm ui-text" htmlFor="password">{t('password')}</label>
+                            <label className="text-sm ui-text" htmlFor="password">
+                                {t('password')}
+                            </label>
 
                             <Controller
-                            name="password"
-                            control={control}
-                            render={({ field: { name, onChange, value }}) => (
-                                <CustomInput autoComplete="current-password" className="w-full" id="password" name={name} onChange={onChange} placeholder="••••••••" type="password" value={value} required />
-                            )} />
+                                name="password"
+                                control={control}
+                                render={({ field: { name, onChange, value } }) => (
+                                    <CustomInput
+                                        autoComplete="current-password"
+                                        className="w-full"
+                                        id="password"
+                                        name={name}
+                                        onChange={onChange}
+                                        placeholder="••••••••"
+                                        type="password"
+                                        value={value}
+                                        required
+                                    />
+                                )}
+                            />
                         </div>
                         <div className="flex items-center">
                             <Controller
-                            name="rememberMe"
-                            control={control}
-                            render={({ field: { name, onChange, value }}) => (
-                                <CustomCheckbox aria-describedby="remember" id="remember" name={name} onChange={onChange} value ={value} />
-                            )} />
+                                name="rememberMe"
+                                control={control}
+                                render={({ field: { name, onChange, value } }) => (
+                                    <CustomCheckbox
+                                        aria-describedby="remember"
+                                        id="remember"
+                                        name={name}
+                                        onChange={onChange}
+                                        value={value}
+                                    />
+                                )}
+                            />
 
-                            <label className="ml-2 text-sm ui-text-muted" htmlFor="remember">{t('remember-me')}</label>
+                            <label className="ml-2 text-sm ui-text-muted" htmlFor="remember">
+                                {t('remember-me')}
+                            </label>
                         </div>
 
-                        <CustomButtonPrimary className="self-end" type="submit">{t('sign-in')}</CustomButtonPrimary>
+                        <CustomButtonPrimary className="self-end" type="submit">
+                            {t('sign-in')}
+                        </CustomButtonPrimary>
                     </form>
                 )}
 
                 {configModel.data?.oidcConfigured && configModel.data?.oidcConfig && (
                     <div className="flex flex-col gap-6">
                         {alert && !configModel.data?.basicAuth && (
-                            <div className="ui-danger-surface px-6 py-5 rounded-lg relative text-sm ui-text-danger" role="alert">
+                            <div
+                                className="ui-danger-surface px-6 py-5 rounded-lg relative text-sm ui-text-danger"
+                                role="alert"
+                            >
                                 <span className="block font-bold mb-2">{t('error-authenticating')}</span>
                                 <span className="block sm:inline">{alert}</span>
                             </div>

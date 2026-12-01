@@ -1,20 +1,15 @@
 import { type FC, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSnackbar } from '@/utils/toast'
+import type { components } from '../../schema'
+import { $api } from '../utils/http'
 import { CustomButtonPrimary } from './CustomButtonPrimary'
 import { CustomCheckbox } from './CustomCheckbox'
 import { SettingsInfoIcon } from './SettingsInfoIcon'
-import { $api } from '../utils/http'
-import type { components } from '../../schema'
 
 type RescanOptionsModel = components['schemas']['RescanOptions']
 
-const OPTION_KEYS = [
-    'applyFilenames',
-    'applyTranscode',
-    'applyCovers',
-    'applyMetadata',
-] as const
+const OPTION_KEYS = ['applyFilenames', 'applyTranscode', 'applyCovers', 'applyMetadata'] as const
 
 export const SettingsRescan: FC = () => {
     const { t } = useTranslation()
@@ -29,15 +24,13 @@ export const SettingsRescan: FC = () => {
         regenerateNfo: false,
     })
 
-    const setOption = (key: typeof OPTION_KEYS[number], value: boolean) => {
+    const setOption = (key: (typeof OPTION_KEYS)[number], value: boolean) => {
         setOptions((prev) => ({ ...prev, [key]: value }))
     }
 
     return (
         <div className="flex flex-col gap-6 ui-text">
-            <p className="ui-text-muted">
-                {t('rescan-audio-files-description')}
-            </p>
+            <p className="ui-text-muted">{t('rescan-audio-files-description')}</p>
 
             <div className="flex flex-col gap-3">
                 {OPTION_KEYS.map((key) => (
@@ -64,7 +57,8 @@ export const SettingsRescan: FC = () => {
                     onClick={async () => {
                         await rescanEpisodesMutation.mutateAsync({ body: options })
                         enqueueSnackbar(t('rescan-done'), { variant: 'success' })
-                    }}>
+                    }}
+                >
                     {t('rescan-audio-files')}
                 </CustomButtonPrimary>
             </div>
