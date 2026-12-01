@@ -1,5 +1,6 @@
 import { type FC, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import {getKey} from '../api/queryKeys'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { $api } from '../utils/http'
@@ -170,13 +171,13 @@ export const DiscoverPage: FC = () => {
             })
             await Promise.all([
                 queryClient.invalidateQueries({
-                    queryKey: ['get', '/api/v1/users/{username}'],
+                    queryKey: getKey('/api/v1/users/{username}'),
                 }),
                 queryClient.invalidateQueries({
-                    queryKey: ['get', '/api/v1/discover/for-you'],
+                    queryKey: getKey('/api/v1/discover/for-you'),
                 }),
                 queryClient.invalidateQueries({
-                    queryKey: ['get', '/api/v1/discover/trending'],
+                    queryKey: getKey('/api/v1/discover/trending'),
                 }),
             ])
         },

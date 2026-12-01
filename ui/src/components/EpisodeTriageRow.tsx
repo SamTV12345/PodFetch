@@ -2,7 +2,7 @@ import {type FC, useMemo} from 'react'
 import {useTranslation} from 'react-i18next'
 import {Archive, CirclePlay, ListPlus, X} from 'lucide-react'
 import type {components} from "../../schema"
-import {removeHTML, formatTime} from '../utils/Utilities'
+import {formatTime} from '../utils/Utilities'
 import useCommon from "../store/CommonSlice"
 import useAudioPlayer from "../store/AudioPlayerSlice"
 import {startAudioPlayer} from "../utils/audioPlayer"

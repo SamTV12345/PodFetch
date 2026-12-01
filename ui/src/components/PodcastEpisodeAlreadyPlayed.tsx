@@ -4,9 +4,7 @@ import { SafeHtml } from './SafeHtml'
 import useCommon from '../store/CommonSlice'
 import {CustomButtonPrimary} from "./CustomButtonPrimary";
 import {CustomButtonSecondary} from "./CustomButtonSecondary";
-import {useMemo} from "react";
 import useAudioPlayer from "../store/AudioPlayerSlice";
-import {removeHTML} from "../utils/Utilities";
 import type {components} from "../../schema";
 import {startAudioPlayer} from "../utils/audioPlayer";
 import {usePlaybackLogger} from "../hooks/usePlaybackLogger";

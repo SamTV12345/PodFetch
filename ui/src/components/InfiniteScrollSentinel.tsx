@@ -18,6 +18,8 @@ export const InfiniteScrollSentinel: FC<InfiniteScrollSentinelProps> = ({
 
     useEffect(() => {
         if (disabled || !sentinelRef.current) {
+            // Re-arm while loading, so a sentinel still in view loads the next page too.
+            hasTriggeredRef.current = false
             return
         }
 

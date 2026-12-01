@@ -5,6 +5,7 @@ import { enqueueSnackbar } from '@/utils/toast'
 import { CustomButtonSecondary } from './CustomButtonSecondary'
 import {CustomButtonPrimary} from "./CustomButtonPrimary";
 import {CustomCheckbox} from "./CustomCheckbox";
+import {removeCachedPodcast} from "../api/podcasts";
 import {$api} from "../utils/http";
 import type {components} from "../../schema";
 import {LoadingSkeletonSpan} from "./ui/LoadingSkeletonSpan";
@@ -35,13 +36,7 @@ export const SettingsPodcastDelete: FC = () => {
                 }
             }).then(() => {
                 enqueueSnackbar(t('podcast-deleted', { name: p.name }), { variant: 'success' })
-                for (const queryKey of queryClient.getQueryCache().getAll().map(q=>q.queryKey)) {
-                    if ((queryKey[0] === 'get' && typeof queryKey[1] === 'string' && queryKey[1] === '/api/v1/podcasts/search')|| (queryKey[0] === 'get' && typeof queryKey[1] === 'string' && queryKey[1] === '/api/v1/podcasts')) {
-                        queryClient.setQueryData(queryKey, (oldData: components["schemas"]["PodcastDto"][]) => {
-                            return oldData.filter(pod => pod.id !== p.id)
-                        })
-                    }
-                }
+                removeCachedPodcast(queryClient, p.id)
             })
         })
 

@@ -1,10 +1,12 @@
-import {Fragment, useState} from 'react'
+import {Fragment, useMemo, useState} from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatTime} from '../utils/Utilities'
 import type {components} from "../../schema";
 import { Heading1 } from '../components/Heading1'
 import { Switcher } from '../components/Switcher'
-import { TimelineEpisode } from '../components/TimelineEpisode'
+import { EpisodeCard } from '../components/EpisodeCard'
+import { InfiniteScrollSentinel } from '../components/InfiniteScrollSentinel'
+import { useTimeline } from '../api/timeline'
 import {$api} from "../utils/http";
 import {useQueryClient} from "@tanstack/react-query";
 
@@ -15,20 +17,17 @@ export const Timeline = () => {
     const [notListened, setNotListened] = useState(false)
     const [notFavored, setFavored] = useState(false)
     const queryClient = useQueryClient()
-    const timeline = $api.useQuery('get', '/api/v1/podcasts/timeline', {
-        params: {
-            query: {
-                favoredOnly: filter.data === undefined ? false : filter.data.only_favored,
-                notListened: notListened,
-                favoredEpisodes: notFavored
-            }
-        }
+    const timeline = useTimeline({
+        favoredOnly: filter.data?.only_favored ?? false,
+        notListened,
+        favoredEpisodes: notFavored
     }, {
         // The timeline request persists `favoredOnly` as the user's choice.
         // Sent before the saved filter has loaded it would always store
         // `false` and switch "Only favorite podcasts" off on every visit.
         enabled: filter.isSuccess
     })
+    const items = useMemo(() => timeline.data?.pages.flatMap(page => page.data) ?? [], [timeline.data])
 
     const { t } = useTranslation()
 
@@ -69,10 +68,10 @@ export const Timeline = () => {
                 // disappear entirely). `border-color` is bumped from the
                 // muted token to the accent so the timeline rail is visible.
                 className="relative isolate z-0 grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-x-8 gap-y-12 pl-6">
-                {(timeline.isLoading || !timeline.data)? <></> : timeline.data.data.map((e, index) => (
+                {items.map((e, index) => (
                     <Fragment key={e.podcast_episode.episode_id+index + "Parent"}>
                         {/* Section start */
-                        index === 0 || (formatTime(e.podcast_episode.date_of_recording) !== formatTime(timeline.data.data[index-1]!.podcast_episode.date_of_recording)) ? (<>
+                        index === 0 || (formatTime(e.podcast_episode.date_of_recording) !== formatTime(items[index-1]?.podcast_episode.date_of_recording ?? '')) ? (<>
                             {/* Date */}
                             <span className="col-span-full ui-surface -mb-4 -ml-6 py-2">
                                 <span className="inline-block ui-bg-accent mr-4 outline outline-2 outline-offset-2 ui-outline-accent h-2 w-2 rounded-full"></span>
@@ -87,21 +86,16 @@ export const Timeline = () => {
                             <div className="absolute inset-y-0 left-[0.1875rem] w-px -z-10 bg-(--accent-color)"></div>
                         </>) : ''}
 
-                        <TimelineEpisode
-                            podcastHistoryItem={e.history!}
-                            notListened={notListened}
-                            podcastEpisode={e.podcast_episode!}
-                            key={e.podcast_episode.episode_id+index + "Parent"}
-                            index={index}
-                            timelineLength={timeline.data.data.length}
-                            timeLineEpisodes={timeline.data}
-                            totalLength={timeline.data.totalElements}
-                            favoredEpisodes={notFavored}
-                            podcast={e.podcast!}
-                        />
+                        <EpisodeCard podcastHistory={e.history ?? undefined} podcast={e.podcast} podcastEpisode={e.podcast_episode} />
                     </Fragment>
                 ))}
             </div>
+            <InfiniteScrollSentinel
+                className="h-1 w-full"
+                rootMargin="800px"
+                onEnter={() => timeline.fetchNextPage()}
+                disabled={!timeline.hasNextPage || timeline.isFetchingNextPage}
+            />
         </div>
     )
 }

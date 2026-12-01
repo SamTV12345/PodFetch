@@ -1,7 +1,7 @@
 import {type FC, useState} from "react";
+import {updateCachedPodcast} from "../api/podcasts";
 import {$api} from "../utils/http";
 import {useQueryClient} from "@tanstack/react-query";
-import type {components} from "../../schema";
 
 export type EditableHeadingProps = {
     initialText: string;
@@ -33,11 +33,7 @@ export const EditableHeading: FC<EditableHeadingProps> = ({initialText, allowedT
                     name: text
                 }
             }).then(()=>{
-                queryClient.setQueryData(['get', '/api/v1/podcasts/{id}',        { params: {
-                    path: {
-                        id: podcastId
-                    }
-                }}], (oldData: components['schemas']['PodcastDto'])=>({...oldData, name: text}))
+                updateCachedPodcast(queryClient, podcastId, podcast => ({...podcast, name: text}))
             })
         }} className="inline align-middle mr-2 font-bold leading-none! text-3xl xs:text-4xl ui-text" contentEditable={allowedToEdit} suppressContentEditableWarning={allowedToEdit} onInput={(event)=>{
             setText(event.currentTarget.textContent ?? '')
