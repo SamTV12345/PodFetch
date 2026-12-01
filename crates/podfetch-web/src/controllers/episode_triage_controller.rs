@@ -62,7 +62,8 @@ pub async fn get_inbox(
     Query(query): Query<TriageListQuery>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<PodcastEpisodeWithHistory>>, CustomError> {
-    let server_url = resolve_server_url_from_headers(&headers);
+    let server_url =
+        resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
     let items = state.episode_triage_service.get_inbox(
         &requester,
         api_key.as_deref(),
@@ -85,7 +86,8 @@ pub async fn get_waiting_list(
     Extension(api_key): Extension<FeedApiKey>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<PodcastEpisodeWithHistory>>, CustomError> {
-    let server_url = resolve_server_url_from_headers(&headers);
+    let server_url =
+        resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
     let items = state.episode_triage_service.get_waiting_list(
         &requester,
         api_key.as_deref(),
@@ -108,7 +110,8 @@ pub async fn get_archive(
     Query(query): Query<TriageListQuery>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<PodcastEpisodeWithHistory>>, CustomError> {
-    let server_url = resolve_server_url_from_headers(&headers);
+    let server_url =
+        resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
     let items = state.episode_triage_service.get_archive(
         &requester,
         api_key.as_deref(),

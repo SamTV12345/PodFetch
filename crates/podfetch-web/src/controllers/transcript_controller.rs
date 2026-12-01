@@ -390,7 +390,10 @@ pub async fn search_transcripts(
     Extension(_requester): Extension<Principal>,
     Extension(api_key): Extension<FeedApiKey>,
 ) -> Result<Json<Vec<TranscriptSearchGroupDto>>, CustomError> {
-    let server_url = crate::url_rewriting::resolve_server_url_from_headers(&headers);
+    let server_url = crate::url_rewriting::resolve_server_url_from_headers(
+        &headers,
+        state.environment.sub_directory.as_deref(),
+    );
     // `page` is 0-based; the repository itself does not validate it, so a
     // negative value is clamped here rather than passed through untouched.
     let page = params.page.unwrap_or(0).max(0);

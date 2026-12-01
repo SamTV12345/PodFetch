@@ -94,7 +94,8 @@ pub async fn search_podcast_of_episode(
     Path(id): Path<String>,
     headers: HeaderMap,
 ) -> Result<Json<PodcastDto>, CustomError> {
-    let server_url = resolve_server_url_from_headers(&headers);
+    let server_url =
+        resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
     let podcast = match parse_resolved_id(&id)? {
         ResolvedId::Uuid(uuid) => state.podcasts.get_podcast_by_episode_id(uuid)?,
         ResolvedId::Legacy(legacy) => {
@@ -132,7 +133,8 @@ pub async fn search_podcasts(
         .get_filter_by_user_id(requester.id.into())?;
     let search_plan = build_podcast_search_plan(query, requester.id.into(), existing_filter);
     state.filter_service.save_filter(search_plan.filter)?;
-    let server_url = resolve_server_url_from_headers(&headers);
+    let server_url =
+        resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
 
     if search_plan.favored_only {
         let podcasts = state.podcasts.search_podcasts_favored(
@@ -174,7 +176,8 @@ pub async fn find_podcast_by_id(
     Extension(api_key): Extension<FeedApiKey>,
     headers: HeaderMap,
 ) -> Result<Json<PodcastDto>, CustomError> {
-    let server_url = resolve_server_url_from_headers(&headers);
+    let server_url =
+        resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
 
     let (podcast_uuid, podcast) = resolve_podcast(&state.podcasts, &id)?;
     let tags = state
@@ -207,7 +210,8 @@ pub async fn find_all_podcasts(
     Extension(api_key): Extension<FeedApiKey>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<PodcastDto>>, CustomError> {
-    let server_url = resolve_server_url_from_headers(&headers);
+    let server_url =
+        resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
     let podcasts = state
         .podcasts
         .get_podcasts(&requester, api_key.as_deref(), &server_url)?;
@@ -270,7 +274,8 @@ pub async fn add_podcast(
     Json(track_id): Json<PodcastAddModel>,
 ) -> Result<Json<PodcastDto>, CustomError> {
     state.feeds.ensure_can_add(&requester, 1)?;
-    let server_url = resolve_server_url_from_headers(&headers);
+    let server_url =
+        resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
     let inserted = crate::subscriptions::subscribe_itunes(
         state.event_bus.clone(),
         state.broadcaster.clone(),
@@ -297,7 +302,8 @@ pub async fn add_podcast_by_feed(
     Json(rss_feed): Json<PodcastRSSAddModel>,
 ) -> Result<Json<PodcastDto>, CustomError> {
     state.feeds.ensure_can_add(&requester, 1)?;
-    let server_url = resolve_server_url_from_headers(&headers);
+    let server_url =
+        resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
     let inserted = crate::subscriptions::subscribe(
         state.event_bus.clone(),
         state.broadcaster.clone(),
@@ -396,7 +402,8 @@ pub async fn query_for_podcast(
     podcast: Path<String>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<PodcastEpisodeDto>>, CustomError> {
-    let server_url = resolve_server_url_from_headers(&headers);
+    let server_url =
+        resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
     let res = state
         .episodes
         .search(&podcast)?
@@ -531,7 +538,8 @@ pub async fn get_favored_podcasts(
     Extension(api_key): Extension<FeedApiKey>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<PodcastDto>>, CustomError> {
-    let server_url = resolve_server_url_from_headers(&headers);
+    let server_url =
+        resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
     let podcasts =
         state
             .podcasts

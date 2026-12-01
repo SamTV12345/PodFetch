@@ -3,7 +3,6 @@
 //! This module provides functions to rewrite URLs in DTOs from internal server URLs
 //! to the actual server URL as seen by the client (handling reverse proxies, etc.).
 
-use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 use http::HeaderMap;
 
 /// Normalizes a server URL to always end with a trailing slash.
@@ -25,7 +24,9 @@ fn get_header_value(headers: &HeaderMap, key: &str) -> Option<String> {
         .filter(|v| !v.is_empty())
 }
 
-pub fn resolve_server_url_from_headers(headers: &HeaderMap) -> String {
+/// `sub_directory`: the configured path prefix, used when no proxy sends
+/// `x-forwarded-prefix`.
+pub fn resolve_server_url_from_headers(headers: &HeaderMap, sub_directory: Option<&str>) -> String {
     let host = get_header_value(headers, "x-forwarded-host")
         .or_else(|| get_header_value(headers, "host"))
         .or_else(|| get_header_value(headers, ":authority"));
@@ -42,7 +43,7 @@ pub fn resolve_server_url_from_headers(headers: &HeaderMap) -> String {
         .unwrap_or_else(|| "http".to_string());
 
     let prefix = get_header_value(headers, "x-forwarded-prefix")
-        .or_else(|| ENVIRONMENT_SERVICE.sub_directory.clone())
+        .or_else(|| sub_directory.map(ToString::to_string))
         .unwrap_or_default();
     let cleaned_prefix = prefix.trim_matches('/');
 
@@ -145,7 +146,7 @@ mod tests {
     #[test]
     fn resolve_server_url_from_headers_returns_empty_when_no_host_headers() {
         let headers = HeaderMap::new();
-        let result = resolve_server_url_from_headers(&headers);
+        let result = resolve_server_url_from_headers(&headers, None);
         assert_eq!(result, "");
     }
 
@@ -157,7 +158,7 @@ mod tests {
             HeaderValue::from_static("podfetch.example.com"),
         );
         headers.insert("x-forwarded-proto", HeaderValue::from_static("https"));
-        let result = resolve_server_url_from_headers(&headers);
+        let result = resolve_server_url_from_headers(&headers, None);
         assert_eq!(result, "https://podfetch.example.com/");
     }
 }

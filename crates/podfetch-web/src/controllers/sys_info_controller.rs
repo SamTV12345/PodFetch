@@ -90,7 +90,8 @@ pub async fn get_public_config(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Json<ConfigModel> {
-    let resolved_server_url = resolve_server_url_from_headers(&headers);
+    let resolved_server_url =
+        resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
     let config = state.environment.get_config(&resolved_server_url);
 
     Json(sys::get_public_config(config, &resolved_server_url, None))

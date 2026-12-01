@@ -118,7 +118,10 @@ pub async fn create_podcast(
         .into());
     }
 
-    let _server_url = crate::url_rewriting::resolve_server_url_from_headers(&headers);
+    let _server_url = crate::url_rewriting::resolve_server_url_from_headers(
+        &headers,
+        state.environment.sub_directory.as_deref(),
+    );
     let metadata = &body.media.metadata;
     let inserted = crate::subscriptions::subscribe(
         state.event_bus.clone(),

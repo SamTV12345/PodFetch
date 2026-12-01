@@ -29,13 +29,14 @@ use crate::services::podcast::service::PodcastService;
 use crate::services::settings::service::SettingsService;
 use axum::Router;
 use axum::body::Body;
-use axum::extract::Request;
+use axum::extract::{Request, State};
 use axum::http::header;
 use axum::middleware::from_fn_with_state;
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use axum::routing::get;
+use common_infrastructure::config::EnvironmentService;
 use common_infrastructure::error::{CustomError, CustomErrorInner};
-use common_infrastructure::runtime::{ENVIRONMENT_SERVICE, MAIN_ROOM};
+use common_infrastructure::runtime::MAIN_ROOM;
 use maud::{Markup, html};
 use socketioxide::SocketIoBuilder;
 use socketioxide::extract::SocketRef;
@@ -123,15 +124,12 @@ pub fn run_poll(
 }
 
 /// The path prefix PodFetch is served under (empty when served at `/`).
-fn sub_directory() -> &'static str {
-    ENVIRONMENT_SERVICE
-        .sub_directory
-        .as_deref()
-        .unwrap_or_default()
+fn sub_directory(environment: &EnvironmentService) -> &str {
+    environment.sub_directory.as_deref().unwrap_or_default()
 }
 
-fn fix_links(content: &str) -> String {
-    content.replace("/ui/", &format!("{}/ui/", sub_directory()))
+fn fix_links(environment: &EnvironmentService, content: &str) -> String {
+    content.replace("/ui/", &format!("{}/ui/", sub_directory(environment)))
 }
 
 /// Cached asset filenames (js + css). The files themselves don't change per
@@ -159,13 +157,19 @@ fn resolve_index_assets() -> &'static (String, String) {
     })
 }
 
-pub fn transform_index_files(headers: &http::HeaderMap) -> String {
-    let dir = format!("{}/ui/", sub_directory());
-    let manifest_json_location = format!("{}/manifest.json", sub_directory());
+pub fn transform_index_files(
+    environment: &EnvironmentService,
+    headers: &http::HeaderMap,
+) -> String {
+    let dir = format!("{}/ui/", sub_directory(environment));
+    let manifest_json_location = format!("{}/manifest.json", sub_directory(environment));
     let (js_file, css_file) = resolve_index_assets();
 
-    let resolved_server_url = crate::url_rewriting::resolve_server_url_from_headers(headers);
-    let base_config = ENVIRONMENT_SERVICE.get_config(&resolved_server_url);
+    let resolved_server_url = crate::url_rewriting::resolve_server_url_from_headers(
+        headers,
+        environment.sub_directory.as_deref(),
+    );
+    let base_config = environment.get_config(&resolved_server_url);
     let public_config = crate::sys::get_public_config(base_config, &resolved_server_url, None);
     let config_string = serde_json::to_string(&public_config)
         .expect("the public config only contains JSON-serialisable values");
@@ -195,16 +199,17 @@ pub fn transform_index_files(headers: &http::HeaderMap) -> String {
 }
 
 #[utoipa::path(get, path = "/index.html")]
-async fn index(headers: http::HeaderMap) -> Html<String> {
-    Html(transform_index_files(&headers))
+async fn index(State(state): State<AppState>, headers: http::HeaderMap) -> Html<String> {
+    Html(transform_index_files(&state.environment, &headers))
 }
 
-pub fn get_ui_config() -> OpenApiRouter {
+pub fn get_ui_config(state: AppState) -> OpenApiRouter {
     OpenApiRouter::new().nest(
         "/ui/",
         OpenApiRouter::new()
             .routes(routes!(index))
-            .fallback(handle_ui_access),
+            .fallback(handle_ui_access)
+            .with_state(state),
     )
 }
 
@@ -225,7 +230,10 @@ pub fn insert_default_settings_if_not_present(
     }
 }
 
-async fn handle_ui_access(req: Request) -> Result<Response<Body>, CustomError> {
+async fn handle_ui_access(
+    State(state): State<AppState>,
+    req: Request,
+) -> Result<Response<Body>, CustomError> {
     let (req_parts, _) = req.into_parts();
     let path = req_parts.uri.path().to_string();
     let headers = req_parts.headers.clone();
@@ -239,14 +247,16 @@ async fn handle_ui_access(req: Request) -> Result<Response<Body>, CustomError> {
         Ok(e) => Ok::<Vec<u8>, CustomError>(e),
         Err(_) => {
             file_path = format!("{}{}", "./static", "/ui/index.html");
-            Ok(transform_index_files(&headers).as_bytes().to_vec())
+            Ok(transform_index_files(&state.environment, &headers)
+                .as_bytes()
+                .to_vec())
         }
     }?;
     let content_type = mime_guess::from_path(&file_path).first_or_octet_stream();
 
     let content_type = content_type.to_string();
     if content_type.contains(CSS) || content_type.contains(JS) {
-        content = fix_links(&String::from_utf8_lossy(&content)).into_bytes();
+        content = fix_links(&state.environment, &String::from_utf8_lossy(&content)).into_bytes();
     }
 
     Ok(([(header::CONTENT_TYPE, content_type)], content).into_response())
@@ -257,9 +267,9 @@ pub fn get_api_config(state: AppState) -> OpenApiRouter {
     use crate::controllers::podcast_controller::__path_proxy_podcast_with_path_api_key;
     use crate::controllers::podcast_controller::proxy_podcast_with_path_api_key;
     OpenApiRouter::new()
-        .merge(get_ui_config())
+        .merge(get_ui_config(state.clone()))
         .merge(podcast_serving(state.clone()))
-        .merge(get_manifest_router())
+        .merge(get_manifest_router(state.clone()))
         .merge(get_websocket_router().with_state(state.clone()))
         .merge(
             OpenApiRouter::new()

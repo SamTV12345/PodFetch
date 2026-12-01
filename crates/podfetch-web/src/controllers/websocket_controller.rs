@@ -47,7 +47,8 @@ pub async fn get_rss_feed(
     OptionalQuery(query): OptionalQuery<RSSQuery>,
     OptionalQuery(api_key): OptionalQuery<RSSAPiKey>,
 ) -> Result<impl IntoResponse, CustomError> {
-    let server_url = resolve_server_url_from_headers(&headers);
+    let server_url =
+        resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
     // If http basic is enabled, we need to check if the api key is valid
     if state.environment.http_basic || state.environment.oidc_configured {
         let api_key = api_key
@@ -202,7 +203,8 @@ pub async fn get_rss_feed_for_podcast(
     Path(id): Path<String>,
     OptionalQuery(api_key): OptionalQuery<RSSAPiKey>,
 ) -> Result<impl IntoResponse, CustomError> {
-    let server_url = resolve_server_url_from_headers(&headers);
+    let server_url =
+        resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
     // If http basic is enabled, we need to check if the api key is valid
     if state.environment.http_basic || state.environment.oidc_configured {
         let api_key = api_key
