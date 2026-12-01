@@ -88,19 +88,6 @@ pub fn with_files(episodes: Vec<CatalogEpisode>) -> Result<Vec<PodcastEpisodeEnt
     self::episodes().compose(episodes)
 }
 
-/// The episode with its file state.
-pub fn with_file(episode: CatalogEpisode) -> Result<PodcastEpisodeEntity, CustomError> {
-    let file = crate::media::episode_files().file(&episode.id.to_string())?;
-    Ok(compose(episode, file))
-}
-
-/// Like [`with_file`], for an episode that may not exist.
-pub fn maybe_with_file(
-    episode: Option<CatalogEpisode>,
-) -> Result<Option<PodcastEpisodeEntity>, CustomError> {
-    episode.map(with_file).transpose()
-}
-
 /// Percent-encodes the last path segment (the file name) of `url`.
 pub fn map_to_local_url(url: &str) -> String {
     match url.rsplit_once('/') {
@@ -146,18 +133,13 @@ impl From<PodcastEpisodeEntity> for CatalogEpisode {
     }
 }
 
-/// Where the episode's audio is stored, if anywhere (the media library's
-/// record; the location name when no path was recorded).
-pub fn stored_path(episode_id: Uuid) -> Result<Option<String>, CustomError> {
-    let file = crate::media::episode_files().file(&episode_id.to_string())?;
-    Ok(file.file_episode_path.or(file.download_location))
-}
-
 /// The episodes as the web layer shows them: queries on the catalog,
 /// composed with the media library's file state.
 pub struct Episodes {
     catalog: DieselPodcastEpisodeRepository,
     files: Arc<EpisodeFileService>,
+    actions: podfetch_listening::persistence::episode::DieselEpisodeRepository,
+    favorites: podfetch_library::services::favorite_podcast_episode::FavoritePodcastEpisodeService,
 }
 
 type PodcastEpisodeWithFavorited = Result<
@@ -193,8 +175,19 @@ pub fn episodes() -> Episodes {
 impl Episodes {
     pub fn new(database: Database, files: Arc<EpisodeFileService>) -> Self {
         Self {
-            catalog: DieselPodcastEpisodeRepository::new(database),
+            catalog: DieselPodcastEpisodeRepository::new(database.clone()),
             files,
+            actions: podfetch_listening::persistence::episode::DieselEpisodeRepository::new(
+                database.clone(),
+            ),
+            favorites:
+                podfetch_library::services::favorite_podcast_episode::FavoritePodcastEpisodeService::new(
+                    Arc::new(
+                        podfetch_library::persistence::FavoritePodcastEpisodeRepositoryImpl::new(
+                            database,
+                        ),
+                    ),
+                ),
         }
     }
 
@@ -412,6 +405,34 @@ impl Episodes {
     /// With `only_unlistened`, heard episodes are skipped; the catalog is
     /// read in further pages until the page is full, so no exclusion list
     /// of every heard episode has to be sent to the database.
+    /// The catalog ids of the podcast's episodes that some user marked as
+    /// favorite.
+    pub fn liked_episodes_of_podcast(
+        &self,
+        podcast_id: Uuid,
+    ) -> Result<std::collections::HashSet<String>, CustomError> {
+        let mut liked = std::collections::HashSet::new();
+        for episode in self.get_episodes_by_podcast_id(podcast_id)? {
+            if self.favorites.is_liked_by_someone(parse_id(&episode.id)?)? {
+                liked.insert(episode.id);
+            }
+        }
+        Ok(liked)
+    }
+
+    /// The episode with its file state.
+    pub fn with_file(&self, episode: CatalogEpisode) -> Result<PodcastEpisodeEntity, CustomError> {
+        let file = self.files.file(&episode.id.to_string())?;
+        Ok(compose(episode, file))
+    }
+
+    /// Where the episode's audio is stored, if anywhere (the media library's
+    /// record; the location name when no path was recorded).
+    pub fn stored_path(&self, episode_id: Uuid) -> Result<Option<String>, CustomError> {
+        let file = self.files.file(&episode_id.to_string())?;
+        Ok(file.file_episode_path.or(file.download_location))
+    }
+
     pub fn get_podcast_episodes_of_podcast(
         &self,
         podcast_id: Uuid,
@@ -425,7 +446,7 @@ impl Episodes {
             user.id.as_uuid(),
             user.username.clone(),
         );
-        let actions = crate::listening::episode_actions();
+        let actions = &self.actions;
         let mut cursor = last_id;
         let mut page: Vec<(
             podfetch_catalog::domain::podcast_episode::PodcastEpisode,
@@ -461,8 +482,7 @@ impl Episodes {
         }
 
         let episode_ids: Vec<Uuid> = page.iter().map(|(episode, _)| episode.id).collect();
-        let mut favorites =
-            crate::library::favorite_episodes().favorites_of(user.id.into(), &episode_ids)?;
+        let mut favorites = self.favorites.favorites_of(user.id.into(), &episode_ids)?;
         let (episodes, actions): (Vec<_>, Vec<_>) = page.into_iter().unzip();
         Ok(self
             .compose(episodes)?

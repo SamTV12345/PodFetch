@@ -198,7 +198,7 @@ END $$;
         )
         .find_by_episode_id(feed_episode_id)
         .unwrap()
-        .map(crate::episodes::with_file)
+        .map(|episode| app_state().episodes.with_file(episode))
         .expect("seeded episode exists")
         .unwrap()
     }
@@ -211,7 +211,7 @@ END $$;
         )
         .find_by_id(uuid::Uuid::parse_str(id).unwrap())
         .unwrap()
-        .map(crate::episodes::with_file)
+        .map(|episode| app_state().episodes.with_file(episode))
         .expect("seeded episode exists")
         .unwrap()
     }

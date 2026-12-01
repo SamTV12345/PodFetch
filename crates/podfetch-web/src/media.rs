@@ -422,7 +422,7 @@ impl DownloadRunner for DownloadIfMissing {
             .podcast(episode.podcast_id)?
             .ok_or_else(not_found)?;
         self.library.download_if_missing(
-            &media_episode(&crate::episodes::with_file(episode)?),
+            &media_episode(&crate::episodes::episodes().with_file(episode)?),
             &media_podcast(&PodcastEntity::from(podcast)),
         )
     }

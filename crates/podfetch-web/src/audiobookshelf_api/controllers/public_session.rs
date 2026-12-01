@@ -64,7 +64,9 @@ pub async fn serve_track(
                 .map(podfetch_catalog::domain::podcast_episode::PodcastEpisode::from)
                 .find(|e| e.id == episode_id.0)
                 .ok_or_else(|| CustomError::from(CustomErrorInner::NotFound(Debug)))?;
-            crate::episodes::stored_path(episode.id)?
+            state
+                .episodes
+                .stored_path(episode.id)?
                 .ok_or_else(|| CustomError::from(CustomErrorInner::NotFound(Debug)))?
         }
         LibraryItemId::Book(_) => {

@@ -30,6 +30,8 @@ use uuid::Uuid;
 pub struct WatchtimeUseCase {
     episodes: std::sync::Arc<crate::episodes::Episodes>,
     podcasts: std::sync::Arc<crate::services::podcast::service::PodcastService>,
+    actions: Arc<DieselEpisodeRepository>,
+    listening_events: Arc<podfetch_listening::services::listening_event::ListeningEventService>,
 }
 
 /// The watchtime use case for code without injected dependencies.
@@ -39,6 +41,7 @@ pub fn watchtime() -> WatchtimeUseCase {
     WatchtimeUseCase::new(
         std::sync::Arc::new(crate::episodes::episodes()),
         std::sync::Arc::new(crate::services::podcast::service::podcasts()),
+        database(),
     )
 }
 
@@ -48,12 +51,22 @@ impl WatchtimeUseCase {
     pub fn new(
         episodes: std::sync::Arc<crate::episodes::Episodes>,
         podcasts: std::sync::Arc<crate::services::podcast::service::PodcastService>,
+        database: common_infrastructure::db::Database,
     ) -> Self {
-        Self { episodes, podcasts }
-    }
-
-    fn repo() -> DieselEpisodeRepository {
-        crate::listening::episode_actions()
+        Self {
+            episodes,
+            podcasts,
+            actions: Arc::new(DieselEpisodeRepository::new(database.clone())),
+            listening_events: Arc::new(
+                podfetch_listening::services::listening_event::ListeningEventService::new(
+                    Arc::new(
+                        podfetch_listening::persistence::ListeningEventRepositoryImpl::new(
+                            database,
+                        ),
+                    ),
+                ),
+            ),
+        }
     }
 
     fn get_user_id_by_username(username: &str) -> Result<Uuid, CustomError> {
@@ -81,9 +94,10 @@ impl WatchtimeUseCase {
     }
 
     pub fn insert_episode(
+        &self,
         episode: podfetch_listening::domain::episode::Episode,
     ) -> Result<Episode, CustomError> {
-        Self::repo().insert_episode(&episode).map_err(Into::into)
+        self.actions.insert_episode(&episode).map_err(Into::into)
     }
 
     /// Insert or update an episode action with GUID-based fallback matching.
@@ -99,7 +113,7 @@ impl WatchtimeUseCase {
         &self,
         episode: podfetch_listening::domain::episode::Episode,
     ) -> Result<Episode, CustomError> {
-        let repo = Self::repo();
+        let repo = &self.actions;
 
         if let Some(ref guid) = episode.guid
             && let Some(existing) = repo
@@ -176,7 +190,7 @@ impl WatchtimeUseCase {
         };
         let user_id = Self::get_user_id_by_username(&action.username)?;
 
-        crate::listening::listening_events().create(NewListeningEvent {
+        self.listening_events.create(NewListeningEvent {
             user_id,
             device: action.device.clone(),
             podcast_episode_id: podcast_episode.episode_id.clone(),
@@ -225,13 +239,14 @@ impl WatchtimeUseCase {
     }
 
     pub fn get_actions_by_username(
+        &self,
         username: &str,
         since_date: Option<NaiveDateTime>,
         opt_device: Option<String>,
         _opt_aggregate: Option<String>,
         opt_podcast: Option<String>,
     ) -> Result<Vec<Episode>, CustomError> {
-        Self::repo()
+        self.actions
             .find_actions(
                 &Self::listener(username)?,
                 since_date,
@@ -254,7 +269,7 @@ impl WatchtimeUseCase {
         let Ok(listener) = Self::listener(username) else {
             return Ok(None);
         };
-        Self::repo()
+        self.actions
             .find_latest_by_guid(&listener, &podcast_episode.guid)
             .map_err(Into::into)
     }
@@ -270,7 +285,8 @@ impl WatchtimeUseCase {
         use std::collections::HashMap;
 
         let listener = Listener::new(user.id.as_uuid(), user.username.clone());
-        let played = Self::repo()
+        let played = self
+            .actions
             .find_last_played(&listener)
             .map_err(CustomError::from)?;
         let guids: Vec<String> = played.iter().filter_map(|a| a.guid.clone()).collect();
@@ -301,9 +317,9 @@ impl WatchtimeUseCase {
     }
 
     pub fn delete_watchtime(&self, podcast_id: Uuid) -> Result<(), CustomError> {
-        crate::listening::listening_events().delete_by_podcast_id(podcast_id)?;
+        self.listening_events.delete_by_podcast_id(podcast_id)?;
         let podcast = self.podcasts.get_podcast(podcast_id)?;
-        Self::repo()
+        self.actions
             .delete_by_podcast_feed(&podcast.rssfeed)
             .map(|_| ())
             .map_err(Into::into)
@@ -329,7 +345,7 @@ impl WatchtimeUseCase {
         let now = Utc::now().naive_utc();
         let user_id = Self::get_user_id_by_username(&username)?;
 
-        match Self::get_watchlog_by_device_and_episode(
+        match self.get_watchlog_by_device_and_episode(
             &username,
             &found_episode.guid,
             DEFAULT_DEVICE,
@@ -342,7 +358,7 @@ impl WatchtimeUseCase {
                     now,
                 );
                 if listened_delta_seconds > 0 {
-                    crate::listening::listening_events().create(NewListeningEvent {
+                    self.listening_events.create(NewListeningEvent {
                         user_id,
                         device: DEFAULT_DEVICE.to_string(),
                         podcast_episode_id: found_episode.episode_id.clone(),
@@ -355,12 +371,12 @@ impl WatchtimeUseCase {
                     })?;
                 }
 
-                Self::repo()
+                self.actions
                     .update_position(episode.id, watch_time, now)
                     .map_err(CustomError::from)?;
             }
             None => {
-                Self::repo()
+                self.actions
                     .create(NewEpisode {
                         listener: Listener::new(user_id, username),
                         device: DEFAULT_DEVICE.to_string(),
@@ -393,7 +409,7 @@ impl WatchtimeUseCase {
         let podcast = self.podcasts.get_podcast(podcast_id)?;
         let episodes = self.episodes.get_episodes_by_podcast_id(podcast_id)?;
         let now = Utc::now().naive_utc();
-        let repo = Self::repo();
+        let repo = &self.actions;
         let listener = Self::listener(username)?;
         let mut changed = 0;
 
@@ -404,8 +420,11 @@ impl WatchtimeUseCase {
             let now = now + chrono::Duration::microseconds(index as i64);
             let total = episode.total_time.max(0);
             let position = if played { total } else { 0 };
-            match Self::get_watchlog_by_device_and_episode(username, &episode.guid, DEFAULT_DEVICE)?
-            {
+            match self.get_watchlog_by_device_and_episode(
+                username,
+                &episode.guid,
+                DEFAULT_DEVICE,
+            )? {
                 Some(existing) => {
                     if existing.position == Some(position) && existing.total == Some(total) {
                         continue;
@@ -417,7 +436,8 @@ impl WatchtimeUseCase {
                     if !played {
                         // Never started on this device: nothing to reset
                         // unless another device has progress.
-                        if Self::repo()
+                        if self
+                            .actions
                             .find_latest_by_guid(&listener, &episode.guid)
                             .map_err(CustomError::from)?
                             .is_none()
@@ -446,6 +466,7 @@ impl WatchtimeUseCase {
     }
 
     pub fn get_watchlog_by_device_and_episode(
+        &self,
         username: &str,
         episode_guid: &str,
         device_id: &str,
@@ -453,7 +474,7 @@ impl WatchtimeUseCase {
         let Ok(listener) = Self::listener(username) else {
             return Ok(None);
         };
-        Self::repo()
+        self.actions
             .find_by_device_and_guid(&listener, device_id, episode_guid)
             .map_err(Into::into)
     }

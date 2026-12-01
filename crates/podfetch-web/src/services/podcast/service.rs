@@ -24,6 +24,7 @@ use uuid::Uuid;
 pub struct PodcastService {
     podcast_repo: DieselPodcastRepository,
     favorite_repo: DieselFavoriteRepository,
+    tags: podfetch_library::services::tag::TagService,
 }
 
 /// The podcast service for code without injected dependencies.
@@ -37,7 +38,10 @@ impl PodcastService {
     pub fn new(database: common_infrastructure::db::Database) -> Self {
         Self {
             podcast_repo: DieselPodcastRepository::new(database.clone()),
-            favorite_repo: DieselFavoriteRepository::new(database),
+            favorite_repo: DieselFavoriteRepository::new(database.clone()),
+            tags: podfetch_library::services::tag::TagService::new(std::sync::Arc::new(
+                podfetch_library::persistence::TagRepositoryImpl::new(database),
+            )),
         }
     }
 
@@ -418,7 +422,7 @@ impl PodcastService {
             .into_iter()
             .map(|favorite| (favorite.podcast_id, favorite.favored))
             .collect();
-        let mut tags = crate::library::tags().get_tags_of_podcasts(&ids, user_id)?;
+        let mut tags = self.tags.get_tags_of_podcasts(&ids, user_id)?;
         Ok(podcasts
             .into_iter()
             .map(|podcast| {
