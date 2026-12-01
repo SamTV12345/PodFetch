@@ -58,12 +58,8 @@ use common_infrastructure::error::ErrorSeverity::Warning;
 use podfetch_identity::services::user_auth::service::UserAuthService;
 use std::sync::Arc;
 
-static AUDIOBOOKSHELF_FILE_WATCHER: OnceLock<
-    Arc<podfetch_audiobooks::services::file_watcher::AudiobookFileWatcher>,
-> = OnceLock::new();
-
 fn start_audiobookshelf_file_watcher(state: &AppState) {
-    if AUDIOBOOKSHELF_FILE_WATCHER.get().is_some() {
+    if state.audiobookshelf_file_watcher.get().is_some() {
         return;
     }
     let watcher = Arc::new(
@@ -76,7 +72,7 @@ fn start_audiobookshelf_file_watcher(state: &AppState) {
         tracing::warn!("audiobookshelf file_watcher: failed to start: {e:?}");
         return;
     }
-    let _ = AUDIOBOOKSHELF_FILE_WATCHER.set(watcher);
+    let _ = state.audiobookshelf_file_watcher.set(watcher);
 }
 
 fn is_socket_authenticated(socket: &SocketRef, auth_service: &Arc<UserAuthService>) -> bool {
@@ -132,12 +128,11 @@ fn fix_links(environment: &EnvironmentService, content: &str) -> String {
     content.replace("/ui/", &format!("{}/ui/", sub_directory(environment)))
 }
 
-/// Cached asset filenames (js + css). The files themselves don't change per
-/// request, so we resolve them once and reuse.
-pub static INDEX_ASSETS: OnceLock<(String, String)> = OnceLock::new();
-
-fn resolve_index_assets() -> &'static (String, String) {
-    INDEX_ASSETS.get_or_init(|| {
+/// The UI's asset file names (js + css). The files don't change while the
+/// server runs, so they are resolved once per application
+/// (`AppState::index_assets`).
+fn resolve_index_assets(assets: &OnceLock<(String, String)>) -> &(String, String) {
+    assets.get_or_init(|| {
         let found_files = std::fs::read_dir("./static/assets/")
             .expect("the UI build must be present in ./static/assets/")
             .filter_map(Result::ok)
@@ -159,11 +154,12 @@ fn resolve_index_assets() -> &'static (String, String) {
 
 pub fn transform_index_files(
     environment: &EnvironmentService,
+    assets: &OnceLock<(String, String)>,
     headers: &http::HeaderMap,
 ) -> String {
     let dir = format!("{}/ui/", sub_directory(environment));
     let manifest_json_location = format!("{}/manifest.json", sub_directory(environment));
-    let (js_file, css_file) = resolve_index_assets();
+    let (js_file, css_file) = resolve_index_assets(assets);
 
     let resolved_server_url = crate::url_rewriting::resolve_server_url_from_headers(
         headers,
@@ -200,7 +196,11 @@ pub fn transform_index_files(
 
 #[utoipa::path(get, path = "/index.html")]
 async fn index(State(state): State<AppState>, headers: http::HeaderMap) -> Html<String> {
-    Html(transform_index_files(&state.environment, &headers))
+    Html(transform_index_files(
+        &state.environment,
+        &state.index_assets,
+        &headers,
+    ))
 }
 
 pub fn get_ui_config(state: AppState) -> OpenApiRouter {
@@ -247,9 +247,11 @@ async fn handle_ui_access(
         Ok(e) => Ok::<Vec<u8>, CustomError>(e),
         Err(_) => {
             file_path = format!("{}{}", "./static", "/ui/index.html");
-            Ok(transform_index_files(&state.environment, &headers)
-                .as_bytes()
-                .to_vec())
+            Ok(
+                transform_index_files(&state.environment, &state.index_assets, &headers)
+                    .as_bytes()
+                    .to_vec(),
+            )
         }
     }?;
     let content_type = mime_guess::from_path(&file_path).first_or_octet_stream();

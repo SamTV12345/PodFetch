@@ -12,7 +12,6 @@ use axum::{Extension, Json, debug_handler};
 use axum_extra::extract::OptionalQuery;
 use common_infrastructure::config::{BASIC_AUTH, OIDC_AUTH};
 use podfetch_identity::api::Principal;
-use std::sync::LazyLock;
 use std::thread;
 
 pub use crate::podcast::{
@@ -32,14 +31,6 @@ use common_infrastructure::request::add_basic_auth_headers_conditionally;
 use podfetch_library::domain::favorite_podcast_episode::FavoritePodcastEpisode;
 use podfetch_library::dto::filter::Filter;
 use podfetch_media::naming::{NamingRules, Replacement};
-
-/// Client for streaming remote episodes through PodFetch.
-static PROXY_CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
-    reqwest::Client::builder()
-        .redirect(reqwest::redirect::Policy::limited(50))
-        .build()
-        .expect("static reqwest client configuration is valid")
-});
 
 /// Resolve a `{id}` podcast path segment (UUID or legacy integer) to the
 /// loaded podcast, returning the canonical `Uuid` alongside it.
@@ -704,7 +695,7 @@ pub(crate) async fn proxy_podcast(
     *req.uri_mut() = episode.url.parse().map_err(invalid_url)?;
     let upstream_request = reqwest::Request::try_from(req).map_err(map_reqwest_error)?;
 
-    let client = &*PROXY_CLIENT;
+    let client = &state.proxy_http;
     let mut resp = client
         .execute(upstream_request)
         .await

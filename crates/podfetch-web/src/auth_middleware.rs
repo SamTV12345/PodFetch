@@ -62,8 +62,10 @@ pub async fn handle_basic_auth(
 }
 
 /// The identity provider's signing keys, fetched lazily and refreshed when a
-/// token is signed with a key we do not know yet (key rotation).
-static JWKS: RwLock<Option<Arc<JwkSet>>> = RwLock::new(None);
+/// token is signed with a key we do not know yet (key rotation). One per
+/// application (`AppState::jwks`).
+#[derive(Default)]
+pub struct JwksCache(RwLock<Option<Arc<JwkSet>>>);
 
 fn unavailable(reason: impl Display) -> CustomError {
     tracing::error!("OIDC provider unavailable: {reason}");
@@ -94,17 +96,22 @@ pub async fn get_jwks(
 
 /// Returns the key set, fetching it if it is missing or `force_refresh` is set.
 async fn jwks(
+    cache: &JwksCache,
     environment: &EnvironmentService,
     jwks_uri: &str,
     force_refresh: bool,
 ) -> Result<Arc<JwkSet>, CustomError> {
     if !force_refresh
-        && let Some(cached) = JWKS.read().unwrap_or_else(PoisonError::into_inner).clone()
+        && let Some(cached) = cache
+            .0
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     {
         return Ok(cached);
     }
     let fresh = Arc::new(get_jwks(environment, jwks_uri).await?);
-    *JWKS.write().unwrap_or_else(PoisonError::into_inner) = Some(fresh.clone());
+    *cache.0.write().unwrap_or_else(PoisonError::into_inner) = Some(fresh.clone());
     Ok(fresh)
 }
 
@@ -201,6 +208,7 @@ async fn handle_auth_internal(
                 req,
                 state.user_auth_service.as_ref(),
                 state.environment.as_ref(),
+                &state.jwks,
             )
             .await
         }
@@ -271,6 +279,7 @@ impl AuthFilter {
         req: &mut Request,
         user_auth_service: &UserAuthService,
         environment: &EnvironmentService,
+        cache: &JwksCache,
     ) -> Result<User, CustomError> {
         let oidc = environment
             .oidc_config
@@ -279,10 +288,10 @@ impl AuthFilter {
         let token = bearer_token(req)?;
         let kid = decode_header(token).map_err(|_| forbidden())?.kid;
 
-        let mut keys = jwks(environment, &oidc.jwks_uri, false).await?;
+        let mut keys = jwks(cache, environment, &oidc.jwks_uri, false).await?;
         if select_jwk(&keys, kid.as_deref()).is_none() {
             // The provider may have rotated its keys since we fetched them.
-            keys = jwks(environment, &oidc.jwks_uri, true).await?;
+            keys = jwks(cache, environment, &oidc.jwks_uri, true).await?;
         }
         let Some(jwk) = select_jwk(&keys, kid.as_deref()) else {
             tracing::error!("No matching JWK found at {}", oidc.jwks_uri);
