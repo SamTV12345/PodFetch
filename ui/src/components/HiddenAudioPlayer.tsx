@@ -1,7 +1,7 @@
-import {FC, useEffect} from 'react'
+import {type FC, useEffect} from 'react'
 import useOnMount from '../hooks/useOnMount'
 import useAudioPlayer from '../store/AudioPlayerSlice'
-import { AudioAmplifier } from '../models/AudioAmplifier'
+import type { AudioAmplifier } from '../models/AudioAmplifier'
 import { $api } from '../utils/http'
 import {getAudioPlayer} from "../utils/audioPlayer";
 import useCommon from "../store/CommonSlice";

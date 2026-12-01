@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Spinner } from './Spinner'
-import {FC} from "react";
+import type {FC} from "react";
 import {cn} from "../lib/utils";
 
 type LoadingSpinnerProps = {

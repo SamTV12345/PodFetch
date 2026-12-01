@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeEach } from "vitest"
-import useCast, { ActiveCastSession } from "../src/store/CastSlice"
+import useCast, { type ActiveCastSession } from "../src/store/CastSlice"
 
 const sample: ActiveCastSession = {
     sessionId: "s1",
     chromecastUuid: "uuid-1",
     deviceName: "Living Room",
-    episodeId: 42,
+    episodeId: '42',
     state: "playing",
     positionSecs: 10,
     volume: 0.5,

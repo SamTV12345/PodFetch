@@ -16,10 +16,11 @@ import {EditableHeading} from "../components/EditableHeading";
 import {ADMIN_ROLE} from "../models/constants";
 import {Loading} from "../components/Loading";
 import {useQueryClient} from "@tanstack/react-query";
-import {components} from "../../schema";
+import type {components} from "../../schema";
 import {ConfirmModal} from "../components/ConfirmModal";
 import {CustomButtonSecondary} from "../components/CustomButtonSecondary";
 import {useSnackbar} from "@/utils/toast";
+import { SafeHtml } from '../components/SafeHtml'
 
 export const PodcastDetailPage = () => {
     const setCurrentPodcast = useAudioPlayer(state => state.setCurrentPodcast)
@@ -33,7 +34,7 @@ export const PodcastDetailPage = () => {
     const [onlyUnplayed, setOnlyUnplayed] = useState<boolean>(false)
     const [markPlayedTarget, setMarkPlayedTarget] = useState<boolean | undefined>(undefined)
     const {enqueueSnackbar} = useSnackbar()
-    const {data, error, isLoading} = $api.useQuery('get', '/api/v1/users/{username}', {
+    const {data} = $api.useQuery('get', '/api/v1/users/{username}', {
         params: {
             path: {
                 username: 'me'
@@ -105,7 +106,7 @@ export const PodcastDetailPage = () => {
     }, [currentPodcast.data?.summary])
 
     const isOverflown = (element: string) => {
-        let foundElement = document.getElementById(element)
+        const foundElement = document.getElementById(element)
 
         if (foundElement) {
             return foundElement.scrollHeight > foundElement.clientHeight || foundElement.scrollWidth > foundElement.clientWidth
@@ -154,7 +155,7 @@ export const PodcastDetailPage = () => {
                         self-start xs:self-end
                     ">
 
-                        {currentPodcast.data && <EditableHeading podcastId={currentDetailedPodcastId} initialText={currentPodcast.data.name} allowedToEdit={data?.role == "admin"}></EditableHeading>}
+                        {currentPodcast.data && <EditableHeading podcastId={currentDetailedPodcastId} initialText={currentPodcast.data.name} allowedToEdit={data?.role === "admin"}></EditableHeading>}
 
                         {currentPodcast.data && data?.role === ADMIN_ROLE && refreshPodcastEpisodes.isPending ? <Loading className="inline-block h-auto w-auto"/>:  <RotateCw
                             size={20}
@@ -228,7 +229,7 @@ export const PodcastDetailPage = () => {
                             }).then(()=>{
                                 setCurrentPodcast({...currentPodcast.data!, active: !currentPodcast.data?.active})
                                 for (const cache of queryClient.getQueryCache().getAll()) {
-                                    if (cache.queryKey[0] === 'get' && (cache.queryKey[1] as string) === '/api/v1/podcasts/{id}' && (cache.queryKey[2] as any).params.path.id == currentDetailedPodcastId) {
+                                    if (cache.queryKey[0] === 'get' && (cache.queryKey[1] as string) === '/api/v1/podcasts/{id}' && (cache.queryKey[2] as { params: { path: { id: string } } }).params.path.id === currentDetailedPodcastId) {
                                         queryClient.setQueryData(cache.queryKey, (oldData: components["schemas"]["PodcastDto"]) => {
                                             return {
                                                 ...oldData,
@@ -245,8 +246,7 @@ export const PodcastDetailPage = () => {
                 {/* Description */
                     currentPodcast.data?.summary &&
                     <div className="relative leading-[1.75] mb-8 text-sm ui-text">
-                        <div id="summary" className={lineClamp ? 'line-clamp-3' : ''}
-                             dangerouslySetInnerHTML={removeHTML(currentPodcast.data.summary)}/>
+                        <SafeHtml id="summary" className={lineClamp ? 'line-clamp-3' : ''} html={currentPodcast.data.summary} />
                         {(isOverflown('summary') || lineClamp) && <div
                             className="cursor-pointer underline ui-text-accent hover:ui-text-accent-hover"
                             onClick={() => {

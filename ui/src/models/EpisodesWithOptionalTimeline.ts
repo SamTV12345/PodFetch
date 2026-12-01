@@ -1,4 +1,4 @@
-import {components} from "../../schema";
+import type {components} from "../../schema";
 
 export interface EpisodesWithOptionalTimeline {
     podcastEpisode: components["schemas"]["PodcastEpisodeDto"],

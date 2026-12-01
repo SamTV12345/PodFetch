@@ -11,7 +11,7 @@ import useCommon from "../store/CommonSlice";
 import useAudioPlayer from "../store/AudioPlayerSlice";
 import {startAudioPlayer} from "../utils/audioPlayer";
 import {$api} from "../utils/http";
-import {components} from "../../schema";
+import type {components} from "../../schema";
 import {CustomButtonPrimary} from "../components/CustomButtonPrimary";
 import {CustomButtonSecondary} from "../components/CustomButtonSecondary";
 

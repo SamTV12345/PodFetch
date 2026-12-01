@@ -1,13 +1,13 @@
-import { FC, useEffect, useState } from 'react'
+import { type FC, useEffect, useState } from 'react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useTranslation } from 'react-i18next'
 import { enqueueSnackbar } from '@/utils/toast'
-import { User } from '../models/User'
+import type { User } from '../models/User'
 import { CustomButtonPrimary } from './CustomButtonPrimary'
 import { CustomSelect } from './CustomSelect'
 import { Switcher } from './Switcher'
 import { $api } from '../utils/http'
-import { components } from '../../schema'
+import type { components, paths } from '../../schema'
 
 const roleOptions = [
     { translationKey: 'admin', value: 'admin' },
@@ -43,7 +43,7 @@ export const ChangeRoleModal: FC<ChangeRoleModalProps> = ({ open, onOpenChange, 
                 }
             },
             body: {
-                role: role as any,
+                role: role as paths['/api/v1/users/{username}/role']['put']['requestBody']['content']['application/json']['role'],
                 explicitConsent: explicitConsent
             }
         })

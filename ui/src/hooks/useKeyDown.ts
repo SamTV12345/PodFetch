@@ -1,6 +1,6 @@
 import {useEffect} from "react";
 
-export const useKeyDown = (callback:any, keys:string[], triggerOnInputField:boolean=true) => {
+export const useKeyDown = (callback: () => void, keys:string[], triggerOnInputField:boolean=true) => {
     const onKeyDown = (event: KeyboardEvent) => {
         if (!triggerOnInputField && (event.target as HTMLElement).tagName === 'INPUT') {
             return;
@@ -19,7 +19,7 @@ export const useKeyDown = (callback:any, keys:string[], triggerOnInputField:bool
     }, [onKeyDown]);
 };
 
-export const useCtrlPressed = (callback:any, keys:string[]) => {
+export const useCtrlPressed = (callback: () => void, keys:string[]) => {
     const onKeyDown = (event: KeyboardEvent) => {
         const wasAnyKeyPressed = keys.some((key: string) => event.key === key && event.ctrlKey);
         if (wasAnyKeyPressed) {

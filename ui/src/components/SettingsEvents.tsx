@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { $api } from '../utils/http'
 import { useSnackbar } from '../utils/toast'
 import { Chip } from './Chip'
-import { CustomSelect, Option } from './CustomSelect'
+import { CustomSelect, type Option } from './CustomSelect'
 import { LoadingSkeletonSpan } from './ui/LoadingSkeletonSpan'
 
 type DeliveryStatus = 'pending' | 'processing' | 'done' | 'failed' | 'dead'

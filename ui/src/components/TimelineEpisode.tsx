@@ -1,6 +1,6 @@
-import { FC } from 'react'
+import type { FC } from 'react'
 import { EpisodeCard } from './EpisodeCard'
-import {components} from "../../schema";
+import type {components} from "../../schema";
 import {$api} from "../utils/http";
 import {useQueryClient} from "@tanstack/react-query";
 import {InfiniteScrollSentinel} from "./InfiniteScrollSentinel";

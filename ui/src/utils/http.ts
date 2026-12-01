@@ -1,23 +1,19 @@
-import createClient, {Middleware} from "openapi-fetch";
+import createClient, {type Middleware} from "openapi-fetch";
 import createTanstackQueryClient from "openapi-react-query";
-import {components, paths} from "../../schema";
+import type {paths} from "../../schema";
 import {APIError} from "./ErrorDefinition";
 import { enqueueSnackbar } from "@/utils/toast";
 import i18n from "../language/i18n";
-import {getLogin} from "./login";
 import {getConfigFromHtmlFile} from "./config";
 
 
-export let apiURL: string
-export let uiURL: string
-if (window.location.pathname.startsWith("/ui")) {
-    apiURL = window.location.protocol + "//" + window.location.hostname + ":" + window.location.port
-} else {
-    //match everything before /ui
-    const regex = /\/([^/]+)\/ui\//
-    apiURL = window.location.protocol + "//" + window.location.hostname + ":" + window.location.port + "/" + regex.exec(window.location.href)![1]
-}
-uiURL = window.location.protocol + "//" + window.location.hostname + ":" + window.location.port + "/ui"
+const origin = window.location.protocol + "//" + window.location.hostname + ":" + window.location.port
+
+/** The API's base URL: the origin, plus the sub directory PodFetch runs under (everything before `/ui/`). */
+export const apiURL: string = window.location.pathname.startsWith("/ui")
+    ? origin
+    : origin + "/" + /\/([^/]+)\/ui\//.exec(window.location.href)![1]
+export const uiURL = origin + "/ui"
 
 export const client = createClient<paths>({ baseUrl: apiURL });
 
@@ -32,7 +28,7 @@ const configObj = getConfigFromHtmlFile()
 function isJsonString(str: string) {
     try {
         JSON.parse(str);
-    } catch (e) {
+    } catch {
         return false;
     }
     return true;
@@ -57,11 +53,10 @@ const authMiddleware: Middleware = {
                 const textData = await response.text()
                 if (isJsonString(textData)) {
                     const e = JSON.parse(textData)
-                    // @ts-ignore
-                    enqueueSnackbar(i18n.t(e.errorCode, e.arguments), {variant: 'error'})
+                    enqueueSnackbar(i18n.t(e.errorCode, e.arguments) as string, {variant: 'error'})
                     throw new APIError(e)
                 } else {
-                    throw new Error("Request failed: " + response.body === null? response.statusText: textData);
+                    throw new Error("Request failed: " + (textData || response.statusText));
                 }
             }
         }

@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { Controller, SubmitHandler, useForm } from 'react-hook-form'
+import { Controller, type SubmitHandler, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import useCommon from '../store/CommonSlice'
 import { CustomButtonPrimary } from '../components/CustomButtonPrimary'
 import { CustomCheckbox } from '../components/CustomCheckbox'
 import { CustomInput } from '../components/CustomInput'
@@ -27,7 +26,7 @@ export const Login = () => {
     const [alert, setAlert] = useState<string | undefined>(() => takeLoginError() ?? undefined)
     const { t } = useTranslation()
 
-    const { control, handleSubmit, formState: {} } = useForm<LoginData>({
+    const { control, handleSubmit } = useForm<LoginData>({
         defaultValues: {
             username: '',
             password: '',

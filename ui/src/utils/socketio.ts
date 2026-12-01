@@ -1,8 +1,8 @@
-import io, {Socket} from "socket.io-client";
+import io, {type Socket} from "socket.io-client";
 import useOpmlImport from "../store/opmlImportSlice";
 import useCommon from "../store/CommonSlice";
 import useCast from "../store/CastSlice";
-import {components} from "../../schema";
+import type {components} from "../../schema";
 import {decodeHTMLEntities} from "./decodingUtilities";
 import {enqueueSnackbar} from "@/utils/toast";
 import {t} from "i18next";
@@ -36,8 +36,7 @@ export function connectSocket(apiKey: string) {
         const queries = queryClient.getQueryCache().getAll()
 
         for (const cache of queries) {
-            console.log(cache.queryKey)
-            if (cache.queryKey.length === 3 && cache.queryKey[0] === 'get' && (cache.queryKey[1] as string) === '/api/v1/podcasts/{id}/episodes' && (cache.queryKey[2] as any).params.path.id === data.podcast_episode.podcast_id.toString()) {
+            if (cache.queryKey.length === 3 && cache.queryKey[0] === 'get' && (cache.queryKey[1] as string) === '/api/v1/podcasts/{id}/episodes' && (cache.queryKey[2] as { params: { path: { id: string } } }).params.path.id === data.podcast_episode.podcast_id.toString()) {
                 queryClient.setQueryData(cache.queryKey, (oldData: components["schemas"]["PodcastEpisodeWithHistory"][]) => {
                     if (!oldData) {
                         return oldData
@@ -94,7 +93,7 @@ export function connectSocket(apiKey: string) {
                 if (path !== '/api/v1/podcasts/episodes/{id}/transcripts' && path !== '/api/v1/podcasts/episodes/{id}/transcript') {
                     return false
                 }
-                return (init as any)?.params?.path?.id === data.episode_id
+                return (init as { params?: { path?: { id?: string } } } | undefined)?.params?.path?.id === data.episode_id
             }
         })
         if (data.status === 'failed' && data.error) {

@@ -1,8 +1,7 @@
-import { FC } from 'react'
+import type { FC } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AddTypes } from '../models/AddTypes'
-import { ConfigModel } from '../models/SysInfo'
-import {components} from "../../schema";
+import type {components} from "../../schema";
 
 type AddHeaderProps = {
     selectedSearchType: AddTypes;

@@ -1,8 +1,8 @@
-import {FC, useMemo} from "react";
+import {type FC, useMemo} from "react";
 import {CirclePlay} from "lucide-react";
 import {$api} from "../utils/http";
 import {t} from "i18next";
-import {components} from "../../schema";
+import type {components} from "../../schema";
 import {startAudioPlayer} from "../utils/audioPlayer";
 import useCommon from "../store/CommonSlice";
 import useAudioPlayer from "../store/AudioPlayerSlice";
@@ -22,7 +22,7 @@ export const PodcastEpisodeChapterTable: FC<PodcastEpisodeChapterTableProps> = (
             }
         }
     })
-    const currentPodcast = $api.useQuery('get', '/api/v1/podcasts/reverse/episode/{id}', {
+    const _currentPodcast = $api.useQuery('get', '/api/v1/podcasts/reverse/episode/{id}', {
         params: {
             path: {
                 id: podcastEpisode.id

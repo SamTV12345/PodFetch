@@ -81,7 +81,9 @@ const CALLBACK_PARAMS = ['code', 'state', 'iss', 'session_state', 'scope', 'erro
  */
 export const urlAfterCallback = (location: Pick<Location, 'pathname' | 'search'>, appBasePath: string) => {
     const params = new URLSearchParams(location.search)
-    CALLBACK_PARAMS.forEach(param => params.delete(param))
+    for (const param of CALLBACK_PARAMS) {
+        params.delete(param)
+    }
     const pathname = location.pathname.replace(/\/+$/, '').endsWith('/login') ? appBasePath : location.pathname
     const search = params.toString()
     return pathname + (search ? `?${search}` : '')

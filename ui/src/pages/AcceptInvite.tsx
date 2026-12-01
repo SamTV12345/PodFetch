@@ -1,4 +1,4 @@
-import { Controller, SubmitHandler, useForm } from 'react-hook-form'
+import { Controller, type SubmitHandler, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Mic } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -8,11 +8,11 @@ import { CustomButtonPrimary } from '../components/CustomButtonPrimary'
 import { CustomInput } from '../components/CustomInput'
 import { Heading2 } from '../components/Heading2'
 import { Loading } from '../components/Loading'
-import { LoginData } from './Login'
+import type { LoginData } from './Login'
 import {$api} from "../utils/http";
 
 export const AcceptInvite = () => {
-    const { control, handleSubmit, formState: {} } = useForm<LoginData>()
+    const { control, handleSubmit } = useForm<LoginData>()
     const navigate = useNavigate()
     const params = useParams()
     const { t } = useTranslation()

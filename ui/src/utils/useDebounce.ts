@@ -1,22 +1,22 @@
-import {DependencyList, EffectCallback, useMemo, useRef} from "react";
+import {type DependencyList, type EffectCallback, useEffect, useRef} from "react";
 import {useAnimationFrame} from "./AnimationFrameHook";
 
 const defaultDeps: DependencyList = []
 
+/** Runs `fn` `wait` ms after `deps` last changed (not on mount). */
 export const useDebounce = (
-    fn:EffectCallback,
+    fn: EffectCallback,
     wait = 0,
     deps = defaultDeps
-):void => {
+): void => {
     const isFirstRender = useRef(true)
     const render = useAnimationFrame(fn, wait)
 
-    useMemo(()=>{
-        if(isFirstRender.current){
+    useEffect(() => {
+        if (isFirstRender.current) {
             isFirstRender.current = false
             return
         }
-
         render()
     }, deps)
 }

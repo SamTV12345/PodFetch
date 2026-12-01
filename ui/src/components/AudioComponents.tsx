@@ -1,5 +1,5 @@
 import {Activity, useEffect, useState} from 'react'
-import { AudioAmplifier } from '../models/AudioAmplifier'
+import type { AudioAmplifier } from '../models/AudioAmplifier'
 import { AudioPlayer } from './AudioPlayer'
 import { DetailedAudioPlayer } from './DetailedAudioPlayer'
 import useAudioPlayer from "../store/AudioPlayerSlice";
@@ -36,7 +36,7 @@ export const AudioComponents = () => {
                         loadedPodcastEpisode: retrievedPodcastEpisode
                     })
                 }
-            } catch (e) {
+            } catch {
                 const chaptersOfEpisode = await episodeChapterQuery.mutateAsync({
                     params: { path: { id: currentPodcastEpisode.podcastEpisode.id } }
                 });

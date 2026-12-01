@@ -1,4 +1,4 @@
-import { FC } from 'react'
+import type { FC } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { handleAddPodcast } from '../utils/ErrorSnackBarResponses'
@@ -28,7 +28,7 @@ export const FeedURLComponent: FC = () => {
                 rssFeedUrl: data.feedUrl
             }
         })
-            .then((v: any) => {
+            .then((v) => {
                 handleAddPodcast(200, v.name, t)
             })
     }

@@ -1,4 +1,4 @@
-import { FC, useState } from 'react'
+import { type FC, useState } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useTranslation } from 'react-i18next'
 import { removeHTML } from '../utils/Utilities'
@@ -6,7 +6,8 @@ import { Heading2 } from './Heading2'
 import { Download, Trash2 } from 'lucide-react'
 import { $api } from '../utils/http'
 import { PodcastEpisodeChapterTable } from './PodcastEpisodeChapterTable'
-import { components } from '../../schema'
+import type { components } from '../../schema'
+import { SafeHtml } from './SafeHtml'
 
 const inferExtension = (url: string): string => {
     try {
@@ -107,7 +108,7 @@ export const PodcastInfoModal: FC<PodcastInfoModalProps> = ({ open, onOpenChange
                 {episode &&
                     <div className="flex-1 min-h-0 overflow-y-auto pr-1">
                         {selectedTab === 'description' ? (
-                            <p className="leading-[1.75] text-sm ui-text" dangerouslySetInnerHTML={removeHTML(episode.description)} />
+                            <SafeHtml as="p" className="leading-[1.75] text-sm ui-text" html={episode.description} />
                         ) : (
                             <PodcastEpisodeChapterTable podcastEpisode={episode} />
                         )}

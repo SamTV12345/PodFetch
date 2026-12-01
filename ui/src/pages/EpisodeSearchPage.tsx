@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { SafeHtml } from '../components/SafeHtml'
 import { Search } from 'lucide-react'
 import { Heading1 } from '../components/Heading1'
 import { EpisodeSearch } from '../components/EpisodeSearch'
@@ -11,7 +12,7 @@ import { formatTime } from '../utils/Utilities'
 import { useDebounce } from '../utils/useDebounce'
 import { startAudioPlayer } from '../utils/audioPlayer'
 import { $api } from '../utils/http'
-import { components } from '../../schema'
+import type { components } from '../../schema'
 import useCommon from '../store/CommonSlice'
 import useAudioPlayer from '../store/AudioPlayerSlice'
 
@@ -105,9 +106,11 @@ const TranscriptSearchResults = ({ query }: { query: string }) => {
                                     {formatTimestamp(hit.startMs)}
                                 </span>
                             )}
-                            <span
+                            <SafeHtml
+                                as="span"
                                 className="text-sm ui-text break-words [overflow-wrap:anywhere] [&_b]:ui-text-accent"
-                                dangerouslySetInnerHTML={snippetToSafeHtml(hit.snippet)}
+                                html={hit.snippet}
+                                sanitize={snippetToSafeHtml}
                             />
                         </div>
                     ))}

@@ -1,9 +1,9 @@
-import { FC, useEffect, useRef, useState } from 'react'
+import { type FC, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Upload, X } from 'lucide-react'
-import { FileItem, readFile } from '../utils/FileUtils'
+import { type FileItem, readFile } from '../utils/FileUtils'
 import useOpmlImport from '../store/opmlImportSlice'
-import { AddTypes } from '../models/AddTypes'
+import type { AddTypes } from '../models/AddTypes'
 import { CustomButtonPrimary } from './CustomButtonPrimary'
 import {$api} from "../utils/http";
 
@@ -13,7 +13,7 @@ type OpmlAddProps = {
     selectedSearchType: AddTypes
 }
 
-export const OpmlAdd: FC<OpmlAddProps> = ({}) => {
+export const OpmlAdd: FC<OpmlAddProps> = () => {
     const opmlUploading = useOpmlImport(state => state.inProgress)
     const progress  = useOpmlImport(state => state.progress)
     const setInProgress = useOpmlImport(state => state.setInProgress)
@@ -34,8 +34,11 @@ export const OpmlAdd: FC<OpmlAddProps> = ({}) => {
         fileInputRef.current?.click()
     }
 
-    const handleInputChanged = (e: any) => {
-        uploadFiles(e.target.files[0])
+    const handleInputChanged = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0]
+        if (file) {
+            uploadFiles(file)
+        }
     }
 
     const uploadFiles = (files: File) => {
@@ -52,7 +55,7 @@ export const OpmlAdd: FC<OpmlAddProps> = ({}) => {
         if (files.length === 0) {
             return
         }
-        let content = files[0]!.content
+        const content = files[0]!.content
         const count = (content.match(/xmlUrl\s*=/gi) || []).length
 
         useOpmlImport.getState().setProgress([])

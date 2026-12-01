@@ -1,6 +1,6 @@
-import {FC, useEffect, useMemo, useRef, useState} from 'react'
+import {type FC, useEffect, useMemo, useRef, useState} from 'react'
 import {useTranslation} from 'react-i18next'
-import {components} from '../../schema'
+import type {components} from '../../schema'
 import {$api} from '../utils/http'
 import {startAudioPlayer} from '../utils/audioPlayer'
 import useAudioPlayer from '../store/AudioPlayerSlice'

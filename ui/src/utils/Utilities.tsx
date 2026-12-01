@@ -1,5 +1,5 @@
 import TimeAgo from 'javascript-time-ago'
-import sanitizeHtml, {IOptions} from 'sanitize-html'
+import sanitizeHtml, {type IOptions} from 'sanitize-html'
 import en from 'javascript-time-ago/locale/en'
 import de from 'javascript-time-ago/locale/de'
 import fr from 'javascript-time-ago/locale/fr'
@@ -7,10 +7,9 @@ import pl from 'javascript-time-ago/locale/pl'
 import es from 'javascript-time-ago/locale/es'
 import zh from 'javascript-time-ago/locale/zh'
 import i18n from "i18next";
-import useCommon from "../store/CommonSlice";
-import {Filter} from "../models/Filter";
+import type {Filter} from "../models/Filter";
 import {OrderCriteria} from "../models/Order";
-import {components} from "../../schema";
+import type {components} from "../../schema";
 import type {AudioPlayerPlay} from "../store/AudioPlayerSlice";
 
 const defaultOptions: IOptions = {

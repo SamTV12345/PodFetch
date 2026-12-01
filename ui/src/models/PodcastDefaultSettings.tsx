@@ -1,4 +1,4 @@
-import {components} from "../../schema";
+import type {components} from "../../schema";
 
 /**
  * Build the per-podcast settings shown when a podcast has no explicit override

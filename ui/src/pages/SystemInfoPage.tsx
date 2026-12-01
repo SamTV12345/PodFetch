@@ -1,12 +1,11 @@
-import {FC, useEffect, useMemo, useState} from 'react'
+import {type FC, useMemo} from 'react'
 import { useTranslation } from 'react-i18next'
 import { CustomGaugeChart } from '../components/CustomGaugeChart'
 import { Heading1 } from '../components/Heading1'
 import { Heading3 } from '../components/Heading3'
-import { Loading } from '../components/Loading'
 import { Ban, CheckCircle2, Cpu, HardDrive, MemoryStick } from 'lucide-react'
 import {$api} from "../utils/http";
-import {components} from "../../schema";
+import type {components} from "../../schema";
 import {LoadingSkeletonDD} from "../components/ui/LoadingSkeletonDD";
 import {ChartLoadingSkeleton} from "../components/ui/ChartLoadingSkeleton";
 import {LoadingSkeletonSpan} from "../components/ui/LoadingSkeletonSpan";
@@ -25,8 +24,8 @@ export const SystemInfoPage: FC = () => {
 
     const { t } = useTranslation()
 
-    const gigaByte = Math.pow(10,9)
-    const megaByte = Math.pow(10,6)
+    const gigaByte = 10 ** 9
+    const megaByte = 10 ** 6
 
     const calculateFreeDiskSpace = (disk: components["schemas"]["SysExtraInfo"]["disks"]) => {
         const used = disk.reduce((x, y) => {

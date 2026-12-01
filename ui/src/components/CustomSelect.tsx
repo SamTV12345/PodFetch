@@ -1,6 +1,6 @@
-import { FC, ReactNode, useMemo } from 'react'
+import { type FC, type ReactNode, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { TFunction } from 'i18next'
+import type { TFunction } from 'i18next'
 import {
     Select,
     SelectContent,

@@ -1,4 +1,4 @@
-import {FC, Fragment, useMemo, useRef} from 'react'
+import {type FC, Fragment, useMemo, useRef} from 'react'
 import {useParams} from 'react-router-dom'
 import {useTranslation} from 'react-i18next'
 import {useSnackbar} from '@/utils/toast'
@@ -6,14 +6,14 @@ import {formatTime, removeHTML} from '../utils/Utilities'
 import { Captions, Check, CirclePlay, CloudDownload, Heart } from 'lucide-react'
 import { getConfigFromHtmlFile } from '../utils/config'
 import useCommon from "../store/CommonSlice";
-import {handlePlayofEpisode} from "../utils/PlayHandler";
-import {components, operations} from "../../schema";
+import type {components, operations} from "../../schema";
 import {$api} from "../utils/http";
 import {useQueryClient} from "@tanstack/react-query";
 import useAudioPlayer from "../store/AudioPlayerSlice";
 import {startAudioPlayer} from "../utils/audioPlayer";
 import {InfiniteScrollSentinel} from "./InfiniteScrollSentinel";
 import {usePlaybackLogger} from "../hooks/usePlaybackLogger";
+import { SafeHtml } from './SafeHtml'
 
 type PodcastDetailItemProps = {
     episode: components["schemas"]["PodcastEpisodeWithHistory"],
@@ -90,7 +90,7 @@ export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, 
             }
 
             for (const cache of queryClient.getQueryCache().getAll()) {
-                if (cache.queryKey[0] == "get" && (cache.queryKey[1] as string) === ("/api/v1/podcasts/{id}/episodes")
+                if (cache.queryKey[0] === "get" && (cache.queryKey[1] as string) === ("/api/v1/podcasts/{id}/episodes")
                     && (cache.queryKey[2] as {params: operations['find_all_podcast_episodes_of_podcast']['parameters']}).params.path.id === params.id) {
                     queryClient.setQueryData(cache.queryKey, (oldData?: components["schemas"]["PodcastEpisodeWithHistory"][]) => {
                         if (!oldData) {
@@ -150,7 +150,7 @@ export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, 
                 return
             }
             for (const cache of queryClient.getQueryCache().getAll()) {
-                if (cache.queryKey[0] == "get" && (cache.queryKey[1] as string) === ("/api/v1/podcasts/{id}/episodes")
+                if (cache.queryKey[0] === "get" && (cache.queryKey[1] as string) === ("/api/v1/podcasts/{id}/episodes")
                     && (cache.queryKey[2] as {params: operations['find_all_podcast_episodes_of_podcast']['parameters']}).params.path.id === params.id) {
                     queryClient.setQueryData(cache.queryKey, (oldData?: components["schemas"]["PodcastEpisodeWithHistory"][]) => {
                         if (!oldData) {
@@ -169,7 +169,7 @@ export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, 
         }
         const now = new Date().toISOString()
         for (const cache of queryClient.getQueryCache().getAll()) {
-            if (cache.queryKey[0] == "get" && (cache.queryKey[1] as string) === ("/api/v1/podcasts/{id}/episodes")
+            if (cache.queryKey[0] === "get" && (cache.queryKey[1] as string) === ("/api/v1/podcasts/{id}/episodes")
                 && (cache.queryKey[2] as {params: operations['find_all_podcast_episodes_of_podcast']['parameters']}).params.path.id === params.id) {
                 queryClient.setQueryData(cache.queryKey, (oldData?: components["schemas"]["PodcastEpisodeWithHistory"][]) => {
                     if (!oldData) {
@@ -349,7 +349,7 @@ export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, 
                                       }
                                   })
                                   for (const cache of queryClient.getQueryCache().getAll()) {
-                                      if (cache.queryKey[0] == "get" && (cache.queryKey[1] as string) === ("/api/v1/podcasts/{id}/episodes")
+                                      if (cache.queryKey[0] === "get" && (cache.queryKey[1] as string) === ("/api/v1/podcasts/{id}/episodes")
                                           && (cache.queryKey[2] as {params: operations['find_all_podcast_episodes_of_podcast']['parameters']}).params.path.id === params.id) {
                                           queryClient.setQueryData(cache.queryKey, (oldData?: components["schemas"]["PodcastEpisodeWithHistory"][]) => {
                                               if (!oldData) {
@@ -385,14 +385,14 @@ export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, 
                 }}>{episode.podcastEpisode.name}</span>
 
                 {/* Description */}
-                <div className="
+                <SafeHtml className="
                     line-clamp-3
                     col-start-1 col-end-3 row-start-3 row-end-4
                     xs:col-start-2 xs:col-end-3
                     leading-[1.75] text-sm ui-text transition-color group-hover:ui-text-hover
                 "  onClick={() => {
                     onShowInfo?.(episode.podcastEpisode)
-                }} dangerouslySetInnerHTML={removeHTML(episode.podcastEpisode.description)}></div>
+                }} html={episode.podcastEpisode.description} />
 
                 {/* Play button */}
                 <CirclePlay

@@ -1,11 +1,11 @@
-import { FC, useState } from 'react'
+import { type FC, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSnackbar } from '@/utils/toast'
 import { CustomButtonPrimary } from './CustomButtonPrimary'
 import { CustomCheckbox } from './CustomCheckbox'
 import { SettingsInfoIcon } from './SettingsInfoIcon'
 import { $api } from '../utils/http'
-import { components } from '../../schema'
+import type { components } from '../../schema'
 
 type RescanOptionsModel = components['schemas']['RescanOptions']
 

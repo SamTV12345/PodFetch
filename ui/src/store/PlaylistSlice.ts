@@ -1,5 +1,5 @@
 import {create} from "zustand";
-import {components} from "../../schema";
+import type {components} from "../../schema";
 
 interface PlaylistState {
     playlist: components["schemas"]["PlaylistDto"][],
@@ -9,7 +9,7 @@ interface PlaylistState {
 }
 
 
-const usePlaylist = create<PlaylistState>((set, get) => ({
+const usePlaylist = create<PlaylistState>((set) => ({
     playlist: [],
     selectedPlaylist: undefined,
     setPlaylist: (playlist: components["schemas"]["PlaylistDto"][]) => set({playlist}),

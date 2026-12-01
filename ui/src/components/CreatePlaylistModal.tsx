@@ -1,4 +1,4 @@
-import { FC, useEffect, useRef, useState } from "react"
+import { type FC, useEffect, useRef, useState } from "react"
 import {
     Dialog,
     DialogContent,
@@ -12,7 +12,7 @@ import usePlaylist from "../store/PlaylistSlice"
 import { PlaylistData } from "./PlaylistData"
 import { PlaylistSearchEpisode } from "./PlaylistSearchEpisode"
 import { PlaylistSubmitViewer } from "./PlaylistSubmitViewer"
-import { components } from "../../schema"
+import type { components } from "../../schema"
 import { $api } from "../utils/http"
 import { CustomButtonSecondary } from "./CustomButtonSecondary"
 import { CustomButtonPrimary } from "./CustomButtonPrimary"
@@ -39,7 +39,7 @@ export const CreatePlaylistModal: FC<CreatePlaylistModalProps> = ({ open, onOpen
     const wasOpenRef = useRef(false)
     const createPlaylistMutation = $api.useMutation('post', '/api/v1/playlist')
     const updatePlaylistMutation = $api.useMutation('put', '/api/v1/playlist/{playlist_id}')
-    const { handleSubmit, watch, setValue, reset, clearErrors, setError, getValues, control, formState: { errors, isSubmitting } } = useForm<PlaylistFormValues>({
+    const { handleSubmit, watch, reset, clearErrors, setError, getValues, control, formState: { errors, isSubmitting } } = useForm<PlaylistFormValues>({
         defaultValues: {
             id: "-1",
             name: "",
@@ -133,7 +133,7 @@ export const CreatePlaylistModal: FC<CreatePlaylistModalProps> = ({ open, onOpen
             }
 
             closeModal()
-        } catch (e) {
+        } catch {
             enqueueSnackbar(t('error-occured'), { variant: "error" })
         }
     })

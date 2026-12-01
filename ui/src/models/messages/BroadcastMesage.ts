@@ -1,5 +1,4 @@
-import {Podcast, PodcastEpisode} from "../../store/CommonSlice";
-import {components} from "../../../schema";
+import type {components} from "../../../schema";
 
 export interface BroadcastMesage {
     type_of: string,

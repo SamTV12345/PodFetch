@@ -1,11 +1,12 @@
-import {FC, useMemo} from 'react'
+import {type FC, useMemo} from 'react'
 import {useTranslation} from 'react-i18next'
 import {Archive, CirclePlay, ListPlus, X} from 'lucide-react'
-import {components} from "../../schema"
+import type {components} from "../../schema"
 import {removeHTML, formatTime} from '../utils/Utilities'
 import useCommon from "../store/CommonSlice"
 import useAudioPlayer from "../store/AudioPlayerSlice"
 import {startAudioPlayer} from "../utils/audioPlayer"
+import { SafeHtml } from './SafeHtml'
 
 type EpisodeTriageRowProps = {
     item: components["schemas"]["PodcastEpisodeWithHistory"],
@@ -55,10 +56,8 @@ export const EpisodeTriageRow: FC<EpisodeTriageRowProps> = ({item, onQueue, onDi
                 <span className="block font-bold leading-tight ui-text break-words group-hover:ui-text-hover">
                     {episode.name}
                 </span>
-                <div
-                    className="mt-1 line-clamp-2 overflow-hidden text-sm ui-text-muted break-words"
-                    dangerouslySetInnerHTML={removeHTML(episode.description)}
-                />
+                <SafeHtml
+                    className="mt-1 line-clamp-2 overflow-hidden text-sm ui-text-muted break-words" html={episode.description} />
                 {history?.total && history.position ? (
                     <div className="mt-2 max-w-md ui-bg-foreground h-1 rounded-full overflow-hidden">
                         <div className="ui-bg-accent h-1 rounded-full" style={{width: playPercentage + "%"}}/>

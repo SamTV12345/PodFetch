@@ -12,7 +12,8 @@
     "tsc:check": "tsc --noEmit",
     "test": "vitest",
     "generate:types": "npx openapi-typescript  http://localhost:8000/api-docs/openapi.json -o ./schema.d.ts",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "lint": "biome lint"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -42,16 +43,21 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.9",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4.3.5",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
     "@types/node": "^26.6.10",
     "@types/react": "^19.3.1",
     "@types/react-dom": "^19.3.0",
     "@types/sanitize-html": "^2.16.2",
     "@vitejs/plugin-react": "^6.3.0",
     "babel-plugin-react-compiler": "^1.0.0",
-    "happy-dom": "^21.0.4",
     "jsdom": "^31.0.1",
+    "msw": "^3.0.8",
     "openapi-typescript": "^7.13.0",
     "postcss": "^8.5.33",
     "tailwindcss": "^4.3.5",

@@ -1,10 +1,10 @@
-import { FC, useState } from 'react'
+import { type FC, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDebounce } from '../utils/useDebounce'
 import { handleAddPodcast } from '../utils/ErrorSnackBarResponses'
 import useCommon from '../store/CommonSlice'
-import { AddTypes } from '../models/AddTypes'
-import { AgnosticPodcastDataModel, GeneralModel, PodIndexModel } from '../models/PodcastAddModel'
+import type { AddTypes } from '../models/AddTypes'
+import type { AgnosticPodcastDataModel} from '../models/PodcastAddModel'
 import { CustomButtonSecondary } from './CustomButtonSecondary'
 import { CustomInput } from './CustomInput'
 import { Spinner } from './Spinner'
@@ -40,11 +40,11 @@ export const ProviderImportComponent: FC<ProviderImportComponent> = ({ selectedS
                     .then(() => {
                         onClose?.()
                         handleAddPodcast(200,
-                            searchedPodcasts!.find((v) => v.id === podcast.trackId)?.title!, t)
+                            searchedPodcasts?.find((v) => v.id === podcast.trackId)?.title ?? '', t)
                     })
                     .catch((err) => {
-                        err.response && err.response.status && handleAddPodcast(err.response.status,
-                            searchedPodcasts!.find((v) => v.id === podcast.trackId)?.title!, t)
+                        if (err.response?.status) handleAddPodcast(err.response.status,
+                            searchedPodcasts?.find((v) => v.id === podcast.trackId)?.title ?? '', t)
                     })
                 break
             }
@@ -55,11 +55,11 @@ export const ProviderImportComponent: FC<ProviderImportComponent> = ({ selectedS
                     .then(() => {
                         onClose?.()
                         handleAddPodcast(200,
-                            searchedPodcasts!.find((v) => v.id === podcast.trackId)?.title!, t)
+                            searchedPodcasts?.find((v) => v.id === podcast.trackId)?.title ?? '', t)
                     })
                     .catch((err) => {
-                        err.response && err.response.status && handleAddPodcast(err.response.status,
-                            searchedPodcasts!.find((v) => v.id === podcast.trackId)?.title!, t)
+                        if (err.response?.status) handleAddPodcast(err.response.status,
+                            searchedPodcasts?.find((v) => v.id === podcast.trackId)?.title ?? '', t)
                     })
                 break
             }
@@ -68,52 +68,30 @@ export const ProviderImportComponent: FC<ProviderImportComponent> = ({ selectedS
 
     useDebounce(() => {
         setLoading(true)
-        selectedSearchType === 'itunes' ?
-            searchProviderMutation.mutateAsync({
-                params: {
-                    path: {
-                        type_of: 0,
-                        podcast: searchText
-                    }
+        searchProviderMutation.mutateAsync({
+            params: {
+                path: {
+                    type_of: selectedSearchType === 'itunes' ? 0 : 1,
+                    podcast: searchText
                 }
-            }).then((v) => {
-                    if (v && "resultCount" in v) {
-                        const data = v
-                        setLoading(false)
-                        const agnosticModel: AgnosticPodcastDataModel[] = data!.results.map((podcast) => {
-                            return {
-                                title: podcast.collectionName!,
-                                artist: podcast.artistName!,
-                                id: podcast.trackId!,
-                                imageUrl: podcast.artworkUrl600!
-                            }
-                        })
-                        setSearchedPodcasts(agnosticModel)
-                    }
-
-            })
-            : searchProviderMutation.mutateAsync({
-                params: {
-                    path: {
-                        type_of: 1,
-                        podcast: searchText
-                    }
-                }
-            }).then((v) => {
-                        if (v && "feeds" in v) {
-                            setLoading(false)
-                            let agnosticModel: AgnosticPodcastDataModel[] = v.feeds.map((podcast) => {
-                                return {
-                                    title: podcast.title!,
-                                    artist: podcast.author!,
-                                    id: podcast.id!,
-                                    imageUrl: podcast.artwork!
-                                }
-                            })
-                            setSearchedPodcasts(agnosticModel)
-                        }
-
-                })
+            }
+        }).then((v) => {
+            if (v && "resultCount" in v) {
+                setSearchedPodcasts(v.results.map((podcast): AgnosticPodcastDataModel => ({
+                    title: podcast.collectionName!,
+                    artist: podcast.artistName!,
+                    id: podcast.trackId!,
+                    imageUrl: podcast.artworkUrl600!
+                })))
+            } else if (v && "feeds" in v) {
+                setSearchedPodcasts(v.feeds.map((podcast): AgnosticPodcastDataModel => ({
+                    title: podcast.title!,
+                    artist: podcast.author!,
+                    id: podcast.id!,
+                    imageUrl: podcast.artwork!
+                })))
+            }
+        }).finally(() => setLoading(false))
     }, 2000, [searchText])
 
     return (

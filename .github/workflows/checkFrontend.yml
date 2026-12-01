@@ -26,6 +26,9 @@ jobs:
       - name: Install dependencies
         working-directory: ui
         run: pnpm install
+      - name: Lint frontend
+        working-directory: ui
+        run: pnpm run lint
       - name: Test frontend
         working-directory: ui
         run: pnpm run test

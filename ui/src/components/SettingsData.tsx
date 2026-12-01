@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useSnackbar } from '@/utils/toast'
-import { Setting } from '../models/Setting'
+import type { Setting } from '../models/Setting'
 import { CustomButtonPrimary } from './CustomButtonPrimary'
 import { CustomButtonSecondary } from './CustomButtonSecondary'
 import { CustomInput } from './CustomInput'

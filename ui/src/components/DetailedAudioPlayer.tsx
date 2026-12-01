@@ -1,8 +1,9 @@
-import {FC, useEffect, useRef} from 'react'
+import {type FC, useEffect, useRef} from 'react'
 import { createPortal } from 'react-dom'
+import { SafeHtml } from './SafeHtml'
 import useCommon from '../store/CommonSlice'
 import { removeHTML } from '../utils/Utilities'
-import { AudioAmplifier } from '../models/AudioAmplifier'
+import type { AudioAmplifier } from '../models/AudioAmplifier'
 import { PlayerTimeControls } from './PlayerTimeControls'
 import { PlayerProgressBar } from './PlayerProgressBar'
 import { PlayerVolumeSlider } from './PlayerVolumeSlider'
@@ -139,8 +140,8 @@ export const DetailedAudioPlayer: FC<DetailedAudioPlayerProps> = ({ audioAmplifi
                                 </div>
                             )}
                         {selectedTab === 'description' ? (
-                            <div className="text-sm md:text-base leading-7 ui-text max-w-full break-words [overflow-wrap:anywhere] [word-break:break-word] [&_a]:ui-text-accent [&_a:hover]:ui-text [&_p]:mb-4 [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_li]:mb-1"
-                                 dangerouslySetInnerHTML={currentPodcastEpisode?.podcastEpisode.description ? removeHTML(currentPodcastEpisode.podcastEpisode.description) : { __html: '' }} />
+                            <SafeHtml className="text-sm md:text-base leading-7 ui-text max-w-full break-words [overflow-wrap:anywhere] [word-break:break-word] [&_a]:ui-text-accent [&_a:hover]:ui-text [&_p]:mb-4 [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_li]:mb-1"
+                                 html={currentPodcastEpisode?.podcastEpisode.description} />
                         ): selectedTab === 'chapters' ? (<PodcastEpisodeChapterTable podcastEpisode={currentPodcastEpisode.podcastEpisode}/>)
                         : selectedTab === 'transcript' ? (<PodcastEpisodeTranscript podcastEpisode={currentPodcastEpisode.podcastEpisode}/>) : null}
                         </>

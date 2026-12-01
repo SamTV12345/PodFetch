@@ -1,7 +1,7 @@
-import {LoginData} from "../pages/Login";
+import type {LoginData} from "../pages/Login";
 import {create} from "zustand";
-import {components} from "../../schema";
-import {AgnosticPodcastDataModel} from "../models/PodcastAddModel";
+import type {components} from "../../schema";
+import type {AgnosticPodcastDataModel} from "../models/PodcastAddModel";
 
 export type Podcast = {
     directory: string,

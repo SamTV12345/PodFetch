@@ -1,4 +1,4 @@
-import { FC } from 'react'
+import type { FC } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CustomButtonSecondary } from './CustomButtonSecondary'
 import { Download } from 'lucide-react'

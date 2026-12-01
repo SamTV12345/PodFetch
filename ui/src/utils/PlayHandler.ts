@@ -1,6 +1,6 @@
 import {prepareOnlinePodcastEpisode, preparePodcastEpisode} from "./Utilities";
 import useCommon from "../store/CommonSlice";
-import {components} from "../../schema";
+import type {components} from "../../schema";
 
 export const handlePlayofEpisode = (episode: components["schemas"]["PodcastEpisodeDto"],  chapters: components['schemas']['PodcastChapterDto'][], response?: components["schemas"]["EpisodeDto"])=>{
     if (response == null){
