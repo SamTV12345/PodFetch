@@ -53,7 +53,7 @@ fn clear_user_column(username: &str, column: UserColumn) {
     use podfetch_persistence::schema::users::dsl as users;
 
     let target = users::users.filter(users::username.eq(username));
-    let mut conn = podfetch_persistence::db::get_connection();
+    let mut conn = crate::test_support::tests::test_connection();
     match column {
         UserColumn::Password => diesel::update(target)
             .set(users::password.eq(None::<String>))
@@ -765,7 +765,7 @@ fn insert_test_podcast(
     use podfetch_catalog::domain::podcast::{NewPodcast, PodcastRepository};
     use podfetch_catalog::persistence::podcast::DieselPodcastRepository;
 
-    let repo = DieselPodcastRepository::new(podfetch_persistence::db::database());
+    let repo = DieselPodcastRepository::new(crate::test_support::tests::test_database());
     let new = NewPodcast {
         name: name.to_string(),
         directory_id: format!("dir-{}", uuid::Uuid::new_v4().simple()),
@@ -813,7 +813,7 @@ fn insert_test_episode_with_path(
     use podfetch_catalog::domain::podcast_episode::{NewPodcastEpisode, PodcastEpisodeRepository};
     use podfetch_catalog::persistence::podcast_episode::DieselPodcastEpisodeRepository;
 
-    let repo = DieselPodcastEpisodeRepository::new(podfetch_persistence::db::database());
+    let repo = DieselPodcastEpisodeRepository::new(crate::test_support::tests::test_database());
     let new = NewPodcastEpisode {
         podcast_id: uuid::Uuid::parse_str(podcast_id).expect("valid podcast uuid"),
         episode_id: format!("epid-{}", uuid::Uuid::new_v4().simple()),
@@ -850,9 +850,9 @@ fn generate_pseudo_audio_bytes(len: usize) -> Vec<u8> {
 /// backfills `legacy_id` from the old integer pk). `DBType` derives
 /// `diesel::MultiConnection`, so this runs against sqlite + postgres alike.
 fn set_podcast_legacy_id(podcast_uuid: &str, legacy: i64) {
+    use crate::test_support::tests::test_database as database;
     use diesel::prelude::*;
     use podfetch_catalog::persistence::podcast::podcasts;
-    use podfetch_persistence::db::database;
     let db = database();
     let mut conn = db.connection().expect("db connection");
     diesel::update(podcasts::table.filter(podcasts::id.eq(podcast_uuid.to_string())))
@@ -863,9 +863,9 @@ fn set_podcast_legacy_id(podcast_uuid: &str, legacy: i64) {
 
 /// Stamps a pre-migration integer `legacy_id` directly onto the episode row.
 fn set_episode_legacy_id(episode_uuid: &str, legacy: i64) {
+    use crate::test_support::tests::test_database as database;
     use diesel::prelude::*;
     use podfetch_catalog::persistence::podcast_episode::podcast_episodes;
-    use podfetch_persistence::db::database;
     let db = database();
     let mut conn = db.connection().expect("db connection");
     diesel::update(
@@ -1023,9 +1023,9 @@ async fn podcast_cover_redirects_to_remote_url_when_no_local_file() {
     let user = create_user_for_audiobookshelf(&state);
     // Use the repository directly so we can set original_image_url to a
     // proper https URL (the test podcast helper uses fake bookkeeping).
+    use crate::test_support::tests::test_database as database;
     use podfetch_catalog::domain::podcast::{NewPodcast, PodcastRepository};
     use podfetch_catalog::persistence::podcast::DieselPodcastRepository;
-    use podfetch_persistence::db::database;
     let repo = DieselPodcastRepository::new(database());
     let created = repo
         .create(NewPodcast {
@@ -1886,9 +1886,9 @@ async fn file_watcher_attaches_to_existing_folder_without_panicking() {
         .unwrap();
     let mut updated = lib.clone();
     updated.folder_paths = vec![tmp.to_string_lossy().to_string()];
+    use crate::test_support::tests::test_database as database;
     use podfetch_audiobooks::domain::library::LibraryRepository;
     use podfetch_audiobooks::persistence::LibraryRepositoryImpl;
-    use podfetch_persistence::db::database;
     LibraryRepositoryImpl::new(database())
         .upsert(updated)
         .unwrap();
@@ -1928,9 +1928,9 @@ async fn upload_writes_file_and_returns_target_dir() {
     std::fs::create_dir_all(&upload_root).unwrap();
     let mut repo_lib = lib.clone();
     repo_lib.folder_paths = vec![upload_root.to_string_lossy().to_string()];
+    use crate::test_support::tests::test_database as database;
     use podfetch_audiobooks::domain::library::LibraryRepository;
     use podfetch_audiobooks::persistence::LibraryRepositoryImpl;
-    use podfetch_persistence::db::database;
     LibraryRepositoryImpl::new(database())
         .upsert(repo_lib)
         .unwrap();
@@ -2047,9 +2047,9 @@ async fn scan_report_exposes_added_updated_counters() {
         .unwrap();
     login_audiobookshelf(&mut server, &user).await;
 
+    use crate::test_support::tests::test_database as database;
     use podfetch_audiobooks::domain::library::LibraryRepository;
     use podfetch_audiobooks::persistence::LibraryRepositoryImpl;
-    use podfetch_persistence::db::database;
     let empty = std::env::temp_dir()
         .join("podfetch-abs-empty-scan")
         .join(uuid::Uuid::new_v4().simple().to_string());
@@ -2540,11 +2540,11 @@ fn insert_test_book(
     title: &str,
     author: &str,
 ) -> podfetch_audiobooks::domain::book::Book {
+    use crate::test_support::tests::test_database as database;
     use chrono::Utc;
     use podfetch_audiobooks::domain::book::{AuthorRepository, Book, BookRepository};
     use podfetch_audiobooks::persistence::book::new_book_id;
     use podfetch_audiobooks::persistence::{AuthorRepositoryImpl, BookRepositoryImpl};
-    use podfetch_persistence::db::database;
     use std::sync::Arc;
 
     let repo: Arc<dyn BookRepository<Error = common_infrastructure::error::CustomError>> =
@@ -2583,9 +2583,9 @@ fn insert_test_book(
 }
 
 fn insert_test_audio_file_row(book_id: &str, idx: i32, path: &str, duration: f64) {
+    use crate::test_support::tests::test_database as database;
     use podfetch_audiobooks::domain::book::{BookAudioFile, BookAudioFileRepository};
     use podfetch_audiobooks::persistence::BookAudioFileRepositoryImpl;
-    use podfetch_persistence::db::database;
     use std::sync::Arc;
 
     let repo: Arc<dyn BookAudioFileRepository<Error = common_infrastructure::error::CustomError>> =
@@ -2613,9 +2613,9 @@ fn insert_test_audio_file_row(book_id: &str, idx: i32, path: &str, duration: f64
 }
 
 fn insert_test_chapter_row(book_id: &str, idx: i32, start: f64, end: f64, title: &str) {
+    use crate::test_support::tests::test_database as database;
     use podfetch_audiobooks::domain::book::{BookChapter, BookChapterRepository};
     use podfetch_audiobooks::persistence::BookChapterRepositoryImpl;
-    use podfetch_persistence::db::database;
     use std::sync::Arc;
 
     let repo: Arc<dyn BookChapterRepository<Error = common_infrastructure::error::CustomError>> =
@@ -3148,7 +3148,7 @@ async fn regular_user_cannot_subscribe_the_server_to_feeds() {
 
     use podfetch_catalog::domain::podcast::PodcastRepository;
     let added = podfetch_catalog::persistence::podcast::DieselPodcastRepository::new(
-        podfetch_persistence::db::database(),
+        crate::test_support::tests::test_database(),
     )
     .count_by_added_by(user.id)
     .unwrap();

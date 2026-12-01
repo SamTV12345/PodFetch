@@ -3,9 +3,9 @@
 #[cfg(test)]
 mod tests {
 
+    use crate::test_support::tests::test_connection as get_connection;
     use crate::test_support::tests::{app_state, handle_test_startup};
     use diesel::{ExpressionMethods, RunQueryDsl};
-    use podfetch_persistence::db::get_connection;
     use podfetch_persistence::schema::podcast_episodes::dsl as pe;
     use serial_test::serial;
     use uuid::Uuid;
@@ -179,7 +179,7 @@ mod tests {
         podfetch_catalog::domain::podcast::Podcast,
     ) {
         let feeds = Arc::new(Feeds::default());
-        let sync = FeedSync::new(podfetch_persistence::db::database(), feeds.clone());
+        let sync = FeedSync::new(crate::test_support::tests::test_database(), feeds.clone());
         let podcast_id = crate::test_support::tests::app_state()
             .podcasts
             .add_podcast_to_database(
@@ -427,7 +427,7 @@ mod tests {
         let feeds = Arc::new(Feeds::default());
         let storage = Arc::new(Storage::default());
         let subscriptions = Subscriptions::new(
-            podfetch_persistence::db::database(),
+            crate::test_support::tests::test_database(),
             feeds.clone(),
             storage.clone(),
             limit,
@@ -439,7 +439,7 @@ mod tests {
         podfetch_identity::services::user_auth::service::UserAuthService::new(
             Arc::new(
                 podfetch_identity::persistence::adapters::UserAdminRepositoryImpl::new(
-                    podfetch_persistence::db::database(),
+                    crate::test_support::tests::test_database(),
                 ),
             ),
             Arc::new(common_infrastructure::config::EnvironmentService::for_tests()),

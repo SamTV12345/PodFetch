@@ -509,6 +509,7 @@ mod tests {
     #[tokio::test]
     #[serial]
     async fn test_login_handler_returns_forbidden_for_wrong_password() {
+        let _server = crate::test_support::tests::handle_test_startup().await;
         let username = unique_username("login-handler-user");
         insert_user_with_password(username.clone(), "correct-password");
 

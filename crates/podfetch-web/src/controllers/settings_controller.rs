@@ -277,6 +277,7 @@ mod tests {
     use crate::app_state::AppState;
     use crate::settings::{ReplacementStrategy, Setting};
     use crate::test_support::tests::handle_test_startup;
+    use crate::test_support::tests::test_connection as get_connection;
     use crate::test_utils::test_builder::user_test_builder::tests::UserTestDataBuilder;
     use axum::Extension;
     use axum::Json;
@@ -284,7 +285,6 @@ mod tests {
     use common_infrastructure::error::CustomErrorInner;
     use diesel::RunQueryDsl;
     use podfetch_identity::api::Principal;
-    use podfetch_persistence::db::get_connection;
     use podfetch_persistence::schema::settings::dsl as s_dsl;
     use serde_json::json;
     use serial_test::serial;
@@ -605,6 +605,7 @@ mod tests {
     #[tokio::test]
     #[serial]
     async fn test_admin_settings_handlers_return_forbidden_for_non_admin_user() {
+        let _server = crate::test_support::tests::handle_test_startup().await;
         let user = non_admin_user();
 
         let get_result = super::get_settings(

@@ -2,13 +2,13 @@
 
 #[cfg(test)]
 mod tests {
+    use crate::test_support::tests::test_database as database;
     use crate::test_support::tests::{app_state, handle_test_startup, process_events};
     use chrono::Utc;
     use podfetch_audiobooks::domain::media_progress::{MediaProgress, MediaProgressRepository};
     use podfetch_audiobooks::persistence::MediaProgressRepositoryImpl;
     use podfetch_identity::events::UserDeleted;
     use podfetch_kernel::UserId;
-    use podfetch_persistence::db::database;
     use serial_test::serial;
     use uuid::Uuid;
 

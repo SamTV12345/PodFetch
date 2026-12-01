@@ -1078,6 +1078,7 @@ pub mod tests {
     #[tokio::test]
     #[serial]
     async fn test_update_name_of_podcast_returns_forbidden_for_non_admin() {
+        let _server = crate::test_support::tests::handle_test_startup().await;
         let non_admin = UserTestDataBuilder::new().build();
         let saved_podcast = crate::test_support::tests::app_state()
             .podcasts
@@ -1254,6 +1255,7 @@ pub mod tests {
     #[tokio::test]
     #[serial]
     async fn test_non_privileged_user_is_forbidden_for_admin_podcast_handlers() {
+        let _server = crate::test_support::tests::handle_test_startup().await;
         let non_privileged = non_privileged_user();
 
         let add_itunes_result = super::add_podcast(

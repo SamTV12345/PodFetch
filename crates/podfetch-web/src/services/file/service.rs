@@ -246,10 +246,10 @@ mod tests {
     // ── check_if_podcast_main_image_downloaded integration tests ─────────
 
     use super::FileService;
+    use crate::test_support::tests::test_database as database;
     use podfetch_catalog::domain::podcast::NewPodcast;
     use podfetch_catalog::domain::podcast::PodcastRepository;
     use podfetch_catalog::persistence::podcast::DieselPodcastRepository;
-    use podfetch_persistence::db::database;
     use std::io::Write;
 
     fn seed_podcast(image_url: &str, directory_id: &str) -> String {
@@ -269,17 +269,18 @@ mod tests {
     }
 
     fn cleanup_podcast(directory_id: &str) {
+        use crate::test_support::tests::test_connection as get_connection;
         use diesel::RunQueryDsl;
-        use podfetch_persistence::db::get_connection;
         let _ = diesel::sql_query(format!(
             "DELETE FROM podcasts WHERE directory_id = '{directory_id}'"
         ))
         .execute(&mut get_connection());
     }
 
-    #[test]
+    #[tokio::test]
     #[serial_test::serial]
-    fn main_image_not_downloaded_when_podcast_not_found() {
+    async fn main_image_not_downloaded_when_podcast_not_found() {
+        let _server = crate::test_support::tests::handle_test_startup().await;
         crate::test_support::tests::ensure_test_env_vars();
         assert!(
             !FileService::check_if_podcast_main_image_downloaded(
@@ -290,9 +291,10 @@ mod tests {
         );
     }
 
-    #[test]
+    #[tokio::test]
     #[serial_test::serial]
-    fn main_image_not_downloaded_when_url_is_http() {
+    async fn main_image_not_downloaded_when_url_is_http() {
+        let _server = crate::test_support::tests::handle_test_startup().await;
         let dir_id = format!("test-http-{}", uuid::Uuid::new_v4().simple());
         seed_podcast("https://example.com/cover.jpg", &dir_id);
 
@@ -305,9 +307,10 @@ mod tests {
         assert!(!result, "HTTP image_url → not downloaded");
     }
 
-    #[test]
+    #[tokio::test]
     #[serial_test::serial]
-    fn main_image_not_downloaded_when_local_file_missing() {
+    async fn main_image_not_downloaded_when_local_file_missing() {
+        let _server = crate::test_support::tests::handle_test_startup().await;
         let dir_id = format!("test-local-missing-{}", uuid::Uuid::new_v4().simple());
         seed_podcast("/tmp/does-not-exist-928347.jpg", &dir_id);
 
@@ -320,9 +323,10 @@ mod tests {
         assert!(!result, "local path but file missing → not downloaded");
     }
 
-    #[test]
+    #[tokio::test]
     #[serial_test::serial]
-    fn main_image_downloaded_when_local_file_exists() {
+    async fn main_image_downloaded_when_local_file_exists() {
+        let _server = crate::test_support::tests::handle_test_startup().await;
         let dir_id = format!("test-local-exists-{}", uuid::Uuid::new_v4().simple());
         let tmp = std::env::temp_dir().join(format!(
             "podfetch-test-cover-{}.jpg",
