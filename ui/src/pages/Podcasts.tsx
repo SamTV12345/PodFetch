@@ -117,15 +117,7 @@ export const Podcasts: FC<PodcastsProps> = ({onlyFavorites}) => {
                         }}
                     />
                     <div>
-                        {/* dark:bg-mustard-600 / dark:text-stone-900 are
-                            duplicated explicitly because CustomSelect's
-                            internal `dark:bg-transparent` (added to kill
-                            shadcn's default dark:bg-input/30 wash) lives
-                            in a dark: variant group and twMerge won't let
-                            the caller's unprefixed bg-mustard-600 win over
-                            it without a matching dark: variant. */}
                         <CustomSelect
-                            className="bg-mustard-600 dark:bg-mustard-600 text-stone-900 dark:text-stone-900"
                             options={mappedTagsOptions}
                             value={tagsVal.value}
                             onChange={(v) => {

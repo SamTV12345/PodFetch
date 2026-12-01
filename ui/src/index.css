@@ -12,21 +12,40 @@
   --breakpoint-xl: 1280px;
   --breakpoint-2xl: 1536px;
 
-  --color-mustard-100: #fae5c0;
-  --color-mustard-200: #fad490;
-  --color-mustard-300: #fac463;
-  --color-mustard-400: #f3ae34;
-  --color-mustard-500: #e69a13;
-  --color-mustard-600: #c07c03;
-  --color-mustard-700: #855602;
-  --color-mustard-800: #4e3201;
-  --color-mustard-900: #271901;
+  /* Warm paper, ink and one ochre accent ("old money"): ochre marks
+     playback and progress, everything else stays in paper and ink. */
+  --color-paper-50: #fffdf8;
+  --color-paper-100: #f6f2ea;
+  --color-paper-200: #efe9df;
+  --color-paper-300: #ece5d8;
+  --color-paper-400: #e5ded2;
+  --color-paper-500: #d3cabb;
+  --color-ink-500: #8a8174;
+  --color-ink-600: #5e574d;
+  --color-ink-700: #463f36;
+  --color-ink-900: #1f1b16;
+  --color-night-500: #a9a192;
+  --color-night-600: #453e35;
+  --color-night-700: #3a342d;
+  --color-night-800: #26221d;
+  --color-night-900: #1b1814;
+  --color-night-950: #12100d;
+  --color-night-50: #f3eee4;
+  --color-ochre-100: #f3e7cc;
+  --color-ochre-200: #e8d3a4;
+  --color-ochre-300: #d2a54e;
+  --color-ochre-400: #bc8e3a;
+  --color-ochre-500: #a47a2c;
+  --color-ochre-600: #8f6620;
+  --color-ochre-700: #7a5c27;
+  --color-ochre-800: #5a4318;
+  --color-ochre-900: #2e220c;
 }
 
 /*
-  shadcn design tokens. Mapped onto the project's existing mustard/stone
+  shadcn design tokens. Mapped onto the project's existing ochre/stone
   palette so generated shadcn components inherit the PodFetch look out
-  of the box (mustard accent on stone background).
+  of the box (ochre accent on stone background).
 */
 @theme inline {
   --color-background: var(--background);
@@ -57,10 +76,9 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  /* Geist Variable (Vercel) is the single typeface across the app -
-     shadcn components inherit it via font-sans / font-heading, and the
-     '*' rule below applies it to everything else. */
-  --font-heading: 'Geist Variable', sans-serif;
+  /* Geist for the interface, Source Serif 4 for page and section
+     headings. Both are bundled (self-hosted), never loaded from a CDN. */
+  --font-heading: 'Source Serif 4 Variable', Georgia, serif;
   --font-sans: 'Geist Variable', sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -100,102 +118,108 @@
   html {
     @apply font-sans;
   }
+  h1,
+  h2 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.01em;
+  }
 }
 
 :root {
     color-scheme: light;
     --date-picker-indicator-filter: none;
 
-    /* shadcn tokens (light) - mapped onto existing mustard/stone palette */
+    /* shadcn tokens (light) */
     --radius: 0.5rem;
-    --background: var(--color-white);
-    --foreground: var(--color-stone-900);
-    --card: var(--color-white);
-    --card-foreground: var(--color-stone-900);
-    --popover: var(--color-white);
-    --popover-foreground: var(--color-stone-900);
-    --primary: var(--color-mustard-600);
-    --primary-foreground: var(--color-white);
-    --secondary: var(--color-stone-100);
-    --secondary-foreground: var(--color-stone-900);
-    --muted: var(--color-stone-100);
-    --muted-foreground: var(--color-stone-500);
-    /* Highlight tokens (hover/focused dropdown items, ...). shadcn's
-       convention has --accent as a subtle wash, but PodFetch reads as a
-       gold-accented product, so we use the full mustard brand color here
-       to keep dropdown highlights, select items etc. clearly gold. */
-    --accent: var(--color-mustard-500);
-    --accent-foreground: var(--color-white);
-    --destructive: var(--color-red-700);
-    --destructive-foreground: var(--color-white);
-    --border: var(--color-stone-200);
-    --input: var(--color-stone-200);
-    --ring: var(--color-mustard-500);
-    --chart-1: var(--color-mustard-600);
-    --chart-2: var(--color-sky-600);
-    --chart-3: var(--color-emerald-600);
-    --chart-4: var(--color-orange-600);
-    --chart-5: var(--color-indigo-600);
+    --background: var(--color-paper-100);
+    --foreground: var(--color-ink-900);
+    --card: var(--color-paper-50);
+    --card-foreground: var(--color-ink-900);
+    --popover: var(--color-paper-50);
+    --popover-foreground: var(--color-ink-900);
+    --primary: var(--color-ochre-600);
+    --primary-foreground: var(--color-paper-50);
+    --secondary: var(--color-paper-200);
+    --secondary-foreground: var(--color-ink-900);
+    --muted: var(--color-paper-200);
+    --muted-foreground: var(--color-ink-600);
+    /* Subtle wash for hovered/focused items; ochre stays reserved for
+       playback, progress and the primary action. */
+    --accent: var(--color-paper-300);
+    --accent-foreground: var(--color-ink-900);
+    --destructive: var(--color-red-800);
+    --destructive-foreground: var(--color-paper-50);
+    --border: var(--color-paper-400);
+    --input: var(--color-paper-400);
+    --ring: var(--color-ochre-500);
+    --chart-1: var(--color-ochre-600);
+    --chart-2: var(--color-ink-600);
+    --chart-3: var(--color-ochre-300);
+    --chart-4: var(--color-ink-700);
+    --chart-5: var(--color-paper-500);
 
-    --bg-color: var(--color-white);
-    --fg-color: var(--color-stone-900);
-    --fg-color-hover: var(--color-stone-600);
-    --fg-color-disabled: var(--color-stone-500);
-    --fg-icon-color: var(--color-stone-800);
-    --fg-icon-color-hover: var(--color-stone-600);
+    --bg-color: var(--color-paper-100);
+    --fg-color: var(--color-ink-900);
+    --fg-color-hover: var(--color-ink-600);
+    --fg-color-disabled: var(--color-ink-500);
+    --fg-icon-color: var(--color-ink-700);
+    --fg-icon-color-hover: var(--color-ink-900);
 
-    --fg-secondary-color: var(--color-stone-500);
-    --fg-secondary-icon-color: var(--color-stone-400);
+    --fg-secondary-color: var(--color-ink-600);
+    --fg-secondary-icon-color: var(--color-ink-500);
 
-    --accent-color: var(--color-mustard-600);
-    --accent-color-hover: var(--color-mustard-500);
+    /* Legacy accent (active nav, outlined buttons, badges): ink, so ochre
+       stays reserved for playback, progress and switches (--primary). */
+    --accent-color: var(--color-ink-900);
+    --accent-color-hover: var(--color-ink-700);
 
-    --border-color: var(--color-stone-200);
+    --border-color: var(--color-paper-400);
 
-    --input-bg-color: var(--color-stone-200);
-    --input-fg-color: var(--color-stone-600);
-    --input-fg-color-disabled: var(--color-stone-400);
-    --input-icon-color: var(--color-stone-500);
+    --input-bg-color: var(--color-paper-50);
+    --input-fg-color: var(--color-ink-700);
+    --input-fg-color-disabled: var(--color-ink-500);
+    --input-icon-color: var(--color-ink-600);
 
-    --select-text-color: var(--color-stone-600);
-    --select-icon-color: var(--color-stone-500);
+    --select-text-color: var(--color-ink-700);
+    --select-icon-color: var(--color-ink-600);
 
-    --slider-bg-color: var(--color-stone-300);
-    --slider-fg-color: var(--fg-color);
+    --slider-bg-color: var(--color-paper-400);
+    --slider-fg-color: var(--color-ochre-600);
 
-    --modal-close-color: var(--color-stone-400);
-    --modal-close-color-hover: var(--color-stone-500);
+    --modal-close-color: var(--color-ink-500);
+    --modal-close-color-hover: var(--color-ink-700);
 
-    --sidebar-bg-color: var(--color-stone-950);
-    --sidebar-fg-color: var(--color-white);
+    --sidebar-bg-color: var(--color-paper-200);
+    --sidebar-fg-color: var(--color-ink-900);
 
-    --shadow-opacity: 0.2;
-    --shadow-opacity-hover: 0.5;
-    --sidebar-shadow-color: rgba(0, 0, 0, 0.5);
-    --drawer-shadow-color: rgba(0, 0, 0, 0.15);
+    --shadow-opacity: 0.12;
+    --shadow-opacity-hover: 0.25;
+    --sidebar-shadow-color: rgba(31, 27, 22, 0.18);
+    --drawer-shadow-color: rgba(31, 27, 22, 0.1);
 
-    --danger-bg-color: var(--color-red-100);
-    --danger-fg-color: var(--color-red-700);
-    --danger-fg-color-hover: var(--color-red-500);
+    --danger-bg-color: var(--color-red-50);
+    --danger-fg-color: var(--color-red-800);
+    --danger-fg-color-hover: var(--color-red-700);
 
-    --success-fg-color: var(--color-green-700);
-    --success-fg-color-hover: var(--color-green-500);
+    --success-fg-color: var(--color-green-800);
+    --success-fg-color-hover: var(--color-green-700);
 
-    --chip-indigo-color: var(--color-indigo-700);
-    --chip-slate-color: var(--color-slate-700);
-    --chip-sky-color: var(--color-sky-700);
-    --chip-orange-color: var(--color-orange-700);
-    --chip-emerald-color: var(--color-emerald-700);
-    --chip-gray-color: var(--color-gray-700);
-    --chip-zinc-color: var(--color-zinc-700);
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    /* Chips: muted, one ink family instead of a rainbow. */
+    --chip-indigo-color: var(--color-ink-700);
+    --chip-slate-color: var(--color-ink-600);
+    --chip-sky-color: var(--color-ink-700);
+    --chip-orange-color: var(--color-ochre-700);
+    --chip-emerald-color: var(--color-ink-700);
+    --chip-gray-color: var(--color-ink-600);
+    --chip-zinc-color: var(--color-ink-600);
+    --sidebar: var(--color-paper-200);
+    --sidebar-foreground: var(--color-ink-900);
+    --sidebar-primary: var(--color-ink-900);
+    --sidebar-primary-foreground: var(--color-paper-50);
+    --sidebar-accent: var(--color-paper-50);
+    --sidebar-accent-foreground: var(--color-ink-900);
+    --sidebar-border: var(--color-paper-400);
+    --sidebar-ring: var(--color-ochre-500);
 }
 
 :root.dark {
@@ -203,96 +227,92 @@
     --date-picker-indicator-filter: invert(1) brightness(0.5);
 
     /* shadcn tokens (dark) */
-    --background: var(--color-stone-900);
-    --foreground: var(--color-stone-100);
-    --card: var(--color-stone-900);
-    --card-foreground: var(--color-stone-100);
-    --popover: var(--color-stone-800);
-    --popover-foreground: var(--color-stone-100);
-    --primary: var(--color-mustard-500);
-    --primary-foreground: var(--color-stone-900);
-    --secondary: var(--color-stone-800);
-    --secondary-foreground: var(--color-stone-100);
-    --muted: var(--color-stone-800);
-    --muted-foreground: var(--color-stone-400);
-    /* See light root: full mustard for highlight (not the subtle wash). */
-    --accent: var(--color-mustard-600);
-    --accent-foreground: var(--color-stone-100);
-    --destructive: var(--color-red-600);
-    --destructive-foreground: var(--color-stone-100);
-    --border: var(--color-stone-700);
-    --input: var(--color-stone-700);
-    --ring: var(--color-mustard-400);
-    --chart-1: var(--color-mustard-500);
-    --chart-2: var(--color-sky-500);
-    --chart-3: var(--color-emerald-500);
-    --chart-4: var(--color-orange-500);
-    --chart-5: var(--color-indigo-500);
+    --background: var(--color-night-950);
+    --foreground: var(--color-night-50);
+    --card: var(--color-night-900);
+    --card-foreground: var(--color-night-50);
+    --popover: var(--color-night-800);
+    --popover-foreground: var(--color-night-50);
+    --primary: var(--color-ochre-300);
+    --primary-foreground: var(--color-night-950);
+    --secondary: var(--color-night-800);
+    --secondary-foreground: var(--color-night-50);
+    --muted: var(--color-night-800);
+    --muted-foreground: var(--color-night-500);
+    --accent: var(--color-night-700);
+    --accent-foreground: var(--color-night-50);
+    --destructive: var(--color-red-400);
+    --destructive-foreground: var(--color-night-950);
+    --border: var(--color-night-700);
+    --input: var(--color-night-700);
+    --ring: var(--color-ochre-300);
+    --chart-1: var(--color-ochre-300);
+    --chart-2: var(--color-night-500);
+    --chart-3: var(--color-ochre-500);
+    --chart-4: var(--color-night-50);
+    --chart-5: var(--color-night-600);
 
-    --bg-color: var(--color-stone-900);
-    --fg-color: var(--color-stone-300);
-    --fg-color-hover: var(--color-stone-500);
-    --fg-color-disabled: var(--color-stone-500);
-    --fg-icon-color: var(--color-stone-400);
-    --fg-icon-color-hover: var(--color-stone-500);
+    --bg-color: var(--color-night-950);
+    --fg-color: var(--color-night-50);
+    --fg-color-hover: var(--color-night-500);
+    --fg-color-disabled: var(--color-night-600);
+    --fg-icon-color: var(--color-night-500);
+    --fg-icon-color-hover: var(--color-night-50);
 
-    --fg-secondary-color: var(--color-stone-500);
-    --fg-secondary-icon-color: var(--color-stone-600);
+    --fg-secondary-color: var(--color-night-500);
+    --fg-secondary-icon-color: var(--color-night-600);
 
-    --accent-color: var(--color-mustard-500);
-    --accent-color-hover: var(--color-mustard-400);
+    --accent-color: var(--color-night-50);
+    --accent-color-hover: var(--color-night-500);
 
-    --border-color: var(--color-stone-700);
+    --border-color: var(--color-night-700);
 
-    --input-bg-color: var(--color-stone-800);
-    --input-fg-color: var(--color-stone-400);
-    --input-fg-color-disabled: var(--color-stone-600);
-    --input-icon-color: var(--color-stone-500);
+    --input-bg-color: var(--color-night-800);
+    --input-fg-color: var(--color-night-50);
+    --input-fg-color-disabled: var(--color-night-600);
+    --input-icon-color: var(--color-night-500);
 
-    --select-text-color: var(--color-stone-400);
-    --select-icon-color: var(--color-stone-500);
+    --select-text-color: var(--color-night-50);
+    --select-icon-color: var(--color-night-500);
 
-    --slider-bg-color: var(--color-stone-700);
-    --slider-fg-color: var(--fg-color);
+    --slider-bg-color: var(--color-night-700);
+    --slider-fg-color: var(--color-ochre-300);
 
-    --modal-action-color: var(--color-stone-600);
-    --modal-action-color-hover: var(--color-stone-500);
+    --modal-action-color: var(--color-night-600);
+    --modal-action-color-hover: var(--color-night-500);
+    --modal-close-color: var(--color-night-500);
+    --modal-close-color-hover: var(--color-night-50);
 
-    --sidebar-bg-color: #161514;
-    --sidebar-fg-color: var(--color-white);
+    --sidebar-bg-color: var(--color-night-900);
+    --sidebar-fg-color: var(--color-night-50);
 
-    --shadow-opacity: 0.8;
-    --shadow-opacity-hover: 1;
-    --sidebar-shadow-color: rgba(0, 0, 0, 0.7);
+    --shadow-opacity: 0.6;
+    --shadow-opacity-hover: 0.9;
+    --sidebar-shadow-color: rgba(0, 0, 0, 0.6);
     --drawer-shadow-color: rgba(0, 0, 0, 0.35);
 
-    --danger-bg-color: var(--color-red-950);
-    --danger-fg-color: var(--color-red-600);
-    --danger-fg-color-hover: var(--color-red-700);
+    --danger-bg-color: color-mix(in oklab, var(--color-red-950) 60%, var(--color-night-950));
+    --danger-fg-color: var(--color-red-400);
+    --danger-fg-color-hover: var(--color-red-300);
 
-    --success-fg-color: var(--color-green-600);
-    --success-fg-color-hover: var(--color-green-700);
+    --success-fg-color: var(--color-green-400);
+    --success-fg-color-hover: var(--color-green-300);
 
-    --chip-indigo-color: var(--color-indigo-400);
-    --chip-slate-color: var(--color-slate-400);
-    --chip-sky-color: var(--color-sky-400);
-    --chip-orange-color: var(--color-orange-400);
-    --chip-emerald-color: var(--color-emerald-400);
-    --chip-gray-color: var(--color-gray-400);
-    /* shadcn sidebar tokens (dark) - matches the existing PodFetch sidebar look */
-    --sidebar: var(--color-stone-950);
-    --sidebar-foreground: var(--color-stone-100);
-    --sidebar-primary: var(--color-mustard-500);
-    --sidebar-primary-foreground: var(--color-stone-900);
-    --sidebar-accent: var(--color-stone-800);
-    --sidebar-accent-foreground: var(--color-stone-100);
-    --sidebar-border: var(--color-stone-800);
-    --sidebar-ring: var(--color-mustard-400);
-    --chip-zinc-color: var(--color-zinc-400);
-}
-
-* {
-    font-family: 'Geist Variable', sans-serif;
+    --chip-indigo-color: var(--color-night-50);
+    --chip-slate-color: var(--color-night-500);
+    --chip-sky-color: var(--color-night-50);
+    --chip-orange-color: var(--color-ochre-300);
+    --chip-emerald-color: var(--color-night-50);
+    --chip-gray-color: var(--color-night-500);
+    --chip-zinc-color: var(--color-night-500);
+    --sidebar: var(--color-night-900);
+    --sidebar-foreground: var(--color-night-50);
+    --sidebar-primary: var(--color-ochre-300);
+    --sidebar-primary-foreground: var(--color-night-950);
+    --sidebar-accent: var(--color-night-800);
+    --sidebar-accent-foreground: var(--color-night-50);
+    --sidebar-border: var(--color-night-800);
+    --sidebar-ring: var(--color-ochre-300);
 }
 
 html {
@@ -507,11 +527,11 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator {
 }
 
 #summary a {
-    @apply text-mustard-600;
+    @apply text-ochre-600;
 }
 
 .home-page-selector .active {
-    @apply border-b-2 border-mustard-600 text-mustard-600;
+    @apply border-b-2 border-ochre-600 text-ochre-600;
 }
 
 .settings-selector .active {

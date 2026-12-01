@@ -27,7 +27,7 @@ export const Switcher: FC<SwitcherProps> = ({ checked, className = '', id, onCha
 
             <div className={
                 /* Container */
-                "peer relative h-6 w-11 rounded-full ui-surface-muted peer-checked:ui-bg-accent " +
+                "peer relative h-6 w-11 rounded-full ui-surface-muted peer-checked:bg-primary " +
                 /* Switch */
                 "after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:ui-surface after:content-[''] after:rounded-full after:shadow-[0_2px_4px_rgba(0,0,0,var(--shadow-opacity))] hover:after:shadow-[0_2px_8px_rgba(0,0,0,var(--shadow-opacity-hover))] after:transition-all peer-checked:after:translate-x-full"
             }></div>

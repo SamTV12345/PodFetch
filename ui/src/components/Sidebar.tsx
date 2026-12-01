@@ -14,7 +14,7 @@ export const Sidebar = () => {
         <div className={`fixed md:static ui-sidebar-surface h-full px-6 py-8 transition-[left] w-72 z-20 ${sidebarCollapsed ? '-left-72' : 'left-0 ui-sidebar-shadow md:shadow-none'}`} id="primary-navigation" aria-label={t('sidebar-navigation')}>
 
             {/* Burger menu */}
-            <div className="flex items-center justify-center fixed left-0 md:-left-16 top-0 ui-bg-accent hover:ui-bg-accent-hover cursor-pointer text-white h-16 w-16 rounded-br-lg shadow-[0_4px_16px_rgba(0,0,0,0.2)] hover:shadow-[0_4px_16px_var(--color-mustard-500)] transition-all z-10"
+            <div className="flex items-center justify-center fixed left-0 md:-left-16 top-0 ui-bg-foreground hover:opacity-90 cursor-pointer text-(--bg-color) h-16 w-16 rounded-br-lg shadow-[0_4px_16px_rgba(0,0,0,0.2)] hover:shadow-[0_4px_16px_var(--color-ochre-500)] transition-all z-10"
                  onClick={()=>{setSidebarCollapsed(!sidebarCollapsed)}}>
                 {sidebarCollapsed ? <MenuIcon size={32} /> : <X size={32} />}
             </div>

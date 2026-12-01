@@ -7,6 +7,7 @@ import {Toaster} from '@/components/ui/sonner'
 import { router } from './App'
 import i18n from './language/i18n'
 import '@fontsource-variable/geist'
+import '@fontsource-variable/source-serif-4'
 import './index.css'
 import {$api} from "./utils/http";
 import {QueryClientProvider} from "@tanstack/react-query";
