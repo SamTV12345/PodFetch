@@ -5,6 +5,14 @@ import { describe, expect, it, vi } from 'vitest'
 import { IconButton } from './IconButton'
 import { Switcher } from './Switcher'
 
+const LabelledSwitch = () => {
+    const [on, setOn] = useState(false)
+    return <>
+        <label htmlFor="auto">Auto update</label>
+        <Switcher id="auto" checked={on} onChange={setOn} />
+    </>
+}
+
 describe('IconButton', () => {
     it('is a named button that works with the keyboard', async () => {
         const onClick = vi.fn()
@@ -21,14 +29,6 @@ describe('IconButton', () => {
 })
 
 describe('Switcher', () => {
-    const LabelledSwitch = () => {
-        const [on, setOn] = useState(false)
-        return <>
-            <label htmlFor="auto">Auto update</label>
-            <Switcher id="auto" checked={on} onChange={setOn} />
-        </>
-    }
-
     it('is a labelled switch that toggles with the space bar', async () => {
         render(<LabelledSwitch />)
 
