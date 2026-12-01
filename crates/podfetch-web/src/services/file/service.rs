@@ -278,7 +278,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial_test::serial]
     async fn main_image_not_downloaded_when_podcast_not_found() {
         let _server = crate::test_support::tests::handle_test_startup().await;
         crate::test_support::tests::ensure_test_env_vars();
@@ -292,7 +291,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial_test::serial]
     async fn main_image_not_downloaded_when_url_is_http() {
         let _server = crate::test_support::tests::handle_test_startup().await;
         let dir_id = format!("test-http-{}", uuid::Uuid::new_v4().simple());
@@ -308,7 +306,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial_test::serial]
     async fn main_image_not_downloaded_when_local_file_missing() {
         let _server = crate::test_support::tests::handle_test_startup().await;
         let dir_id = format!("test-local-missing-{}", uuid::Uuid::new_v4().simple());
@@ -324,7 +321,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial_test::serial]
     async fn main_image_downloaded_when_local_file_exists() {
         let _server = crate::test_support::tests::handle_test_startup().await;
         let dir_id = format!("test-local-exists-{}", uuid::Uuid::new_v4().simple());

@@ -869,7 +869,6 @@ pub mod tests {
     use podfetch_identity::api::Principal;
     use podfetch_identity::domain::user::User;
     use serde_json::json;
-    use serial_test::serial;
     use uuid::Uuid;
 
     fn unique_name(prefix: &str) -> String {
@@ -892,7 +891,6 @@ pub mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_retrieve_podcast_sample_format() {
         let ts_server = handle_test_startup().await;
         let resp = ts_server
@@ -907,7 +905,6 @@ pub mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_retrieve_podcast_sample_format_with_podcast_title() {
         let ts_server = handle_test_startup().await;
         let resp = ts_server
@@ -922,7 +919,6 @@ pub mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_change_name_of_podcast() {
         let ts_server = handle_test_startup().await;
         let collection_name = unique_name("collection");
@@ -958,7 +954,6 @@ pub mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_retrieve_podcast_sample_format_with_podcast_description() {
         let ts_server = handle_test_startup().await;
         let resp = ts_server
@@ -973,7 +968,6 @@ pub mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_retrieve_podcast_sample_format_with_podcast_title_date() {
         let ts_server = handle_test_startup().await;
         let resp = ts_server
@@ -991,7 +985,6 @@ pub mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_proxy_podcast_without_api_key_does_not_fail_deserialization() {
         let ts_server = handle_test_startup().await;
         let resp = ts_server
@@ -1002,7 +995,6 @@ pub mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_update_name_of_podcast_with_unknown_id_returns_not_found() {
         let ts_server = handle_test_startup().await;
 
@@ -1018,7 +1010,6 @@ pub mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_update_name_of_podcast_rejects_invalid_payload() {
         let ts_server = handle_test_startup().await;
         let saved_podcast = crate::test_support::tests::app_state()
@@ -1044,7 +1035,6 @@ pub mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_update_name_of_podcast_noop_with_same_name() {
         let ts_server = handle_test_startup().await;
         let original_name = unique_name("Noop Rename Podcast");
@@ -1076,7 +1066,6 @@ pub mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_update_name_of_podcast_returns_forbidden_for_non_admin() {
         let _server = crate::test_support::tests::handle_test_startup().await;
         let non_admin = UserTestDataBuilder::new().build();
@@ -1108,7 +1097,6 @@ pub mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_podcast_settings_returns_not_found_when_missing() {
         let ts_server = handle_test_startup().await;
         let saved_podcast = crate::test_support::tests::app_state()
@@ -1131,7 +1119,6 @@ pub mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_update_and_get_podcast_settings_happy_path() {
         let ts_server = handle_test_startup().await;
         let saved_podcast = crate::test_support::tests::app_state()
@@ -1186,7 +1173,6 @@ pub mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_podcast_endpoints_return_client_error_for_wrong_http_methods() {
         let ts_server = handle_test_startup().await;
         let saved_podcast = crate::test_support::tests::app_state()
@@ -1222,7 +1208,6 @@ pub mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_podcast_endpoints_reject_non_numeric_path_ids() {
         let ts_server = handle_test_startup().await;
 
@@ -1241,7 +1226,6 @@ pub mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_find_podcast_invalid_search_type_returns_bad_request() {
         let ts_server = handle_test_startup().await;
 
@@ -1253,7 +1237,6 @@ pub mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_non_privileged_user_is_forbidden_for_admin_podcast_handlers() {
         let _server = crate::test_support::tests::handle_test_startup().await;
         let non_privileged = non_privileged_user();
@@ -1396,7 +1379,6 @@ pub mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_podcast_endpoints_return_not_found_for_invalid_paths() {
         let ts_server = handle_test_startup().await;
 
@@ -1414,7 +1396,6 @@ pub mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_podcast_endpoints_reject_invalid_payloads() {
         let ts_server = handle_test_startup().await;
 
@@ -1451,7 +1432,6 @@ pub mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_proxy_podcast_with_path_api_key_returns_not_found_for_unknown_episode() {
         let ts_server = handle_test_startup().await;
         let api_key = create_api_key_user();
@@ -1466,7 +1446,6 @@ pub mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_proxy_podcast_with_path_api_key_rejects_invalid_key() {
         let ts_server = handle_test_startup().await;
 

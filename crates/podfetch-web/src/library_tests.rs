@@ -10,7 +10,6 @@ mod tests {
     use podfetch_identity::api::Principal;
     use podfetch_identity::persistence::adapters::UserAdminRepositoryImpl;
     use podfetch_identity::services::user_auth::service::UserAuthService;
-    use serial_test::serial;
     use std::sync::Arc;
     use uuid::Uuid;
 
@@ -46,7 +45,6 @@ mod tests {
     /// Before the split this list came back sorted by id and still
     /// contained podcasts whose favorite had been removed.
     #[tokio::test]
-    #[serial]
     async fn favored_search_keeps_order_and_skips_removed_favorites() {
         let _ts = handle_test_startup().await;
         let user = create_user("library_reader");
@@ -93,7 +91,6 @@ mod tests {
 
     /// The full list carries each user's own favorite flag and tags.
     #[tokio::test]
-    #[serial]
     async fn search_combines_favorites_and_tags_of_the_requesting_user() {
         let _ts = handle_test_startup().await;
         let reader = create_user("library_reader");

@@ -11,7 +11,7 @@ pub mod tests {
     /// Creates a user with a known password ("password"), POSTs /login to mint a
     /// Bearer token (the user's `users.api_key`), and adds the
     /// `Authorization: Bearer <token>` header to subsequent requests.
-    pub async fn login_audiobookshelf(server: &mut TestServerWrapper<'_>, user: &User) -> String {
+    pub async fn login_audiobookshelf(server: &mut TestServerWrapper, user: &User) -> String {
         server.test_server.clear_headers();
         let response = server
             .test_server

@@ -211,7 +211,6 @@ mod tests {
     use podfetch_identity::domain::user::User;
     use podfetch_persistence::schema::podcast_episodes::dsl as pe_dsl;
     use serde_json::{Value, json};
-    use serial_test::serial;
     use uuid::Uuid;
 
     fn unique_name(prefix: &str) -> String {
@@ -279,14 +278,12 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_inbox_contains_untriaged_episodes_regardless_of_download_state() {
         // The inbox captures every new (untriaged, non-deleted) episode, whether
         // or not it has been downloaded. Uses a fresh user + a large limit so
         // the assertions are robust against episodes left by other tests in the
         // shared database.
-        let server = handle_test_startup().await;
-        let _guard = &server.mutex;
+        let _server = handle_test_startup().await;
         let unique = Uuid::new_v4();
         let podcast = add_podcast(&format!("inbox-state-podcast-{unique}"));
         let pending = insert_episode(
@@ -338,7 +335,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_dismiss_removes_episode_from_inbox() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4();
@@ -372,7 +368,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_queue_downloaded_episode_appears_in_waiting_list() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4();
@@ -404,13 +399,11 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_queue_undownloaded_episode_moves_out_of_inbox_without_download() {
         // Use a non-privileged user via a direct handler call so the download is
         // not triggered (and no network is hit) while still exercising the
         // queued path for a not-yet-downloaded episode.
-        let server = handle_test_startup().await;
-        let _guard = &server.mutex;
+        let _server = handle_test_startup().await;
         let unique = Uuid::new_v4();
         let podcast = add_podcast(&format!("queue-pending-podcast-{unique}"));
         let episode = insert_episode(
@@ -450,7 +443,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_archive_lists_downloaded_excludes_undownloaded() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4();
@@ -484,7 +476,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_clear_inbox_dismisses_current_inbox() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4();
@@ -518,7 +509,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_set_triage_rejects_invalid_status() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4();
@@ -538,7 +528,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_set_triage_unknown_episode_returns_not_found() {
         let server = handle_test_startup().await;
 
@@ -551,7 +540,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_set_triage_malformed_episode_id_returns_bad_request() {
         let server = handle_test_startup().await;
 

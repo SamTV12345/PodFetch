@@ -14,7 +14,6 @@ mod tests {
     use podfetch_listening::handlers::CLEANUP_ON_USER_DELETED;
     use podfetch_persistence::schema::podcast_episodes::dsl as pe;
     use serde_json::{Value, json};
-    use serial_test::serial;
     use std::time::Duration;
     use uuid::Uuid;
 
@@ -83,7 +82,6 @@ mod tests {
     /// `onlyUnlistened` hides finished episodes and keeps the started ones;
     /// the history of each episode comes from the listening context.
     #[tokio::test]
-    #[serial]
     async fn episode_list_filters_heard_episodes() {
         let ts = handle_test_startup().await;
         let server = &ts.test_server;
@@ -120,7 +118,6 @@ mod tests {
     /// The timeline restricted to favorite podcasts and to episodes without
     /// any action, with a total that matches the filters.
     #[tokio::test]
-    #[serial]
     async fn timeline_combines_favorites_and_listening_state() {
         let ts = handle_test_startup().await;
         let server = &ts.test_server;
@@ -180,7 +177,6 @@ mod tests {
     /// Listening removes the actions of a deleted user when it handles
     /// `identity.user_deleted`, without relying on the foreign key cascade.
     #[tokio::test]
-    #[serial]
     async fn user_deleted_removes_episode_actions() {
         let ts = handle_test_startup().await;
         let state = app_state();

@@ -112,7 +112,6 @@ mod tests {
     use crate::test_support::tests::test_connection as get_connection;
     use podfetch_persistence::schema::podcast_episodes::dsl as pe_dsl;
     use serde_json::json;
-    use serial_test::serial;
     use uuid::Uuid;
 
     fn insert_episode(
@@ -151,7 +150,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_log_watchtime_and_fetch_by_episode_id() {
         let server = handle_test_startup().await;
 
@@ -206,7 +204,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_log_watchtime_for_unknown_episode_returns_not_found() {
         let server = handle_test_startup().await;
 
@@ -223,7 +220,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_watchtime_for_unknown_episode_returns_not_found() {
         let server = handle_test_startup().await;
 
@@ -236,7 +232,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_log_watchtime_rejects_invalid_payload() {
         let server = handle_test_startup().await;
 
@@ -261,7 +256,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_last_watched_rewrites_urls_with_forwarded_headers() {
         let mut server = handle_test_startup().await;
         let unique = Uuid::new_v4().to_string();
@@ -325,7 +319,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_last_watched_returns_empty_without_watch_history() {
         let server = handle_test_startup().await;
 
@@ -340,7 +333,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_log_watchtime_twice_updates_existing_position() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4().to_string();
@@ -395,7 +387,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_log_watchtime_with_lower_time_keeps_endpoint_successful() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4().to_string();
@@ -450,7 +441,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_last_watched_rewrites_urls_with_host_fallback_only() {
         let mut server = handle_test_startup().await;
         let unique = Uuid::new_v4().to_string();
@@ -504,7 +494,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_watchtime_endpoints_return_client_error_for_wrong_http_methods() {
         let server = handle_test_startup().await;
 
@@ -528,7 +517,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_watchtime_endpoints_return_not_found_for_invalid_paths() {
         let server = handle_test_startup().await;
 
@@ -546,7 +534,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_log_watchtime_rejects_non_object_payloads() {
         let server = handle_test_startup().await;
 
@@ -566,7 +553,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_watchtime_with_invalid_path_fragment_returns_client_error() {
         let server = handle_test_startup().await;
 

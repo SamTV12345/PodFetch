@@ -175,7 +175,6 @@ mod tests {
     use podfetch_identity::domain::user::User;
     use podfetch_identity::role::Role;
     use serde_json::Value;
-    use serial_test::serial;
     use sha256::digest;
     use uuid::Uuid;
 
@@ -207,7 +206,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_login_endpoint_returns_200_for_valid_db_user() {
         let server = handle_test_startup().await;
         let username = unique_username("login-ok-user");
@@ -227,7 +225,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_login_endpoint_returns_401_for_unknown_user() {
         let server = handle_test_startup().await;
 
@@ -246,7 +243,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_login_endpoint_returns_403_for_wrong_password() {
         let server = handle_test_startup().await;
         let username = unique_username("login-wrong-password-user");
@@ -265,7 +261,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_public_config_uses_forwarded_headers() {
         let mut server = handle_test_startup().await;
         server
@@ -288,7 +283,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_info_endpoint_returns_version_payload() {
         let server = handle_test_startup().await;
 
@@ -400,7 +394,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_sys_info_endpoint_returns_system_payload_for_admin() {
         let server = handle_test_startup().await;
 
@@ -414,7 +407,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_login_endpoint_rejects_invalid_payload() {
         let server = handle_test_startup().await;
 
@@ -436,7 +428,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_sys_info_handler_returns_forbidden_for_non_admin() {
         let _server = handle_test_startup().await;
         let non_admin = User::new(
@@ -460,7 +451,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_sys_endpoints_return_client_error_for_wrong_http_methods() {
         let server = handle_test_startup().await;
 
@@ -478,7 +468,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_sys_endpoints_return_not_found_for_invalid_paths() {
         let server = handle_test_startup().await;
 
@@ -493,7 +482,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_public_config_without_forwarded_headers_returns_defaults() {
         let server = handle_test_startup().await;
 
@@ -507,7 +495,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_login_handler_returns_forbidden_for_wrong_password() {
         let _server = crate::test_support::tests::handle_test_startup().await;
         let username = unique_username("login-handler-user");

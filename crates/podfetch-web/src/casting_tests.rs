@@ -14,7 +14,6 @@ mod tests {
     use podfetch_identity::persistence::adapters::UserAdminRepositoryImpl;
     use podfetch_identity::services::user_auth::service::UserAuthService;
     use podfetch_kernel::UserId;
-    use serial_test::serial;
     use std::sync::Arc;
     use std::time::Duration;
     use uuid::Uuid;
@@ -64,7 +63,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn registered_shared_mopidy_is_visible_to_everyone() {
         let _ts = handle_test_startup().await;
         let owner = create_user("cast_owner");
@@ -87,7 +85,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn personal_mopidy_is_hidden_from_other_users() {
         let _ts = handle_test_startup().await;
         let owner = create_user("cast_owner");
@@ -116,7 +113,6 @@ mod tests {
     /// Each context removes only its own rows of the shared devices table:
     /// casting the cast targets, gPodder sync its devices.
     #[tokio::test]
-    #[serial]
     async fn user_deleted_removes_each_contexts_devices() {
         let _ts = handle_test_startup().await;
         let state = app_state();
@@ -181,7 +177,6 @@ mod tests {
 
     /// gPodder's cleanup leaves the cast targets in the shared table alone.
     #[tokio::test]
-    #[serial]
     async fn gpodder_device_cleanup_keeps_cast_devices() {
         let _ts = handle_test_startup().await;
         let owner = create_user("mixed_devices");

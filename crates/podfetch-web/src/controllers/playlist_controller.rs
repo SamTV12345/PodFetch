@@ -176,7 +176,6 @@ mod tests {
     use podfetch_persistence::schema::playlist_items::dsl as pli_dsl;
     use podfetch_persistence::schema::podcast_episodes::dsl as pe_dsl;
     use serde_json::json;
-    use serial_test::serial;
     use uuid::Uuid;
 
     fn insert_episode(
@@ -226,7 +225,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_playlist_lifecycle_with_empty_items() {
         let server = handle_test_startup().await;
         let playlist_name = unique_name("Morning Playlist");
@@ -295,7 +293,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_playlist_endpoints_return_not_found_for_unknown_playlist() {
         let server = handle_test_startup().await;
         let unknown_playlist_id = "playlist-does-not-exist";
@@ -330,7 +327,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_update_playlist_returns_forbidden_for_other_user() {
         let server = handle_test_startup().await;
         let playlist_name = unique_name("Owner Playlist");
@@ -368,7 +364,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_delete_playlist_by_id_returns_forbidden_for_other_user() {
         let server = handle_test_startup().await;
         let playlist_name = unique_name("Owner Delete Playlist");
@@ -401,7 +396,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_delete_playlist_item_returns_forbidden_for_other_user() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4().to_string();
@@ -453,7 +447,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_delete_playlist_item_endpoint_removes_row() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4().to_string();
@@ -516,7 +509,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_add_playlist_with_same_name_returns_existing_playlist() {
         let server = handle_test_startup().await;
         let playlist_name = unique_name("Duplicate Name Playlist");
@@ -560,7 +552,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_update_playlist_replaces_playlist_items() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4().to_string();
@@ -633,7 +624,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_delete_playlist_item_endpoint_with_unknown_episode_is_noop() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4().to_string();
@@ -691,7 +681,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_add_playlist_with_item_returns_item_in_response() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4().to_string();
@@ -737,7 +726,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_playlist_by_id_returns_not_found_for_other_user() {
         let server = handle_test_startup().await;
         let playlist_name = unique_name("Owner Get Playlist");
@@ -771,10 +759,8 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_all_playlists_returns_empty_for_user_without_playlists() {
-        let server = handle_test_startup().await;
-        let _guard = &server.mutex;
+        let _server = handle_test_startup().await;
 
         let result = super::get_all_playlists(
             State(app_state()),
@@ -789,7 +775,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_add_playlist_endpoint_rejects_invalid_payload() {
         let server = handle_test_startup().await;
 
@@ -814,7 +799,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_update_playlist_endpoint_rejects_invalid_payload() {
         let server = handle_test_startup().await;
 
@@ -844,7 +828,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_delete_playlist_item_endpoint_rejects_non_numeric_episode_id() {
         let server = handle_test_startup().await;
 
@@ -872,7 +855,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_add_playlist_persists_item_positions_in_order() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4().to_string();
@@ -931,7 +913,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_playlist_endpoints_return_client_error_for_wrong_http_methods() {
         let server = handle_test_startup().await;
 
@@ -964,7 +945,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_delete_playlist_item_endpoint_rejects_episode_id_overflow() {
         let server = handle_test_startup().await;
 
@@ -992,7 +972,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_playlist_by_id_returns_not_found_after_playlist_deletion() {
         let server = handle_test_startup().await;
 
@@ -1024,7 +1003,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_delete_playlist_item_returns_not_found_after_playlist_deletion() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4().to_string();
@@ -1078,7 +1056,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_delete_playlist_item_endpoint_is_idempotent_for_same_episode() {
         let server = handle_test_startup().await;
         let unique = Uuid::new_v4().to_string();

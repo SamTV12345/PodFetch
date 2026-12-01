@@ -356,7 +356,6 @@ mod tests {
     use podfetch_identity::invite::Invite;
     use podfetch_identity::user_admin::UserWithApiKey;
     use serde_json::json;
-    use serial_test::serial;
     use uuid::Uuid;
 
     fn admin_username() -> String {
@@ -386,7 +385,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_current_user_with_me_alias() {
         let server = handle_test_startup().await;
 
@@ -400,7 +398,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_invite_create_get_and_delete_lifecycle() {
         let server = handle_test_startup().await;
 
@@ -442,7 +439,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_onboard_user_lifecycle_and_reuse_invite_conflict() {
         let server = handle_test_startup().await;
         let username = unique_username("onboard-user");
@@ -483,7 +479,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_onboard_user_with_unknown_invite_returns_not_found() {
         let server = handle_test_startup().await;
 
@@ -501,7 +496,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_create_invite_rejects_invalid_role_payload() {
         let server = handle_test_startup().await;
 
@@ -518,7 +512,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_invite_link_and_delete_return_bad_request_for_unknown_invite() {
         let server = handle_test_startup().await;
         let unknown_invite_id = "invite-does-not-exist";
@@ -537,7 +530,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_user_handlers_return_forbidden_for_non_admin_or_foreign_user() {
         let _server = crate::test_support::tests::handle_test_startup().await;
         let non_admin = non_admin_user();
@@ -570,7 +562,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_onboard_user_rejects_weak_password() {
         let server = handle_test_startup().await;
 
@@ -599,7 +590,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_user_endpoints_return_client_error_for_wrong_http_methods() {
         let server = handle_test_startup().await;
 
@@ -617,7 +607,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_user_endpoints_return_not_found_for_invalid_paths() {
         let server = handle_test_startup().await;
 
@@ -629,7 +618,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_additional_user_handlers_return_forbidden_for_non_admin() {
         let _server = crate::test_support::tests::handle_test_startup().await;
         let non_admin = non_admin_user();

@@ -531,7 +531,6 @@ mod tests {
     use crate::test_utils::test_builder::user_test_builder::tests::UserTestDataBuilder;
     use podfetch_catalog::persistence::podcast::PodcastEntity as Podcast;
     use podfetch_persistence::schema::podcast_episodes::dsl as pe_dsl;
-    use serial_test::serial;
     use uuid::Uuid;
 
     fn assert_client_error_status(status: u16) {
@@ -609,7 +608,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_rss_feed_returns_xml_or_forbidden_when_auth_is_enforced() {
         let server = handle_test_startup().await;
         let api_key = create_api_key_user();
@@ -630,7 +628,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_rss_endpoints_return_client_error_for_wrong_http_method() {
         let server = handle_test_startup().await;
 
@@ -642,7 +639,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_rss_feed_rejects_invalid_top_query() {
         let server = handle_test_startup().await;
 
@@ -651,7 +647,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_rss_feed_accepts_valid_top_query() {
         let server = handle_test_startup().await;
         let api_key = create_api_key_user();
@@ -671,7 +666,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_rss_feed_for_podcast_rejects_non_numeric_id() {
         let server = handle_test_startup().await;
 
@@ -680,7 +674,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_rss_feed_for_unknown_podcast_returns_not_found() {
         let server = handle_test_startup().await;
         let api_key = create_api_key_user();
@@ -692,7 +685,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_rss_feed_for_existing_podcast_returns_xml_or_forbidden() {
         let server = handle_test_startup().await;
         let podcast = create_podcast_for_rss();
@@ -714,7 +706,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_rss_feed_for_podcast_includes_podcast_transcript_tag_for_archived_transcript() {
         use crate::test_support::tests::test_database as database;
         use podfetch_transcripts::domain::{
@@ -781,7 +772,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_rss_feed_omits_transcript_tag_for_unarchived_transcript() {
         use crate::test_support::tests::test_database as database;
         use podfetch_transcripts::domain::{
@@ -824,7 +814,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_rss_feed_for_podcast_rewrites_episode_urls_using_forwarded_headers() {
         let mut server = handle_test_startup().await;
         server
@@ -988,7 +977,6 @@ mod tests {
     // ── Path-based API key tests ────────────────────────────────────────
 
     #[tokio::test]
-    #[serial]
     async fn test_get_rss_feed_with_path_api_key_returns_xml() {
         let server = handle_test_startup().await;
         let api_key = create_api_key_user();
@@ -1008,7 +996,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_rss_feed_with_path_api_key_rejects_invalid_key() {
         let server = handle_test_startup().await;
 
@@ -1020,7 +1007,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_rss_feed_with_path_api_key_supports_top_query() {
         let server = handle_test_startup().await;
         let api_key = create_api_key_user();
@@ -1035,7 +1021,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_rss_feed_for_podcast_with_path_api_key_returns_xml() {
         let server = handle_test_startup().await;
         let podcast = create_podcast_for_rss();
@@ -1056,7 +1041,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_rss_feed_for_podcast_with_path_api_key_rejects_invalid_key() {
         let server = handle_test_startup().await;
 
@@ -1065,7 +1049,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_rss_feed_for_podcast_with_path_api_key_returns_not_found_for_unknown_id() {
         let server = handle_test_startup().await;
         let api_key = create_api_key_user();

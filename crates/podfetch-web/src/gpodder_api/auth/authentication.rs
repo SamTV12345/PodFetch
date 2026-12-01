@@ -233,10 +233,8 @@ mod tests {
     use crate::app_state::AppState;
     use crate::gpodder_api::auth::authentication::create_session_cookie;
     use podfetch_identity::domain::session::Session;
-    use serial_test::serial;
 
     #[test]
-    #[serial]
     fn test_create_session_cookie() {
         let session = Session::new("test".to_string(), podfetch_domain::ids::new_id());
         let cookie = create_session_cookie(session.clone());
@@ -258,7 +256,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_login() {
         let mut server = handle_test_startup().await;
         let state = app_state();
@@ -298,7 +295,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_logout() {
         let mut server = handle_test_startup().await;
         let state = app_state();

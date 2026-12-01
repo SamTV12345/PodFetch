@@ -48,23 +48,27 @@ pub fn migrate(database: &Database) {
 /// Test-only helpers shared by every DB-touching test module in this crate.
 #[cfg(all(test, feature = "sqlite"))]
 pub(crate) mod test_db {
-    use std::sync::{Mutex, MutexGuard};
+    use common_infrastructure::db::Database;
 
-    /// Process-wide lock serializing ALL DB-touching tests in this crate. They
-    /// share one sqlite test DB, so `run_migrations()` from parallel threads in
-    /// different test modules races on `__diesel_schema_migrations` (UNIQUE
-    /// violation), and concurrent writes corrupt each other's assertions. Every
-    /// DB test module MUST serialize via this single lock (not a module-local
-    /// one) so they exclude each other ACROSS modules.
-    static TEST_DB_LOCK: Mutex<()> = Mutex::new(());
+    /// A migrated SQLite database of the test's own, removed when dropped.
+    pub(crate) struct TestDatabase {
+        pub(crate) database: Database,
+        path: std::path::PathBuf,
+    }
 
-    /// Acquire the shared DB lock and ensure migrations have run. Hold the
-    /// returned guard for the whole test body.
-    pub(crate) fn setup() -> MutexGuard<'static, ()> {
-        let guard = TEST_DB_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        super::run_migrations();
-        guard
+    impl Drop for TestDatabase {
+        fn drop(&mut self) {
+            for suffix in ["", "-wal", "-shm"] {
+                let _ = std::fs::remove_file(format!("{}{suffix}", self.path.display()));
+            }
+        }
+    }
+
+    pub(crate) fn setup() -> TestDatabase {
+        let path = std::env::temp_dir().join(format!("pf-persistence-{}.db", uuid::Uuid::new_v4()));
+        let database = Database::from_url(&format!("sqlite://{}", path.display()), 2)
+            .expect("sqlite test database");
+        super::migrate(&database);
+        TestDatabase { database, path }
     }
 }

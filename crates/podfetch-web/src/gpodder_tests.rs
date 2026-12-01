@@ -18,7 +18,6 @@ mod tests {
     use podfetch_identity::persistence::adapters::UserAdminRepositoryImpl;
     use podfetch_identity::services::user_auth::service::UserAuthService;
     use podfetch_kernel::UserId;
-    use serial_test::serial;
     use std::sync::Arc;
     use uuid::Uuid;
 
@@ -154,7 +153,6 @@ mod tests {
     /// `identity.user_deleted` removes devices, subscriptions, sync groups
     /// and settings of that user, and only of that user.
     #[tokio::test]
-    #[serial]
     async fn user_deleted_removes_gpodder_data() {
         let _ts = handle_test_startup().await;
         let leaving = create_user("leaving_gpodder");

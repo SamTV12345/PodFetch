@@ -116,7 +116,6 @@ mod tests {
     /// Full path: the download code publishes, the processor delivers and
     /// the notifications context stores the in-app notifications.
     #[tokio::test]
-    #[serial_test::serial]
     async fn download_events_end_up_as_in_app_notifications() {
         let _server = crate::test_support::tests::handle_test_startup().await;
         let state = crate::test_support::tests::app_state();

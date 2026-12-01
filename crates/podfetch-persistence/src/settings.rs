@@ -176,12 +176,12 @@ impl SettingRepository for DieselSettingsRepository {
 #[cfg(all(test, feature = "sqlite"))]
 mod tests {
     use super::*;
-    use crate::db::{database, test_db::setup};
+    use crate::db::test_db::setup;
 
     #[test]
     fn nfo_format_and_cover_filename_round_trip() {
-        let _guard = setup();
-        let repo = DieselSettingsRepository::new(database());
+        let test_db = setup();
+        let repo = DieselSettingsRepository::new(test_db.database.clone());
         if repo.get_settings().expect("get").is_none() {
             repo.insert_default_settings().expect("insert default");
         }

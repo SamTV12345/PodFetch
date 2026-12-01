@@ -10,7 +10,6 @@ use crate::audiobookshelf_api::test_support::tests::login_audiobookshelf;
 use crate::test_support::tests::handle_test_startup;
 use crate::test_utils::test_builder::user_test_builder::tests::UserTestDataBuilder;
 use serde_json::{Value, json};
-use serial_test::serial;
 
 fn create_user_for_audiobookshelf(state: &AppState) -> podfetch_identity::domain::user::User {
     let user = state
@@ -69,7 +68,6 @@ fn clear_user_column(username: &str, column: UserColumn) {
 // ── /ping + /status (unauthenticated) ───────────────────────────────────────
 
 #[tokio::test]
-#[serial]
 async fn ping_returns_success_true() {
     let server = handle_test_startup().await;
     let response = server.test_server.get("/ping").await;
@@ -79,7 +77,6 @@ async fn ping_returns_success_true() {
 }
 
 #[tokio::test]
-#[serial]
 async fn status_returns_server_payload() {
     let server = handle_test_startup().await;
     let response = server.test_server.get("/status").await;
@@ -93,7 +90,6 @@ async fn status_returns_server_payload() {
 // ── /login ──────────────────────────────────────────────────────────────────
 
 #[tokio::test]
-#[serial]
 async fn login_happy_path_returns_bearer_and_libraries_bootstrap() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -117,7 +113,6 @@ async fn login_happy_path_returns_bearer_and_libraries_bootstrap() {
 }
 
 #[tokio::test]
-#[serial]
 async fn login_wrong_password_is_rejected() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -137,7 +132,6 @@ async fn login_wrong_password_is_rejected() {
 }
 
 #[tokio::test]
-#[serial]
 async fn login_unknown_user_is_rejected() {
     let mut server = handle_test_startup().await;
     let _state = crate::test_support::tests::app_state();
@@ -153,7 +147,6 @@ async fn login_unknown_user_is_rejected() {
 // ── Bearer middleware: protected routes refuse missing / bad tokens ────────
 
 #[tokio::test]
-#[serial]
 async fn protected_route_without_token_is_unauthorized() {
     let mut server = handle_test_startup().await;
     server.test_server.clear_headers();
@@ -166,7 +159,6 @@ async fn protected_route_without_token_is_unauthorized() {
 }
 
 #[tokio::test]
-#[serial]
 async fn protected_route_with_bogus_token_is_unauthorized() {
     let mut server = handle_test_startup().await;
     server.test_server.clear_headers();
@@ -180,7 +172,6 @@ async fn protected_route_with_bogus_token_is_unauthorized() {
 // ── /api/authorize and /logout ─────────────────────────────────────────────
 
 #[tokio::test]
-#[serial]
 async fn authorize_with_valid_token_returns_user() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -194,7 +185,6 @@ async fn authorize_with_valid_token_returns_user() {
 }
 
 #[tokio::test]
-#[serial]
 async fn logout_returns_ok_for_authenticated_user() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -207,7 +197,6 @@ async fn logout_returns_ok_for_authenticated_user() {
 /// Users without a local password (OIDC / reverse proxy) cannot use the
 /// password login; identity rejects them like a wrong password.
 #[tokio::test]
-#[serial]
 async fn login_user_without_local_password_is_rejected() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -225,7 +214,6 @@ async fn login_user_without_local_password_is_rejected() {
 
 /// A user without an api key gets one at login, and it is the Bearer token.
 #[tokio::test]
-#[serial]
 async fn login_mints_token_for_user_without_api_key() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -259,7 +247,6 @@ async fn login_mints_token_for_user_without_api_key() {
 /// Without `AUDIOBOOKSHELF_ROTATE_API_KEY_ON_LOGOUT` (the default) the
 /// token keeps working after logout.
 #[tokio::test]
-#[serial]
 async fn logout_keeps_token_without_rotation() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -290,7 +277,6 @@ async fn logout_keeps_token_without_rotation() {
 /// Rotating the token (what logout does with rotation enabled) makes the old
 /// token stop working and the new one work.
 #[tokio::test]
-#[serial]
 async fn rotated_token_replaces_the_old_one() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -330,7 +316,6 @@ async fn rotated_token_replaces_the_old_one() {
 // ── /api/libraries ──────────────────────────────────────────────────────────
 
 #[tokio::test]
-#[serial]
 async fn list_libraries_returns_default_bootstrap() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -352,7 +337,6 @@ async fn list_libraries_returns_default_bootstrap() {
 }
 
 #[tokio::test]
-#[serial]
 async fn get_library_by_id_returns_dto() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -375,7 +359,6 @@ async fn get_library_by_id_returns_dto() {
 }
 
 #[tokio::test]
-#[serial]
 async fn get_library_nonexistent_is_404() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -395,7 +378,6 @@ async fn get_library_nonexistent_is_404() {
 // ── /api/me ─────────────────────────────────────────────────────────────────
 
 #[tokio::test]
-#[serial]
 async fn me_returns_current_user_with_token() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -414,7 +396,6 @@ async fn me_returns_current_user_with_token() {
 // ── /api/libraries/:id/items (over existing podcasts) ──────────────────────
 
 #[tokio::test]
-#[serial]
 async fn list_library_items_lists_podcasts_as_library_items() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -450,7 +431,6 @@ async fn list_library_items_lists_podcasts_as_library_items() {
 }
 
 #[tokio::test]
-#[serial]
 async fn get_item_by_id_returns_podcast_with_episodes() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -480,7 +460,6 @@ async fn get_item_by_id_returns_podcast_with_episodes() {
 }
 
 #[tokio::test]
-#[serial]
 async fn get_item_unknown_id_is_404() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -497,7 +476,6 @@ async fn get_item_unknown_id_is_404() {
 // ── Sessions: play → sync → close → media_progress persisted ───────────────
 
 #[tokio::test]
-#[serial]
 async fn play_sync_close_updates_media_progress() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -582,7 +560,6 @@ async fn play_sync_close_updates_media_progress() {
 }
 
 #[tokio::test]
-#[serial]
 async fn session_cross_user_access_is_forbidden() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -624,7 +601,6 @@ async fn session_cross_user_access_is_forbidden() {
 // ── /public/session/:sid/track/:idx (Range streaming) ──────────────────────
 
 #[tokio::test]
-#[serial]
 async fn stream_track_serves_full_file_when_no_range() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -666,7 +642,6 @@ async fn stream_track_serves_full_file_when_no_range() {
 }
 
 #[tokio::test]
-#[serial]
 async fn stream_track_honors_byte_range() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -716,7 +691,6 @@ async fn stream_track_honors_byte_range() {
 }
 
 #[tokio::test]
-#[serial]
 async fn stream_track_without_token_is_unauthorized() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -883,7 +857,6 @@ fn set_episode_legacy_id(episode_uuid: &str, legacy: i64) {
 /// UUID-based ids. Proves incoming legacy id parsing while outgoing ids stay
 /// UUID-shaped.
 #[tokio::test]
-#[serial]
 async fn legacy_integer_ids_resolve_to_same_podcast_and_episode() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -976,7 +949,6 @@ async fn legacy_integer_ids_resolve_to_same_podcast_and_episode() {
 /// canonical UUID-shaped ids so the streaming endpoints (which re-parse the
 /// stored id with the UUID-only parser) keep working.
 #[tokio::test]
-#[serial]
 async fn legacy_integer_ids_start_session_with_canonical_uuid() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -1016,7 +988,6 @@ async fn legacy_integer_ids_start_session_with_canonical_uuid() {
 // ── Cover-redirect: real podcasts have remote artwork in the RSS feed ──────
 
 #[tokio::test]
-#[serial]
 async fn podcast_cover_redirects_to_remote_url_when_no_local_file() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -1058,7 +1029,6 @@ async fn podcast_cover_redirects_to_remote_url_when_no_local_file() {
 // ── Phase E: audiobookshelf compat fixes ────────────────────────────────────
 
 #[tokio::test]
-#[serial]
 async fn login_response_shape_matches_upstream_payload() {
     // Pins `Auth.getUserLoginResponsePayload`: user / userDefaultLibraryId /
     // serverSettings / ereaderDevices / Source. The capitalised `Source` is
@@ -1110,7 +1080,6 @@ async fn login_response_shape_matches_upstream_payload() {
 }
 
 #[tokio::test]
-#[serial]
 async fn recent_episodes_endpoint_returns_episodes_envelope() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -1162,7 +1131,6 @@ async fn recent_episodes_endpoint_returns_episodes_envelope() {
 }
 
 #[tokio::test]
-#[serial]
 async fn recent_episodes_rejects_non_podcast_library() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -1192,7 +1160,6 @@ async fn recent_episodes_rejects_non_podcast_library() {
 }
 
 #[tokio::test]
-#[serial]
 async fn personalized_endpoint_returns_empty_array_stub() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -1214,7 +1181,6 @@ async fn personalized_endpoint_returns_empty_array_stub() {
 }
 
 #[tokio::test]
-#[serial]
 async fn items_in_progress_returns_library_items_envelope() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -1244,7 +1210,6 @@ async fn items_in_progress_returns_library_items_envelope() {
 }
 
 #[tokio::test]
-#[serial]
 async fn playback_session_shape_matches_upstream() {
     // Pins PlaybackSession.toJSONForClient() so the mobile apps can read
     // the session payload off /api/items/.../play without crashing.
@@ -1306,7 +1271,6 @@ async fn playback_session_shape_matches_upstream() {
 }
 
 #[tokio::test]
-#[serial]
 async fn play_response_passes_android_kotlin_required_fields() {
     // Android app's AbsAudioPlayer deserialises via Jackson into Kotlin
     // data classes where these fields are NON-NULL. Sending null or
@@ -1391,7 +1355,6 @@ async fn play_response_passes_android_kotlin_required_fields() {
 }
 
 #[tokio::test]
-#[serial]
 async fn book_playback_session_carries_book_id() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -1424,7 +1387,6 @@ async fn book_playback_session_carries_book_id() {
 }
 
 #[tokio::test]
-#[serial]
 async fn status_carries_app_audiobookshelf_marker() {
     // Mobile apps probe /status and verify `app == "audiobookshelf"` before
     // committing to the server. Omitting it makes them refuse the connection.
@@ -1444,7 +1406,6 @@ async fn status_carries_app_audiobookshelf_marker() {
 }
 
 #[tokio::test]
-#[serial]
 async fn podcast_library_item_shape_matches_upstream() {
     // Pins the full LibraryItem.toOldJSONExpanded() shape for podcasts so we
     // know we're byte-shape-compatible with upstream.
@@ -1545,7 +1506,6 @@ async fn podcast_library_item_shape_matches_upstream() {
 }
 
 #[tokio::test]
-#[serial]
 async fn title_ignore_prefix_is_calculated_for_podcast() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -1572,7 +1532,6 @@ fn insert_test_podcast_named(
 }
 
 #[tokio::test]
-#[serial]
 async fn me_dto_includes_all_upstream_user_fields() {
     // Pins the audiobookshelf User.toOldJSONForBrowser() shape so missing
     // fields stop the mobile apps. If you ever change a field name here you
@@ -1617,7 +1576,6 @@ async fn me_dto_includes_all_upstream_user_fields() {
 }
 
 #[tokio::test]
-#[serial]
 async fn podcast_episode_shape_matches_audiobookshelf() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -1680,7 +1638,6 @@ async fn podcast_episode_shape_matches_audiobookshelf() {
 }
 
 #[tokio::test]
-#[serial]
 async fn patch_me_progress_creates_progress_row_and_reflects_in_me() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -1713,7 +1670,6 @@ async fn patch_me_progress_creates_progress_row_and_reflects_in_me() {
 }
 
 #[tokio::test]
-#[serial]
 async fn patch_me_progress_item_only_works_for_books() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -1737,7 +1693,6 @@ async fn patch_me_progress_item_only_works_for_books() {
 }
 
 #[tokio::test]
-#[serial]
 async fn patch_me_progress_batch_upserts_multiple() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -1776,7 +1731,6 @@ async fn patch_me_progress_batch_upserts_multiple() {
 }
 
 #[tokio::test]
-#[serial]
 async fn patch_me_progress_batch_rejects_empty_payload() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -1796,7 +1750,6 @@ async fn patch_me_progress_batch_rejects_empty_payload() {
 }
 
 #[tokio::test]
-#[serial]
 async fn item_file_endpoint_streams_episode_audio() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -1821,7 +1774,6 @@ async fn item_file_endpoint_streams_episode_audio() {
 }
 
 #[tokio::test]
-#[serial]
 async fn item_file_endpoint_honors_range() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -1849,7 +1801,6 @@ async fn item_file_endpoint_honors_range() {
 // ── Phase D3: file_watcher ─────────────────────────────────────────────────
 
 #[tokio::test]
-#[serial]
 async fn file_watcher_starts_clean_when_no_book_library_has_folders() {
     use podfetch_audiobooks::services::file_watcher::AudiobookFileWatcher;
     let _server = handle_test_startup().await;
@@ -1862,7 +1813,6 @@ async fn file_watcher_starts_clean_when_no_book_library_has_folders() {
 }
 
 #[tokio::test]
-#[serial]
 async fn file_watcher_attaches_to_existing_folder_without_panicking() {
     use podfetch_audiobooks::services::file_watcher::AudiobookFileWatcher;
     let _server = handle_test_startup().await;
@@ -1904,7 +1854,6 @@ async fn file_watcher_attaches_to_existing_folder_without_panicking() {
 // ── Phase D: upload + scan reporting ────────────────────────────────────────
 
 #[tokio::test]
-#[serial]
 async fn upload_writes_file_and_returns_target_dir() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -1973,7 +1922,6 @@ async fn upload_writes_file_and_returns_target_dir() {
 }
 
 #[tokio::test]
-#[serial]
 async fn upload_without_library_returns_4xx() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -2000,7 +1948,6 @@ async fn upload_without_library_returns_4xx() {
 }
 
 #[tokio::test]
-#[serial]
 async fn upload_without_files_returns_4xx() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -2028,7 +1975,6 @@ async fn upload_without_files_returns_4xx() {
 }
 
 #[tokio::test]
-#[serial]
 async fn scan_report_exposes_added_updated_counters() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -2075,7 +2021,6 @@ async fn scan_report_exposes_added_updated_counters() {
 // ── Phase C: HLS + playMethod + listening-sessions ──────────────────────────
 
 #[tokio::test]
-#[serial]
 async fn play_chooses_hls_when_client_lacks_source_codec() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -2117,7 +2062,6 @@ async fn play_chooses_hls_when_client_lacks_source_codec() {
 }
 
 #[tokio::test]
-#[serial]
 async fn play_uses_direct_when_client_supports_source_codec() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -2149,7 +2093,6 @@ async fn play_uses_direct_when_client_supports_source_codec() {
 }
 
 #[tokio::test]
-#[serial]
 async fn hls_master_playlist_returns_m3u8_for_owned_session() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -2188,7 +2131,6 @@ async fn hls_master_playlist_returns_m3u8_for_owned_session() {
 }
 
 #[tokio::test]
-#[serial]
 async fn hls_media_playlist_lists_segments_for_duration() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -2225,7 +2167,6 @@ async fn hls_media_playlist_lists_segments_for_duration() {
 }
 
 #[tokio::test]
-#[serial]
 async fn hls_playlist_cross_user_access_is_forbidden() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -2261,7 +2202,6 @@ async fn hls_playlist_cross_user_access_is_forbidden() {
 }
 
 #[tokio::test]
-#[serial]
 async fn close_session_persists_listening_session_history() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -2317,7 +2257,6 @@ async fn close_session_persists_listening_session_history() {
 }
 
 #[tokio::test]
-#[serial]
 async fn listening_sessions_isolated_per_user() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -2363,7 +2302,6 @@ async fn listening_sessions_isolated_per_user() {
 // ── Book-side integration tests (Phase B) ───────────────────────────────────
 
 #[tokio::test]
-#[serial]
 async fn list_audiobooks_library_items_returns_books() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -2406,7 +2344,6 @@ async fn list_audiobooks_library_items_returns_books() {
 }
 
 #[tokio::test]
-#[serial]
 async fn get_book_item_includes_chapters_and_audio_files() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -2445,7 +2382,6 @@ async fn get_book_item_includes_chapters_and_audio_files() {
 }
 
 #[tokio::test]
-#[serial]
 async fn play_book_session_returns_tracks_per_audio_file() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -2483,7 +2419,6 @@ async fn play_book_session_returns_tracks_per_audio_file() {
 }
 
 #[tokio::test]
-#[serial]
 async fn stream_book_track_serves_correct_audio_file() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -2635,7 +2570,6 @@ fn insert_test_chapter_row(book_id: &str, idx: i32, start: f64, end: f64, title:
 // ── /api/search/podcast + /api/podcasts/feed + /api/podcasts ────────────────
 
 #[tokio::test]
-#[serial]
 async fn search_podcast_without_token_is_unauthorized() {
     let server = handle_test_startup().await;
     let response = server
@@ -2650,7 +2584,6 @@ async fn search_podcast_without_token_is_unauthorized() {
 }
 
 #[tokio::test]
-#[serial]
 async fn search_podcast_without_term_returns_empty_array() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -2667,7 +2600,6 @@ async fn search_podcast_without_term_returns_empty_array() {
 }
 
 #[tokio::test]
-#[serial]
 async fn create_podcast_feed_rejects_non_http_url() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -2686,7 +2618,6 @@ async fn create_podcast_feed_rejects_non_http_url() {
 }
 
 #[tokio::test]
-#[serial]
 async fn create_podcast_rejects_empty_feed_url() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -2776,7 +2707,6 @@ fn map_itunes_result_pins_audiobookshelf_shape() {
 // ── /api/me/listening-stats ────────────────────────────────────────────────
 
 #[tokio::test]
-#[serial]
 async fn listening_stats_returns_empty_buckets_for_new_user() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -2797,7 +2727,6 @@ async fn listening_stats_returns_empty_buckets_for_new_user() {
 }
 
 #[tokio::test]
-#[serial]
 async fn listening_stats_aggregates_play_close_cycle() {
     use chrono::{Datelike, Utc};
     let mut server = handle_test_startup().await;
@@ -2874,7 +2803,6 @@ async fn listening_stats_aggregates_play_close_cycle() {
 // ── /api/playlists ──────────────────────────────────────────────────────────
 
 #[tokio::test]
-#[serial]
 async fn list_playlists_starts_empty() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -2889,7 +2817,6 @@ async fn list_playlists_starts_empty() {
 }
 
 #[tokio::test]
-#[serial]
 async fn create_playlist_returns_audiobookshelf_shape() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -2929,7 +2856,6 @@ async fn create_playlist_returns_audiobookshelf_shape() {
 }
 
 #[tokio::test]
-#[serial]
 async fn create_playlist_rejects_missing_episode_id() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -2951,7 +2877,6 @@ async fn create_playlist_rejects_missing_episode_id() {
 }
 
 #[tokio::test]
-#[serial]
 async fn batch_add_and_remove_round_trip() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -3007,7 +2932,6 @@ async fn batch_add_and_remove_round_trip() {
 }
 
 #[tokio::test]
-#[serial]
 async fn delete_playlist_removes_it() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -3038,7 +2962,6 @@ async fn delete_playlist_removes_it() {
 }
 
 #[tokio::test]
-#[serial]
 async fn playlist_belongs_only_to_owner() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -3075,7 +2998,6 @@ async fn playlist_belongs_only_to_owner() {
 }
 
 #[tokio::test]
-#[serial]
 async fn library_playlists_endpoint_paginates() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -3114,7 +3036,6 @@ fn write_temp_audio_file(bytes: &[u8], filename: &str) -> String {
 // ── Permissions: server-wide actions follow the native API's rules ─────────
 
 #[tokio::test]
-#[serial]
 async fn regular_user_cannot_subscribe_the_server_to_feeds() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -3156,7 +3077,6 @@ async fn regular_user_cannot_subscribe_the_server_to_feeds() {
 }
 
 #[tokio::test]
-#[serial]
 async fn privileged_users_pass_the_podcast_permission_check() {
     for role in ["admin", "uploader"] {
         let mut server = handle_test_startup().await;
@@ -3175,7 +3095,6 @@ async fn privileged_users_pass_the_podcast_permission_check() {
 }
 
 #[tokio::test]
-#[serial]
 async fn regular_user_cannot_upload_or_scan() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();
@@ -3213,7 +3132,6 @@ async fn regular_user_cannot_upload_or_scan() {
 }
 
 #[tokio::test]
-#[serial]
 async fn uploader_may_upload_but_not_scan() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();

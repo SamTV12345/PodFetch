@@ -301,7 +301,6 @@ mod tests {
     use base64::Engine;
     use base64::engine::general_purpose;
     use podfetch_gpodder::dto::subscription::SubscriptionChangesToClient;
-    use serial_test::serial;
 
     fn app_state() -> AppState {
         crate::test_support::tests::app_state()
@@ -310,7 +309,7 @@ mod tests {
     /// Sets up Basic Auth headers directly on the test server (no login/cookie).
     /// This mirrors how Kodi and other Simple API clients authenticate.
     fn setup_basic_auth(
-        server: &mut TestServerWrapper<'_>,
+        server: &mut TestServerWrapper,
         user: &podfetch_identity::domain::user::User,
     ) {
         let encoded_auth =
@@ -322,7 +321,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_subscriptions_without_since() {
         let mut server = handle_test_startup().await;
         let state = app_state();
@@ -344,7 +342,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_get_subscriptions_opml_content_type() {
         let mut server = handle_test_startup().await;
         let state = app_state();
@@ -367,7 +364,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_simple_api_opml() {
         let mut server = handle_test_startup().await;
         let state = app_state();
@@ -390,7 +386,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_simple_api_json() {
         let mut server = handle_test_startup().await;
         let state = app_state();
@@ -410,7 +405,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_simple_api_txt() {
         let mut server = handle_test_startup().await;
         let state = app_state();
@@ -429,7 +423,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_simple_api_with_subscriptions() {
         let mut server = handle_test_startup().await;
         let state = app_state();
@@ -500,7 +493,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_put_device_subscriptions_json() {
         let mut server = handle_test_startup().await;
         let state = app_state();
@@ -578,7 +570,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_put_simple_subscriptions_txt() {
         let mut server = handle_test_startup().await;
         let state = app_state();
@@ -625,7 +616,7 @@ mod tests {
     }
 
     async fn get_device_changes(
-        server: &TestServerWrapper<'_>,
+        server: &TestServerWrapper,
         username: &str,
         device: &str,
     ) -> SubscriptionChangesToClient {
@@ -640,7 +631,7 @@ mod tests {
     }
 
     async fn post_device_changes(
-        server: &TestServerWrapper<'_>,
+        server: &TestServerWrapper,
         username: &str,
         device: &str,
         add: &[&str],
@@ -655,7 +646,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn test_sync_groups_share_subscriptions_between_devices() {
         let mut server = handle_test_startup().await;
         let state = app_state();

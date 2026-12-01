@@ -7,7 +7,6 @@ mod tests {
     use crate::test_support::tests::{app_state, handle_test_startup};
     use diesel::{ExpressionMethods, RunQueryDsl};
     use podfetch_persistence::schema::podcast_episodes::dsl as pe;
-    use serial_test::serial;
     use uuid::Uuid;
 
     fn podcast(name: &str) -> Uuid {
@@ -47,7 +46,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn answers_what_other_contexts_ask() {
         let _ts = handle_test_startup().await;
         let catalog = app_state().catalog;
@@ -200,7 +198,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn a_refresh_adds_new_episodes_and_reports_what_others_need() {
         let _ts = handle_test_startup().await;
         let (sync, feeds, podcast) = sync_fixture();
@@ -253,7 +250,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn a_second_refresh_updates_known_episodes_only() {
         let _ts = handle_test_startup().await;
         let (sync, feeds, podcast) = sync_fixture();
@@ -294,7 +290,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn a_new_feed_url_is_followed() {
         let _ts = handle_test_startup().await;
         let (sync, feeds, podcast) = sync_fixture();
@@ -320,7 +315,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn an_invalid_feed_is_a_bad_request() {
         let _ts = handle_test_startup().await;
         let (sync, feeds, podcast) = sync_fixture();
@@ -345,7 +339,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn a_feed_that_moved_permanently_is_stored_under_its_new_url() {
         let _ts = handle_test_startup().await;
         let (sync, feeds, podcast) = sync_fixture();
@@ -365,7 +358,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn a_temporary_redirect_keeps_the_feed_url() {
         let _ts = handle_test_startup().await;
         let (sync, feeds, podcast) = sync_fixture();
@@ -457,7 +449,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn a_feed_is_subscribed_with_what_it_says_about_itself() {
         let _ts = handle_test_startup().await;
         let (subscriptions, feeds, storage) = subscribe_fixture(0);
@@ -510,7 +501,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn what_the_directory_knows_wins_over_the_feed() {
         let _ts = handle_test_startup().await;
         let (subscriptions, feeds, storage) = subscribe_fixture(0);
@@ -537,7 +527,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn a_feed_without_an_image_gets_the_default_one() {
         let _ts = handle_test_startup().await;
         let (subscriptions, feeds, _storage) = subscribe_fixture(0);
@@ -552,7 +541,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn a_feed_already_subscribed_is_a_conflict() {
         let _ts = handle_test_startup().await;
         let (subscriptions, feeds, storage) = subscribe_fixture(0);
@@ -569,7 +557,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn an_invalid_feed_is_not_subscribed() {
         let _ts = handle_test_startup().await;
         let (subscriptions, feeds, storage) = subscribe_fixture(0);
@@ -592,7 +579,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[serial]
     async fn users_subscribe_within_their_limit() {
         let _ts = handle_test_startup().await;
         let (subscriptions, feeds, _storage) = subscribe_fixture(1);
