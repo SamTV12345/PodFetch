@@ -13,6 +13,13 @@ import {
 const seed = readSeed()
 const detailPage = `/ui/podcasts/${seed.podcastId}/episodes`
 
+/**
+ * A title for an episode the test publishes, unique per attempt: a CI retry
+ * publishes again, and a second episode with the same title would make the
+ * row locator ambiguous.
+ */
+const publishedTitle = (title: string) => `${title} [attempt ${test.info().retry}]`
+
 // Tests share one server and run in file order (workers = 1). Order matters
 // for the whisper-flow tests at the end: the failure/retry test must run
 // BEFORE auto-transcribe is enabled, and the "no transcript" check must run
@@ -142,14 +149,18 @@ test('transcribe action enqueues a whisper job and reports its status', async ({
 
 test('failed whisper jobs surface as failed and can be retried', async ({ page }) => {
     // Publish a fresh episode and let podfetch pick it up.
-    await page.request.post(`${FEED_BASE}/control/publish`, { data: { title: 'Late Episode 3' } })
+    const title = publishedTitle('Late Episode 3')
+    await page.request.post(`${FEED_BASE}/control/publish`, { data: { title } })
     await page.request.post(`/api/v1/podcasts/${seed.podcastId}/refresh`)
 
     await page.goto(detailPage)
-    const row = episodeRow(page, 'Late Episode 3')
-    const transcribeIcon = row.getByTestId('transcribe-episode')
-    // The icon appears once the episode is downloaded.
-    await expect(transcribeIcon).toBeVisible({ timeout: 60_000 })
+    const transcribeIcon = episodeRow(page, title).getByTestId('transcribe-episode')
+    // The episode list doesn't live-insert brand-new episodes, so reload
+    // until the downloaded episode (and with it the transcribe icon) shows up.
+    await expect(async () => {
+        await page.reload()
+        await expect(transcribeIcon).toBeVisible({ timeout: 3_000 })
+    }).toPass({ timeout: 90_000 })
 
     await page.request.post(`${WHISPER_BASE}/control/mode`, { data: { mode: 'fail' } })
     await transcribeIcon.click()
@@ -189,12 +200,13 @@ test('auto-transcribe transcribes new downloads without user interaction', async
     await page.keyboard.press('Escape')
 
     // Publish a new episode; download + transcription must happen on their own.
-    await page.request.post(`${FEED_BASE}/control/publish`, { data: { title: 'Auto Episode 4' } })
+    const title = publishedTitle('Auto Episode 4')
+    await page.request.post(`${FEED_BASE}/control/publish`, { data: { title } })
     await page.request.post(`/api/v1/podcasts/${seed.podcastId}/refresh`)
 
     // The episode list doesn't live-insert brand-new episodes, so reload
     // until the downloaded episode (and with it the transcribe badge) shows up.
-    const transcribeIcon = episodeRow(page, 'Auto Episode 4').getByTestId('transcribe-episode')
+    const transcribeIcon = episodeRow(page, title).getByTestId('transcribe-episode')
     await expect(async () => {
         await page.reload()
         await expect(transcribeIcon).toBeVisible({ timeout: 3_000 })
