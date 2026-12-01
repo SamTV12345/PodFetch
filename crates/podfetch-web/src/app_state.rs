@@ -100,6 +100,8 @@ pub struct AppState {
     pub session_service: Arc<SessionService>,
     pub settings_service: Arc<SettingsService>,
     pub media: crate::media::MediaServices,
+    /// The database pool, for building repositories in the composition root.
+    pub database: common_infrastructure::db::Database,
     /// The podcasts (catalog + the library's favorites).
     pub podcasts: Arc<crate::services::podcast::service::PodcastService>,
     /// Broadcasts to the web UI and the audiobookshelf clients.
@@ -147,9 +149,6 @@ impl AppState {
         let favorite_podcast_episode_service = Arc::new(FavoritePodcastEpisodeService::new(
             Arc::new(FavoritePodcastEpisodeRepositoryImpl::new(database.clone())),
         ));
-        let episode_triage_service = Arc::new(EpisodeTriageService::new(Arc::new(
-            EpisodeTriageRepositoryImpl::new(database.clone()),
-        )));
         let filter_service = Arc::new(FilterService::new(Arc::new(FilterRepositoryImpl::new(
             database.clone(),
         ))));
@@ -170,15 +169,9 @@ impl AppState {
         let notification_service = Arc::new(NotificationService::new(Arc::new(
             NotificationRepositoryImpl::new(database.clone()),
         )));
-        let playlist_service = Arc::new(PlaylistService::new(Arc::new(
-            PlaylistRepositoryImpl::new(database.clone()),
-        )));
         let podcast_episode_chapter_service = Arc::new(PodcastEpisodeChapterService::new(
             Arc::new(PodcastEpisodeChapterRepositoryImpl::new(database.clone())),
         ));
-        let podcast_settings_service = Arc::new(PodcastSettingsService::new(Arc::new(
-            PodcastSettingsRepositoryImpl::new(database.clone()),
-        )));
         let session_service = Arc::new(SessionService::new(Arc::new(SessionRepositoryImpl::new(
             database.clone(),
         ))));
@@ -218,6 +211,19 @@ impl AppState {
         let episodes = Arc::new(crate::episodes::Episodes::new(
             database.clone(),
             media.files.clone(),
+        ));
+        let episode_triage_service = Arc::new(EpisodeTriageService::new(
+            Arc::new(EpisodeTriageRepositoryImpl::new(database.clone())),
+            episodes.clone(),
+        ));
+        let playlist_service = Arc::new(PlaylistService::new(
+            Arc::new(PlaylistRepositoryImpl::new(database.clone())),
+            episodes.clone(),
+        ));
+        let podcast_settings_service = Arc::new(PodcastSettingsService::new(
+            Arc::new(PodcastSettingsRepositoryImpl::new(database.clone())),
+            episodes.clone(),
+            podcasts.clone(),
         ));
         let subscription_service = Arc::new(SubscriptionService::new(
             Arc::new(SubscriptionRepositoryImpl::new(database.clone())),
@@ -352,7 +358,7 @@ impl AppState {
             )));
         let audiobookshelf_listening_session_service =
             Arc::new(AudiobookshelfListeningSessionService::new(Arc::new(
-                ListeningSessionRepositoryImpl::new(database),
+                ListeningSessionRepositoryImpl::new(database.clone()),
             )));
         let audiobookshelf_login_service =
             Arc::new(AudiobookshelfLoginService::new(user_auth_service.clone()));
@@ -389,6 +395,7 @@ impl AppState {
             session_service,
             settings_service,
             media,
+            database: database.clone(),
             podcasts,
             episodes,
             broadcaster,

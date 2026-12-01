@@ -23,15 +23,26 @@ const CLEAR_INBOX_LIMIT: i64 = 10_000;
 #[derive(Clone)]
 pub struct EpisodeTriageService {
     repository: Arc<dyn EpisodeTriageRepository<Error = CustomError>>,
+    episodes: Arc<crate::episodes::Episodes>,
 }
 
 impl EpisodeTriageService {
-    pub fn new(repository: Arc<dyn EpisodeTriageRepository<Error = CustomError>>) -> Self {
-        Self { repository }
+    pub fn new(
+        repository: Arc<dyn EpisodeTriageRepository<Error = CustomError>>,
+        episodes: Arc<crate::episodes::Episodes>,
+    ) -> Self {
+        Self {
+            repository,
+            episodes,
+        }
     }
 
+    /// Transitional (step 7): for code without `AppState`.
     pub fn default_service() -> Self {
-        Self::new(Arc::new(EpisodeTriageRepositoryImpl::new(database())))
+        Self::new(
+            Arc::new(EpisodeTriageRepositoryImpl::new(database())),
+            Arc::new(crate::episodes::episodes()),
+        )
     }
 
     /// Build a `PodcastEpisodeWithHistory` DTO for a single episode, attaching
@@ -65,11 +76,9 @@ impl EpisodeTriageService {
         server_url: &str,
     ) -> Result<Vec<PodcastEpisodeWithHistory>, CustomError> {
         let triaged = self.repository.list_triaged_episode_ids(user.id.into())?;
-        let episodes = crate::episodes::episodes().get_inbox_episodes(
-            &triaged,
-            last_date.as_deref(),
-            limit,
-        )?;
+        let episodes = self
+            .episodes
+            .get_inbox_episodes(&triaged, last_date.as_deref(), limit)?;
         Ok(episodes
             .into_iter()
             .map(|episode| Self::to_item(episode, user, api_key, server_url))
@@ -91,7 +100,7 @@ impl EpisodeTriageService {
         let mut episodes: Vec<PodcastEpisode> = ids
             .into_iter()
             .filter_map(|id| {
-                crate::episodes::episodes()
+                self.episodes
                     .get_podcast_episode_by_internal_id(id)
                     .ok()
                     .flatten()
@@ -114,7 +123,8 @@ impl EpisodeTriageService {
         limit: i64,
         server_url: &str,
     ) -> Result<Vec<PodcastEpisodeWithHistory>, CustomError> {
-        let episodes = crate::episodes::episodes()
+        let episodes = self
+            .episodes
             .get_downloaded_episodes_paginated(last_date.as_deref(), limit)?;
         Ok(episodes
             .into_iter()
@@ -141,8 +151,9 @@ impl EpisodeTriageService {
     /// Dismiss every episode currently in the user's inbox.
     pub fn clear_inbox(&self, user: &Principal) -> Result<usize, CustomError> {
         let triaged = self.repository.list_triaged_episode_ids(user.id.into())?;
-        let inbox =
-            crate::episodes::episodes().get_inbox_episodes(&triaged, None, CLEAR_INBOX_LIMIT)?;
+        let inbox = self
+            .episodes
+            .get_inbox_episodes(&triaged, None, CLEAR_INBOX_LIMIT)?;
         let now = Utc::now().naive_utc();
 
         let mut dismissed = 0usize;

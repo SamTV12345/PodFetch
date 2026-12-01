@@ -205,13 +205,20 @@ responses(
 tag = "podcasts"
 )]
 pub async fn get_timeline(
+    State(state): State<AppState>,
     Extension(requester): Extension<Principal>,
     Extension(api_key): Extension<FeedApiKey>,
     Query(favored_only): Query<TimelineQueryParams>,
     headers: HeaderMap,
 ) -> Result<Json<TimeLinePodcastItem>, CustomError> {
     let server_url = resolve_server_url_from_headers(&headers);
-    let res = TimelineItem::get_timeline(requester, api_key.as_deref(), favored_only, &server_url)?;
+    let res = TimelineItem::get_timeline(
+        &state,
+        requester,
+        api_key.as_deref(),
+        favored_only,
+        &server_url,
+    )?;
 
     let mapped_timeline = res
         .data

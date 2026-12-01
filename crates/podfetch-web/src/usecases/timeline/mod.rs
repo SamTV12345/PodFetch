@@ -17,7 +17,6 @@ use podfetch_catalog::domain::podcast_episode::{
 use podfetch_catalog::persistence::podcast_episode::DieselPodcastEpisodeRepository;
 use podfetch_identity::api::Principal;
 use podfetch_listening::domain::episode::{Episode, EpisodeRepository, Listener};
-use podfetch_persistence::db::database;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use uuid::Uuid;
@@ -38,6 +37,7 @@ pub struct TimelineItem {
 
 impl TimelineItem {
     pub fn get_timeline(
+        state: &crate::app_state::AppState,
         user: Principal,
         api_key: Option<&str>,
         params: TimelineQueryParams,
@@ -47,7 +47,7 @@ impl TimelineItem {
         let favored_only = params.favored_only.unwrap_or(false);
         let _ = crate::library::filters().save_timeline_decision(user_id, favored_only);
 
-        let catalog = DieselPodcastEpisodeRepository::new(database());
+        let catalog = DieselPodcastEpisodeRepository::new(state.database.clone());
         let actions = crate::listening::episode_actions();
         let listener = Listener::new(user.id.as_uuid(), user.username.clone());
 
@@ -55,7 +55,7 @@ impl TimelineItem {
         let favorite_episodes = crate::library::favorite_episodes();
         let filter = EpisodeFilter {
             podcast_ids: favored_only
-                .then(|| crate::services::podcast::service::podcasts().favored_podcast_ids(user_id))
+                .then(|| state.podcasts.favored_podcast_ids(user_id))
                 .transpose()?,
             episode_ids: params
                 .favored_episodes
@@ -128,15 +128,19 @@ impl TimelineItem {
             .collect::<HashSet<_>>()
             .into_iter()
             .collect();
-        let podcasts: HashMap<String, _> = crate::services::podcast::service::podcasts()
+        let podcasts: HashMap<String, _> = state
+            .podcasts
             .get_podcasts_by_ids(&podcast_ids)?
             .into_iter()
             .map(|podcast| (podcast.id.clone(), podcast))
             .collect();
-        let podcast_favorites = crate::services::podcast::service::podcasts()
+        let podcast_favorites = state
+            .podcasts
             .favorites_of_podcasts(user_id, &podcast_ids)?;
 
-        let data = crate::episodes::with_files(page)?
+        let data = state
+            .episodes
+            .with_files(page)?
             .into_iter()
             .filter_map(|episode| {
                 let podcast = podcasts.get(&episode.podcast_id)?.clone();
