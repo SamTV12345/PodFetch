@@ -237,7 +237,7 @@ pub async fn remove_item_by_library_item(
 ) -> Result<Json<Value>, CustomError> {
     remove_items_in(&id, user.id, |items| {
         // Accept legacy `li_pod_{int}` as well as `li_pod_{uuid}`.
-        let Ok(podcast_id) = resolve_podcast_library_item(&library_item_id) else {
+        let Ok(podcast_id) = resolve_podcast_library_item(&state.podcasts, &library_item_id) else {
             return Vec::new();
         };
         items

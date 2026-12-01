@@ -108,7 +108,7 @@ pub async fn get_library_item(
     match LibraryItemKind::classify(&id) {
         LibraryItemKind::Podcast => {
             // Accept legacy `li_pod_{int}` as well as `li_pod_{uuid}`.
-            let podcast_id = resolve_podcast_library_item(&id)?;
+            let podcast_id = resolve_podcast_library_item(&state.podcasts, &id)?;
             let podcast_entity = state.podcasts.get_podcast(podcast_id)?;
             let domain_podcast: podfetch_catalog::domain::podcast::Podcast = podcast_entity.into();
             let episodes: Vec<crate::episodes::PodcastEpisodeEntity> =
@@ -149,7 +149,7 @@ pub async fn get_item_cover(
     match LibraryItemKind::classify(&id) {
         LibraryItemKind::Podcast => {
             // Accept legacy `li_pod_{int}` as well as `li_pod_{uuid}`.
-            let pid = resolve_podcast_library_item(&id)?;
+            let pid = resolve_podcast_library_item(&state.podcasts, &id)?;
             let podcast_entity = state.podcasts.get_podcast(pid)?;
             let podcast: podfetch_catalog::domain::podcast::Podcast = podcast_entity.into();
             serve_podcast_cover(&podcast).await
@@ -250,7 +250,7 @@ pub async fn get_item_file(
         LibraryItemKind::Podcast => {
             // Accept legacy `li_pod_{int}` + `ino_ep_{int}` as well as the
             // UUID forms.
-            let podcast_id = resolve_podcast_library_item(&id)?;
+            let podcast_id = resolve_podcast_library_item(&state.podcasts, &id)?;
             let episode_db_id = resolve_episode_ino(&ino)?;
             let _ = state.podcasts.get_podcast(podcast_id)?;
             let episode = crate::episodes::episodes()

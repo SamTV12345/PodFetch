@@ -12,12 +12,14 @@ use utoipa_axum::routes;
 
 /// Resolve a podcast `{podcast_id}` path segment (UUID or legacy integer) to
 /// the canonical podcast `Uuid`.
-fn resolve_podcast_uuid(id: &str) -> Result<uuid::Uuid, CustomError> {
+fn resolve_podcast_uuid(
+    podcasts: &crate::services::podcast::service::PodcastService,
+    id: &str,
+) -> Result<uuid::Uuid, CustomError> {
     match parse_resolved_id(id)? {
         ResolvedId::Uuid(uuid) => Ok(uuid),
         ResolvedId::Legacy(legacy) => {
-            let podcast =
-                crate::services::podcast::service::podcasts().get_podcast_by_legacy_id(legacy)?;
+            let podcast = podcasts.get_podcast_by_legacy_id(legacy)?;
             uuid::Uuid::parse_str(&podcast.id).map_err(|_| {
                 common_infrastructure::error::CustomErrorInner::NotFound(
                     common_infrastructure::error::ErrorSeverity::Warning,
@@ -109,7 +111,7 @@ pub async fn add_podcast_to_tag(
     requester: Extension<Principal>,
 ) -> Result<Json<TagsPodcast>, CustomError> {
     let (tag_id, podcast_id) = tag_id_to_convert;
-    let podcast_uuid = resolve_podcast_uuid(&podcast_id)?;
+    let podcast_uuid = resolve_podcast_uuid(&state.podcasts, &podcast_id)?;
     tags::add_podcast_to_tag(
         state.tag_service.as_ref(),
         requester.id.into(),
@@ -132,7 +134,7 @@ pub async fn delete_podcast_from_tag(
     Extension(requester): Extension<Principal>,
 ) -> Result<StatusCode, CustomError> {
     let (tag_id, podcast_id) = tag_id;
-    let podcast_uuid = resolve_podcast_uuid(&podcast_id)?;
+    let podcast_uuid = resolve_podcast_uuid(&state.podcasts, &podcast_id)?;
 
     tags::delete_podcast_from_tag(
         state.tag_service.as_ref(),

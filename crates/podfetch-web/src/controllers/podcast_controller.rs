@@ -45,6 +45,7 @@ static PROXY_CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
 /// Resolve a `{id}` podcast path segment (UUID or legacy integer) to the
 /// loaded podcast, returning the canonical `Uuid` alongside it.
 fn resolve_podcast(
+    podcasts: &crate::services::podcast::service::PodcastService,
     id: &str,
 ) -> Result<
     (
@@ -54,12 +55,8 @@ fn resolve_podcast(
     CustomError,
 > {
     let podcast = match parse_resolved_id(id)? {
-        ResolvedId::Uuid(uuid) => {
-            crate::services::podcast::service::podcasts().get_podcast(uuid)?
-        }
-        ResolvedId::Legacy(legacy) => {
-            crate::services::podcast::service::podcasts().get_podcast_by_legacy_id(legacy)?
-        }
+        ResolvedId::Uuid(uuid) => podcasts.get_podcast(uuid)?,
+        ResolvedId::Legacy(legacy) => podcasts.get_podcast_by_legacy_id(legacy)?,
     };
     let uuid = uuid::Uuid::parse_str(&podcast.id)
         .map_err(|_| CustomErrorInner::NotFound(ErrorSeverity::Warning))?;
@@ -94,21 +91,20 @@ Vec<PodcastDto>)),
     tag="podcasts"
 )]
 pub async fn search_podcast_of_episode(
+    State(state): State<AppState>,
     Path(id): Path<String>,
     headers: HeaderMap,
 ) -> Result<Json<PodcastDto>, CustomError> {
     let server_url = resolve_server_url_from_headers(&headers);
     let podcast = match parse_resolved_id(&id)? {
-        ResolvedId::Uuid(uuid) => {
-            crate::services::podcast::service::podcasts().get_podcast_by_episode_id(uuid)?
-        }
+        ResolvedId::Uuid(uuid) => state.podcasts.get_podcast_by_episode_id(uuid)?,
         ResolvedId::Legacy(legacy) => {
             let episode = crate::episodes::episodes()
                 .get_podcast_episode_by_legacy_id(legacy)?
                 .ok_or_else(|| CustomErrorInner::NotFound(ErrorSeverity::Warning))?;
             let episode_uuid = uuid::Uuid::parse_str(&episode.id)
                 .map_err(|_| CustomErrorInner::NotFound(ErrorSeverity::Warning))?;
-            crate::services::podcast::service::podcasts().get_podcast_by_episode_id(episode_uuid)?
+            state.podcasts.get_podcast_by_episode_id(episode_uuid)?
         }
     };
     let dto = map_podcast_to_dto(podcast.into(), &server_url);
@@ -180,7 +176,7 @@ pub async fn find_podcast_by_id(
 ) -> Result<Json<PodcastDto>, CustomError> {
     let server_url = resolve_server_url_from_headers(&headers);
 
-    let (podcast_uuid, podcast) = resolve_podcast(&id)?;
+    let (podcast_uuid, podcast) = resolve_podcast(&state.podcasts, &id)?;
     let tags = state
         .tag_service
         .get_tags_of_podcast(podcast_uuid, user.id.into())?;
@@ -206,16 +202,15 @@ responses(
 tag="podcasts"
 )]
 pub async fn find_all_podcasts(
+    State(state): State<AppState>,
     Extension(requester): Extension<Principal>,
     Extension(api_key): Extension<FeedApiKey>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<PodcastDto>>, CustomError> {
     let server_url = resolve_server_url_from_headers(&headers);
-    let podcasts = crate::services::podcast::service::podcasts().get_podcasts(
-        &requester,
-        api_key.as_deref(),
-        &server_url,
-    )?;
+    let podcasts = state
+        .podcasts
+        .get_podcasts(&requester, api_key.as_deref(), &server_url)?;
 
     Ok(Json(podcasts))
 }
@@ -448,7 +443,7 @@ pub async fn download_podcast(
 ) -> Result<impl IntoResponse, CustomError> {
     require_privileged::<CustomError>(requester.is_privileged_user()).map_err(map_podcast_error)?;
 
-    let (_podcast_uuid, podcast) = resolve_podcast(&id)?;
+    let (_podcast_uuid, podcast) = resolve_podcast(&state.podcasts, &id)?;
     let bus = state.event_bus.clone();
     thread::spawn(
         move || match PodcastService::refresh_podcast(&podcast, &bus) {
@@ -473,7 +468,7 @@ pub async fn favorite_podcast(
     requester: Extension<Principal>,
     update_model: Json<PodcastFavorUpdateModel>,
 ) -> Result<StatusCode, CustomError> {
-    let (podcast_uuid, _) = resolve_podcast(&update_model.id)?;
+    let (podcast_uuid, _) = resolve_podcast(&state.podcasts, &update_model.id)?;
     state.podcasts.update_favor_podcast(
         &state.event_bus,
         podcast_uuid,
@@ -492,17 +487,20 @@ responses(
 tag="podcasts"
 )]
 pub async fn update_name_of_podcast(
+    State(state): State<AppState>,
     Path(id): Path<String>,
     Extension(requester): Extension<Principal>,
     req: Json<PodcastUpdateNameRequest>,
 ) -> Result<StatusCode, CustomError> {
     require_admin::<CustomError>(requester.is_admin()).map_err(map_podcast_error)?;
-    let (podcast_uuid, _found_podcast) = match resolve_podcast(&id) {
+    let (podcast_uuid, _found_podcast) = match resolve_podcast(&state.podcasts, &id) {
         Ok(p) => Ok(p),
         Err(..) => Err(CustomErrorInner::NotFound(Debug)),
     }?;
 
-    crate::services::podcast::service::podcasts().update_podcast_name(podcast_uuid, &req.name)?;
+    state
+        .podcasts
+        .update_podcast_name(podcast_uuid, &req.name)?;
 
     Ok(StatusCode::OK)
 }
@@ -515,16 +513,16 @@ responses(
 tag="podcasts"
 )]
 pub async fn get_favored_podcasts(
+    State(state): State<AppState>,
     Extension(requester): Extension<Principal>,
     Extension(api_key): Extension<FeedApiKey>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<PodcastDto>>, CustomError> {
     let server_url = resolve_server_url_from_headers(&headers);
-    let podcasts = crate::services::podcast::service::podcasts().get_favored_podcasts(
-        requester,
-        api_key.as_deref(),
-        &server_url,
-    )?;
+    let podcasts =
+        state
+            .podcasts
+            .get_favored_podcasts(requester, api_key.as_deref(), &server_url)?;
     Ok(Json(podcasts))
 }
 
@@ -537,13 +535,14 @@ will not be refreshed automatically.")),
 tag="podcasts"
 )]
 pub async fn update_active_podcast(
+    State(state): State<AppState>,
     Path(id): Path<String>,
     Extension(requester): Extension<Principal>,
 ) -> Result<StatusCode, CustomError> {
     require_privileged::<CustomError>(requester.is_privileged_user()).map_err(map_podcast_error)?;
 
-    let (podcast_uuid, _) = resolve_podcast(&id)?;
-    crate::services::podcast::service::podcasts().update_active_podcast(podcast_uuid)?;
+    let (podcast_uuid, _) = resolve_podcast(&state.podcasts, &id)?;
+    state.podcasts.update_active_podcast(podcast_uuid)?;
     Ok(StatusCode::OK)
 }
 
@@ -597,7 +596,7 @@ pub async fn delete_podcast(
 ) -> Result<StatusCode, CustomError> {
     require_privileged::<CustomError>(requester.is_privileged_user()).map_err(map_podcast_error)?;
 
-    let (podcast_uuid, podcast) = resolve_podcast(&id)?;
+    let (podcast_uuid, podcast) = resolve_podcast(&state.podcasts, &id)?;
     // Collect the file paths while the episodes still exist, but delete the
     // files only after the database rows: if a database step fails, the
     // podcast stays complete and the delete can simply be retried.
@@ -738,7 +737,7 @@ pub async fn update_podcast_settings(
     Json(mut settings): Json<PodcastSetting>,
 ) -> Result<Json<PodcastSetting>, CustomError> {
     require_privileged::<CustomError>(requester.is_privileged_user()).map_err(map_podcast_error)?;
-    let (podcast_uuid, _) = resolve_podcast(&id)?;
+    let (podcast_uuid, _) = resolve_podcast(&state.podcasts, &id)?;
     settings.podcast_id = podcast_uuid.to_string();
     let updated_podcast = state
         .podcast_settings_service
@@ -760,7 +759,7 @@ pub async fn get_podcast_settings(
     Extension(requester): Extension<Principal>,
 ) -> Result<Json<PodcastSetting>, CustomError> {
     require_privileged::<CustomError>(requester.is_privileged_user()).map_err(map_podcast_error)?;
-    let (podcast_uuid, _) = resolve_podcast(&id)?;
+    let (podcast_uuid, _) = resolve_podcast(&state.podcasts, &id)?;
     let settings = state.podcast_settings_service.get_settings(podcast_uuid)?;
 
     match settings {
@@ -1058,6 +1057,7 @@ pub mod tests {
             .unwrap();
 
         let result = super::update_name_of_podcast(
+            State(crate::test_support::tests::app_state()),
             Path(saved_podcast.id),
             Extension(Principal::from(&non_admin)),
             Json(PodcastUpdateNameRequest {
@@ -1308,6 +1308,7 @@ pub mod tests {
         }
 
         let update_active_result = super::update_active_podcast(
+            State(crate::test_support::tests::app_state()),
             Path("1".to_string()),
             Extension(Principal::from(&non_privileged.clone())),
         )
