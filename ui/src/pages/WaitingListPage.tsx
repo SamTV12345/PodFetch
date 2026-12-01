@@ -1,5 +1,6 @@
 import {useTranslation} from 'react-i18next'
 import {useQueryClient} from "@tanstack/react-query"
+import {getKey} from "../api/queryKeys"
 import {$api} from "../utils/http"
 import type {components} from "../../schema"
 import {Heading1} from "../components/Heading1"
@@ -8,7 +9,7 @@ import {EpisodeTriageRow} from "../components/EpisodeTriageRow"
 import {useSnackbar} from "@/utils/toast"
 
 type Item = components["schemas"]["PodcastEpisodeWithHistory"]
-const WAITING_LIST_KEY = ['get', '/api/v1/episodes/waiting-list'] as const
+const WAITING_LIST_KEY = getKey('/api/v1/episodes/waiting-list')
 
 export const WaitingListPage = () => {
     const {t} = useTranslation()

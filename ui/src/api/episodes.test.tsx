@@ -7,7 +7,7 @@ import { API } from '../../test/api'
 import { anEpisode } from '../../test/fixtures'
 import { server } from '../../test/msw/server'
 import { getKey, INFINITE } from './queryKeys'
-import { podcastEpisodesKey, patchEpisode, updateCachedEpisode, usePodcastEpisodes, withPlayedHistory } from './episodes'
+import { podcastEpisodesKey, patchEpisode, updateCachedEpisode, updateEpisode, usePodcastEpisodes, withPlayedHistory } from './episodes'
 
 // notifyOnChangeProps 'all': renderHook reads the result after the fact, so
 // tracked-property re-renders would miss changes.
@@ -81,5 +81,37 @@ describe('usePodcastEpisodes', () => {
 
     it('keeps its pages apart from a plain query of the same path', () => {
         expect(podcastEpisodesKey('podcast-1', false).at(-1)).toBe(INFINITE)
+    })
+})
+
+describe('updateEpisode', () => {
+    it('changes the episode in the cache and in the player queue', async () => {
+        const { default: useAudioPlayer } = await import('../store/AudioPlayerSlice')
+        const queryClient = newClient()
+        queryClient.setQueryData(podcastEpisodesKey('podcast-1', false), {
+            pages: [[anEpisode({ episode_id: 'a' })]],
+            pageParams: [undefined],
+        })
+        useAudioPlayer.getState().setQueue([anEpisode({ episode_id: 'a' }), anEpisode({ episode_id: 'b' })])
+
+        updateEpisode(queryClient, 'a', patchEpisode({ status: true, local_url: 'http://localhost:3000/a.mp3' }))
+
+        const paged = queryClient.getQueryData<{ pages: ReturnType<typeof anEpisode>[][] }>(podcastEpisodesKey('podcast-1', false))
+        expect(paged?.pages[0]?.[0]?.podcastEpisode.status).toBe(true)
+        const queue = useAudioPlayer.getState().queue
+        expect(queue.map((e) => [e.podcastEpisode.episode_id, e.podcastEpisode.local_url])).toEqual([
+            ['a', 'http://localhost:3000/a.mp3'],
+            ['b', 'http://localhost:3000/ep.mp3'],
+        ])
+    })
+
+    it('leaves the queue alone when the episode is not queued', async () => {
+        const { default: useAudioPlayer } = await import('../store/AudioPlayerSlice')
+        const queue = [anEpisode({ episode_id: 'b' })]
+        useAudioPlayer.getState().setQueue(queue)
+
+        updateEpisode(newClient(), 'a', patchEpisode({ status: true }))
+
+        expect(useAudioPlayer.getState().queue).toBe(queue)
     })
 })

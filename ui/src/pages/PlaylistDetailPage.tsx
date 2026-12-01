@@ -6,7 +6,6 @@ import {Heading2} from "../components/Heading2";
 import {PodcastDetailItem} from "../components/PodcastDetailItem";
 import {PodcastInfoModal} from "../components/PodcastInfoModal";
 import {PodcastEpisodeAlreadyPlayed} from "../components/PodcastEpisodeAlreadyPlayed";
-import useCommon from "../store/CommonSlice";
 import useAudioPlayer from "../store/AudioPlayerSlice";
 import {startAudioPlayer} from "../utils/audioPlayer";
 import {$api} from "../utils/http";
@@ -17,7 +16,7 @@ import {CustomButtonSecondary} from "../components/CustomButtonSecondary";
 export const PlaylistDetailPage = () => {
     const {t} = useTranslation()
     const params = useParams()
-    const setSelectedEpisodes = useCommon(state => state.setSelectedEpisodes)
+    const setSelectedEpisodes = useAudioPlayer(state => state.setQueue)
     const [infoModalOpen, setInfoModalOpen] = useState(false)
     const [infoModalEpisode, setInfoModalEpisode] = useState<components["schemas"]["PodcastEpisodeDto"] | undefined>(undefined)
     const setSelectedEpisodeIndex = useAudioPlayer(state => state.setCurrentPodcastEpisode)

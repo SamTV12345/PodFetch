@@ -5,7 +5,8 @@ import {
 import useAudioPlayer, {type AudioPlayerPlay} from '../store/AudioPlayerSlice'
 import { Pause, Play, RotateCcw, RotateCw, SkipBack, SkipForward } from 'lucide-react'
 import { useKeyDown } from '../hooks/useKeyDown'
-import useCommon from "../store/CommonSlice";
+import {useQueryClient} from "@tanstack/react-query";
+import {updateEpisode, withPosition} from "../api/episodes";
 import {getAudioPlayer, startAudioPlayer} from "../utils/audioPlayer";
 import {cn} from "../lib/utils";
 import {usePlaybackLogger} from "../hooks/usePlaybackLogger";
@@ -22,8 +23,8 @@ const SPEED_STEPS = [0.5, 1,1.1,1.25, 1.5, 2, 2.5, 3]
 export const PlayerTimeControls: FC<PlayerTimeControlsProps> = ({ currentPodcastEpisode }) => {
     const logCurrentPlaybackTime = usePlaybackLogger()
     const cast = useCastRemote()
-    const setSelectedEpisodes = useCommon(state => state.setSelectedEpisodes)
-    const episodes = useCommon(state => state.selectedEpisodes)
+    const queryClient = useQueryClient()
+    const episodes = useAudioPlayer(state => state.queue)
     const isPlaying  = useAudioPlayer(state => state.isPlaying)
     const speed = useAudioPlayer(state => state.playBackRate)
     const time  = useAudioPlayer(state => state.metadata?.currentTime)
@@ -101,19 +102,7 @@ export const PlayerTimeControls: FC<PlayerTimeControlsProps> = ({ currentPodcast
         } else {
             if (time && currentPodcastEpisode) {
                 logCurrentPlaybackTime(currentPodcastEpisode.podcastEpisode.episode_id, time)
-                const mappedEpisodes = episodes.map(e=>{
-                    if(e.podcastEpisode.episode_id === currentPodcastEpisode.podcastEpisode.episode_id){
-                        return {
-                            ...e,
-                           podcastHistoryItem:{
-                                 ...e.podcastHistoryItem!,
-                               position: time
-                           }
-                        }
-                    }
-                    return e
-                })
-                setSelectedEpisodes(mappedEpisodes)
+                updateEpisode(queryClient, currentPodcastEpisode.podcastEpisode.episode_id, e => withPosition(e, time))
             }
 
             audioPlayer.pause()

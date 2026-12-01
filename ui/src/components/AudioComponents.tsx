@@ -5,53 +5,49 @@ import { DetailedAudioPlayer } from './DetailedAudioPlayer'
 import useAudioPlayer from "../store/AudioPlayerSlice";
 import useCommon from "../store/CommonSlice";
 import {$api} from "../utils/http";
+import {useQueryClient} from "@tanstack/react-query";
 import {handlePlayofEpisode} from "../utils/PlayHandler";
 
 export const AudioComponents = () => {
     const detailedAudioPodcastOpen = useCommon(state => state.detailedAudioPlayerOpen)
     const [audioAmplifier,setAudioAmplifier] = useState<AudioAmplifier>()
     const currentPodcastEpisodeIndex = useAudioPlayer(state=>state.currentPodcastEpisodeIndex)
-    const currentPodcastEpisodes = useCommon(state=>state.selectedEpisodes)
-    const episodeByIdQuery = $api.useMutation('get', '/api/v1/podcasts/episode/{id}')
-    const episodeChapterQuery = $api.useMutation('get', '/api/v1/podcasts/episodes/{id}/chapters')
+    const currentPodcastEpisodes = useAudioPlayer(state => state.queue)
+    const queryClient = useQueryClient()
+    const currentEpisode = currentPodcastEpisodeIndex == null ? undefined : currentPodcastEpisodes[currentPodcastEpisodeIndex]
+    const currentEpisodeId = currentEpisode?.podcastEpisode.episode_id
 
-
+    // Load the playing episode's saved position and chapters when the episode
+    // changes - not on every queue update (a new position or download status
+    // would otherwise reload it and could re-open the "already played" dialog).
     useEffect(() => {
-        async function loadEpisodeData() {
-            if (!currentPodcastEpisodes[currentPodcastEpisodeIndex!]) {
-                return ;
+        const episode = currentEpisode?.podcastEpisode
+        if (!episode) {
+            return
+        }
+        let cancelled = false
+        const load = async () => {
+            const chapters = await queryClient.fetchQuery(
+                $api.queryOptions('get', '/api/v1/podcasts/episodes/{id}/chapters', {params: {path: {id: episode.id}}})
+            ).catch(() => [])
+            const history = await queryClient.fetchQuery({
+                ...$api.queryOptions('get', '/api/v1/podcasts/episode/{id}', {params: {path: {id: episode.episode_id}}}),
+                staleTime: 0,
+            }).catch(() => undefined)
+            if (cancelled) {
+                return
             }
-            const currentPodcastEpisode = currentPodcastEpisodes[currentPodcastEpisodeIndex!]!;
-            try {
-                const respForPodcast = await episodeByIdQuery.mutateAsync({
-                    params: { path: { id: currentPodcastEpisode.podcastEpisode.episode_id } }
-                });
-                const chaptersOfEpisode = await episodeChapterQuery.mutateAsync({
-                    params: { path: { id: currentPodcastEpisode.podcastEpisode.id } }
-                });
-
-                const retrievedPodcastEpisode = handlePlayofEpisode(currentPodcastEpisode.podcastEpisode, chaptersOfEpisode ?? [], respForPodcast);
-                if (retrievedPodcastEpisode) {
-                    useAudioPlayer.setState({
-                        loadedPodcastEpisode: retrievedPodcastEpisode
-                    })
-                }
-            } catch {
-                const chaptersOfEpisode = await episodeChapterQuery.mutateAsync({
-                    params: { path: { id: currentPodcastEpisode.podcastEpisode.id } }
-                });
-                const retrievedPodcastEpisode = handlePlayofEpisode(currentPodcastEpisode.podcastEpisode, chaptersOfEpisode ?? [], undefined);
-                if (retrievedPodcastEpisode) {
-                    useAudioPlayer.setState({
-                        loadedPodcastEpisode: retrievedPodcastEpisode
-                    })
-                }
+            const loaded = handlePlayofEpisode(episode, chapters ?? [], history ?? undefined)
+            if (loaded) {
+                useAudioPlayer.setState({loadedPodcastEpisode: loaded})
             }
         }
-        if (currentPodcastEpisodeIndex != null) {
-            loadEpisodeData()
+        void load()
+        return () => {
+            cancelled = true
         }
-    }, [currentPodcastEpisodeIndex, currentPodcastEpisodes]);
+        // biome-ignore lint/correctness/useExhaustiveDependencies: reload only when another episode starts
+    }, [currentEpisodeId, queryClient])
 
     return (
         <>
