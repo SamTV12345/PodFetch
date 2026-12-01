@@ -1,29 +1,29 @@
-import { IconButton } from './IconButton'
-import { type FC, useState } from 'react'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { useTranslation } from 'react-i18next'
-import { Heading2 } from './Heading2'
 import { Download, Trash2 } from 'lucide-react'
-import { $api } from '../utils/http'
-import { PodcastEpisodeChapterTable } from './PodcastEpisodeChapterTable'
+import { type FC, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import type { components } from '../../schema'
+import { $api } from '../utils/http'
+import { Heading2 } from './Heading2'
+import { IconButton } from './IconButton'
+import { PodcastEpisodeChapterTable } from './PodcastEpisodeChapterTable'
 import { SafeHtml } from './SafeHtml'
 
 const inferExtension = (url: string): string => {
     try {
-        const cleanPath = url.split('?')[0] || '';
-        const parts = cleanPath.split('.');
-        const ext = parts[parts.length - 1]?.toLowerCase() || '';
-        return /^[a-z0-9]{2,8}$/.test(ext) ? ext : 'mp3';
+        const cleanPath = url.split('?')[0] || ''
+        const parts = cleanPath.split('.')
+        const ext = parts[parts.length - 1]?.toLowerCase() || ''
+        return /^[a-z0-9]{2,8}$/.test(ext) ? ext : 'mp3'
     } catch {
-        return 'mp3';
+        return 'mp3'
     }
 }
 
 type PodcastInfoModalProps = {
     open: boolean
     onOpenChange: (open: boolean) => void
-    episode: components["schemas"]["PodcastEpisodeDto"] | undefined
+    episode: components['schemas']['PodcastEpisodeDto'] | undefined
 }
 
 export const PodcastInfoModal: FC<PodcastInfoModalProps> = ({ open, onOpenChange, episode }) => {
@@ -43,15 +43,17 @@ export const PodcastInfoModal: FC<PodcastInfoModalProps> = ({ open, onOpenChange
     }
 
     const deleteEpisodeDownloadOnServer = (episodeId: string) => {
-        deleteEpisodeDownloadMutation.mutateAsync({
-            params: {
-                path: {
-                    id: episodeId
-                }
-            }
-        }).then(() => {
-            onOpenChange(false)
-        })
+        deleteEpisodeDownloadMutation
+            .mutateAsync({
+                params: {
+                    path: {
+                        id: episodeId,
+                    },
+                },
+            })
+            .then(() => {
+                onOpenChange(false)
+            })
     }
 
     return (
@@ -66,24 +68,34 @@ export const PodcastInfoModal: FC<PodcastInfoModalProps> = ({ open, onOpenChange
             */}
             <DialogContent className="w-full max-w-2xl sm:max-w-2xl max-h-[85vh] flex flex-col">
                 <div className="mb-4 shrink-0">
-                    <DialogTitle render={<Heading2 className="inline align-middle mr-2 break-normal">{episode?.name || ''}</Heading2>} />
-                    <DialogDescription className="sr-only">
-                        {t('podcast-episode-details')}
-                    </DialogDescription>
-                    <IconButton label={t('download-computer')} className={`inline-block align-middle ${episode ? 'cursor-pointer ui-icon hover:ui-icon-hover' : 'ui-text-disabled'}`} onClick={() => {
+                    <DialogTitle
+                        render={
+                            <Heading2 className="inline align-middle mr-2 break-normal">{episode?.name || ''}</Heading2>
+                        }
+                    />
+                    <DialogDescription className="sr-only">{t('podcast-episode-details')}</DialogDescription>
+                    <IconButton
+                        label={t('download-computer')}
+                        className={`inline-block align-middle ${episode ? 'cursor-pointer ui-icon hover:ui-icon-hover' : 'ui-text-disabled'}`}
+                        onClick={() => {
                             if (episode) {
                                 const extension = inferExtension(episode.local_url || episode.url)
                                 const downloadUrl = episode.status ? episode.local_url : episode.url
                                 download(downloadUrl, `${episode.name}.${extension}`)
                             }
-                        }}>
-                        <Download size={20} aria-hidden="true"/>
+                        }}
+                    >
+                        <Download size={20} aria-hidden="true" />
                     </IconButton>
-                    {episode?.status &&
-                        <IconButton label={t('delete')} className="inline-block align-middle ml-2 cursor-pointer ui-text-danger hover:ui-text-danger-hover" onClick={() => deleteEpisodeDownloadOnServer(episode?.episode_id)}>
-                            <Trash2 size={20} aria-hidden="true"/>
+                    {episode?.status && (
+                        <IconButton
+                            label={t('delete')}
+                            className="inline-block align-middle ml-2 cursor-pointer ui-text-danger hover:ui-text-danger-hover"
+                            onClick={() => deleteEpisodeDownloadOnServer(episode?.episode_id)}
+                        >
+                            <Trash2 size={20} aria-hidden="true" />
                         </IconButton>
-                    }
+                    )}
                 </div>
                 <div role="tablist" className="flex flex-wrap gap-2 border-b ui-border mb-4 ui-text-muted shrink-0">
                     <button
@@ -105,7 +117,7 @@ export const PodcastInfoModal: FC<PodcastInfoModalProps> = ({ open, onOpenChange
                         {t('chapters')}
                     </button>
                 </div>
-                {episode &&
+                {episode && (
                     <div className="flex-1 min-h-0 overflow-y-auto pr-1">
                         {selectedTab === 'description' ? (
                             <SafeHtml as="p" className="leading-[1.75] text-sm ui-text" html={episode.description} />
@@ -113,7 +125,7 @@ export const PodcastInfoModal: FC<PodcastInfoModalProps> = ({ open, onOpenChange
                             <PodcastEpisodeChapterTable podcastEpisode={episode} />
                         )}
                     </div>
-                }
+                )}
             </DialogContent>
         </Dialog>
     )

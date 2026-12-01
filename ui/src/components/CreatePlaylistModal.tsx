@@ -1,35 +1,29 @@
-import { type FC, useEffect, useRef, useState } from "react"
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog"
-import { useTranslation } from "react-i18next"
-import { enqueueSnackbar } from "@/utils/toast"
-import {useQueryClient} from "@tanstack/react-query"
-import {getKey} from "../api/queryKeys"
-import { PlaylistData } from "./PlaylistData"
-import { PlaylistSearchEpisode } from "./PlaylistSearchEpisode"
-import { PlaylistSubmitViewer } from "./PlaylistSubmitViewer"
-import type { components } from "../../schema"
-import { $api } from "../utils/http"
-import { CustomButtonSecondary } from "./CustomButtonSecondary"
-import { CustomButtonPrimary } from "./CustomButtonPrimary"
-import { Controller, useForm } from "react-hook-form"
-import { ArrowLeft, ArrowRight } from "lucide-react"
+import { useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { type FC, useEffect, useRef, useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { enqueueSnackbar } from '@/utils/toast'
+import type { components } from '../../schema'
+import { getKey } from '../api/queryKeys'
+import { $api } from '../utils/http'
+import { CustomButtonPrimary } from './CustomButtonPrimary'
+import { CustomButtonSecondary } from './CustomButtonSecondary'
+import { PlaylistData } from './PlaylistData'
+import { PlaylistSearchEpisode } from './PlaylistSearchEpisode'
+import { PlaylistSubmitViewer } from './PlaylistSubmitViewer'
 
 type PlaylistFormValues = {
     id: string
     name: string
-    items: components["schemas"]["PodcastEpisodeWithHistory"][]
+    items: components['schemas']['PodcastEpisodeWithHistory'][]
 }
 
 type CreatePlaylistModalProps = {
     open: boolean
     onOpenChange: (open: boolean) => void
-    playlistToEdit: components["schemas"]["PlaylistDto"] | undefined
+    playlistToEdit: components['schemas']['PlaylistDto'] | undefined
 }
 
 export const CreatePlaylistModal: FC<CreatePlaylistModalProps> = ({ open, onOpenChange, playlistToEdit }) => {
@@ -39,24 +33,33 @@ export const CreatePlaylistModal: FC<CreatePlaylistModalProps> = ({ open, onOpen
     const wasOpenRef = useRef(false)
     const createPlaylistMutation = $api.useMutation('post', '/api/v1/playlist')
     const updatePlaylistMutation = $api.useMutation('put', '/api/v1/playlist/{playlist_id}')
-    const { handleSubmit, watch, reset, clearErrors, setError, getValues, control, formState: { errors, isSubmitting } } = useForm<PlaylistFormValues>({
+    const {
+        handleSubmit,
+        watch,
+        reset,
+        clearErrors,
+        setError,
+        getValues,
+        control,
+        formState: { errors, isSubmitting },
+    } = useForm<PlaylistFormValues>({
         defaultValues: {
-            id: "-1",
-            name: "",
-            items: []
-        }
+            id: '-1',
+            name: '',
+            items: [],
+        },
     })
-    const watchedId = watch("id")
-    const watchedName = watch("name")
-    const watchedItems = watch("items")
+    const watchedId = watch('id')
+    const watchedName = watch('name')
+    const watchedItems = watch('items')
 
     useEffect(() => {
         if (open && !wasOpenRef.current) {
             setStage(0)
             reset({
-                id: playlistToEdit?.id ?? "-1",
-                name: playlistToEdit?.name ?? "",
-                items: playlistToEdit?.items ?? []
+                id: playlistToEdit?.id ?? '-1',
+                name: playlistToEdit?.name ?? '',
+                items: playlistToEdit?.items ?? [],
             })
         }
         wasOpenRef.current = open
@@ -73,20 +76,20 @@ export const CreatePlaylistModal: FC<CreatePlaylistModalProps> = ({ open, onOpen
     }
 
     const validateName = () => {
-        if (!getValues("name").trim()) {
-            setError("name", { type: "required", message: t("playlist-name") })
+        if (!getValues('name').trim()) {
+            setError('name', { type: 'required', message: t('playlist-name') })
             return false
         }
-        clearErrors("name")
+        clearErrors('name')
         return true
     }
 
     const validateItems = () => {
-        if (getValues("items").length === 0) {
-            setError("items", { type: "required", message: t("available-episodes") })
+        if (getValues('items').length === 0) {
+            setError('items', { type: 'required', message: t('available-episodes') })
             return false
         }
-        clearErrors("items")
+        clearErrors('items')
         return true
     }
 
@@ -95,48 +98,51 @@ export const CreatePlaylistModal: FC<CreatePlaylistModalProps> = ({ open, onOpen
             return
         }
         const trimmedName = values.name.trim()
-        const itemsMappedToIDs = values.items.map(item => ({
-            episode: item.podcastEpisode.id
-        } satisfies components["schemas"]["PlaylistItem"]))
+        const itemsMappedToIDs = values.items.map(
+            (item) =>
+                ({
+                    episode: item.podcastEpisode.id,
+                }) satisfies components['schemas']['PlaylistItem'],
+        )
 
         try {
-            if (values.id !== "-1") {
+            if (values.id !== '-1') {
                 const response = await updatePlaylistMutation.mutateAsync({
                     params: {
                         path: {
-                            playlist_id: values.id
-                        }
+                            playlist_id: values.id,
+                        },
                     },
                     body: {
                         name: trimmedName,
-                        items: itemsMappedToIDs
-                    }
+                        items: itemsMappedToIDs,
+                    },
                 })
                 if (!response?.id) {
-                    throw new Error("Playlist update returned empty payload")
+                    throw new Error('Playlist update returned empty payload')
                 }
                 await Promise.all([
-                    queryClient.invalidateQueries({queryKey: getKey('/api/v1/playlist')}),
-                    queryClient.invalidateQueries({queryKey: getKey('/api/v1/playlist/{playlist_id}')}),
+                    queryClient.invalidateQueries({ queryKey: getKey('/api/v1/playlist') }),
+                    queryClient.invalidateQueries({ queryKey: getKey('/api/v1/playlist/{playlist_id}') }),
                 ])
-                enqueueSnackbar(t('updated-playlist'), { variant: "success" })
+                enqueueSnackbar(t('updated-playlist'), { variant: 'success' })
             } else {
                 const response = await createPlaylistMutation.mutateAsync({
                     body: {
                         name: trimmedName,
-                        items: itemsMappedToIDs
-                    }
+                        items: itemsMappedToIDs,
+                    },
                 })
                 if (!response?.id) {
-                    throw new Error("Playlist create returned empty payload")
+                    throw new Error('Playlist create returned empty payload')
                 }
-                await queryClient.invalidateQueries({queryKey: getKey('/api/v1/playlist')})
-                enqueueSnackbar(t('created-playlist'), { variant: "success" })
+                await queryClient.invalidateQueries({ queryKey: getKey('/api/v1/playlist') })
+                enqueueSnackbar(t('created-playlist'), { variant: 'success' })
             }
 
             closeModal()
         } catch {
-            enqueueSnackbar(t('error-occured'), { variant: "error" })
+            enqueueSnackbar(t('error-occured'), { variant: 'error' })
         }
     })
 
@@ -166,9 +172,7 @@ export const CreatePlaylistModal: FC<CreatePlaylistModalProps> = ({ open, onOpen
                 if (!next) setStage(0)
             }}
         >
-            <DialogContent
-                className="max-w-5xl w-full md:w-[70%] max-h-[92vh] overflow-hidden sm:max-w-5xl"
-            >
+            <DialogContent className="max-w-5xl w-full md:w-[70%] max-h-[92vh] overflow-hidden sm:max-w-5xl">
                 {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: keeps Enter from submitting the form before the last step */}
                 <form
                     onSubmit={(e) => {
@@ -179,7 +183,7 @@ export const CreatePlaylistModal: FC<CreatePlaylistModalProps> = ({ open, onOpen
                         void handlePlaylistCreateOrUpdate()
                     }}
                     onKeyDown={(e) => {
-                        if (e.key === "Enter" && stage < 2) {
+                        if (e.key === 'Enter' && stage < 2) {
                             e.preventDefault()
                         }
                     }}
@@ -187,9 +191,7 @@ export const CreatePlaylistModal: FC<CreatePlaylistModalProps> = ({ open, onOpen
                 >
                     <DialogHeader>
                         <DialogTitle>{t('add-playlist')}</DialogTitle>
-                        <DialogDescription className="sr-only">
-                            {t('add-playlist')}
-                        </DialogDescription>
+                        <DialogDescription className="sr-only">{t('add-playlist')}</DialogDescription>
                         <div className="text-xs text-muted-foreground">{stage + 1} / 3</div>
                     </DialogHeader>
 
@@ -200,11 +202,11 @@ export const CreatePlaylistModal: FC<CreatePlaylistModalProps> = ({ open, onOpen
                                 control={control}
                                 render={({ field }) => (
                                     <PlaylistData
-                                        name={field.value ?? ""}
+                                        name={field.value ?? ''}
                                         onNameChange={(name) => {
                                             field.onChange(name)
                                             if (name.trim().length > 0) {
-                                                clearErrors("name")
+                                                clearErrors('name')
                                             }
                                         }}
                                     />
@@ -221,16 +223,23 @@ export const CreatePlaylistModal: FC<CreatePlaylistModalProps> = ({ open, onOpen
                                         setItems={(items) => {
                                             field.onChange(items)
                                             if (items.length > 0) {
-                                                clearErrors("items")
+                                                clearErrors('items')
                                             }
                                         }}
                                     />
                                 )}
                             />
                         )}
-                        {stage === 2 && <PlaylistSubmitViewer playlistName={watchedName?.trim() ?? ""} episodeCount={watchedItems?.length ?? 0} />}
+                        {stage === 2 && (
+                            <PlaylistSubmitViewer
+                                playlistName={watchedName?.trim() ?? ''}
+                                episodeCount={watchedItems?.length ?? 0}
+                            />
+                        )}
                         {(errors.name?.message || errors.items?.message) && (
-                            <div className="mt-3 text-xs text-destructive">{errors.name?.message || errors.items?.message}</div>
+                            <div className="mt-3 text-xs text-destructive">
+                                {errors.name?.message || errors.items?.message}
+                            </div>
                         )}
                     </div>
 
@@ -265,8 +274,13 @@ export const CreatePlaylistModal: FC<CreatePlaylistModalProps> = ({ open, onOpen
                                 </span>
                             </CustomButtonPrimary>
                         ) : (
-                            <CustomButtonPrimary key="wizard-submit" type="submit" loading={isSubmitting} disabled={!canSubmit}>
-                                {watchedId === "-1" ? t('create-playlist') : t('update-playlist')}
+                            <CustomButtonPrimary
+                                key="wizard-submit"
+                                type="submit"
+                                loading={isSubmitting}
+                                disabled={!canSubmit}
+                            >
+                                {watchedId === '-1' ? t('create-playlist') : t('update-playlist')}
                             </CustomButtonPrimary>
                         )}
                     </div>

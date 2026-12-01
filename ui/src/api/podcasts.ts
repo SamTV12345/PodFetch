@@ -17,7 +17,8 @@ export const updateCachedPodcast = (
         {
             queryKey: getKey('/api/v1/podcasts/{id}'),
             predicate: (query) =>
-                (query.queryKey[2] as { params?: { path?: { id?: string } } } | undefined)?.params?.path?.id === podcastId,
+                (query.queryKey[2] as { params?: { path?: { id?: string } } } | undefined)?.params?.path?.id ===
+                podcastId,
         },
         (podcast) => (podcast ? update(podcast) : podcast),
     )

@@ -1,9 +1,10 @@
 export type ThemePreference = 'system' | 'light' | 'dark'
 
 const themeStorageKey = 'theme'
-const darkQuery = typeof window !== 'undefined' && 'matchMedia' in window
-    ? window.matchMedia('(prefers-color-scheme: dark)')
-    : undefined
+const darkQuery =
+    typeof window !== 'undefined' && 'matchMedia' in window
+        ? window.matchMedia('(prefers-color-scheme: dark)')
+        : undefined
 
 export const getStoredThemePreference = (): ThemePreference => {
     if (typeof window === 'undefined') {

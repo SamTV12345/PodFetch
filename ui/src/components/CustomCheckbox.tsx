@@ -1,12 +1,12 @@
-import type { FC } from 'react'
 import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox'
 import { Check } from 'lucide-react'
+import type { FC } from 'react'
 
 type CustomCheckboxProps = {
-    className?: string,
-    id?: string,
-    name?: string,
-    onChange?: (checked: boolean) => void,
+    className?: string
+    id?: string
+    name?: string
+    onChange?: (checked: boolean) => void
     value?: boolean
 }
 

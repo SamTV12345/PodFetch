@@ -13,7 +13,11 @@ type EpisodeListCache = EpisodeWithHistory[] | InfiniteData<EpisodeWithHistory[]
 const EPISODES_PATH = '/api/v1/podcasts/{id}/episodes'
 
 export const podcastEpisodesKey = (podcastId: string, onlyUnplayed: boolean) =>
-    [...getKey(EPISODES_PATH), { params: { path: { id: podcastId }, query: { only_unlistened: onlyUnplayed } } }, INFINITE] as const
+    [
+        ...getKey(EPISODES_PATH),
+        { params: { path: { id: podcastId }, query: { only_unlistened: onlyUnplayed } } },
+        INFINITE,
+    ] as const
 
 /**
  * The episodes of a podcast, newest first, loaded page by page. The API pages
@@ -71,13 +75,15 @@ export const useTriageList = (path: TriageListPath) =>
 
 /** Drops episodes from the inbox or the archive (`all` empties it). */
 export const removeFromTriageList = (queryClient: QueryClient, path: TriageListPath, episodeId: string | 'all') => {
-    queryClient.setQueryData<InfiniteData<EpisodeWithHistory[], string | undefined>>(triageListKey(path), (data) =>
-        data && {
-            ...data,
-            pages: data.pages.map((page) =>
-                episodeId === 'all' ? [] : page.filter((item) => item.podcastEpisode.id !== episodeId),
-            ),
-        },
+    queryClient.setQueryData<InfiniteData<EpisodeWithHistory[], string | undefined>>(
+        triageListKey(path),
+        (data) =>
+            data && {
+                ...data,
+                pages: data.pages.map((page) =>
+                    episodeId === 'all' ? [] : page.filter((item) => item.podcastEpisode.id !== episodeId),
+                ),
+            },
     )
 }
 
@@ -104,7 +110,9 @@ export const updateCachedEpisode = (
     update: (episode: EpisodeWithHistory) => EpisodeWithHistory,
 ) => {
     queryClient.setQueriesData<EpisodeListCache>({ queryKey: getKey(EPISODES_PATH) }, (data) =>
-        mapEpisodeList(data, (episode) => (episode.podcastEpisode.episode_id === episodeId ? update(episode) : episode)),
+        mapEpisodeList(data, (episode) =>
+            episode.podcastEpisode.episode_id === episodeId ? update(episode) : episode,
+        ),
     )
 }
 

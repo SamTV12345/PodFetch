@@ -1,14 +1,14 @@
-import {useLayoutEffect, useRef} from 'react';
+import { useLayoutEffect, useRef } from 'react'
 
 function useOnMount(callback: () => void) {
-    const hasRunRef = useRef(false);
+    const hasRunRef = useRef(false)
 
     useLayoutEffect(() => {
         if (!hasRunRef.current) {
-            callback();
-            hasRunRef.current = true;
+            callback()
+            hasRunRef.current = true
         }
-    }, [callback]);
+    }, [callback])
 }
 
-export default useOnMount;
+export default useOnMount

@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { HttpResponse, http } from 'msw'
 import { describe, expect, it } from 'vitest'
 import type { components } from '../../schema'
 import { API, apiGet } from '../../test/api'
@@ -51,7 +51,9 @@ describe('Settings', () => {
 
         await waitFor(() => expect(saved?.autoUpdate).toBe(false))
         await waitFor(() =>
-            expect(queryClient.getQueriesData<Setting>({ queryKey: ['get', '/api/v1/settings'] })[0]?.[1]?.autoUpdate).toBe(false),
+            expect(
+                queryClient.getQueriesData<Setting>({ queryKey: ['get', '/api/v1/settings'] })[0]?.[1]?.autoUpdate,
+            ).toBe(false),
         )
     })
 })

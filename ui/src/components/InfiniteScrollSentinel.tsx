@@ -1,4 +1,4 @@
-import {type FC, useEffect, useRef} from "react";
+import { type FC, useEffect, useRef } from 'react'
 
 type InfiniteScrollSentinelProps = {
     onEnter: () => void
@@ -10,8 +10,8 @@ type InfiniteScrollSentinelProps = {
 export const InfiniteScrollSentinel: FC<InfiniteScrollSentinelProps> = ({
     onEnter,
     disabled = false,
-    rootMargin = "350px",
-    className = ""
+    rootMargin = '350px',
+    className = '',
 }) => {
     const sentinelRef = useRef<HTMLDivElement>(null)
     const hasTriggeredRef = useRef(false)
@@ -42,12 +42,12 @@ export const InfiniteScrollSentinel: FC<InfiniteScrollSentinelProps> = ({
                 hasTriggeredRef.current = true
                 onEnter()
             },
-            {rootMargin}
+            { rootMargin },
         )
 
         observer.observe(sentinelRef.current)
         return () => observer.disconnect()
     }, [disabled, onEnter, rootMargin])
 
-    return <div className={className} ref={sentinelRef} aria-hidden="true"/>
+    return <div className={className} ref={sentinelRef} aria-hidden="true" />
 }

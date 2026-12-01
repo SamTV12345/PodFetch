@@ -1,8 +1,7 @@
 type LoginObject = {
-    loginType: 'oidc' | 'basic',
+    loginType: 'oidc' | 'basic'
     rememberMe: boolean
 }
-
 
 export const LoginKey = 'login'
 
@@ -13,7 +12,6 @@ export const getLogin = (): LoginObject | null => {
     }
     return null
 }
-
 
 export const setAuth = (auth: string) => {
     const login = getLogin()
@@ -37,7 +35,6 @@ export const setAuth = (auth: string) => {
 export const setLogin = (login: LoginObject) => {
     localStorage.setItem('login', JSON.stringify(login))
 }
-
 
 export const removeLogin = () => {
     sessionStorage.removeItem('auth')

@@ -1,11 +1,11 @@
+import { Volume, Volume1, Volume2, VolumeX } from 'lucide-react'
 import { type FC, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Volume, Volume1, Volume2, VolumeX } from 'lucide-react'
-import { getAudioPlayer } from "../utils/audioPlayer";
 import { IconButton } from '../components/IconButton'
+import { getAudioPlayer } from '../utils/audioPlayer'
 
 interface VolumeProps {
-    max: number,
+    max: number
     volume: number
 }
 
@@ -23,10 +23,15 @@ export const VolumeIcon: FC<VolumeProps> = ({ max, volume }) => {
         setMuted(!muted)
     }
 
-    const Icon = muted ? VolumeX : volume === 0 ? Volume : (volume / max) < 0.5 ? Volume1 : Volume2
+    const Icon = muted ? VolumeX : volume === 0 ? Volume : volume / max < 0.5 ? Volume1 : Volume2
 
     return (
-        <IconButton label={t(muted ? 'unmute' : 'mute')} aria-pressed={muted} className="ui-text hover:ui-text-hover" onClick={toggleMuted}>
+        <IconButton
+            label={t(muted ? 'unmute' : 'mute')}
+            aria-pressed={muted}
+            className="ui-text hover:ui-text-hover"
+            onClick={toggleMuted}
+        >
             <Icon size={ICON_SIZE} aria-hidden="true" />
         </IconButton>
     )

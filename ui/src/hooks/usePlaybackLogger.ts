@@ -1,14 +1,14 @@
-import {$api} from "../utils/http";
+import { useCallback } from 'react'
+import { $api } from '../utils/http'
 
+/** Returns a stable function that saves the listening position (in seconds) of an episode. */
 export const usePlaybackLogger = () => {
-    const logPlaybackMutation = $api.useMutation('post', '/api/v1/podcasts/episode')
+    const { mutate } = $api.useMutation('post', '/api/v1/podcasts/episode')
 
-    return (episodeId: string, timeInSeconds: number) => {
-        logPlaybackMutation.mutate({
-            body: {
-                podcastEpisodeId: episodeId,
-                time: Number(timeInSeconds.toFixed(0))
-            }
-        })
-    }
+    return useCallback(
+        (episodeId: string, timeInSeconds: number) => {
+            mutate({ body: { podcastEpisodeId: episodeId, time: Math.round(timeInSeconds) } })
+        },
+        [mutate],
+    )
 }

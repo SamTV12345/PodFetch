@@ -1,11 +1,5 @@
 import { expect, test } from '@playwright/test'
-import {
-    FEED_BASE,
-    audioCurrentTime,
-    openDetailedPlayer,
-    playEpisode,
-    readSeed,
-} from '../helpers'
+import { audioCurrentTime, FEED_BASE, openDetailedPlayer, playEpisode, readSeed } from '../helpers'
 
 const seed = readSeed()
 const detailPage = `/ui/podcasts/${seed.podcastId}/episodes`

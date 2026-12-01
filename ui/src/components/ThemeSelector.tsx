@@ -1,13 +1,19 @@
-import { type FC, type ReactNode, useEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
 import { Toggle } from '@base-ui/react/toggle'
 import { ToggleGroup } from '@base-ui/react/toggle-group'
 import { Monitor, Moon, Sun } from 'lucide-react'
-import { applyThemeToDOM, getStoredThemePreference, onSystemThemeChange, setThemePreference, type ThemePreference } from '../utils/theme'
+import { type FC, type ReactNode, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import {
+    applyThemeToDOM,
+    getStoredThemePreference,
+    onSystemThemeChange,
+    setThemePreference,
+    type ThemePreference,
+} from '../utils/theme'
 
 const ICON_SIZE = 18
 
-const THEMES: ReadonlyArray<{ icon: ReactNode, translationKey: string, value: ThemePreference }> = [
+const THEMES: ReadonlyArray<{ icon: ReactNode; translationKey: string; value: ThemePreference }> = [
     { icon: <Monitor size={ICON_SIZE} />, translationKey: 'system', value: 'system' },
     { icon: <Sun size={ICON_SIZE} />, translationKey: 'light', value: 'light' },
     { icon: <Moon size={ICON_SIZE} />, translationKey: 'dark', value: 'dark' },
@@ -30,11 +36,15 @@ export const ThemeSelector: FC = () => {
     }, [theme])
 
     /* Keep `system` in sync with OS preference changes */
-    useEffect(() => onSystemThemeChange(() => {
-        if (getStoredThemePreference() === 'system') {
-            applyThemeToDOM('system')
-        }
-    }), [])
+    useEffect(
+        () =>
+            onSystemThemeChange(() => {
+                if (getStoredThemePreference() === 'system') {
+                    applyThemeToDOM('system')
+                }
+            }),
+        [],
+    )
 
     return (
         <ToggleGroup

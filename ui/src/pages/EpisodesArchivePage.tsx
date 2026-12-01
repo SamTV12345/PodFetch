@@ -1,12 +1,12 @@
-import {useMemo} from 'react'
-import {useTriageList} from '../api/episodes'
-import {useTranslation} from 'react-i18next'
-import {Heading1} from "../components/Heading1"
-import {EpisodeTriageRow} from "../components/EpisodeTriageRow"
-import {InfiniteScrollSentinel} from "../components/InfiniteScrollSentinel"
+import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useTriageList } from '../api/episodes'
+import { EpisodeTriageRow } from '../components/EpisodeTriageRow'
+import { Heading1 } from '../components/Heading1'
+import { InfiniteScrollSentinel } from '../components/InfiniteScrollSentinel'
 
 export const EpisodesArchivePage = () => {
-    const {t} = useTranslation()
+    const { t } = useTranslation()
     const archive = useTriageList('/api/v1/episodes/archive')
     const items = useMemo(() => archive.data?.pages.flat() ?? [], [archive.data])
 

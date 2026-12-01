@@ -1,45 +1,53 @@
-import {type FC, Fragment, useState} from 'react'
-import { useTranslation } from 'react-i18next'
+import { useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
+import { type FC, Fragment, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { enqueueSnackbar } from '@/utils/toast'
+import type { components } from '../../schema'
+import { removeCachedPodcast } from '../api/podcasts'
+import { $api } from '../utils/http'
+import { placeholderKeys } from '../utils/placeholderKeys'
+import { AddPodcastModal } from './AddPodcastModal'
+import { ConfirmModal } from './ConfirmModal'
+import { CustomButtonPrimary } from './CustomButtonPrimary'
 import { CustomButtonSecondary } from './CustomButtonSecondary'
-import {CustomButtonPrimary} from "./CustomButtonPrimary";
-import {CustomCheckbox} from "./CustomCheckbox";
-import {removeCachedPodcast} from "../api/podcasts";
-import {$api} from "../utils/http";
-import type {components} from "../../schema";
-import {LoadingSkeletonSpan} from "./ui/LoadingSkeletonSpan";
-import {useQueryClient} from "@tanstack/react-query";
-import {AddPodcastModal} from "./AddPodcastModal";
-import {ConfirmModal} from "./ConfirmModal";
+import { CustomCheckbox } from './CustomCheckbox'
+import { LoadingSkeletonSpan } from './ui/LoadingSkeletonSpan'
 
 export const SettingsPodcastDelete: FC = () => {
     const { t } = useTranslation()
-    const podcasts = $api.useQuery('get','/api/v1/podcasts')
+    const podcasts = $api.useQuery('get', '/api/v1/podcasts')
     const [addModalOpen, setAddModalOpen] = useState(false)
     const [confirmOpen, setConfirmOpen] = useState(false)
-    const [confirmData, setConfirmData] = useState<{headerText: string, bodyText: string, acceptText: string, rejectText: string, onAccept: () => void} | null>(null)
+    const [confirmData, setConfirmData] = useState<{
+        headerText: string
+        bodyText: string
+        acceptText: string
+        rejectText: string
+        onAccept: () => void
+    } | null>(null)
     const queryClient = useQueryClient()
-    const [selectedPodcasts, setSelectedPodcasts] = useState<components["schemas"]["PodcastDto"][]>([])
+    const [selectedPodcasts, setSelectedPodcasts] = useState<components['schemas']['PodcastDto'][]>([])
     const deletePodcastMutation = $api.useMutation('delete', '/api/v1/podcasts/{id}')
 
     const deletePodcast = (withFiles: boolean) => {
-        selectedPodcasts.forEach(p=>{
-            deletePodcastMutation.mutateAsync({
-                body: {
-                    delete_files: withFiles
-                },
-                params: {
-                    path: {
-                        id: p.id
-                    }
-                }
-            }).then(() => {
-                enqueueSnackbar(t('podcast-deleted', { name: p.name }), { variant: 'success' })
-                removeCachedPodcast(queryClient, p.id)
-            })
+        selectedPodcasts.forEach((p) => {
+            deletePodcastMutation
+                .mutateAsync({
+                    body: {
+                        delete_files: withFiles,
+                    },
+                    params: {
+                        path: {
+                            id: p.id,
+                        },
+                    },
+                })
+                .then(() => {
+                    enqueueSnackbar(t('podcast-deleted', { name: p.name }), { variant: 'success' })
+                    removeCachedPodcast(queryClient, p.id)
+                })
         })
-
     }
 
     return (
@@ -56,65 +64,91 @@ export const SettingsPodcastDelete: FC = () => {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_auto] items-center gap-6">
-            {(podcasts.isLoading) ||!podcasts.data ?<LoadingSkeletonSpan height="30px" text={""} loading={podcasts.isLoading}/> :<CustomCheckbox value={selectedPodcasts.length === podcasts.data.length} onChange={(v)=>{
-                if (v.valueOf() === true) {
-                    setSelectedPodcasts(podcasts.data)
-                } else {
-                    setSelectedPodcasts([])
-                }
-            }}/>
-            }
-
-            <CustomButtonSecondary disabled={selectedPodcasts.length === 0} onClick={() => {
-                setConfirmData({
-                    headerText: t('delete-podcast-with-files'),
-                    onAccept:()=>{
-                        deletePodcast(true)
-                        setConfirmOpen(false)
-                    },
-                    acceptText: t('delete-podcast-confirm'),
-                    rejectText: t('cancel'),
-                    bodyText: t('delete-podcast-with-files-body', {name: [selectedPodcasts.map(a=>a.name).join(', ')]})
-                })
-                setConfirmOpen(true)
-            }}>{t('delete-podcast-with-files')}</CustomButtonSecondary>
-
-            <CustomButtonSecondary disabled={selectedPodcasts.length === 0} onClick={() => {
-                setConfirmData({
-                    headerText: t('delete-podcast-without-files'),
-                    onAccept:()=>{
-                        deletePodcast(false)
-                        setConfirmOpen(false)
-                    },
-                    acceptText: t('delete-podcast-confirm'),
-                    rejectText: t('cancel'),
-                    bodyText: t('delete-podcast-without-files-body', {name: [selectedPodcasts.map(a=>a.name).join(', ')]})
-                })
-                setConfirmOpen(true)
-            }}>{t('delete-podcast-without-files')}</CustomButtonSecondary>
-            <hr className="col-span-1 lg:col-span-3"/>
-            {(podcasts.isLoading || !podcasts.data) ?Array.from({length: 10}).map((_, index)=>{
-                return <Fragment key={index}>
-                    <LoadingSkeletonSpan text={""} loading={podcasts.isLoading} height="30px" />
-                    <LoadingSkeletonSpan text={""} loading={podcasts.isLoading} height="30px"/>
-                </Fragment>
-            }): podcasts.data.map((p) => (
-
-                <Fragment key={p.id}>
-                   <CustomCheckbox value={selectedPodcasts.includes(p)} onChange={(v)=>{
-                        const isChecked = v.valueOf() as boolean
-
-                        if (isChecked) {
-                            if (!selectedPodcasts.includes(p)) {
-                                setSelectedPodcasts([...selectedPodcasts, p])
+                {podcasts.isLoading || !podcasts.data ? (
+                    <LoadingSkeletonSpan height="30px" text={''} loading={podcasts.isLoading} />
+                ) : (
+                    <CustomCheckbox
+                        value={selectedPodcasts.length === podcasts.data.length}
+                        onChange={(v) => {
+                            if (v.valueOf() === true) {
+                                setSelectedPodcasts(podcasts.data)
+                            } else {
+                                setSelectedPodcasts([])
                             }
-                        } else {
-                            setSelectedPodcasts(selectedPodcasts.filter(pod=>pod !== p))
-                        }
-                    }}/>
-                    <span className="xs:col-span-2 lg:col-span-2 ui-text">{p.name}</span>
-                        </Fragment>
-            ))}
+                        }}
+                    />
+                )}
+
+                <CustomButtonSecondary
+                    disabled={selectedPodcasts.length === 0}
+                    onClick={() => {
+                        setConfirmData({
+                            headerText: t('delete-podcast-with-files'),
+                            onAccept: () => {
+                                deletePodcast(true)
+                                setConfirmOpen(false)
+                            },
+                            acceptText: t('delete-podcast-confirm'),
+                            rejectText: t('cancel'),
+                            bodyText: t('delete-podcast-with-files-body', {
+                                name: [selectedPodcasts.map((a) => a.name).join(', ')],
+                            }),
+                        })
+                        setConfirmOpen(true)
+                    }}
+                >
+                    {t('delete-podcast-with-files')}
+                </CustomButtonSecondary>
+
+                <CustomButtonSecondary
+                    disabled={selectedPodcasts.length === 0}
+                    onClick={() => {
+                        setConfirmData({
+                            headerText: t('delete-podcast-without-files'),
+                            onAccept: () => {
+                                deletePodcast(false)
+                                setConfirmOpen(false)
+                            },
+                            acceptText: t('delete-podcast-confirm'),
+                            rejectText: t('cancel'),
+                            bodyText: t('delete-podcast-without-files-body', {
+                                name: [selectedPodcasts.map((a) => a.name).join(', ')],
+                            }),
+                        })
+                        setConfirmOpen(true)
+                    }}
+                >
+                    {t('delete-podcast-without-files')}
+                </CustomButtonSecondary>
+                <hr className="col-span-1 lg:col-span-3" />
+                {podcasts.isLoading || !podcasts.data
+                    ? placeholderKeys(10).map((key) => {
+                          return (
+                              <Fragment key={key}>
+                                  <LoadingSkeletonSpan text={''} loading={podcasts.isLoading} height="30px" />
+                                  <LoadingSkeletonSpan text={''} loading={podcasts.isLoading} height="30px" />
+                              </Fragment>
+                          )
+                      })
+                    : podcasts.data.map((p) => (
+                          <Fragment key={p.id}>
+                              <CustomCheckbox
+                                  value={selectedPodcasts.includes(p)}
+                                  onChange={(v) => {
+                                      const isChecked = v.valueOf() as boolean
+
+                                      if (isChecked) {
+                                          if (!selectedPodcasts.includes(p)) {
+                                              setSelectedPodcasts([...selectedPodcasts, p])
+                                          }
+                                      } else {
+                                          setSelectedPodcasts(selectedPodcasts.filter((pod) => pod !== p))
+                                      }
+                                  }}
+                              />
+                              <span className="xs:col-span-2 lg:col-span-2 ui-text">{p.name}</span>
+                          </Fragment>
+                      ))}
             </div>
         </div>
     )

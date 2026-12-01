@@ -36,10 +36,7 @@ export const createCodeChallenge = async (verifier: string) => {
     return base64UrlEncode(digest)
 }
 
-export const buildAuthorizationUrl = (
-    config: OidcConfig,
-    params: { state: string; codeChallenge: string }
-) => {
+export const buildAuthorizationUrl = (config: OidcConfig, params: { state: string; codeChallenge: string }) => {
     const url = new URL(config.authorizationEndpoint)
     url.searchParams.set('client_id', config.clientId)
     url.searchParams.set('redirect_uri', config.redirectUri)
@@ -70,8 +67,7 @@ export const readCallback = (search: string): OidcCallback => {
     return { kind: 'none' }
 }
 
-export const isExpectedState = (returned: string | null, expected: string | null) =>
-    !!expected && returned === expected
+export const isExpectedState = (returned: string | null, expected: string | null) => !!expected && returned === expected
 
 const CALLBACK_PARAMS = ['code', 'state', 'iss', 'session_state', 'scope', 'error', 'error_description', 'error_uri']
 

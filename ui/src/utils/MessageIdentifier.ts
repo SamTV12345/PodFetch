@@ -1,8 +1,10 @@
 import type {
     BroadcastMesage,
     PodcastAdded,
-    PodcastEpisodeAdded, PodcastEpisodeDeleted, PodcastRefreshed
-} from "../models/messages/BroadcastMesage";
+    PodcastEpisodeAdded,
+    PodcastEpisodeDeleted,
+    PodcastRefreshed,
+} from '../models/messages/BroadcastMesage'
 
 export const checkIfPodcastAdded = (message: BroadcastMesage): message is PodcastAdded => {
     return message.type_of === MessageType.ADD_PODCAST
@@ -33,11 +35,11 @@ export const checkIfOpmlErrored = (message: BroadcastMesage): message is Podcast
 }
 
 enum MessageType {
-    ADD_PODCAST = "AddPodcast",
-    ADD_PODCAST_EPISODE = "AddPodcastEpisode",
-    ADD_PODCAST_EPISODES = "AddPodcastEpisodes",
-    REFRESH_PODCAST = "RefreshPodcast",
-    OpmlAdded  = "OpmlAdded",
-    OpmlErrored = "OpmlErrored",
-    DeletePodcastEpisode = "DeletePodcastEpisode"
+    ADD_PODCAST = 'AddPodcast',
+    ADD_PODCAST_EPISODE = 'AddPodcastEpisode',
+    ADD_PODCAST_EPISODES = 'AddPodcastEpisodes',
+    REFRESH_PODCAST = 'RefreshPodcast',
+    OpmlAdded = 'OpmlAdded',
+    OpmlErrored = 'OpmlErrored',
+    DeletePodcastEpisode = 'DeletePodcastEpisode',
 }

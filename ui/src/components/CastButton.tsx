@@ -1,14 +1,14 @@
-import { type FC, useMemo } from 'react'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Cast } from 'lucide-react'
+import { type FC, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useSnackbar } from '@/utils/toast'
+import type { components } from '../../schema'
+import { cn } from '../lib/utils'
 import useAudioPlayer from '../store/AudioPlayerSlice'
 import useCast from '../store/CastSlice'
-import { $api } from '../utils/http'
-import type { components } from '../../schema'
 import { getAudioPlayer } from '../utils/audioPlayer'
-import { cn } from '../lib/utils'
+import { $api } from '../utils/http'
 
 type CastDevice = components['schemas']['CastDeviceResponse']
 
@@ -42,10 +42,15 @@ export const CastButton: FC = () => {
     const activeSession = useCast((state) => state.activeSession)
     const setActiveSession = useCast((state) => state.setActiveSession)
 
-    const devicesQuery = $api.useQuery('get', '/api/v1/cast/devices', {}, {
-        // Devices change infrequently and are typically small.
-        refetchOnWindowFocus: false,
-    })
+    const devicesQuery = $api.useQuery(
+        'get',
+        '/api/v1/cast/devices',
+        {},
+        {
+            // Devices change infrequently and are typically small.
+            refetchOnWindowFocus: false,
+        },
+    )
     const startSession = $api.useMutation('post', '/api/v1/cast/sessions')
     const controlSession = $api.useMutation('post', '/api/v1/cast/sessions/{session_id}/control')
 
@@ -117,7 +122,8 @@ export const CastButton: FC = () => {
         <Popover>
             <PopoverTrigger
                 render={
-                    <button type="button"
+                    <button
+                        type="button"
                         aria-label={triggerLabel}
                         title={triggerLabel}
                         className={cn(
@@ -130,17 +136,17 @@ export const CastButton: FC = () => {
                 }
             />
 
-            <PopoverContent
-                sideOffset={6}
-                align="end"
-                className="min-w-[16rem] p-3"
-            >
+            <PopoverContent sideOffset={6} align="end" className="min-w-[16rem] p-3">
                 {activeSession ? (
                     <div className="flex flex-col gap-3">
                         <div className="text-sm ui-text">
-                            {t('casting-on', { name: activeDeviceName, defaultValue: `Casting on ${activeDeviceName}` })}
+                            {t('casting-on', {
+                                name: activeDeviceName,
+                                defaultValue: `Casting on ${activeDeviceName}`,
+                            })}
                         </div>
-                        <button type="button"
+                        <button
+                            type="button"
                             className="ui-bg-accent hover:ui-bg-accent-hover px-3 py-2 rounded-md text-sm ui-text-inverse"
                             onClick={handleStop}
                         >
@@ -155,7 +161,8 @@ export const CastButton: FC = () => {
                     <ul className="flex flex-col">
                         {devices.map((device) => (
                             <li key={device.chromecast_uuid}>
-                                <button type="button"
+                                <button
+                                    type="button"
                                     className="flex items-center gap-2 w-full text-left px-2 py-2 rounded-md text-sm ui-text hover:ui-text-hover hover:bg-(--surface-hover)"
                                     onClick={() => handlePickDevice(device)}
                                 >

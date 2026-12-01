@@ -1,9 +1,9 @@
-import {useMemo, useState} from "react";
-import {useTranslation} from "react-i18next";
-import {useQuery} from "@tanstack/react-query";
-import {Heading1} from "../components/Heading1";
-import {apiURL, HEADER_TO_USE} from "../utils/http";
-import {getConfigFromHtmlFile} from "../utils/config";
+import { useQuery } from '@tanstack/react-query'
+import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Heading1 } from '../components/Heading1'
+import { getConfigFromHtmlFile } from '../utils/config'
+import { apiURL, HEADER_TO_USE } from '../utils/http'
 
 type WeekdayStats = {
     dayIndex: number
@@ -42,52 +42,56 @@ const createAuthHeaders = () => {
     const config = getConfigFromHtmlFile()
     const headers = new Headers(HEADER_TO_USE)
     if (auth && config?.basicAuth) {
-        headers.set('Authorization', 'Basic ' + auth)
+        headers.set('Authorization', `Basic ${auth}`)
     } else if (auth && config?.oidcConfigured) {
-        headers.set('Authorization', 'Bearer ' + auth)
+        headers.set('Authorization', `Bearer ${auth}`)
     }
     return headers
 }
 
 export const StatisticsPage = () => {
-    const {t} = useTranslation()
-    const [from, setFrom] = useState<string>("")
-    const [to, setTo] = useState<string>("")
+    const { t } = useTranslation()
+    const [from, setFrom] = useState<string>('')
+    const [to, setTo] = useState<string>('')
 
     const statsQuery = useQuery({
         queryKey: ['stats-overview', from, to],
         queryFn: async () => {
             const query = new URLSearchParams()
             if (from) {
-                query.set("from", from)
+                query.set('from', from)
             }
             if (to) {
-                query.set("to", to)
+                query.set('to', to)
             }
-            const url = query.toString().length > 0
-                ? `${apiURL}/api/v1/stats/overview?${query.toString()}`
-                : `${apiURL}/api/v1/stats/overview`
-            const response = await fetch(url, {headers: createAuthHeaders()})
+            const url =
+                query.toString().length > 0
+                    ? `${apiURL}/api/v1/stats/overview?${query.toString()}`
+                    : `${apiURL}/api/v1/stats/overview`
+            const response = await fetch(url, { headers: createAuthHeaders() })
             if (!response.ok) {
-                throw new Error("Failed to load statistics")
+                throw new Error('Failed to load statistics')
             }
-            return await response.json() as StatsOverview
-        }
+            return (await response.json()) as StatsOverview
+        },
     })
 
-    const weekdayMap = useMemo(() => ({
-        monday: t('weekday-monday'),
-        tuesday: t('weekday-tuesday'),
-        wednesday: t('weekday-wednesday'),
-        thursday: t('weekday-thursday'),
-        friday: t('weekday-friday'),
-        saturday: t('weekday-saturday'),
-        sunday: t('weekday-sunday')
-    }), [t])
+    const weekdayMap = useMemo(
+        () => ({
+            monday: t('weekday-monday'),
+            tuesday: t('weekday-tuesday'),
+            wednesday: t('weekday-wednesday'),
+            thursday: t('weekday-thursday'),
+            friday: t('weekday-friday'),
+            saturday: t('weekday-saturday'),
+            sunday: t('weekday-sunday'),
+        }),
+        [t],
+    )
 
     const maxWeekdaySeconds = Math.max(
         1,
-        ...(statsQuery.data?.activeWeekdays ?? []).map((weekday) => weekday.listenedSeconds)
+        ...(statsQuery.data?.activeWeekdays ?? []).map((weekday) => weekday.listenedSeconds),
     )
 
     return (
@@ -123,15 +127,11 @@ export const StatisticsPage = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-10">
                 <div className="rounded-xl border ui-border p-4 ui-surface">
                     <p className="text-xs ui-text-muted">{t('stats-listened-podcasts')}</p>
-                    <p className="mt-2 text-3xl font-semibold ui-text">
-                        {statsQuery.data?.listenedPodcasts ?? 0}
-                    </p>
+                    <p className="mt-2 text-3xl font-semibold ui-text">{statsQuery.data?.listenedPodcasts ?? 0}</p>
                 </div>
                 <div className="rounded-xl border ui-border p-4 ui-surface">
                     <p className="text-xs ui-text-muted">{t('stats-listened-episodes')}</p>
-                    <p className="mt-2 text-3xl font-semibold ui-text">
-                        {statsQuery.data?.listenedEpisodes ?? 0}
-                    </p>
+                    <p className="mt-2 text-3xl font-semibold ui-text">{statsQuery.data?.listenedEpisodes ?? 0}</p>
                 </div>
                 <div className="rounded-xl border ui-border p-4 ui-surface">
                     <p className="text-xs ui-text-muted">{t('stats-total-listening-time')}</p>
@@ -156,16 +156,16 @@ export const StatisticsPage = () => {
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
                 <div className="rounded-xl border ui-border p-5 ui-surface">
                     <h2 className="mb-4 text-lg font-semibold ui-text">{t('stats-top-podcasts')}</h2>
-                    {statsQuery.isLoading && (
-                        <p className="text-sm ui-text-muted">{t('loading')}</p>
-                    )}
+                    {statsQuery.isLoading && <p className="text-sm ui-text-muted">{t('loading')}</p>}
                     {!statsQuery.isLoading && (statsQuery.data?.topPodcasts?.length ?? 0) === 0 && (
                         <p className="text-sm ui-text-muted">{t('stats-no-data')}</p>
                     )}
                     <div className="flex flex-col gap-3">
                         {statsQuery.data?.topPodcasts?.map((podcast) => (
-                            <div key={podcast.podcastId}
-                                 className="flex items-center gap-3 rounded-lg border ui-border p-3">
+                            <div
+                                key={podcast.podcastId}
+                                className="flex items-center gap-3 rounded-lg border ui-border p-3"
+                            >
                                 <img
                                     src={podcast.imageUrl}
                                     alt={podcast.podcastName}
@@ -187,9 +187,7 @@ export const StatisticsPage = () => {
 
                 <div className="rounded-xl border ui-border p-5 ui-surface">
                     <h2 className="mb-4 text-lg font-semibold ui-text">{t('stats-weekday-activity')}</h2>
-                    {statsQuery.isLoading && (
-                        <p className="text-sm ui-text-muted">{t('loading')}</p>
-                    )}
+                    {statsQuery.isLoading && <p className="text-sm ui-text-muted">{t('loading')}</p>}
                     {!statsQuery.isLoading && (statsQuery.data?.activeWeekdays?.length ?? 0) === 0 && (
                         <p className="text-sm ui-text-muted">{t('stats-no-data')}</p>
                     )}
@@ -203,7 +201,7 @@ export const StatisticsPage = () => {
                                     <div
                                         className="h-full rounded-full bg-primary"
                                         style={{
-                                            width: `${Math.max(4, (weekday.listenedSeconds / maxWeekdaySeconds) * 100)}%`
+                                            width: `${Math.max(4, (weekday.listenedSeconds / maxWeekdaySeconds) * 100)}%`,
                                         }}
                                     />
                                 </div>

@@ -1,12 +1,12 @@
-import { type FC, useState } from 'react'
 import { Cast } from 'lucide-react'
+import { type FC, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSnackbar } from '@/utils/toast'
-import { $api } from '../utils/http'
 import type { components } from '../../schema'
 import { ADMIN_ROLE } from '../models/constants'
-import { CustomButtonPrimary } from './CustomButtonPrimary'
+import { $api } from '../utils/http'
 import { Chip } from './Chip'
+import { CustomButtonPrimary } from './CustomButtonPrimary'
 
 type CastDevice = components['schemas']['CastDeviceResponse']
 type DiscoveredDevice = components['schemas']['DiscoveredCastDeviceResponse']
@@ -52,9 +52,7 @@ export const ProfileCastDevices: FC = () => {
     return (
         <div className="flex flex-col gap-6 ui-text">
             <div>
-                <p className="text-sm ui-text-muted mb-3">
-                    {t('cast-section-description')}
-                </p>
+                <p className="text-sm ui-text-muted mb-3">{t('cast-section-description')}</p>
             </div>
 
             {devicesQuery.isLoading ? (
@@ -75,7 +73,9 @@ export const ProfileCastDevices: FC = () => {
                                 <span className="font-medium">{device.name}</span>
                                 <span className="text-xs ui-text-muted">
                                     {device.ip ? `${device.ip} · ` : ''}
-                                    {device.last_seen_at ? `${t('cast-last-seen')}: ${formatLastSeen(device.last_seen_at)}` : ''}
+                                    {device.last_seen_at
+                                        ? `${t('cast-last-seen')}: ${formatLastSeen(device.last_seen_at)}`
+                                        : ''}
                                 </span>
                                 {device.agent_id && (
                                     <span className="text-xs ui-text-muted mt-1">
@@ -142,9 +142,7 @@ export const ProfileCastDevices: FC = () => {
                         <pre className="ui-surface-2 p-2 rounded-md overflow-x-auto text-xs">
                             <code>{agentSnippet}</code>
                         </pre>
-                        <p className="text-xs ui-text-muted">
-                            {t('cast-how-to-run-agent-api-key-here')}
-                        </p>
+                        <p className="text-xs ui-text-muted">{t('cast-how-to-run-agent-api-key-here')}</p>
                     </div>
                 )}
             </div>

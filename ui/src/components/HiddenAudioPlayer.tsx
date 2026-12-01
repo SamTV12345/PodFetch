@@ -1,11 +1,12 @@
-import {type FC, useEffect} from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { type FC, useEffect } from 'react'
 import useOnMount from '../hooks/useOnMount'
-import useAudioPlayer from '../store/AudioPlayerSlice'
+import { usePlaybackLogger } from '../hooks/usePlaybackLogger'
 import type { AudioAmplifier } from '../models/AudioAmplifier'
+import useAudioPlayer from '../store/AudioPlayerSlice'
+import { getAudioPlayer } from '../utils/audioPlayer'
 import { $api } from '../utils/http'
-import {getAudioPlayer} from "../utils/audioPlayer";
-import {SKIPPED_TIME} from "../utils/Utilities";
-import {usePlaybackLogger} from "../hooks/usePlaybackLogger";
+import { SKIPPED_TIME } from '../utils/Utilities'
 
 type HiddenAudioPlayerProps = {
     setAudioAmplifier: (audioAmplifier: AudioAmplifier | undefined) => void
@@ -13,17 +14,16 @@ type HiddenAudioPlayerProps = {
 
 export const HiddenAudioPlayer: FC<HiddenAudioPlayerProps> = ({ setAudioAmplifier }) => {
     const logCurrentPlaybackTime = usePlaybackLogger()
-    const episodeDurationQuery = $api.useMutation('get', '/api/v1/podcasts/episode/{id}')
-    const podcastEpisode = useAudioPlayer(state => state.loadedPodcastEpisode)
-    const currentPodcast = useAudioPlayer(state => state.currentPodcast)
-    const currentPodcastEpisodeIndex = useAudioPlayer(state => state.currentPodcastEpisodeIndex)
-    const setCurrentPodcastEpisode = useAudioPlayer(state => state.setCurrentPodcastEpisode)
-    const setMetadata = useAudioPlayer(state => state.setMetadata)
-    const setCurrentTimeUpdate = useAudioPlayer(state => state.setCurrentTimeUpdate)
-    const volume = useAudioPlayer(state => state.volume)
-    const selectedEpisodes = useAudioPlayer(state => state.queue)
-    const setPlaying = useAudioPlayer(state => state.setPlaying)
-
+    const queryClient = useQueryClient()
+    const podcastEpisode = useAudioPlayer((state) => state.loadedPodcastEpisode)
+    const currentPodcast = useAudioPlayer((state) => state.currentPodcast)
+    const currentPodcastEpisodeIndex = useAudioPlayer((state) => state.currentPodcastEpisodeIndex)
+    const setCurrentPodcastEpisode = useAudioPlayer((state) => state.setCurrentPodcastEpisode)
+    const setMetadata = useAudioPlayer((state) => state.setMetadata)
+    const setCurrentTimeUpdate = useAudioPlayer((state) => state.setCurrentTimeUpdate)
+    const volume = useAudioPlayer((state) => state.volume)
+    const selectedEpisodes = useAudioPlayer((state) => state.queue)
+    const setPlaying = useAudioPlayer((state) => state.setPlaying)
 
     useEffect(() => {
         const audio = getAudioPlayer()
@@ -100,9 +100,9 @@ export const HiddenAudioPlayer: FC<HiddenAudioPlayerProps> = ({ setAudioAmplifie
                 {
                     src: podcastEpisode?.podcastEpisode.local_image_url || '/ui/default.jpg',
                     sizes: '512x512',
-                    type: 'image/jpeg'
-                }
-            ]
+                    type: 'image/jpeg',
+                },
+            ],
         })
 
         navigator.mediaSession.playbackState = audioPlayer.paused ? 'paused' : 'playing'
@@ -160,18 +160,17 @@ export const HiddenAudioPlayer: FC<HiddenAudioPlayerProps> = ({ setAudioAmplifie
     }, [
         currentPodcastEpisodeIndex,
         currentPodcast?.name,
+        logCurrentPlaybackTime,
         podcastEpisode,
         selectedEpisodes,
-        setCurrentPodcastEpisode
+        setCurrentPodcastEpisode,
     ])
-
 
     useOnMount(() => {
         // Keep default HTMLMediaElement output path as baseline.
         // WebAudio amplification can be enabled again later if needed.
         setAudioAmplifier(undefined)
     })
-
 
     useEffect(() => {
         const audioPlayer = getAudioPlayer()
@@ -184,7 +183,7 @@ export const HiddenAudioPlayer: FC<HiddenAudioPlayerProps> = ({ setAudioAmplifie
             if (Number.isFinite(duration) && duration > 0) {
                 return duration
             }
-            return fallbackDuration > 0 ? fallbackDuration : 0
+            return Math.max(fallbackDuration, 0)
         }
 
         const updateMetadata = (el: HTMLMediaElement) => {
@@ -193,7 +192,7 @@ export const HiddenAudioPlayer: FC<HiddenAudioPlayerProps> = ({ setAudioAmplifie
             setMetadata({
                 currentTime: el.currentTime,
                 duration,
-                percentage
+                percentage,
             })
         }
 
@@ -209,26 +208,31 @@ export const HiddenAudioPlayer: FC<HiddenAudioPlayerProps> = ({ setAudioAmplifie
             const el = e.currentTarget as HTMLMediaElement
             updateMetadata(el)
 
-            if (isNaN(el.duration)) {
+            if (Number.isNaN(el.duration)) {
                 const currentEpisodeId = podcastEpisode?.podcastEpisode.episode_id
                 if (!currentEpisodeId) {
                     return
                 }
-                episodeDurationQuery.mutateAsync({
-                    params: { path: { id: currentEpisodeId } }
-                }).then((response) => {
-                    setMetadata({
-                        currentTime: el.currentTime,
-                        duration: response.total || normalizeDuration(el.duration),
-                        percentage: 0
+                queryClient
+                    .fetchQuery(
+                        $api.queryOptions('get', '/api/v1/podcasts/episode/{id}', {
+                            params: { path: { id: currentEpisodeId } },
+                        }),
+                    )
+                    .then((response) => {
+                        setMetadata({
+                            currentTime: el.currentTime,
+                            duration: response?.total || normalizeDuration(el.duration),
+                            percentage: 0,
+                        })
                     })
-                }).catch(() => {
-                    setMetadata({
-                        currentTime: el.currentTime,
-                        duration: normalizeDuration(el.duration),
-                        percentage: 0
+                    .catch(() => {
+                        setMetadata({
+                            currentTime: el.currentTime,
+                            duration: normalizeDuration(el.duration),
+                            percentage: 0,
+                        })
                     })
-                })
             }
         }
         const onDurationChange = (e: Event) => {
@@ -239,7 +243,6 @@ export const HiddenAudioPlayer: FC<HiddenAudioPlayerProps> = ({ setAudioAmplifie
             const el = e.currentTarget as HTMLMediaElement
             updateMetadata(el)
         }
-
 
         updateMetadata(audioPlayer)
         audioPlayer.addEventListener('timeupdate', onTimeUpdate)
@@ -253,9 +256,13 @@ export const HiddenAudioPlayer: FC<HiddenAudioPlayerProps> = ({ setAudioAmplifie
             audioPlayer.removeEventListener('durationchange', onDurationChange)
             audioPlayer.removeEventListener('canplay', onCanPlay)
         }
-    }, [podcastEpisode?.podcastEpisode.episode_id, podcastEpisode?.podcastEpisode.total_time, setCurrentTimeUpdate, setMetadata]);
+    }, [
+        podcastEpisode?.podcastEpisode.episode_id,
+        podcastEpisode?.podcastEpisode.total_time,
+        queryClient,
+        setCurrentTimeUpdate,
+        setMetadata,
+    ])
 
-    return (
-        <div></div>
-    )
+    return <div></div>
 }

@@ -1,8 +1,9 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {getKey} from '../api/queryKeys'
-import { useQueryClient } from '@tanstack/react-query'
+import { getKey } from '../api/queryKeys'
 import { $api } from '../utils/http'
+import { placeholderKeys } from '../utils/placeholderKeys'
 import { useSnackbar } from '../utils/toast'
 import { Chip } from './Chip'
 import { CustomSelect, type Option } from './CustomSelect'
@@ -83,19 +84,16 @@ export const SettingsEvents = () => {
             </div>
 
             <div className="flex items-center gap-3">
-                <label htmlFor="event-status" className="text-sm ui-text">{t('events-filter')}</label>
-                <CustomSelect
-                    id="event-status"
-                    options={statusOptions}
-                    value={status}
-                    onChange={setStatus}
-                />
+                <label htmlFor="event-status" className="text-sm ui-text">
+                    {t('events-filter')}
+                </label>
+                <CustomSelect id="event-status" options={statusOptions} value={status} onChange={setStatus} />
             </div>
 
             {deliveries.isLoading ? (
                 <div className="flex flex-col gap-3">
-                    {Array.from({ length: 3 }).map((_, index) => (
-                        <LoadingSkeletonSpan key={index} height="20px" loading />
+                    {placeholderKeys(3).map((key) => (
+                        <LoadingSkeletonSpan key={key} height="20px" loading />
                     ))}
                 </div>
             ) : rows.length === 0 ? (
@@ -125,7 +123,8 @@ export const SettingsEvents = () => {
                                         <td className="px-2 py-3 ui-text">
                                             <details>
                                                 <summary className="cursor-pointer">
-                                                    {row.eventType} <span className="ui-text-muted">v{row.eventVersion}</span>
+                                                    {row.eventType}{' '}
+                                                    <span className="ui-text-muted">v{row.eventVersion}</span>
                                                 </summary>
                                                 <pre className="mt-2 max-w-md overflow-x-auto rounded-sm p-2 text-xs ui-surface-muted">
                                                     {JSON.stringify(row.payload, null, 2)}
@@ -134,20 +133,27 @@ export const SettingsEvents = () => {
                                         </td>
                                         <td className="px-2 py-3 ui-text">{row.handler}</td>
                                         <td className="px-2 py-3">
-                                            <Chip index={STATUS_CHIP[rowStatus] ?? 5}>{t(`events-status-${rowStatus}`)}</Chip>
+                                            <Chip index={STATUS_CHIP[rowStatus] ?? 5}>
+                                                {t(`events-status-${rowStatus}`)}
+                                            </Chip>
                                             {row.lastError && (
-                                                <div className="mt-1 max-w-xs text-xs ui-text-muted break-words">{row.lastError}</div>
+                                                <div className="mt-1 max-w-xs text-xs ui-text-muted break-words">
+                                                    {row.lastError}
+                                                </div>
                                             )}
                                             {rowStatus === 'failed' && (
                                                 <div className="mt-1 text-xs ui-text-muted">
-                                                    {t('events-next-attempt', { time: formatDate(row.nextAttemptAt, i18n.language) })}
+                                                    {t('events-next-attempt', {
+                                                        time: formatDate(row.nextAttemptAt, i18n.language),
+                                                    })}
                                                 </div>
                                             )}
                                         </td>
                                         <td className="px-2 py-3 ui-text tabular-nums">{row.attempts}</td>
                                         <td className="px-2 py-3">
                                             {canRetry && (
-                                                <button type="button"
+                                                <button
+                                                    type="button"
                                                     className="ui-text-accent hover:underline disabled:opacity-50"
                                                     onClick={() => onRetry(row.eventSeq, row.handler)}
                                                     disabled={retry.isPending}

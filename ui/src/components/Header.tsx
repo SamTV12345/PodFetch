@@ -1,6 +1,6 @@
 import { LanguageDropdown } from './I18nDropdown'
-import { ThemeSelector } from './ThemeSelector'
 import { Notifications } from './Notifications'
+import { ThemeSelector } from './ThemeSelector'
 import { UserMenu } from './UserMenu'
 
 export const Header = () => {

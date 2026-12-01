@@ -1,21 +1,21 @@
-import {type FC, useMemo} from 'react'
+import { Ban, CheckCircle2, Cpu, HardDrive, MemoryStick } from 'lucide-react'
+import { type FC, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { components } from '../../schema'
 import { CustomGaugeChart } from '../components/CustomGaugeChart'
 import { Heading1 } from '../components/Heading1'
 import { Heading3 } from '../components/Heading3'
-import { Ban, CheckCircle2, Cpu, HardDrive, MemoryStick } from 'lucide-react'
-import {$api} from "../utils/http";
-import type {components} from "../../schema";
-import {LoadingSkeletonDD} from "../components/ui/LoadingSkeletonDD";
-import {ChartLoadingSkeleton} from "../components/ui/ChartLoadingSkeleton";
-import {LoadingSkeletonSpan} from "../components/ui/LoadingSkeletonSpan";
+import { ChartLoadingSkeleton } from '../components/ui/ChartLoadingSkeleton'
+import { LoadingSkeletonDD } from '../components/ui/LoadingSkeletonDD'
+import { LoadingSkeletonSpan } from '../components/ui/LoadingSkeletonSpan'
+import { $api } from '../utils/http'
 
 export const SystemInfoPage: FC = () => {
     const user = $api.useQuery('get', '/api/v1/users/{username}', {
         params: {
             path: {
-                username: 'me'
-            }
+                username: 'me',
+            },
         },
     })
     const systemInfo = $api.useQuery('get', '/api/v1/sys/info')
@@ -27,44 +27,39 @@ export const SystemInfoPage: FC = () => {
     const gigaByte = 10 ** 9
     const megaByte = 10 ** 6
 
-    const calculateFreeDiskSpace = (disk: components["schemas"]["SysExtraInfo"]["disks"]) => {
+    const calculateFreeDiskSpace = (disk: components['schemas']['SysExtraInfo']['disks']) => {
         const used = disk.reduce((x, y) => {
-            return (x + (y.total_space - y.available_space))
+            return x + (y.total_space - y.available_space)
         }, 0)
 
         const available = disk.reduce((x, y) => {
-            return (x + y.available_space)
+            return x + y.available_space
         }, 0)
 
         const total = disk.reduce((x, y) => {
-            return (x + y.total_space)
+            return x + y.total_space
         }, 0)
 
         return { used, available, total }
     }
 
-
-    const calcedPodcastSize = useMemo(()=>{
+    const calcedPodcastSize = useMemo(() => {
         if (!systemInfo.data) {
             return ''
         }
         if (systemInfo.data.podcast_directory > gigaByte) {
-            return (systemInfo.data.podcast_directory / gigaByte).toFixed(2) + ' GB'
+            return `${(systemInfo.data.podcast_directory / gigaByte).toFixed(2)} GB`
+        } else if (systemInfo.data.podcast_directory < gigaByte) {
+            return `${(systemInfo.data.podcast_directory / megaByte).toFixed(2)} MB`
         }
-        else if (systemInfo.data.podcast_directory < gigaByte) {
-            return (systemInfo.data.podcast_directory / megaByte).toFixed(2) + ' MB'
-        }
-
     }, [systemInfo])
 
-
-    const linkToRSSFeed = useMemo(()=>{
+    const linkToRSSFeed = useMemo(() => {
         if (!configModel || !user.data) {
             return ''
         }
         return configModel?.data?.rssFeed
     }, [configModel, user])
-
 
     return (
         <>
@@ -77,11 +72,17 @@ export const SystemInfoPage: FC = () => {
                         <Cpu size={22} className="ui-icon" />
                         <Heading3>{t('cpu-usage')}</Heading3>
                     </span>
-                    {
-                        (systemInfo.isLoading ||!systemInfo.data) ?
-                            <ChartLoadingSkeleton/>:
-                    <CustomGaugeChart fill={['#10b981', '#064e3b']} labels={[t('used-cpu'), t('free-cpu')]} labelUnit="percent" max={100} value={systemInfo.data.system.cpus.global} />
-                    }
+                    {systemInfo.isLoading || !systemInfo.data ? (
+                        <ChartLoadingSkeleton />
+                    ) : (
+                        <CustomGaugeChart
+                            fill={['#10b981', '#064e3b']}
+                            labels={[t('used-cpu'), t('free-cpu')]}
+                            labelUnit="percent"
+                            max={100}
+                            value={systemInfo.data.system.cpus.global}
+                        />
+                    )}
                 </div>
 
                 {/* Memory */}
@@ -90,12 +91,17 @@ export const SystemInfoPage: FC = () => {
                         <MemoryStick size={22} className="ui-icon" />
                         <Heading3>{t('memory-usage')}</Heading3>
                     </span>
-                    {
-                        (systemInfo.isLoading ||!systemInfo.data) ?
-                            <ChartLoadingSkeleton/>:
-                            <CustomGaugeChart fill={['#c4b5fd', '#6d28d9']} labels={[t('used-memory'), t('free-memory')]} labelUnit="capacity" max={systemInfo.data.system.mem_total} value={systemInfo.data.system.mem_total - systemInfo.data.system.mem_available} />
-                    }
-
+                    {systemInfo.isLoading || !systemInfo.data ? (
+                        <ChartLoadingSkeleton />
+                    ) : (
+                        <CustomGaugeChart
+                            fill={['#c4b5fd', '#6d28d9']}
+                            labels={[t('used-memory'), t('free-memory')]}
+                            labelUnit="capacity"
+                            max={systemInfo.data.system.mem_total}
+                            value={systemInfo.data.system.mem_total - systemInfo.data.system.mem_available}
+                        />
+                    )}
                 </div>
 
                 {/* Disk */}
@@ -104,11 +110,17 @@ export const SystemInfoPage: FC = () => {
                         <HardDrive size={22} className="ui-icon" />
                         <Heading3>{t('disk-usage')}</Heading3>
                     </span>
-                    {
-                        (systemInfo.isLoading ||!systemInfo.data) ?
-                            <ChartLoadingSkeleton/>:
-                            <CustomGaugeChart fill={['#fcd34d', '#d97706']} labels={[t('used-disk'), t('free-disk')]} labelUnit="capacity" max={calculateFreeDiskSpace(systemInfo.data.disks).total} value={calculateFreeDiskSpace(systemInfo.data.disks).used} />
-                    }
+                    {systemInfo.isLoading || !systemInfo.data ? (
+                        <ChartLoadingSkeleton />
+                    ) : (
+                        <CustomGaugeChart
+                            fill={['#fcd34d', '#d97706']}
+                            labels={[t('used-disk'), t('free-disk')]}
+                            labelUnit="capacity"
+                            max={calculateFreeDiskSpace(systemInfo.data.disks).total}
+                            value={calculateFreeDiskSpace(systemInfo.data.disks).used}
+                        />
+                    )}
                 </div>
 
                 {/* Hardware info */}
@@ -117,14 +129,19 @@ export const SystemInfoPage: FC = () => {
 
                     <dl className="grid lg:grid-cols-2 gap-2 lg:gap-6 text-sm">
                         <dt className="font-medium ui-text">{t('cpu-brand')}</dt>
-                        <LoadingSkeletonDD text={systemInfo.data?.system.cpus.cpus[0]?.brand} loading={systemInfo.isLoading}/>
+                        <LoadingSkeletonDD
+                            text={systemInfo.data?.system.cpus.cpus[0]?.brand}
+                            loading={systemInfo.isLoading}
+                        />
                         <dt className="font-medium ui-text">{t('cpu-cores')}</dt>
 
-                        <LoadingSkeletonDD text={systemInfo.data?.system.cpus.cpus.length} loading={systemInfo.isLoading}/>
-
+                        <LoadingSkeletonDD
+                            text={systemInfo.data?.system.cpus.cpus.length}
+                            loading={systemInfo.isLoading}
+                        />
 
                         <dt className="font-medium ui-text">{t('podcast-size')}</dt>
-                        <LoadingSkeletonDD loading={systemInfo.isLoading} text={calcedPodcastSize}/>
+                        <LoadingSkeletonDD loading={systemInfo.isLoading} text={calcedPodcastSize} />
                     </dl>
                 </div>
 
@@ -142,26 +159,51 @@ export const SystemInfoPage: FC = () => {
                             )}
                         </dd>
 
-
                         <dt className="font-medium ui-text">{t('rss-feed')}</dt>
-                        <dd className="ui-text-muted"><a className="ui-text-accent hover:ui-text-accent-hover" href={linkToRSSFeed} target="_blank" rel="noopener noreferrer"><LoadingSkeletonSpan text={linkToRSSFeed} loading={user.isLoading}/></a></dd>
-                            <>
-                                <dt className="font-medium ui-text">{t('version')}</dt>
-                                <LoadingSkeletonDD text={infoVersion?.data?.version} loading={infoVersion.isLoading}></LoadingSkeletonDD>
+                        <dd className="ui-text-muted">
+                            <a
+                                className="ui-text-accent hover:ui-text-accent-hover"
+                                href={linkToRSSFeed}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                <LoadingSkeletonSpan text={linkToRSSFeed} loading={user.isLoading} />
+                            </a>
+                        </dd>
 
-                                <dt className="font-medium ui-text">{t('commit')}</dt>
-                                <LoadingSkeletonDD text={infoVersion.data?.commit} loading={infoVersion.isLoading}></LoadingSkeletonDD>
+                        <dt className="font-medium ui-text">{t('version')}</dt>
+                        <LoadingSkeletonDD
+                            text={infoVersion?.data?.version}
+                            loading={infoVersion.isLoading}
+                        ></LoadingSkeletonDD>
 
-                                <dt className="font-medium ui-text">{t('ci-build')}</dt>
-                                <LoadingSkeletonDD text={infoVersion?.data?.ci} loading={infoVersion.isLoading}></LoadingSkeletonDD>
+                        <dt className="font-medium ui-text">{t('commit')}</dt>
+                        <LoadingSkeletonDD
+                            text={infoVersion.data?.commit}
+                            loading={infoVersion.isLoading}
+                        ></LoadingSkeletonDD>
 
-                                <dt className="font-medium ui-text">{t('build-date')}</dt>
-                                <LoadingSkeletonDD text={infoVersion?.data?.time} loading={infoVersion.isLoading}></LoadingSkeletonDD>
-                                <dt className="font-medium ui-text">{t('branch')}</dt>
-                                <LoadingSkeletonDD text={infoVersion?.data?.ref} loading={infoVersion.isLoading}></LoadingSkeletonDD>
-                                <dt className="font-medium ui-text">{t('os')}</dt>
-                                <LoadingSkeletonDD text={infoVersion?.data?.os} loading={infoVersion.isLoading}></LoadingSkeletonDD>
-                            </>
+                        <dt className="font-medium ui-text">{t('ci-build')}</dt>
+                        <LoadingSkeletonDD
+                            text={infoVersion?.data?.ci}
+                            loading={infoVersion.isLoading}
+                        ></LoadingSkeletonDD>
+
+                        <dt className="font-medium ui-text">{t('build-date')}</dt>
+                        <LoadingSkeletonDD
+                            text={infoVersion?.data?.time}
+                            loading={infoVersion.isLoading}
+                        ></LoadingSkeletonDD>
+                        <dt className="font-medium ui-text">{t('branch')}</dt>
+                        <LoadingSkeletonDD
+                            text={infoVersion?.data?.ref}
+                            loading={infoVersion.isLoading}
+                        ></LoadingSkeletonDD>
+                        <dt className="font-medium ui-text">{t('os')}</dt>
+                        <LoadingSkeletonDD
+                            text={infoVersion?.data?.os}
+                            loading={infoVersion.isLoading}
+                        ></LoadingSkeletonDD>
                     </dl>
                 </div>
             </div>

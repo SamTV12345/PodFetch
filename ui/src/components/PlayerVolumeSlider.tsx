@@ -1,43 +1,32 @@
 import type { FC } from 'react'
 import { Slider } from '@/components/ui/slider'
-import useAudioPlayer from '../store/AudioPlayerSlice'
-import type { AudioAmplifier } from '../models/AudioAmplifier'
-import { VolumeIcon } from '../icons/VolumeIcon'
 import { useKeyDown } from '../hooks/useKeyDown'
-import { VOLUME_STEP } from '../utils/Utilities';
-import {getAudioPlayer} from "../utils/audioPlayer";
+import { VolumeIcon } from '../icons/VolumeIcon'
+import type { AudioAmplifier } from '../models/AudioAmplifier'
+import useAudioPlayer from '../store/AudioPlayerSlice'
+import { getAudioPlayer } from '../utils/audioPlayer'
+import { VOLUME_STEP } from '../utils/Utilities'
 
 type PlayerVolumeSliderProps = {
     audioAmplifier: AudioAmplifier | undefined
 }
 
 export const PlayerVolumeSlider: FC<PlayerVolumeSliderProps> = ({ audioAmplifier }) => {
-    const volume = useAudioPlayer(state => state.volume)
-    const setVolume = useAudioPlayer(state => state.setVolume)
+    const volume = useAudioPlayer((state) => state.volume)
+    const setVolume = useAudioPlayer((state) => state.setVolume)
 
-    useKeyDown(() => {
-            const newVolume = Math.max(0, volume - VOLUME_STEP)
-            setVolume(newVolume)
-            const audioPlayer = getAudioPlayer()
-            if (audioPlayer) {
-                audioPlayer.volume = Math.min(1, newVolume / 100)
-            }
-            if (audioAmplifier) {
-                audioAmplifier.setVolume(newVolume / 100)
-            }
-    }, ['ArrowDown'], false)
+    const changeVolume = (delta: number) => {
+        const newVolume = Math.min(300, Math.max(0, volume + delta))
+        setVolume(newVolume)
+        const audioPlayer = getAudioPlayer()
+        if (audioPlayer) {
+            audioPlayer.volume = Math.min(1, newVolume / 100)
+        }
+        audioAmplifier?.setVolume(newVolume / 100)
+    }
 
-    useKeyDown(() => {
-            const newVolume = Math.min(300, volume + VOLUME_STEP)
-            setVolume(newVolume)
-            const audioPlayer = getAudioPlayer()
-            if (audioPlayer) {
-                audioPlayer.volume = Math.min(1, newVolume / 100)
-            }
-            if (audioAmplifier) {
-                audioAmplifier.setVolume(newVolume / 100)
-            }
-    }, ['ArrowUp'], false)
+    useKeyDown(['ArrowDown'], () => changeVolume(-VOLUME_STEP))
+    useKeyDown(['ArrowUp'], () => changeVolume(VOLUME_STEP))
 
     const applyVolumeToPlayer = (newVolume: number) => {
         const audioPlayer = getAudioPlayer()
@@ -51,7 +40,7 @@ export const PlayerVolumeSlider: FC<PlayerVolumeSliderProps> = ({ audioAmplifier
 
     return (
         <div className="flex items-center gap-2 w-40 sm:w-full sm:px-0">
-            <VolumeIcon max={300} volume={volume}/>
+            <VolumeIcon max={300} volume={volume} />
 
             {/*  Volume max 300 as some podcast providers have inconsistent sound profiles */}
             <Slider

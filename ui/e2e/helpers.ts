@@ -1,12 +1,9 @@
-import type { Locator, Page } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import type { Locator, Page } from '@playwright/test'
 
-export const SEED_FILE = path.resolve(
-    path.dirname(fileURLToPath(import.meta.url)),
-    '../../.e2e-run/seed.json'
-)
+export const SEED_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.e2e-run/seed.json')
 
 export const FEED_BASE = 'http://127.0.0.1:9123'
 export const WHISPER_BASE = 'http://127.0.0.1:9998'

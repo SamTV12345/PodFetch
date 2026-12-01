@@ -1,30 +1,30 @@
-import {useTranslation} from 'react-i18next'
-import {useQueryClient} from "@tanstack/react-query"
-import {getKey} from "../api/queryKeys"
-import {$api} from "../utils/http"
-import type {components} from "../../schema"
-import {Heading1} from "../components/Heading1"
-import {Loading} from "../components/Loading"
-import {EpisodeTriageRow} from "../components/EpisodeTriageRow"
-import {useSnackbar} from "@/utils/toast"
+import { useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { useSnackbar } from '@/utils/toast'
+import type { components } from '../../schema'
+import { getKey } from '../api/queryKeys'
+import { EpisodeTriageRow } from '../components/EpisodeTriageRow'
+import { Heading1 } from '../components/Heading1'
+import { Loading } from '../components/Loading'
+import { $api } from '../utils/http'
 
-type Item = components["schemas"]["PodcastEpisodeWithHistory"]
+type Item = components['schemas']['PodcastEpisodeWithHistory']
 const WAITING_LIST_KEY = getKey('/api/v1/episodes/waiting-list')
 
 export const WaitingListPage = () => {
-    const {t} = useTranslation()
-    const {enqueueSnackbar} = useSnackbar()
+    const { t } = useTranslation()
+    const { enqueueSnackbar } = useSnackbar()
     const queryClient = useQueryClient()
     const waiting = $api.useQuery('get', '/api/v1/episodes/waiting-list')
     const triageMutation = $api.useMutation('put', '/api/v1/episodes/{id}/triage')
 
     const triage = async (item: Item, status: 'archived' | 'dismissed') => {
         await triageMutation.mutateAsync({
-            params: {path: {id: item.podcastEpisode.id}},
-            body: {status},
+            params: { path: { id: item.podcastEpisode.id } },
+            body: { status },
         })
         queryClient.setQueryData(WAITING_LIST_KEY, (old?: Item[]) =>
-            (old ?? []).filter((i) => i.podcastEpisode.id !== item.podcastEpisode.id)
+            (old ?? []).filter((i) => i.podcastEpisode.id !== item.podcastEpisode.id),
         )
         enqueueSnackbar(t(status === 'archived' ? 'episode-archived' : 'episode-dismissed'), {
             variant: 'success',

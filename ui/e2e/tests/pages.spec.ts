@@ -17,9 +17,7 @@ test('waiting list page renders its empty state', async ({ page }) => {
     await page.goto('/ui/waiting-list')
 
     await expect(page.getByRole('heading', { name: 'Waiting list' })).toBeVisible()
-    await expect(
-        page.getByText('Nothing queued yet. Pick episodes from your inbox.')
-    ).toBeVisible()
+    await expect(page.getByText('Nothing queued yet. Pick episodes from your inbox.')).toBeVisible()
 })
 
 test('rescan settings can re-apply the filename format', async ({ page }) => {
@@ -45,9 +43,7 @@ test('tags can be created and deleted', async ({ page }) => {
 
     // Clean up so later suites see no tags.
     await page.getByRole('button', { name: 'Delete' }).click()
-    await expect(
-        page.getByText('No tags created yet. Use the form above to add one.')
-    ).toBeVisible()
+    await expect(page.getByText('No tags created yet. Use the form above to add one.')).toBeVisible()
 })
 
 test('gpodder settings render the available-podcasts table', async ({ page }) => {

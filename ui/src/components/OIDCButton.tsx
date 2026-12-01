@@ -5,8 +5,13 @@ export const OIDCButton = () => {
     const { t } = useTranslation()
 
     return (
-        <CustomButtonPrimary className="text-center w-full" onClick={() => {
-            window.location.href = "../"
-        }}>{t('oidc-login')}</CustomButtonPrimary>
+        <CustomButtonPrimary
+            className="text-center w-full"
+            onClick={() => {
+                window.location.href = '../'
+            }}
+        >
+            {t('oidc-login')}
+        </CustomButtonPrimary>
     )
 }
