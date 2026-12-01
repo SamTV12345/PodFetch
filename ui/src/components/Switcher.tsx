@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { LoadingSkeletonSpan } from './ui/LoadingSkeletonSpan'
+import { LoadingSkeletonSpan } from '@/components/ui/LoadingSkeletonSpan'
 
 type SwitcherProps = {
     checked?: boolean

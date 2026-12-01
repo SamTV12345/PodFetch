@@ -1,5 +1,5 @@
 import type { FC, ReactNode } from 'react'
-import { LoadingSkeletonSpan } from './ui/LoadingSkeletonSpan'
+import { LoadingSkeletonSpan } from '@/components/ui/LoadingSkeletonSpan'
 
 type CustomButtonPrimaryProps = {
     children: ReactNode
