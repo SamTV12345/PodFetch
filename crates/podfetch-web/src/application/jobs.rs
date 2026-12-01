@@ -30,6 +30,7 @@ impl BackgroundJobs {
             tokio::spawn(
                 crate::services::transcript::worker::run_transcription_worker(
                     state.broadcaster.clone(),
+                    state.media.transcript_sources(),
                 ),
             )
         });
@@ -63,7 +64,7 @@ fn spawn_scheduler(state: &AppState, config: &EnvironmentService, running: Arc<A
     let settings_for_polling = state.settings_service.clone();
     let settings_for_cleanup = state.settings_service.clone();
     let sessions = state.session_service.clone();
-    let library = state.media.library.clone();
+    let state_for_cleanup = state.clone();
     let bus = state.event_bus.clone();
     let polling_interval = config.get_polling_interval();
 
@@ -94,7 +95,10 @@ fn spawn_scheduler(state: &AppState, config: &EnvironmentService, running: Arc<A
                 }
                 match settings_for_cleanup.get_settings() {
                     Ok(Some(settings)) if settings.auto_cleanup => {
-                        crate::media::cleanup_old_episodes(&library, settings.auto_cleanup_days);
+                        crate::media::cleanup_old_episodes(
+                            &state_for_cleanup,
+                            settings.auto_cleanup_days,
+                        );
                     }
                     Ok(Some(_)) => {}
                     Ok(None) => tracing::error!("Could not get settings from database"),

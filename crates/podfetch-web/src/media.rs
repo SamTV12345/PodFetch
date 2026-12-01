@@ -12,7 +12,6 @@ use crate::episodes::PodcastEpisodeEntity;
 use crate::podcast_settings::PodcastSetting;
 use crate::services::file::service::{FileService, naming_rules};
 use crate::services::podcast_episode_chapter::service::PodcastEpisodeChapterService;
-use crate::services::podcast_settings::service::PodcastSettingsService;
 use crate::services::settings::service::SettingsService;
 use common_infrastructure::config::EnvironmentService;
 use common_infrastructure::db::Database;
@@ -21,6 +20,7 @@ use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 use podfetch_catalog::api::{CatalogApi, LocalCatalog};
 use podfetch_catalog::domain::podcast_episode::PodcastEpisode as PodcastEpisodeDomain;
 use podfetch_catalog::persistence::podcast::PodcastEntity;
+use podfetch_domain::podcast_settings::PodcastSettingsRepository;
 use podfetch_media::audio::Chapter;
 use podfetch_media::auto_download::{AutoDownload, DownloadRunner};
 use podfetch_media::catalog::{Catalog, MediaEpisode, MediaPodcast};
@@ -32,6 +32,7 @@ use podfetch_media::persistence::{DieselEpisodeFileRepository, DieselSponsorbloc
 use podfetch_media::rescan::EpisodeRescanner;
 use podfetch_media::settings::{MediaSettings, MediaSettingsSource};
 use podfetch_media::sponsorblock::{SponsorblockClient, SponsorblockService, SponsorblockSwitch};
+use podfetch_persistence::adapters::PodcastSettingsRepositoryImpl;
 use podfetch_persistence::db::database;
 use std::str::FromStr;
 use std::sync::Arc;
@@ -47,6 +48,19 @@ pub struct MediaServices {
     pub rescanner: Arc<EpisodeRescanner>,
     pub auto_download: Arc<AutoDownload>,
     pub library: Arc<MediaLibrary>,
+    pub episodes: Arc<crate::episodes::Episodes>,
+    pub podcast_settings: PodcastSettingsRepo,
+}
+
+/// The podcasts' own settings, as the media wiring reads them.
+pub type PodcastSettingsRepo = Arc<dyn PodcastSettingsRepository<Error = CustomError>>;
+
+fn own_settings(
+    repo: &PodcastSettingsRepo,
+    podcast_id: Uuid,
+) -> Result<Option<PodcastSetting>, CustomError> {
+    repo.get_settings(podcast_id)
+        .map(|setting| setting.map(Into::into))
 }
 
 impl MediaServices {
@@ -57,15 +71,35 @@ impl MediaServices {
         events: Arc<dyn MediaEvents>,
         broadcaster: crate::server::ChatServerHandle,
         http: reqwest::Client,
+        podcasts: Arc<crate::services::podcast::service::PodcastService>,
     ) -> Self {
-        let catalog_api: Arc<dyn CatalogApi> = Arc::new(LocalCatalog::new(database.clone()));
-        let catalog: Arc<dyn Catalog> = Arc::new(CatalogAdapter(catalog_api.clone()));
-        let media_settings: Arc<dyn MediaSettingsSource> =
-            Arc::new(SettingsAdapter(settings.clone()));
-        let settings_for_queue = settings.clone();
+        let podcast_settings: PodcastSettingsRepo =
+            Arc::new(PodcastSettingsRepositoryImpl::new(database.clone()));
         let files = Arc::new(EpisodeFileService::new(Arc::new(
             DieselEpisodeFileRepository::new(database.clone()),
         )));
+        let episodes = Arc::new(crate::episodes::Episodes::new(
+            database.clone(),
+            files.clone(),
+        ));
+        let catalog_api: Arc<dyn CatalogApi> = Arc::new(LocalCatalog::new(database.clone()));
+        let catalog: Arc<dyn Catalog> = Arc::new(CatalogAdapter {
+            api: catalog_api.clone(),
+            episodes: episodes.clone(),
+            chapters: Arc::new(PodcastEpisodeChapterService::new(Arc::new(
+                podfetch_catalog::persistence::chapter::PodcastEpisodeChapterRepositoryImpl::new(
+                    database.clone(),
+                ),
+            ))),
+        });
+        let media_settings: Arc<dyn MediaSettingsSource> = Arc::new(SettingsAdapter {
+            settings: settings.clone(),
+            podcast_settings: podcast_settings.clone(),
+        });
+        let settings_for_queue = SettingsAdapter {
+            settings: settings.clone(),
+            podcast_settings: podcast_settings.clone(),
+        };
         let sponsorblock = Arc::new(SponsorblockService::new(
             Arc::new(DieselSponsorblockRepository::new(database)),
             SponsorblockClient::new(http),
@@ -91,15 +125,20 @@ impl MediaServices {
             downloader.clone(),
             files.clone(),
             events,
-            Arc::new(UiFileListener(broadcaster)),
+            Arc::new(UiFileListener {
+                ui: broadcaster,
+                episodes: episodes.clone(),
+                podcasts,
+            }),
         ));
         let auto_download = Arc::new(AutoDownload::new(
             catalog.clone(),
-            Arc::new(SettingsAdapter(settings_for_queue)),
+            Arc::new(settings_for_queue),
             Arc::new(DownloadIfMissing {
                 catalog: catalog_api,
                 files: files.clone(),
                 library: library.clone(),
+                episodes: episodes.clone(),
             }),
         ));
         Self {
@@ -110,6 +149,16 @@ impl MediaServices {
             rescanner,
             auto_download,
             library,
+            episodes,
+            podcast_settings,
+        }
+    }
+
+    /// The transcripts' view of the downloaded episodes.
+    pub fn transcript_sources(&self) -> TranscriptSources {
+        TranscriptSources {
+            files: self.files.clone(),
+            podcast_settings: self.podcast_settings.clone(),
         }
     }
 }
@@ -138,6 +187,9 @@ pub fn auto_download_now(podcast_id: &str) -> Result<(), CustomError> {
                     common_infrastructure::error::ErrorSeverity::Error,
                 ))
             })?,
+        Arc::new(crate::services::podcast::service::PodcastService::new(
+            database(),
+        )),
     )
     .auto_download;
     auto_download.podcast_refreshed(podcast_id)?;
@@ -156,15 +208,18 @@ pub fn episode_files() -> EpisodeFileService {
 /// The cover file name in effect for the podcast; "image" if the settings
 /// can't be read.
 pub fn cover_filename(podcast_id: Uuid) -> String {
-    SettingsAdapter(Arc::new(SettingsService::shared()))
-        .for_podcast(&podcast_id.to_string())
-        .map_or_else(
-            |err| {
-                tracing::warn!("Could not resolve the cover file name: {err}");
-                "image".to_string()
-            },
-            |settings| settings.cover_filename,
-        )
+    SettingsAdapter {
+        settings: Arc::new(SettingsService::shared()),
+        podcast_settings: Arc::new(PodcastSettingsRepositoryImpl::new(database())),
+    }
+    .for_podcast(&podcast_id.to_string())
+    .map_or_else(
+        |err| {
+            tracing::warn!("Could not resolve the cover file name: {err}");
+            "image".to_string()
+        },
+        |settings| settings.cover_filename,
+    )
 }
 
 // ── Translation ─────────────────────────────────────────────────────────
@@ -220,35 +275,46 @@ fn parse_id(id: &str) -> Result<Uuid, CustomError> {
 /// The catalog as the media library reaches it.
 /// Reads go through the catalog's API; the commands still through the
 /// episode use case until it moves into the catalog crate (step 5.3c).
-pub struct CatalogAdapter(pub Arc<dyn CatalogApi>);
+pub struct CatalogAdapter {
+    api: Arc<dyn CatalogApi>,
+    episodes: Arc<crate::episodes::Episodes>,
+    chapters: Arc<PodcastEpisodeChapterService>,
+}
 
 fn not_found() -> CustomError {
     CustomErrorInner::NotFound(ErrorSeverity::Warning).into()
 }
 
-fn media_episodes(episodes: Vec<PodcastEpisodeDomain>) -> Result<Vec<MediaEpisode>, CustomError> {
-    Ok(crate::episodes::with_files(episodes)?
-        .iter()
-        .map(media_episode)
-        .collect())
+impl CatalogAdapter {
+    fn media_episodes(
+        &self,
+        episodes: Vec<PodcastEpisodeDomain>,
+    ) -> Result<Vec<MediaEpisode>, CustomError> {
+        Ok(self
+            .episodes
+            .with_files(episodes)?
+            .iter()
+            .map(media_episode)
+            .collect())
+    }
 }
 
 impl Catalog for CatalogAdapter {
     fn podcast(&self, podcast_id: &str) -> Result<MediaPodcast, CustomError> {
         let podcast = self
-            .0
+            .api
             .podcast(parse_id(podcast_id)?)?
             .ok_or_else(not_found)?;
         Ok(media_podcast(&PodcastEntity::from(podcast)))
     }
 
     fn episodes_of_podcast(&self, podcast_id: &str) -> Result<Vec<MediaEpisode>, CustomError> {
-        media_episodes(self.0.episodes_of_podcast(parse_id(podcast_id)?)?)
+        self.media_episodes(self.api.episodes_of_podcast(parse_id(podcast_id)?)?)
     }
 
     fn latest_episodes(&self, podcast_id: &str, n: i32) -> Result<Vec<MediaEpisode>, CustomError> {
-        media_episodes(
-            self.0
+        self.media_episodes(
+            self.api
                 .latest_episodes(parse_id(podcast_id)?, i64::from(n))?,
         )
     }
@@ -258,16 +324,16 @@ impl Catalog for CatalogAdapter {
         podcast_id: &str,
         date_of_recording: &str,
     ) -> Result<usize, CustomError> {
-        crate::episodes::episodes()
+        self.episodes
             .get_position_of_episode(date_of_recording, parse_id(podcast_id)?)
     }
 
     fn episode_count(&self, podcast_id: &str) -> Result<usize, CustomError> {
-        crate::episodes::episodes().get_total_episode_count(parse_id(podcast_id)?)
+        self.episodes.get_total_episode_count(parse_id(podcast_id)?)
     }
 
     fn track_number(&self, podcast_id: &str, date_of_recording: &str) -> Result<i64, CustomError> {
-        crate::episodes::episodes()
+        self.episodes
             .get_track_number_for_episode(parse_id(podcast_id)?, date_of_recording)
     }
 
@@ -276,16 +342,17 @@ impl Catalog for CatalogAdapter {
     }
 
     fn set_numbered(&self, episode: &MediaEpisode, numbered: bool) -> Result<(), CustomError> {
-        crate::episodes::episodes()
+        self.episodes
             .update_episode_numbering_processed(numbered, &episode.episode_id)
     }
 
     fn set_duration(&self, episode: &MediaEpisode, seconds: i32) -> Result<(), CustomError> {
-        crate::episodes::episodes().update_total_time(&episode.episode_id, seconds)
+        self.episodes
+            .update_total_time(&episode.episode_id, seconds)
     }
 
     fn save_chapter(&self, episode: &MediaEpisode, chapter: &Chapter) -> Result<(), CustomError> {
-        PodcastEpisodeChapterService::default_service().save_chapter(chapter, &episode.id)
+        self.chapters.save_chapter(chapter, &episode.id)
     }
 
     fn set_podcast_image(
@@ -298,20 +365,23 @@ impl Catalog for CatalogAdapter {
 }
 
 /// The settings the media library works by, for one podcast.
-pub struct SettingsAdapter(pub Arc<SettingsService>);
+pub struct SettingsAdapter {
+    pub settings: Arc<SettingsService>,
+    pub podcast_settings: PodcastSettingsRepo,
+}
 
 impl MediaSettingsSource for SettingsAdapter {
     fn for_podcast(&self, podcast_id: &str) -> Result<MediaSettings, CustomError> {
-        let global = self.0.get_settings()?.ok_or_else(|| {
+        let global = self.settings.get_settings()?.ok_or_else(|| {
             tracing::error!("Global settings are missing");
             CustomError::from(CustomErrorInner::Unknown(ErrorSeverity::Error))
         })?;
-        let own = PodcastSettingsService::get_settings_for_podcast(parse_id(podcast_id)?)?;
+        let own = own_settings(&self.podcast_settings, parse_id(podcast_id)?)?;
         Ok(resolve_media_settings(&global, own.as_ref()))
     }
 
     fn max_parallel_downloads(&self) -> Result<usize, CustomError> {
-        Ok(self.0.get_settings()?.map_or(1, |settings| {
+        Ok(self.settings.get_settings()?.map_or(1, |settings| {
             settings.max_parallel_downloads.max(1) as usize
         }))
     }
@@ -369,22 +439,19 @@ impl SponsorblockSwitch for SettingsSponsorblockSwitch {
 
 /// What the transcripts need to know about a downloaded episode: its audio
 /// path (this library's record) and the podcast's auto-transcribe setting.
-pub struct TranscriptSources;
+pub struct TranscriptSources {
+    files: Arc<EpisodeFileService>,
+    podcast_settings: PodcastSettingsRepo,
+}
 
 impl podfetch_transcripts::handlers::DownloadedEpisodes for TranscriptSources {
     fn audio_path(&self, episode_id: Uuid) -> Result<Option<String>, CustomError> {
-        Ok(episode_files()
-            .file(&episode_id.to_string())?
-            .file_episode_path)
+        Ok(self.files.file(&episode_id.to_string())?.file_episode_path)
     }
 
     fn auto_transcribe(&self, podcast_id: Uuid) -> Result<bool, CustomError> {
-        Ok(
-            crate::services::podcast_settings::service::PodcastSettingsService::get_settings_for_podcast(
-                podcast_id,
-            )?
-            .is_some_and(|settings| settings.auto_transcribe),
-        )
+        Ok(own_settings(&self.podcast_settings, podcast_id)?
+            .is_some_and(|settings| settings.auto_transcribe))
     }
 }
 
@@ -407,6 +474,7 @@ pub struct DownloadIfMissing {
     catalog: Arc<dyn CatalogApi>,
     files: Arc<EpisodeFileService>,
     library: Arc<MediaLibrary>,
+    episodes: Arc<crate::episodes::Episodes>,
 }
 
 impl DownloadRunner for DownloadIfMissing {
@@ -422,7 +490,7 @@ impl DownloadRunner for DownloadIfMissing {
             .podcast(episode.podcast_id)?
             .ok_or_else(not_found)?;
         self.library.download_if_missing(
-            &media_episode(&crate::episodes::episodes().with_file(episode)?),
+            &media_episode(&self.episodes.with_file(episode)?),
             &media_podcast(&PodcastEntity::from(podcast)),
         )
     }
@@ -442,17 +510,20 @@ impl MediaEvents for BusEvents {
 }
 
 /// Tells the UI about files coming and going.
-struct UiFileListener(crate::server::ChatServerHandle);
+struct UiFileListener {
+    ui: crate::server::ChatServerHandle,
+    episodes: Arc<crate::episodes::Episodes>,
+    podcasts: Arc<crate::services::podcast::service::PodcastService>,
+}
 
 impl FileStateListener for UiFileListener {
     fn available(&self, episode_id: &str, podcast_id: &str) {
         let episode = parse_id(episode_id)
-            .and_then(|id| crate::episodes::episodes().get_podcast_episode_by_internal_id(id));
-        let podcast = parse_id(podcast_id)
-            .and_then(|id| crate::services::podcast::service::podcasts().get_podcast(id));
+            .and_then(|id| self.episodes.get_podcast_episode_by_internal_id(id));
+        let podcast = parse_id(podcast_id).and_then(|id| self.podcasts.get_podcast(id));
         match (episode, podcast) {
             (Ok(Some(episode)), Ok(podcast)) => {
-                self.0
+                self.ui
                     .broadcast_podcast_episode_offline_available(&episode, &podcast);
             }
             _ => tracing::warn!("Could not announce the download of episode {episode_id}"),
@@ -461,10 +532,10 @@ impl FileStateListener for UiFileListener {
 
     fn removed(&self, episode_id: &str) {
         match parse_id(episode_id)
-            .and_then(|id| crate::episodes::episodes().get_podcast_episode_by_internal_id(id))
+            .and_then(|id| self.episodes.get_podcast_episode_by_internal_id(id))
         {
             Ok(Some(episode)) => {
-                self.0.broadcast_podcast_episode_deleted_locally(&episode);
+                self.ui.broadcast_podcast_episode_deleted_locally(&episode);
             }
             _ => tracing::warn!("Could not announce the removal of episode {episode_id}"),
         }
@@ -474,11 +545,9 @@ impl FileStateListener for UiFileListener {
 /// Removes the files of episodes older than the podcast's cleanup
 /// period (its own setting, `days_from_settings` otherwise). Episodes a
 /// user marked as favorite keep their files.
-pub fn cleanup_old_episodes(
-    library: &podfetch_media::library::MediaLibrary,
-    days_from_settings: i32,
-) {
-    let Ok(podcasts) = crate::services::podcast::service::podcasts().get_all_podcasts_raw() else {
+pub fn cleanup_old_episodes(state: &crate::app_state::AppState, days_from_settings: i32) {
+    let library = &state.media.library;
+    let Ok(podcasts) = state.podcasts.get_all_podcasts_raw() else {
         return;
     };
 
@@ -486,8 +555,7 @@ pub fn cleanup_old_episodes(
         let Ok(p_uuid) = crate::episodes::parse_id(&p.id) else {
             continue;
         };
-        let Ok(podcast_settings) = crate::services::podcast_settings::service::PodcastSettingsService::get_settings_for_podcast(p_uuid)
-        else {
+        let Ok(podcast_settings) = state.podcast_settings_service.get_settings(p_uuid) else {
             continue;
         };
         let days = match podcast_settings {
@@ -497,18 +565,20 @@ pub fn cleanup_old_episodes(
             _ => days_from_settings,
         };
 
-        let old_podcast_episodes =
-            match crate::episodes::episodes().get_podcast_episodes_older_than_days(days, p_uuid) {
-                Ok(episodes) => episodes,
-                Err(err) => {
-                    tracing::error!(
-                        "Error loading old podcast episodes for podcast {}: {}",
-                        p.id,
-                        err
-                    );
-                    continue;
-                }
-            };
+        let old_podcast_episodes = match state
+            .episodes
+            .get_podcast_episodes_older_than_days(days, p_uuid)
+        {
+            Ok(episodes) => episodes,
+            Err(err) => {
+                tracing::error!(
+                    "Error loading old podcast episodes for podcast {}: {}",
+                    p.id,
+                    err
+                );
+                continue;
+            }
+        };
 
         tracing::info!("Cleaning up {} old episodes", old_podcast_episodes.len());
         for old_podcast_episode in old_podcast_episodes {
@@ -519,7 +589,10 @@ pub fn cleanup_old_episodes(
                     continue;
                 }
             };
-            match crate::library::favorite_episodes().is_liked_by_someone(episode_id) {
+            match state
+                .favorite_podcast_episode_service
+                .is_liked_by_someone(episode_id)
+            {
                 Ok(true) => {
                     continue;
                 }
