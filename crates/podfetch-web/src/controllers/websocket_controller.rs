@@ -12,7 +12,6 @@ use crate::url_rewriting::resolve_server_url_from_headers;
 use chrono::DateTime;
 use common_infrastructure::error::ErrorSeverity::Warning;
 use common_infrastructure::error::{CustomError, CustomErrorInner};
-use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 use podfetch_library::domain::favorite_podcast_episode::FavoritePodcastEpisode;
 use podfetch_transcripts::domain::TranscriptStatus;
 use rss::extension::itunes::{
@@ -50,7 +49,7 @@ pub async fn get_rss_feed(
 ) -> Result<impl IntoResponse, CustomError> {
     let server_url = resolve_server_url_from_headers(&headers);
     // If http basic is enabled, we need to check if the api key is valid
-    if ENVIRONMENT_SERVICE.http_basic || ENVIRONMENT_SERVICE.oidc_configured {
+    if state.environment.http_basic || state.environment.oidc_configured {
         let api_key = api_key
             .as_ref()
             .and_then(|q| q.api_key.as_deref())
@@ -205,7 +204,7 @@ pub async fn get_rss_feed_for_podcast(
 ) -> Result<impl IntoResponse, CustomError> {
     let server_url = resolve_server_url_from_headers(&headers);
     // If http basic is enabled, we need to check if the api key is valid
-    if ENVIRONMENT_SERVICE.http_basic || ENVIRONMENT_SERVICE.oidc_configured {
+    if state.environment.http_basic || state.environment.oidc_configured {
         let api_key = api_key
             .as_ref()
             .and_then(|q| q.api_key.as_deref())

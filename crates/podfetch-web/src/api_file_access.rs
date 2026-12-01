@@ -7,7 +7,6 @@ use axum::response::Response;
 use axum_extra::extract::OptionalQuery;
 use common_infrastructure::error::ErrorSeverity::{Info, Warning};
 use common_infrastructure::error::{CustomError, CustomErrorInner};
-use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 
 pub async fn check_permissions_for_files(
     State(state): State<AppState>,
@@ -20,7 +19,7 @@ pub async fn check_permissions_for_files(
     check_file_access(
         req.uri().path(),
         request,
-        ENVIRONMENT_SERVICE.any_auth_enabled,
+        state.environment.any_auth_enabled,
         &server_url,
         |api_key| state.user_auth_service.is_api_key_valid(api_key),
         |path| {

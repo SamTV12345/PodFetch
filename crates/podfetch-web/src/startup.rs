@@ -312,15 +312,15 @@ fn get_private_api(state: AppState) -> OpenApiRouter {
         .merge(get_transcript_router().with_state(state.clone()))
         .merge(get_user_router().with_state(state.clone()));
 
-    if ENVIRONMENT_SERVICE.mopidy_integration_enabled {
+    if state.environment.mopidy_integration_enabled {
         router = router.merge(get_mopidy_router().with_state(state.clone()));
     }
 
-    if ENVIRONMENT_SERVICE.http_basic {
+    if state.environment.http_basic {
         router.layer(from_fn_with_state(state.clone(), handle_basic_auth))
-    } else if ENVIRONMENT_SERVICE.oidc_configured {
+    } else if state.environment.oidc_configured {
         router.layer(from_fn_with_state(state.clone(), handle_oidc_auth))
-    } else if ENVIRONMENT_SERVICE.reverse_proxy {
+    } else if state.environment.reverse_proxy {
         router.layer(from_fn_with_state(state.clone(), handle_proxy_auth))
     } else {
         router.layer(from_fn_with_state(state, handle_no_auth))
@@ -330,7 +330,8 @@ fn get_private_api(state: AppState) -> OpenApiRouter {
 /// Builds the full router (API, UI, socket.io, API docs) for `state`.
 /// Bootstrapping the database is [`crate::application::Application::build`]'s job.
 pub(crate) fn build_router(state: AppState) -> Router {
-    let sub_dir = ENVIRONMENT_SERVICE
+    let sub_dir = state
+        .environment
         .sub_directory
         .clone()
         .unwrap_or("/".to_string());
@@ -340,6 +341,8 @@ pub(crate) fn build_router(state: AppState) -> Router {
     let auth_service = state.user_auth_service.clone();
     let auth_service_main = state.user_auth_service.clone();
     let abs_login_service = state.audiobookshelf_login_service.clone();
+    let abs_enabled = state.environment.audiobookshelf_integration_enabled;
+    let any_auth_enabled = state.environment.any_auth_enabled;
     io.ns("/", move |socket: SocketRef| {
         let auth_service = auth_service.clone();
         let abs_login_service = abs_login_service.clone();
@@ -348,18 +351,16 @@ pub(crate) fn build_router(state: AppState) -> Router {
             // emit `socket.emit('auth', <token>)`. We install that handler
             // here so the default namespace serves both PodFetch's own UI
             // (query-auth-based) and the audiobookshelf clients (event-auth).
-            if ENVIRONMENT_SERVICE.audiobookshelf_integration_enabled {
+            if abs_enabled {
                 crate::audiobookshelf_api::socket_io::gateway::install_auth_handler(
                     &socket,
                     abs_login_service.clone(),
                 );
             }
-            if ENVIRONMENT_SERVICE.any_auth_enabled
-                && !is_socket_authenticated(&socket, &auth_service)
-            {
+            if any_auth_enabled && !is_socket_authenticated(&socket, &auth_service) {
                 // Audiobookshelf clients arrive without query auth; give them a
                 // grace window to send the `auth` event before disconnecting.
-                if !ENVIRONMENT_SERVICE.audiobookshelf_integration_enabled {
+                if !abs_enabled {
                     tracing::warn!(
                         "Rejecting unauthenticated WebSocket connection {}",
                         socket.id
@@ -379,9 +380,7 @@ pub(crate) fn build_router(state: AppState) -> Router {
     io.ns("/".to_owned() + MAIN_ROOM, move |socket: SocketRef| {
         let auth_service = auth_service_main.clone();
         async move {
-            if ENVIRONMENT_SERVICE.any_auth_enabled
-                && !is_socket_authenticated(&socket, &auth_service)
-            {
+            if any_auth_enabled && !is_socket_authenticated(&socket, &auth_service) {
                 tracing::warn!(
                     "Rejecting unauthenticated WebSocket connection {} to main room",
                     socket.id
@@ -392,13 +391,12 @@ pub(crate) fn build_router(state: AppState) -> Router {
             info!("Socket connected to main room");
         }
     });
-    if ENVIRONMENT_SERVICE.audiobookshelf_integration_enabled {
+    if state.environment.audiobookshelf_integration_enabled {
         // Audiobookshelf event-based `auth` handler is installed in the `/`
         // namespace handler above (mobile apps don't connect to custom NSs).
         start_audiobookshelf_file_watcher(&state);
     }
-    if ENVIRONMENT_SERVICE.mopidy_integration_enabled
-        && tokio::runtime::Handle::try_current().is_ok()
+    if state.environment.mopidy_integration_enabled && tokio::runtime::Handle::try_current().is_ok()
     {
         // Take the receiver once (try_lock is uncontended at startup) and spawn
         // the consumer that drives Mopidy status into the cast orchestrator.

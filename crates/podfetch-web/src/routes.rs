@@ -31,7 +31,6 @@ use axum::Json;
 use axum::http::HeaderMap;
 use axum::middleware::from_fn_with_state;
 use axum::routing::{get, put};
-use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 use utoipa_axum::router::OpenApiRouter;
 
 pub async fn get_client_parametrization(headers: HeaderMap) -> Json<ClientParametrization> {
@@ -45,10 +44,7 @@ pub fn get_client_parametrization_router() -> OpenApiRouter {
 }
 
 pub fn global_routes(state: AppState, api_config: OpenApiRouter) -> OpenApiRouter {
-    let base_path = ENVIRONMENT_SERVICE
-        .sub_directory
-        .clone()
-        .unwrap_or_default();
+    let base_path = state.environment.sub_directory.clone().unwrap_or_default();
     let service = api_config;
 
     let inner = OpenApiRouter::new()
@@ -61,7 +57,7 @@ pub fn global_routes(state: AppState, api_config: OpenApiRouter) -> OpenApiRoute
         OpenApiRouter::new().nest(&base_path, inner)
     };
 
-    if ENVIRONMENT_SERVICE.gpodder_integration_enabled {
+    if state.environment.gpodder_integration_enabled {
         let gpodder_session = from_fn_with_state(state.clone(), handle_cookie_session);
 
         router = router
@@ -94,7 +90,7 @@ pub fn global_routes(state: AppState, api_config: OpenApiRouter) -> OpenApiRoute
             );
     }
 
-    if ENVIRONMENT_SERVICE.audiobookshelf_integration_enabled {
+    if state.environment.audiobookshelf_integration_enabled {
         // Audiobookshelf-compatible surface. Endpoints sit at root paths so the
         // official mobile apps (which hardcode `/login`, `/api/...`, `/public/...`,
         // `/hls/...`, `/socket.io/`) work without a path prefix.
