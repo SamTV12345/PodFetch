@@ -91,7 +91,8 @@ pub async fn get_podcast_episode_by_id(
     Extension(api_key): Extension<FeedApiKey>,
     headers: HeaderMap,
 ) -> Result<Json<PodcastEpisodeWithHistory>, CustomError> {
-    let server_url = resolve_server_url_from_headers(&headers);
+    let server_url =
+        resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
     let requester_username = requester.username.clone();
     let episode_with_history = web_get_episode_with_history(
         &id,
@@ -140,7 +141,8 @@ pub async fn find_all_podcast_episodes_of_podcast(
     last_podcast_episode: Query<OptionalId>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<PodcastEpisodeWithHistory>>, CustomError> {
-    let server_url = resolve_server_url_from_headers(&headers);
+    let server_url =
+        resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
     let podcast_uuid = resolve_podcast_uuid(&state.podcasts, &id)?;
     let mapped_podcasts = web_get_podcast_episodes_with_history(
         podcast_uuid,
@@ -215,7 +217,8 @@ pub async fn get_timeline(
     Query(favored_only): Query<TimelineQueryParams>,
     headers: HeaderMap,
 ) -> Result<Json<TimeLinePodcastItem>, CustomError> {
-    let server_url = resolve_server_url_from_headers(&headers);
+    let server_url =
+        resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
     let res = TimelineItem::get_timeline(
         &state,
         requester,

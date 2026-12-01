@@ -59,7 +59,8 @@ pub async fn get_last_watched(
     Extension(api_key): Extension<FeedApiKey>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<LastWatchedItem>>, CustomError> {
-    let server_url = resolve_server_url_from_headers(&headers);
+    let server_url =
+        resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
     let episodes = watchtime::get_last_watched(
         state.watchtime_service.as_ref(),
         &requester,

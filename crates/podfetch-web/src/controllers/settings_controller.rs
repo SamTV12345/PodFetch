@@ -190,7 +190,8 @@ pub async fn get_opml(
             rssfeed: podcast.rssfeed,
         })
         .collect();
-    let server_url = resolve_server_url_from_headers(&headers);
+    let server_url =
+        resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
     let xml = settings::build_opml(
         podcasts_found,
         Mode::from(type_of),

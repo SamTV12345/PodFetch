@@ -6,13 +6,19 @@ use axum::routing::get;
 use common_infrastructure::error::CustomError;
 use utoipa_axum::router::OpenApiRouter;
 
-pub async fn get_manifest(headers: HeaderMap) -> Result<Json<Manifest>, CustomError> {
-    let server_url = resolve_server_url_from_headers(&headers);
+pub async fn get_manifest(
+    axum::extract::State(state): axum::extract::State<crate::app_state::AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Manifest>, CustomError> {
+    let server_url =
+        resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
     Ok(Json(build_manifest(&server_url)))
 }
 
-pub fn get_manifest_router() -> OpenApiRouter {
-    OpenApiRouter::new().route("/manifest.json", get(get_manifest))
+pub fn get_manifest_router(state: crate::app_state::AppState) -> OpenApiRouter {
+    OpenApiRouter::new()
+        .route("/manifest.json", get(get_manifest))
+        .with_state(state)
 }
 
 #[cfg(test)]
@@ -117,7 +123,13 @@ mod tests {
     #[tokio::test]
     #[serial]
     async fn test_get_manifest_direct_handler_without_headers_uses_empty_fallback() {
-        let response = super::get_manifest(HeaderMap::new()).await.unwrap();
+        let _server = handle_test_startup().await;
+        let response = super::get_manifest(
+            axum::extract::State(crate::test_support::tests::app_state()),
+            HeaderMap::new(),
+        )
+        .await
+        .unwrap();
         // With no headers, resolve_server_url_from_headers returns empty;
         // start_url is "ui/" (no scheme/host).
         assert_eq!(response.0.start_url, "ui/");

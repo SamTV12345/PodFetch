@@ -212,7 +212,10 @@ pub async fn get_invite_link(
     Path(invite_id): Path<String>,
     requester: Extension<User>,
 ) -> Result<String, CustomError> {
-    let server_url = crate::url_rewriting::resolve_server_url_from_headers(&headers);
+    let server_url = crate::url_rewriting::resolve_server_url_from_headers(
+        &headers,
+        state.environment.sub_directory.as_deref(),
+    );
     invite::get_invite_link(
         state.invite_service.as_ref(),
         requester.is_admin(),

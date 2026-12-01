@@ -33,14 +33,20 @@ use axum::middleware::from_fn_with_state;
 use axum::routing::{get, put};
 use utoipa_axum::router::OpenApiRouter;
 
-pub async fn get_client_parametrization(headers: HeaderMap) -> Json<ClientParametrization> {
-    let server_url = resolve_server_url_from_headers(&headers);
+pub async fn get_client_parametrization(
+    axum::extract::State(state): axum::extract::State<crate::app_state::AppState>,
+    headers: HeaderMap,
+) -> Json<ClientParametrization> {
+    let server_url =
+        resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
     let answer = build_client_parametrization(&server_url);
     Json(answer)
 }
 
-pub fn get_client_parametrization_router() -> OpenApiRouter {
-    OpenApiRouter::new().route("/clientconfig.json", get(get_client_parametrization))
+pub fn get_client_parametrization_router(state: crate::app_state::AppState) -> OpenApiRouter {
+    OpenApiRouter::new()
+        .route("/clientconfig.json", get(get_client_parametrization))
+        .with_state(state)
 }
 
 pub fn global_routes(state: AppState, api_config: OpenApiRouter) -> OpenApiRouter {
@@ -48,7 +54,7 @@ pub fn global_routes(state: AppState, api_config: OpenApiRouter) -> OpenApiRoute
     let service = api_config;
 
     let inner = OpenApiRouter::new()
-        .merge(get_client_parametrization_router())
+        .merge(get_client_parametrization_router(state.clone()))
         .merge(service);
 
     let mut router = if base_path.is_empty() || base_path == "/" {

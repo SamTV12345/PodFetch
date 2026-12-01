@@ -26,7 +26,8 @@ pub async fn get_stats_overview(
     Query(params): Query<StatsOverviewQueryParams>,
     headers: HeaderMap,
 ) -> Result<Json<StatsOverview>, CustomError> {
-    let server_url = resolve_server_url_from_headers(&headers);
+    let server_url =
+        resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
     let mut stats =
         stats::get_stats_overview(state.stats_service.as_ref(), requester.id.as_uuid(), params)
             .map_err(map_stats_error)?;
