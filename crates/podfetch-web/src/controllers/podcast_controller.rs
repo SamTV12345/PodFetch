@@ -631,7 +631,12 @@ pub async fn delete_podcast(
 
     if let Some(files) = files {
         let directory = files.podcast.directory_name.clone();
-        match tokio::task::spawn_blocking(move || FileService::remove_podcast_files(&files)).await {
+        let environment = state.environment.clone();
+        match tokio::task::spawn_blocking(move || {
+            FileService::remove_podcast_files(&environment, &files)
+        })
+        .await
+        {
             Ok(Ok(())) => {}
             // The podcast is gone; leftover files must not turn that into an
             // error the user can't act on (the podcast can't be deleted twice).

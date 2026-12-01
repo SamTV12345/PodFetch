@@ -1,9 +1,9 @@
 use crate::file_handler::resolve_file_handler_type;
 use crate::{FileRequest, LocalStorageBackend, S3StorageBackend, StorageError};
 use common_infrastructure::config::FileHandlerType;
+use common_infrastructure::config::{EnvironmentService, S3Config};
 use common_infrastructure::error::ErrorSeverity::Critical;
 use common_infrastructure::error::{CustomError, CustomErrorInner, map_io_error};
-use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 use std::borrow::Cow;
 use std::future::Future;
 use std::pin::Pin;
@@ -23,11 +23,40 @@ pub struct PodcastFileInfo {
     pub download_location: Option<String>,
 }
 
-pub struct FileHandleWrapper;
+/// The configured storage: local disk and S3.
+#[derive(Clone)]
+pub struct FileHandleWrapper {
+    s3: S3Config,
+    default_handler: FileHandlerType,
+}
 
 impl FileHandleWrapper {
-    fn s3_backend() -> S3StorageBackend {
-        S3StorageBackend::new(ENVIRONMENT_SERVICE.s3_config.clone())
+    pub fn new(s3: S3Config, default_handler: FileHandlerType) -> Self {
+        Self {
+            s3,
+            default_handler,
+        }
+    }
+
+    pub fn from_environment(environment: &EnvironmentService) -> Self {
+        Self::new(
+            environment.s3_config.clone(),
+            environment.default_file_handler.clone(),
+        )
+    }
+
+    /// Local storage only, no S3 configured.
+    pub fn local() -> Self {
+        Self::new(S3Config::default(), FileHandlerType::Local)
+    }
+
+    /// Where new files go unless a podcast says otherwise.
+    pub fn default_handler(&self) -> &FileHandlerType {
+        &self.default_handler
+    }
+
+    fn s3_backend(&self) -> S3StorageBackend {
+        S3StorageBackend::new(self.s3.clone())
     }
 
     fn map_storage_error(error: StorageError) -> CustomError {
@@ -40,6 +69,7 @@ impl FileHandleWrapper {
     }
 
     pub fn write_file(
+        &self,
         path: &str,
         content: &mut [u8],
         download_location: &FileHandlerType,
@@ -48,13 +78,15 @@ impl FileHandleWrapper {
             FileHandlerType::Local => {
                 LocalStorageBackend::write_file(path, content).map_err(Self::map_storage_error)
             }
-            FileHandlerType::S3 => Self::s3_backend()
+            FileHandlerType::S3 => self
+                .s3_backend()
                 .write_file(path, content)
                 .map_err(Self::map_storage_error),
         }
     }
 
     pub fn write_file_async<'a>(
+        &self,
         path: &'a str,
         content: &'a mut [u8],
         download_location: &FileHandlerType,
@@ -66,7 +98,7 @@ impl FileHandleWrapper {
                     .map_err(Self::map_storage_error)
             }),
             FileHandlerType::S3 => {
-                let backend = Self::s3_backend();
+                let backend = self.s3_backend();
                 Box::pin(async move {
                     backend
                         .write_file_async(path, content)
@@ -77,29 +109,40 @@ impl FileHandleWrapper {
         }
     }
 
-    pub fn create_dir(path: &str, download_location: &FileHandlerType) -> Result<(), CustomError> {
+    pub fn create_dir(
+        &self,
+        path: &str,
+        download_location: &FileHandlerType,
+    ) -> Result<(), CustomError> {
         match download_location {
             FileHandlerType::Local => {
                 LocalStorageBackend::create_dir(path).map_err(Self::map_storage_error)
             }
-            FileHandlerType::S3 => Self::s3_backend()
+            FileHandlerType::S3 => self
+                .s3_backend()
                 .create_dir(path)
                 .map_err(Self::map_storage_error),
         }
     }
 
-    pub fn path_exists(path: &str, req: FileRequest, download_location: &FileHandlerType) -> bool {
+    pub fn path_exists(
+        &self,
+        path: &str,
+        req: FileRequest,
+        download_location: &FileHandlerType,
+    ) -> bool {
         match download_location {
             FileHandlerType::Local => LocalStorageBackend::path_exists(path),
-            FileHandlerType::S3 => Self::s3_backend().path_exists(path, req),
+            FileHandlerType::S3 => self.s3_backend().path_exists(path, req),
         }
     }
 
     pub fn remove_dir(
+        &self,
         podcast: &PodcastFileInfo,
         episodes: &[EpisodeFileInfo],
     ) -> Result<(), CustomError> {
-        match resolve_file_handler_type(podcast.download_location.clone()) {
+        match resolve_file_handler_type(podcast.download_location.clone(), &self.default_handler) {
             FileHandlerType::Local => {
                 match LocalStorageBackend::remove_dir(&podcast.directory_name) {
                     Ok(()) => {}
@@ -117,16 +160,16 @@ impl FileHandleWrapper {
                     Err(err) => return Err(Self::map_storage_error(err)),
                 }
                 // Local episode files went away with the directory.
-                Self::remove_episode_files(episodes, false);
+                self.remove_episode_files(episodes, false);
             }
             FileHandlerType::S3 => {
                 // Not percent-encoded UTF-8? Then the stored value is the key.
                 let image_url = urlencoding::decode(&podcast.image_url)
                     .map_or_else(|_| podcast.image_url.clone(), Cow::into_owned);
-                Self::s3_backend()
+                self.s3_backend()
                     .remove_file(&image_url)
                     .map_err(Self::map_storage_error)?;
-                Self::remove_episode_files(episodes, true);
+                self.remove_episode_files(episodes, true);
             }
         }
         Ok(())
@@ -134,7 +177,7 @@ impl FileHandleWrapper {
 
     /// Best-effort removal of episode files and images; failures are logged.
     /// S3 files are always removed, local ones only if `include_local`.
-    fn remove_episode_files(episodes: &[EpisodeFileInfo], include_local: bool) {
+    fn remove_episode_files(&self, episodes: &[EpisodeFileInfo], include_local: bool) {
         for episode in episodes {
             let Some(location) = episode.download_location.as_deref() else {
                 continue;
@@ -148,7 +191,7 @@ impl FileHandleWrapper {
                 .flatten()
             {
                 let result = if is_s3 {
-                    Self::s3_backend().remove_file(path)
+                    self.s3_backend().remove_file(path)
                 } else {
                     LocalStorageBackend::remove_file(path)
                 };
@@ -159,18 +202,24 @@ impl FileHandleWrapper {
         }
     }
 
-    pub fn remove_file(path: &str, download_location: &FileHandlerType) -> Result<(), CustomError> {
+    pub fn remove_file(
+        &self,
+        path: &str,
+        download_location: &FileHandlerType,
+    ) -> Result<(), CustomError> {
         match download_location {
             FileHandlerType::Local => {
                 LocalStorageBackend::remove_file(path).map_err(Self::map_storage_error)
             }
-            FileHandlerType::S3 => Self::s3_backend()
+            FileHandlerType::S3 => self
+                .s3_backend()
                 .remove_file(path)
                 .map_err(Self::map_storage_error),
         }
     }
 
     pub fn rename_file(
+        &self,
         src: &str,
         dst: &str,
         download_location: &FileHandlerType,
@@ -206,7 +255,9 @@ mod tests {
         let missing = std::env::temp_dir().join(format!("podfetch-missing-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&missing);
         assert!(
-            FileHandleWrapper::remove_dir(&local_podcast(missing.to_str().unwrap()), &[]).is_ok()
+            FileHandleWrapper::local()
+                .remove_dir(&local_podcast(missing.to_str().unwrap()), &[])
+                .is_ok()
         );
     }
 
@@ -215,7 +266,9 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("podfetch-existing-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("sub")).unwrap();
         std::fs::write(dir.join("sub").join("file.mp3"), b"x").unwrap();
-        FileHandleWrapper::remove_dir(&local_podcast(dir.to_str().unwrap()), &[]).unwrap();
+        FileHandleWrapper::local()
+            .remove_dir(&local_podcast(dir.to_str().unwrap()), &[])
+            .unwrap();
         assert!(!dir.exists());
     }
 }

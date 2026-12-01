@@ -1,12 +1,15 @@
 use common_infrastructure::config::FileHandlerType;
-use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 
 pub use crate::FileRequest;
 pub use common_infrastructure::config::FileHandlerType as FileHandlerTypeReExport;
 
-pub fn resolve_file_handler_type(value: Option<String>) -> FileHandlerType {
+/// The stored handler, `default` when none was stored.
+pub fn resolve_file_handler_type(
+    value: Option<String>,
+    default: &FileHandlerType,
+) -> FileHandlerType {
     match value {
         Some(val) => FileHandlerType::from_stored(&val),
-        None => ENVIRONMENT_SERVICE.default_file_handler.clone(),
+        None => default.clone(),
     }
 }

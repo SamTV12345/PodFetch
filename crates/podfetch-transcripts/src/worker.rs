@@ -177,7 +177,7 @@ mod tests {
     };
     use axum::Router;
     use axum::routing::post;
-    use common_infrastructure::config::FileHandlerType;
+
     use common_infrastructure::config::TranscriptionConfig;
     use common_infrastructure::db::Database;
     use diesel::prelude::*;
@@ -378,7 +378,7 @@ mod tests {
         TranscriptService::new(
             Arc::new(PodcastEpisodeTranscriptRepositoryImpl::new(database())),
             Arc::new(TranscriptionJobRepositoryImpl::new(database())),
-            FileHandlerType::Local,
+            podfetch_storage::FileHandleWrapper::local(),
             Arc::new(NoLanguages),
         )
     }

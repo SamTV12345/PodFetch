@@ -99,7 +99,7 @@ impl EpisodeRescanner {
             return Ok(());
         }
 
-        if !FileHandleWrapper::path_exists(
+        if !self.downloader.storage.path_exists(
             &current_audio_path,
             FileRequest::File,
             &download_location,
@@ -159,6 +159,7 @@ impl EpisodeRescanner {
             podcast = catalog.podcast(&episode.podcast_id)?;
             if let Some(new_cover) = shared_cover_fs_path(&podcast)
                 && Self::is_stale_shared_cover(
+                    &self.downloader.storage,
                     &working_image_path,
                     &new_cover,
                     &podcast.directory_name,
@@ -205,17 +206,19 @@ impl EpisodeRescanner {
             if target.filename != working_audio_path {
                 if let Some(parent) = Path::new(&target.filename).parent()
                     && let Some(parent_str) = parent.to_str()
-                    && !FileHandleWrapper::path_exists(
+                    && !self.downloader.storage.path_exists(
                         parent_str,
                         FileRequest::Directory,
                         &download_location,
                     )
                 {
-                    FileHandleWrapper::create_dir(parent_str, &download_location)?;
+                    self.downloader
+                        .storage
+                        .create_dir(parent_str, &download_location)?;
                 }
 
                 remember(&mut vacated_dirs, &working_audio_path);
-                FileHandleWrapper::rename_file(
+                self.downloader.storage.rename_file(
                     &working_audio_path,
                     &target.filename,
                     &download_location,
@@ -226,14 +229,14 @@ impl EpisodeRescanner {
 
             if !working_image_path.is_empty()
                 && target.image_filename != working_image_path
-                && FileHandleWrapper::path_exists(
+                && self.downloader.storage.path_exists(
                     &working_image_path,
                     FileRequest::File,
                     &download_location,
                 )
             {
                 remember(&mut vacated_dirs, &working_image_path);
-                FileHandleWrapper::rename_file(
+                self.downloader.storage.rename_file(
                     &working_image_path,
                     &target.image_filename,
                     &download_location,
@@ -275,7 +278,7 @@ impl EpisodeRescanner {
             // Only attempt embedding if the cover file we'd read actually
             // exists; the downloader's helper unwraps on File::open.
             let cover_ok = final_image_path.is_empty()
-                || FileHandleWrapper::path_exists(
+                || self.downloader.storage.path_exists(
                     &final_image_path,
                     FileRequest::File,
                     &download_location,
@@ -328,7 +331,7 @@ impl EpisodeRescanner {
                     episode.episode_id,
                     final_image_path,
                 );
-            } else if !FileHandleWrapper::path_exists(
+            } else if !self.downloader.storage.path_exists(
                 &final_image_path,
                 FileRequest::File,
                 &download_location,
@@ -339,7 +342,11 @@ impl EpisodeRescanner {
                     episode.episode_id
                 );
             } else {
-                match FileHandleWrapper::remove_file(&final_image_path, &download_location) {
+                match self
+                    .downloader
+                    .storage
+                    .remove_file(&final_image_path, &download_location)
+                {
                     Ok(()) => {
                         stats.covers_consolidated += 1;
                         tracing::info!(
@@ -406,6 +413,7 @@ impl EpisodeRescanner {
     /// Whether `image_path` points at the podcast's shared cover under a
     /// previous cover filename that no longer exists on disk.
     fn is_stale_shared_cover(
+        storage: &FileHandleWrapper,
         image_path: &str,
         current_cover: &str,
         podcast_directory: &str,
@@ -425,8 +433,8 @@ impl EpisodeRescanner {
             .is_some_and(|stem| crate::nfo::writer::COVER_CANDIDATES.contains(&stem));
         in_podcast_dir
             && is_cover_name
-            && !FileHandleWrapper::path_exists(image_path, FileRequest::File, download_location)
-            && FileHandleWrapper::path_exists(current_cover, FileRequest::File, download_location)
+            && !storage.path_exists(image_path, FileRequest::File, download_location)
+            && storage.path_exists(current_cover, FileRequest::File, download_location)
     }
 
     fn compute_target_paths(
@@ -474,7 +482,7 @@ impl EpisodeRescanner {
             .build(|directory| -> Result<String, CustomError> {
                 if let Some(existing) = preferred_dir.as_ref()
                     && existing.starts_with(&directory)
-                    && FileHandleWrapper::path_exists(
+                    && self.downloader.storage.path_exists(
                         existing,
                         FileRequest::Directory,
                         &download_location,
@@ -482,7 +490,11 @@ impl EpisodeRescanner {
                 {
                     return Ok(existing.clone());
                 }
-                crate::download::episode_directory_available(&directory, podcast)
+                crate::download::episode_directory_available(
+                    &self.downloader.storage,
+                    &directory,
+                    podcast,
+                )
             })
     }
 
@@ -659,6 +671,7 @@ mod tests {
 
         // Old shared cover name, file renamed away -> stale.
         assert!(EpisodeRescanner::is_stale_shared_cover(
+            &FileHandleWrapper::local(),
             &format!("{podcast_dir}/image.jpg"),
             &new_cover,
             &podcast_dir,
@@ -666,6 +679,7 @@ mod tests {
         ));
         // Already the current cover.
         assert!(!EpisodeRescanner::is_stale_shared_cover(
+            &FileHandleWrapper::local(),
             &new_cover,
             &new_cover,
             &podcast_dir,
@@ -673,6 +687,7 @@ mod tests {
         ));
         // Per-episode cover in a subfolder is not the shared cover.
         assert!(!EpisodeRescanner::is_stale_shared_cover(
+            &FileHandleWrapper::local(),
             &format!("{podcast_dir}/Episode 1/image.jpg"),
             &new_cover,
             &podcast_dir,
@@ -680,6 +695,7 @@ mod tests {
         ));
         // A per-episode cover named like the episode is left alone.
         assert!(!EpisodeRescanner::is_stale_shared_cover(
+            &FileHandleWrapper::local(),
             &format!("{podcast_dir}/Episode 1.jpg"),
             &new_cover,
             &podcast_dir,
@@ -688,6 +704,7 @@ mod tests {
         // Old name still exists on disk -> nothing to repoint.
         std::fs::write(format!("{podcast_dir}/image.jpg"), b"jpg").unwrap();
         assert!(!EpisodeRescanner::is_stale_shared_cover(
+            &FileHandleWrapper::local(),
             &format!("{podcast_dir}/image.jpg"),
             &new_cover,
             &podcast_dir,

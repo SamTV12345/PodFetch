@@ -109,7 +109,7 @@ impl MediaServices {
         let nfo = Arc::new(NfoWriter::new(
             catalog.clone(),
             media_settings.clone(),
-            environment.default_file_handler.clone(),
+            podfetch_storage::FileHandleWrapper::from_environment(&environment),
         ));
         let downloader = Arc::new(Downloader::new(
             environment,
