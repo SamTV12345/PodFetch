@@ -10,7 +10,6 @@ use common_infrastructure::error::{
 };
 use podfetch_identity::api::Principal;
 
-use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 fn get_size(path: &str) -> Result<u64, std::io::Error> {
     let mut total: u64 = 0;
     let path = std::path::Path::new(path);
@@ -48,6 +47,7 @@ body = SysExtraInfo)),
 tag="sys"
 )]
 pub async fn get_sys_info(
+    State(state): State<AppState>,
     Extension(requester): Extension<Principal>,
 ) -> Result<Json<SysExtraInfo>, CustomError> {
     if !requester.is_admin() {
@@ -62,14 +62,13 @@ pub async fn get_sys_info(
     sys.refresh_all();
     sys.refresh_cpu_all();
 
-    let podcast_byte_size =
-        get_size(&ENVIRONMENT_SERVICE.default_podfetch_folder).map_err(|e| {
-            common_infrastructure::error::map_io_error(
-                e,
-                Some(ENVIRONMENT_SERVICE.default_podfetch_folder.clone()),
-                ErrorSeverity::Critical,
-            )
-        })?;
+    let podcast_byte_size = get_size(&state.environment.default_podfetch_folder).map_err(|e| {
+        common_infrastructure::error::map_io_error(
+            e,
+            Some(state.environment.default_podfetch_folder.clone()),
+            ErrorSeverity::Critical,
+        )
+    })?;
 
     Ok(Json(SysExtraInfo {
         system: sys::map_system(&sys),
@@ -439,6 +438,7 @@ mod tests {
     #[tokio::test]
     #[serial]
     async fn test_get_sys_info_handler_returns_forbidden_for_non_admin() {
+        let _server = handle_test_startup().await;
         let non_admin = User::new(
             Uuid::new_v4(),
             unique_username("non-admin"),
@@ -448,7 +448,11 @@ mod tests {
             true,
         );
 
-        let result = super::get_sys_info(Extension(Principal::from(&non_admin))).await;
+        let result = super::get_sys_info(
+            State(crate::test_support::tests::app_state()),
+            Extension(Principal::from(&non_admin)),
+        )
+        .await;
         match result {
             Err(err) => assert!(matches!(err.inner, CustomErrorInner::Forbidden(_))),
             Ok(_) => panic!("expected forbidden error"),

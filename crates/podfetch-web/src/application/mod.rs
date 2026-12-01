@@ -59,7 +59,7 @@ impl Application {
         podfetch_persistence::run_migrations();
         let state = AppState::build(podfetch_persistence::db::database(), config.clone());
 
-        FileService::create_podcast_root_directory_exists()
+        FileService::create_podcast_root_directory_exists(&config)
             .map_err(StartupError::PodcastDirectory)?;
         insert_default_settings_if_not_present(&state.settings_service)
             .map_err(StartupError::Seed)?;

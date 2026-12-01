@@ -16,7 +16,6 @@ use crate::services::settings::service::SettingsService;
 use common_infrastructure::config::EnvironmentService;
 use common_infrastructure::db::Database;
 use common_infrastructure::error::{CustomError, CustomErrorInner, ErrorSeverity};
-use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 use podfetch_catalog::api::{CatalogApi, LocalCatalog};
 use podfetch_catalog::domain::podcast_episode::PodcastEpisode as PodcastEpisodeDomain;
 use podfetch_catalog::persistence::podcast::PodcastEntity;
@@ -170,10 +169,13 @@ impl MediaServices {
 /// processor; the server reacts to `podcast.refreshed` instead.
 ///
 /// Its events go to the outbox; the server delivers them when it runs.
-pub fn auto_download_now(podcast_id: &str) -> Result<(), CustomError> {
+pub fn auto_download_now(
+    environment: Arc<common_infrastructure::config::EnvironmentService>,
+    podcast_id: &str,
+) -> Result<(), CustomError> {
     let auto_download = MediaServices::build(
         database(),
-        Arc::new(ENVIRONMENT_SERVICE.clone()),
+        environment.clone(),
         Arc::new(SettingsService::new(Arc::new(
             podfetch_persistence::adapters::SettingsRepositoryImpl::new(database()),
         ))),
@@ -183,7 +185,7 @@ pub fn auto_download_now(podcast_id: &str) -> Result<(), CustomError> {
         ))),
         // No server, no UI to tell.
         crate::server::ChatServerHandle::default(),
-        common_infrastructure::http::get_async_sync_client(&ENVIRONMENT_SERVICE)
+        common_infrastructure::http::get_async_sync_client(&environment)
             .build()
             .map_err(|e| {
                 tracing::error!("Could not build the HTTP client: {e}");

@@ -7,7 +7,7 @@ use common_infrastructure::error::ErrorSeverity::Error;
 use common_infrastructure::error::{
     CustomError, CustomErrorInner, ErrorSeverity, map_reqwest_error,
 };
-use common_infrastructure::runtime::{ENVIRONMENT_SERVICE, ITUNES_URL};
+use common_infrastructure::runtime::ITUNES_URL;
 use podfetch_catalog::domain::ordering::{OrderCriteria, OrderOption};
 use podfetch_catalog::domain::podcast::{NewPodcast, PodcastQuery, PodcastRepository};
 use podfetch_catalog::persistence::podcast::DieselPodcastRepository;
@@ -56,9 +56,10 @@ impl PodcastService {
 
     pub async fn find_podcast_on_podindex(
         http: &reqwest::Client,
+        environment: &common_infrastructure::config::EnvironmentService,
         podcast: &str,
     ) -> Result<PodindexResponse, CustomError> {
-        let headers = podfetch_catalog::subscribe::podindex_headers(&ENVIRONMENT_SERVICE);
+        let headers = podfetch_catalog::subscribe::podindex_headers(environment);
 
         let query = vec![("q", podcast)];
 
@@ -91,11 +92,12 @@ impl PodcastService {
     /// filters yields globally trending podcasts.
     pub async fn trending_on_podindex(
         http: &reqwest::Client,
+        environment: &common_infrastructure::config::EnvironmentService,
         categories: &[u32],
         language: Option<&str>,
         max: u32,
     ) -> Result<PodindexResponse, CustomError> {
-        let headers = podfetch_catalog::subscribe::podindex_headers(&ENVIRONMENT_SERVICE);
+        let headers = podfetch_catalog::subscribe::podindex_headers(environment);
         let mut url = "https://api.podcastindex.org/api/1.0/podcasts/trending".to_string();
         let mut params = vec![("max", max.to_string())];
         if !categories.is_empty() {

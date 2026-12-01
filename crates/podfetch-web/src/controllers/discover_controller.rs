@@ -55,7 +55,8 @@ pub async fn get_trending(
     let limit = query.limit.unwrap_or(50);
     let cats = parse_category_ids(query.cat.as_deref());
     let lang = query.lang.as_deref().filter(|s| !s.is_empty());
-    let response = DiscoverService::trending(&state.http, &cats, lang, limit).await?;
+    let response =
+        DiscoverService::trending(&state.http, &state.environment, &cats, lang, limit).await?;
     Ok(Json(response))
 }
 
@@ -101,6 +102,7 @@ pub async fn get_for_you(
     let language = state.identity.language(requester.id)?;
     let feeds = DiscoverService::for_you(
         &state.http,
+        &state.environment,
         &state.database,
         &requester,
         language.as_deref(),

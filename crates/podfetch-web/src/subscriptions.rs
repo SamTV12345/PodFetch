@@ -6,20 +6,11 @@ use crate::feeds::FeedPipeline;
 use crate::server::ChatServerHandle;
 use crate::services::podcast::service::PodcastService;
 use common_infrastructure::error::{CustomError, CustomErrorInner, ErrorSeverity};
-use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 use podfetch_catalog::persistence::podcast::PodcastEntity;
-use podfetch_catalog::subscribe::{Directories, SubscribeRequest};
+use podfetch_catalog::subscribe::SubscribeRequest;
 use podfetch_events::EventBus;
 use std::sync::Arc;
 use uuid::Uuid;
-
-fn environment() -> Arc<common_infrastructure::config::EnvironmentService> {
-    Arc::new(ENVIRONMENT_SERVICE.clone())
-}
-
-pub fn directories() -> Directories {
-    Directories::new(environment())
-}
 
 async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> Result<T, CustomError> + Send + 'static,
@@ -68,7 +59,8 @@ pub async fn subscribe_itunes(
     collection_id: i32,
     added_by: Option<Uuid>,
 ) -> Result<PodcastEntity, CustomError> {
-    let request = blocking(move || directories().itunes(collection_id)).await?;
+    let directory = feeds.clone();
+    let request = blocking(move || directory.directories().itunes(collection_id)).await?;
     subscribe(
         bus,
         ui,
@@ -89,7 +81,8 @@ pub async fn subscribe_podindex(
     feed_id: i32,
     added_by: Option<Uuid>,
 ) -> Result<PodcastEntity, CustomError> {
-    let request = blocking(move || directories().podindex(feed_id)).await?;
+    let directory = feeds.clone();
+    let request = blocking(move || directory.directories().podindex(feed_id)).await?;
     subscribe(
         bus,
         ui,
