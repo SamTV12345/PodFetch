@@ -1,8 +1,6 @@
 import { type FC, type PropsWithChildren, Suspense } from 'react'
 import { createBrowserRouter, createRoutesFromElements, Navigate, Route } from 'react-router-dom'
-import { AcceptInvite } from './pages/AcceptInvite'
-import { Login } from './pages/Login'
-import { Root } from './routing/Root'
+import { HomePageSelector } from '@/app/HomePageSelector'
 import {
     DiscoverViewLazyLoad,
     EpisodeSearchViewLazyLoad,
@@ -18,23 +16,23 @@ import {
     TimeLineViewLazyLoad,
     UserAdminViewLazyLoad,
     WaitingListViewLazyLoad,
-} from './utils/LazyLoading'
-import './App.css'
-import './App.css'
-import { Settings } from './components/SettingsData'
-import { SettingsEvents } from './components/SettingsEvents'
-import { SettingsNaming } from './components/SettingsNaming'
-import { SettingsOPMLExport } from './components/SettingsOPMLExport'
-import { SettingsPodcastDelete } from './components/SettingsPodcastDelete'
-import { SettingsRescan } from './components/SettingsRescan'
-import { UserAdminInvites } from './components/UserAdminInvites'
-import { UserAdminUsers } from './components/UserAdminUsers'
-import { GPodderIntegration } from './pages/GPodderIntegration'
-import { HomePageSelector } from './pages/HomePageSelector'
-import { MopidyIntegration } from './pages/MopidyIntegration'
-import { PlaylistPage } from './pages/PlaylistPage'
-import { TagsPage } from './pages/TagsPage'
-import { UserManagementPage } from './pages/UserManagement'
+} from '@/app/lazyPages'
+import { Root } from '@/app/Root'
+import { UserAdminInvites } from '@/features/admin/UserAdminInvites'
+import { UserAdminUsers } from '@/features/admin/UserAdminUsers'
+import { AcceptInvite } from '@/features/auth/AcceptInvite'
+import { Login } from '@/features/auth/Login'
+import { PlaylistPage } from '@/features/playlists/PlaylistPage'
+import { GPodderIntegration } from '@/features/profile/GPodderIntegration'
+import { MopidyIntegration } from '@/features/profile/MopidyIntegration'
+import { UserManagementPage } from '@/features/profile/ProfilePage'
+import { Settings } from '@/features/settings/SettingsData'
+import { SettingsEvents } from '@/features/settings/SettingsEvents'
+import { SettingsNaming } from '@/features/settings/SettingsNaming'
+import { SettingsOPMLExport } from '@/features/settings/SettingsOPMLExport'
+import { SettingsPodcastDelete } from '@/features/settings/SettingsPodcastDelete'
+import { SettingsRescan } from '@/features/settings/SettingsRescan'
+import { TagsPage } from '@/features/tags/TagsPage'
 
 export const router = createBrowserRouter(
     createRoutesFromElements(

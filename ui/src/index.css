@@ -118,6 +118,11 @@
   html {
     @apply font-sans;
   }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
   h1,
   h2 {
     font-family: var(--font-heading);

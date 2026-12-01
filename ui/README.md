@@ -22,6 +22,25 @@ Formatting is Biome's job (4 spaces, single quotes, no semicolons); run
 Production builds run the React Compiler, so components don't need manual
 `useMemo`/`useCallback` for performance.
 
+### Project structure
+
+```
+src/
+  app/            shell: routes' lazy pages, layout (header, sidebar), socket, PWA
+  features/       one folder per area, with its pages, components, API hooks and store
+    auth/  player/  podcasts/  episodes/  playlists/  discover/
+    settings/  admin/  profile/  notifications/  tags/  statistics/
+  components/     shared building blocks (buttons, inputs, dialogs, icons)
+    ui/           shadcn components (generated, `pnpm dlx shadcn add …`)
+  hooks/          shared hooks (keyboard shortcuts, debounced values, route params)
+  lib/            framework-free helpers: API client, query keys, toasts, time, HTML sanitizing
+  language/       translations
+```
+
+A feature imports shared code through `@/…` and its own files relatively;
+features don't reach into each other's internals except for their public
+pieces (e.g. `@/features/player/AudioPlayerSlice`).
+
 ### Writing component tests
 
 Component tests live next to the component (`Foo.tsx` → `Foo.test.tsx`) and

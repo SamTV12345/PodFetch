@@ -1,18 +1,17 @@
-import './utils/navigationUtils'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { I18nextProvider } from 'react-i18next'
 import { RouterProvider } from 'react-router-dom'
 import { Toaster } from '@/components/ui/sonner'
+import i18n from '@/language/i18n'
 import { router } from './App'
-import i18n from './language/i18n'
 import '@fontsource-variable/geist'
 import '@fontsource-variable/source-serif-4'
 import './index.css'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { getConfigFromHtmlFile } from './utils/config'
-import { $api } from './utils/http'
-import { setAuth, setLogin } from './utils/login'
+import { registerPwaServiceWorker } from '@/app/pwa'
+import { queryClient } from '@/app/socket'
+import { setAuth, setLogin } from '@/features/auth/login'
 import {
     exchangeCode,
     isExpectedState,
@@ -24,10 +23,10 @@ import {
     startLogin,
     type TokenResponse,
     urlAfterCallback,
-} from './utils/oidc'
-import { registerPwaServiceWorker } from './utils/pwa'
-import { queryClient } from './utils/socketio'
-import { applyThemeToDOM } from './utils/theme'
+} from '@/features/auth/oidc'
+import { getConfigFromHtmlFile } from '@/lib/config'
+import { $api } from '@/lib/http'
+import { applyThemeToDOM } from '@/lib/theme'
 
 const config = getConfigFromHtmlFile()
 applyThemeToDOM()
