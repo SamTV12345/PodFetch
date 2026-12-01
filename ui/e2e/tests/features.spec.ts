@@ -86,9 +86,8 @@ test('a playlist can be created through the three-step wizard', async ({ page })
     })
     await expect(page.getByText('1 items').first()).toBeVisible()
 
-    // Opening the playlist shows its episode ("Open" exact, to not match the
-    // header's "Open notifications" button).
-    await page.getByRole('button', { name: 'Open', exact: true }).first().click()
+    // Opening the playlist shows its episode.
+    await page.getByRole('link', { name: 'Open', exact: true }).first().click()
     await expect(page.getByText('Smoke Episode 1', { exact: true }).first()).toBeVisible()
 })
 

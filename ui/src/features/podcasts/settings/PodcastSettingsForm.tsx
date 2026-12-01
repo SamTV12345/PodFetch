@@ -1,0 +1,177 @@
+import { type FC, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { CustomButtonPrimary } from '@/components/CustomButtonPrimary'
+import { CustomButtonSecondary } from '@/components/CustomButtonSecondary'
+import { CustomInput } from '@/components/CustomInput'
+import { CustomSelect } from '@/components/CustomSelect'
+import { Switcher } from '@/components/Switcher'
+import { NFO_FORMATS } from '@/features/settings/nfoFormats'
+import { REPLACEMENT_STRATEGIES } from '@/features/settings/replacementStrategies'
+import { getConfigFromHtmlFile } from '@/lib/config'
+import { $api } from '@/lib/http'
+import { enqueueSnackbar } from '@/lib/toast'
+import { SettingRow } from './SettingRow'
+import type { PodcastSetting } from './usePodcastSettings'
+
+const transcriptionEnabled = getConfigFromHtmlFile()?.transcriptionEnabled ?? false
+
+type PodcastSettingsFormProps = {
+    settings: PodcastSetting
+    onSave: (settings: PodcastSetting) => Promise<void>
+    isSaving: boolean
+    /** The dialog's cancel button, placed next to Save. */
+    cancel: React.ReactNode
+}
+
+/** The podcast's settings as an editable draft; nothing changes until Save. */
+export const PodcastSettingsForm: FC<PodcastSettingsFormProps> = ({ settings, onSave, isSaving, cancel }) => {
+    const { t } = useTranslation()
+    const [draft, setDraft] = useState(settings)
+    const runCleanup = $api.useMutation('put', '/api/v1/settings/runcleanup')
+
+    const update = <K extends keyof PodcastSetting>(key: K, value: PodcastSetting[K]) =>
+        setDraft((current) => ({ ...current, [key]: value }))
+
+    const save = async () => {
+        await onSave(draft)
+        enqueueSnackbar(t('settings-saved'), { variant: 'success' })
+    }
+
+    return (
+        <>
+            <div className="grid grid-cols-3 gap-5">
+                <SettingRow id="podcast-episode-numbering" label={t('episode-numbering')}>
+                    <Switcher
+                        id="podcast-episode-numbering"
+                        checked={draft.episodeNumbering}
+                        onChange={(v) => update('episodeNumbering', v)}
+                    />
+                </SettingRow>
+
+                <span className="ui-text">{t('auto-cleanup')}</span>
+                <CustomButtonSecondary onClick={() => runCleanup.mutate({})}>{t('run-cleanup')}</CustomButtonSecondary>
+                <Switcher
+                    checked={draft.autoCleanup}
+                    aria-label={t('auto-cleanup')}
+                    onChange={(v) => update('autoCleanup', v)}
+                />
+
+                <SettingRow
+                    id="podcast-days-to-keep"
+                    label={t('days-to-keep')}
+                    help={{ headerKey: 'days-to-keep', textKey: 'days-to-keep-explanation' }}
+                >
+                    <CustomInput
+                        id="podcast-days-to-keep"
+                        type="number"
+                        value={draft.autoCleanupDays}
+                        onChange={(e) => update('autoCleanupDays', Number(e.target.value))}
+                    />
+                </SettingRow>
+
+                <SettingRow id="podcast-auto-update" label={t('auto-update')}>
+                    <Switcher
+                        id="podcast-auto-update"
+                        checked={draft.autoUpdate}
+                        onChange={(v) => update('autoUpdate', v)}
+                    />
+                </SettingRow>
+
+                <SettingRow id="podcast-auto-download" label={t('auto-download')}>
+                    <Switcher
+                        id="podcast-auto-download"
+                        checked={draft.autoDownload}
+                        onChange={(v) => update('autoDownload', v)}
+                    />
+                </SettingRow>
+
+                {transcriptionEnabled && (
+                    <SettingRow id="podcast-auto-transcribe" label={t('auto-transcribe')}>
+                        <Switcher
+                            id="podcast-auto-transcribe"
+                            checked={draft.autoTranscribe}
+                            onChange={(v) => update('autoTranscribe', v)}
+                        />
+                    </SettingRow>
+                )}
+
+                <SettingRow
+                    id="podcast-colon-replacement"
+                    label={t('colon-replacement')}
+                    help={{ headerKey: 'colon-replacement', textKey: 'colon-replacement-explanation' }}
+                >
+                    <CustomSelect
+                        id="podcast-colon-replacement"
+                        options={REPLACEMENT_STRATEGIES}
+                        value={draft.replacementStrategy}
+                        onChange={(v) => update('replacementStrategy', v)}
+                    />
+                </SettingRow>
+
+                <SettingRow
+                    id="podcast-use-one-cover-for-all-episodes"
+                    label={t('use-one-cover-for-all-episodes')}
+                    help={{
+                        headerKey: 'use-one-cover-for-all-episodes',
+                        textKey: 'use-one-cover-for-all-episodes-explanation',
+                    }}
+                >
+                    <Switcher
+                        id="podcast-use-one-cover-for-all-episodes"
+                        checked={draft.useOneCoverForAllEpisodes}
+                        onChange={(v) => update('useOneCoverForAllEpisodes', v)}
+                    />
+                </SettingRow>
+
+                <SettingRow id="podcast-nfo-format" label={t('nfo-format')}>
+                    <CustomSelect
+                        id="podcast-nfo-format"
+                        value={draft.nfoFormat ?? 'off'}
+                        options={NFO_FORMATS}
+                        onChange={(v) => update('nfoFormat', v)}
+                    />
+                </SettingRow>
+
+                <SettingRow id="podcast-cover-filename" label={t('cover-filename')}>
+                    <CustomInput
+                        id="podcast-cover-filename"
+                        placeholder="image"
+                        value={draft.coverFilename}
+                        onChange={(e) => update('coverFilename', e.target.value)}
+                    />
+                </SettingRow>
+
+                <SettingRow
+                    id="podcast-number-of-podcasts-to-download"
+                    label={t('number-of-podcasts-to-download')}
+                    help={{
+                        headerKey: 'number-of-podcasts-to-download',
+                        textKey: 'number-of-podcasts-to-download-explanation',
+                    }}
+                >
+                    <CustomInput
+                        id="podcast-number-of-podcasts-to-download"
+                        type="number"
+                        value={draft.podcastPrefill}
+                        onChange={(e) => update('podcastPrefill', Number(e.target.value))}
+                    />
+                </SettingRow>
+
+                <SettingRow id="podcast-activated" label={t('activated')}>
+                    <Switcher
+                        id="podcast-activated"
+                        checked={draft.activated}
+                        onChange={(v) => update('activated', v)}
+                    />
+                </SettingRow>
+            </div>
+
+            <div className="mt-6 flex justify-end gap-3">
+                {cancel}
+                <CustomButtonPrimary onClick={save} disabled={isSaving}>
+                    {t('save')}
+                </CustomButtonPrimary>
+            </div>
+        </>
+    )
+}

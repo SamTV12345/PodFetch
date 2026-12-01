@@ -7,7 +7,7 @@ export const PodcastViewLazyLoad = lazy(() =>
 )
 
 export const PodcastDetailViewLazyLoad = lazy(() =>
-    import('@/features/podcasts/PodcastDetailPage').then((module) => {
+    import('@/features/podcasts/detail/PodcastDetailPage').then((module) => {
         return { default: module.PodcastDetailPage }
     }),
 )

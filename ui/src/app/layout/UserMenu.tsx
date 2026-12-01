@@ -2,16 +2,11 @@ import { CircleUserRound, Info, LogOut, Settings, Users } from 'lucide-react'
 import { type FC, useMemo } from 'react'
 import { CustomDropdownMenu, type MenuItem } from '@/components/CustomDropdownMenu'
 import { removeLogin } from '@/features/auth/login'
+import { useCurrentUser } from '@/features/auth/useCurrentUser'
 import { $api } from '@/lib/http'
 
 const AccountTrigger = () => {
-    const me = $api.useQuery('get', '/api/v1/users/{username}', {
-        params: {
-            path: {
-                username: 'me',
-            },
-        },
-    })
+    const me = useCurrentUser()
 
     return (
         <>
@@ -23,13 +18,7 @@ const AccountTrigger = () => {
 
 export const UserMenu: FC = () => {
     const configModel = $api.useQuery('get', '/api/v1/sys/config')
-    const { data, isLoading } = $api.useQuery('get', '/api/v1/users/{username}', {
-        params: {
-            path: {
-                username: 'me',
-            },
-        },
-    })
+    const { data, isLoading } = useCurrentUser()
 
     const menuItems: Array<MenuItem> = useMemo(() => {
         if (isLoading || !data) {

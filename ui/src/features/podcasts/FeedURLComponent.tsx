@@ -2,8 +2,7 @@ import type { FC } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { CustomButtonPrimary } from '@/components/CustomButtonPrimary'
-import { $api } from '@/lib/http'
-import { handleAddPodcast } from './addPodcastFeedback'
+import { useAddPodcast } from './useAddPodcast'
 
 type FeedURLFormData = {
     feedUrl: string
@@ -11,7 +10,7 @@ type FeedURLFormData = {
 
 export const FeedURLComponent: FC = () => {
     const { t } = useTranslation()
-    const addFeedMutation = $api.useMutation('post', '/api/v1/podcasts/feed')
+    const { addByFeedUrl } = useAddPodcast()
 
     const {
         register,
@@ -24,15 +23,9 @@ export const FeedURLComponent: FC = () => {
     })
 
     const onSubmit = (data: FeedURLFormData) => {
-        addFeedMutation
-            .mutateAsync({
-                body: {
-                    rssFeedUrl: data.feedUrl,
-                },
-            })
-            .then((v) => {
-                handleAddPodcast(200, v.name, t)
-            })
+        addByFeedUrl(data.feedUrl).catch(() => {
+            // reported by the HTTP middleware
+        })
     }
 
     return (

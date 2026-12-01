@@ -6,7 +6,7 @@ import type { components } from '../../../schema'
 import { API, apiGet } from '../../../test/api'
 import { server } from '../../../test/msw/server'
 import { renderWithProviders } from '../../../test/render'
-import { Settings } from './SettingsData'
+import { SettingsData } from './SettingsData'
 
 type Setting = components['schemas']['Setting']
 
@@ -27,7 +27,7 @@ const settings: Setting = {
     useOneCoverForAllEpisodes: false,
 }
 
-describe('Settings', () => {
+describe('SettingsData', () => {
     it('keeps edits as a draft until they are saved', async () => {
         let saved: Setting | undefined
         server.use(
@@ -37,7 +37,7 @@ describe('Settings', () => {
                 return HttpResponse.json(saved)
             }),
         )
-        const { queryClient } = renderWithProviders(<Settings />)
+        const { queryClient } = renderWithProviders(<SettingsData />)
         const autoUpdate = await screen.findByRole('switch', { name: /Automatically update podcasts/ })
         await waitFor(() => expect(autoUpdate).toBeChecked())
 

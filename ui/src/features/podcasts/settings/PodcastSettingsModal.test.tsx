@@ -1,0 +1,80 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { HttpResponse, http } from 'msw'
+import { describe, expect, it } from 'vitest'
+import type { components } from '../../../../schema'
+import { API, apiGet } from '../../../../test/api'
+import { aPodcast } from '../../../../test/fixtures'
+import { server } from '../../../../test/msw/server'
+import { renderWithProviders } from '../../../../test/render'
+import { PodcastSettingsModal } from './PodcastSettingsModal'
+
+type Setting = components['schemas']['Setting']
+type PodcastSetting = components['schemas']['PodcastSetting']
+
+const globalSettings: Setting = {
+    id: '1',
+    autoCleanup: false,
+    autoCleanupDays: 30,
+    autoDownload: true,
+    autoTranscodeOpus: false,
+    autoUpdate: true,
+    directPaths: false,
+    episodeFormat: '{}',
+    podcastFormat: '{}',
+    podcastPrefill: 5,
+    replaceInvalidCharacters: true,
+    replacementStrategy: 'remove',
+    useExistingFilename: false,
+    useOneCoverForAllEpisodes: false,
+}
+
+const setup = () => {
+    const saved: PodcastSetting[] = []
+    server.use(
+        // A podcast without its own settings yet.
+        http.get(`${API}/api/v1/podcasts/:id/settings`, () => new HttpResponse(null, { status: 404 })),
+        apiGet('/api/v1/settings', globalSettings),
+        http.put(`${API}/api/v1/podcasts/:id/settings`, async ({ request }) => {
+            const body = (await request.json()) as PodcastSetting
+            saved.push(body)
+            return HttpResponse.json(body)
+        }),
+    )
+    renderWithProviders(<PodcastSettingsModal podcast={aPodcast({ id: 'p1' })} />)
+    const open = async () => {
+        await userEvent.click(screen.getByRole('button', { name: 'Podcast settings' }))
+        return screen.findByRole('dialog')
+    }
+    return { saved, open }
+}
+
+describe('PodcastSettingsModal', () => {
+    it('starts from the instance-wide settings and saves the edited draft', async () => {
+        const { saved, open } = setup()
+        const dialog = await open()
+
+        const days = await within(dialog).findByRole('spinbutton', { name: /Days to keep/ })
+        expect(days).toHaveValue(30)
+        await userEvent.clear(days)
+        await userEvent.type(days, '7')
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+        await waitFor(() => expect(saved).toHaveLength(1))
+        expect(saved[0]).toMatchObject({ podcastId: 'p1', autoCleanupDays: 7, activated: false })
+    })
+
+    it('drops unsaved edits when the dialog is closed', async () => {
+        const { open } = setup()
+        let dialog = await open()
+        const days = await within(dialog).findByRole('spinbutton', { name: /Days to keep/ })
+        await userEvent.clear(days)
+        await userEvent.type(days, '7')
+
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+        dialog = await open()
+
+        expect(await within(dialog).findByRole('spinbutton', { name: /Days to keep/ })).toHaveValue(30)
+    })
+})

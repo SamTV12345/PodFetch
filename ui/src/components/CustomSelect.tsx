@@ -20,6 +20,8 @@ type CustomSelectProps = {
     placeholder?: string | TFunction
     value: string
     disabled?: boolean
+    /** Name for screen readers when no <label htmlFor={id}> points at the select. */
+    'aria-label'?: string
 }
 
 export const CustomSelect: FC<CustomSelectProps> = ({
@@ -33,6 +35,7 @@ export const CustomSelect: FC<CustomSelectProps> = ({
     placeholder,
     value,
     disabled,
+    'aria-label': ariaLabel,
 }) => {
     const { t } = useTranslation()
 
@@ -59,6 +62,7 @@ export const CustomSelect: FC<CustomSelectProps> = ({
         >
             <SelectTrigger
                 id={id}
+                aria-label={ariaLabel}
                 // bg-transparent / dark:bg-transparent override shadcn's
                 // default `dark:bg-input/30` fill, which gave the trigger a
                 // gray wash in dark mode and made it blend into the surface.

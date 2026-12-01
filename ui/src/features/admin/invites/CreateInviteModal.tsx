@@ -6,7 +6,7 @@ import { Switcher } from '@/components/Switcher'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { $api } from '@/lib/http'
 import { enqueueSnackbar } from '@/lib/toast'
-import type { components } from '../../../schema'
+import type { components } from '../../../../schema'
 
 const roleOptions = [
     { translationKey: 'admin', value: 'admin' },

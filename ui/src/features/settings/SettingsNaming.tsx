@@ -1,283 +1,139 @@
-import { Info } from 'lucide-react'
-import { type FC, useState } from 'react'
-import { Controller, type SubmitHandler, useForm } from 'react-hook-form'
+import { useMutation } from '@tanstack/react-query'
+import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CustomButtonPrimary } from '@/components/CustomButtonPrimary'
 import { CustomCheckbox } from '@/components/CustomCheckbox'
-import { CustomInput } from '@/components/CustomInput'
 import { CustomSelect } from '@/components/CustomSelect'
-import { IconButton } from '@/components/IconButton'
 import { Loading } from '@/components/Loading'
 import { SettingsInfoIcon } from '@/components/SettingsInfoIcon'
-import { useDebouncedValue } from '@/hooks/useDebouncedValue'
-import { errorMessage } from '@/lib/errors'
-import { $api } from '@/lib/http'
+import { $api, client } from '@/lib/http'
 import { enqueueSnackbar } from '@/lib/toast'
 import type { components } from '../../../schema'
-import { EpisodeFormatModal } from './EpisodeFormatModal'
+import { FormatField } from './FormatField'
+import { REPLACEMENT_STRATEGIES } from './replacementStrategies'
 
-type SettingsProps = {
-    intialSettings: components['schemas']['Setting']
+type Setting = components['schemas']['Setting']
+type NameSettings = components['schemas']['UpdateNameSettings']
+
+const EPISODE_PLACEHOLDERS = ['title', 'date', 'description', 'duration', 'guid', 'url']
+const PODCAST_PLACEHOLDERS = ['title', 'description', 'language', 'explicit', 'keywords']
+
+const toNameSettings = (settings: Setting): NameSettings => ({
+    replacementStrategy: settings.replacementStrategy as NameSettings['replacementStrategy'],
+    episodeFormat: settings.episodeFormat,
+    replaceInvalidCharacters: settings.replaceInvalidCharacters,
+    useExistingFilename: settings.useExistingFilename,
+    podcastFormat: settings.podcastFormat,
+    directPaths: settings.directPaths,
+})
+
+type CheckboxOptionProps = {
+    id: string
+    label?: string
+    checked: boolean
+    onChange: (checked: boolean) => void
 }
 
-export const options = [
-    {
-        translationKey: 'dash-separated',
-        value: 'replace-with-dash',
-    },
-    {
-        translationKey: 'dash-separated-with-space',
-        value: 'replace-with-dash-and-underscore',
-    },
-    {
-        translationKey: 'remove',
-        value: 'remove',
-    },
-]
+const CheckboxOption = ({ id, label, checked, onChange }: CheckboxOptionProps) => (
+    <div className="flex">
+        <CustomCheckbox id={id} value={checked} onChange={onChange} />
+        {label && (
+            <label className="ml-2 text-sm ui-text-muted" htmlFor={id}>
+                {label}
+            </label>
+        )}
+    </div>
+)
 
-/** The formatted name, or why the format is invalid. */
-const previewText = (preview: { data?: string; error: unknown }) =>
-    preview.error ? errorMessage(preview.error) : (preview.data ?? '')
-
-export const SettingsNaming: FC = () => {
-    const settings = $api.useQuery('get', '/api/v1/settings')
-
-    if (!settings.data) {
-        return <Loading />
-    }
-
-    return <Settings intialSettings={settings.data} />
-}
-
-const Settings: FC<SettingsProps> = ({ intialSettings }) => {
+const NamingForm = ({ initial }: { initial: NameSettings }) => {
     const { t } = useTranslation()
-    const [infoEpisodeModalOpen, setInfoEpisodeModalOpen] = useState<boolean>(false)
-    const [infoPodcastModalOpen, setInfoPodcastModalOpen] = useState<boolean>(false)
-    const saveNamingSettingsMutation = $api.useMutation('put', '/api/v1/settings/name')
-    const { control, handleSubmit, watch } = useForm<components['schemas']['UpdateNameSettings']>({
-        defaultValues: {
-            replacementStrategy: intialSettings.replacementStrategy as components['schemas']['ReplacementStrategy'],
-            episodeFormat: intialSettings.episodeFormat,
-            replaceInvalidCharacters: intialSettings.replaceInvalidCharacters,
-            useExistingFilename: intialSettings.useExistingFilename,
-            podcastFormat: intialSettings.podcastFormat,
-            directPaths: intialSettings.directPaths,
-        },
+    const [settings, setSettings] = useState(initial)
+    const update = (patch: Partial<NameSettings>) => setSettings({ ...settings, ...patch })
+    const save = useMutation({
+        mutationFn: (body: NameSettings) => client.PUT('/api/v1/settings/name', { body }),
+        onSuccess: () => enqueueSnackbar(t('settings-saved'), { variant: 'success' }),
     })
 
-    const episodeFormat = watch('episodeFormat')
-    const podcastFormat = watch('podcastFormat')
-
-    // Preview how files would be named, once the format stopped changing.
-    const episodePreview = $api.useQuery(
-        'post',
-        '/api/v1/episodes/formatting',
-        { body: { content: useDebouncedValue(episodeFormat, 1000) } },
-        { retry: false },
-    )
-    const podcastPreview = $api.useQuery(
-        'post',
-        '/api/v1/podcasts/formatting',
-        { body: { content: useDebouncedValue(podcastFormat, 1000) } },
-        { retry: false },
-    )
-    const resultingEpisodeFormat = previewText(episodePreview)
-    const resultingPodcastFormat = previewText(podcastPreview)
-
-    const update_settings: SubmitHandler<components['schemas']['UpdateNameSettings']> = (data) => {
-        saveNamingSettingsMutation
-            .mutateAsync({
-                body: data,
-            })
-            .then(() => {
-                enqueueSnackbar(t('settings-saved'), { variant: 'success' })
-            })
-            .catch(() => {
-                // the HTTP middleware already shows the API's error message
-            })
+    const submit = (event: FormEvent) => {
+        event.preventDefault()
+        save.mutate(settings)
     }
 
     return (
-        <>
-            <EpisodeFormatModal
-                heading={t('standard-episode-format')}
-                open={infoEpisodeModalOpen}
-                onOpenChange={setInfoEpisodeModalOpen}
-            >
-                <ul className="list-disc ui-text">
-                    <li>{'{title}'}</li>
-                    <li>{'{date}'}</li>
-                    <li>{'{description}'}</li>
-                    <li>{'{duration}'}</li>
-                    <li>{'{guid}'}</li>
-                    <li>{'{url}'}</li>
-                </ul>
-            </EpisodeFormatModal>
-            <EpisodeFormatModal
-                heading={t('standard-podcast-format')}
-                open={infoPodcastModalOpen}
-                onOpenChange={setInfoPodcastModalOpen}
-            >
-                <ul className="list-disc ui-text">
-                    <li>{'{title}'}</li>
-                    <li>{'{description}'}</li>
-                    <li>{'{language}'}</li>
-                    <li>{'{explicit}'}</li>
-                    <li>{'{keywords}'}</li>
-                </ul>
-            </EpisodeFormatModal>
-            <form onSubmit={handleSubmit(update_settings)}>
-                <div className="grid grid-cols-1 xs:grid-cols-[1fr_auto] items-center gap-2 xs:gap-6 mb-10">
-                    <fieldset className="xs:contents mb-4">
-                        <legend className="self-start mb-2 xs:mb-0 ui-text">{t('rename-podcasts')}</legend>
-
-                        <div className="flex flex-col gap-2">
-                            <div className="flex">
-                                <Controller
-                                    name="useExistingFilename"
-                                    control={control}
-                                    render={({ field: { name, onChange, value } }) => (
-                                        <CustomCheckbox
-                                            id="use-existing-filenames"
-                                            name={name}
-                                            onChange={onChange}
-                                            value={value}
-                                        />
-                                    )}
-                                />
-
-                                <label className="ml-2 text-sm ui-text-muted" htmlFor="use-existing-filenames">
-                                    {t('use-existing-filenames')}
-                                </label>
-                            </div>
-                            <div className="flex">
-                                <Controller
-                                    name="replaceInvalidCharacters"
-                                    control={control}
-                                    render={({ field: { name, onChange, value } }) => (
-                                        <CustomCheckbox
-                                            id="replace-invalid-characters"
-                                            name={name}
-                                            onChange={onChange}
-                                            value={value}
-                                        />
-                                    )}
-                                />
-
-                                <label className="ml-2 text-sm ui-text-muted" htmlFor="replace-invalid-characters">
-                                    {t('replace-invalid-characters-description')}
-                                </label>
-                            </div>
-                        </div>
-                    </fieldset>
-
-                    <div className="flex flex-col gap-2 xs:contents mb-4">
-                        <label className="ui-text flex gap-1" htmlFor="colon-replacement">
-                            {t('colon-replacement')}
-                            <SettingsInfoIcon headerKey="colon-replacement" textKey="colon-replacement-explanation" />
-                        </label>
-
-                        <Controller
-                            name="replacementStrategy"
-                            control={control}
-                            render={({ field: { name, onChange, value } }) => (
-                                <CustomSelect
-                                    id="colon-replacement"
-                                    name={name}
-                                    options={options}
-                                    onChange={onChange}
-                                    value={value}
-                                />
-                            )}
+        <form onSubmit={submit}>
+            <div className="grid grid-cols-1 xs:grid-cols-[1fr_auto] items-center gap-2 xs:gap-6 mb-10">
+                <fieldset className="xs:contents mb-4">
+                    <legend className="self-start mb-2 xs:mb-0 ui-text">{t('rename-podcasts')}</legend>
+                    <div className="flex flex-col gap-2">
+                        <CheckboxOption
+                            id="use-existing-filenames"
+                            label={t('use-existing-filenames')}
+                            checked={settings.useExistingFilename}
+                            onChange={(useExistingFilename) => update({ useExistingFilename })}
+                        />
+                        <CheckboxOption
+                            id="replace-invalid-characters"
+                            label={t('replace-invalid-characters-description')}
+                            checked={settings.replaceInvalidCharacters}
+                            onChange={(replaceInvalidCharacters) => update({ replaceInvalidCharacters })}
                         />
                     </div>
+                </fieldset>
 
-                    <div className="flex flex-col gap-2 xs:contents mb-4">
-                        <span className="flex items-center gap-1">
-                            <label className="ui-text" htmlFor="episode-format">
-                                {t('standard-episode-format')}
-                            </label>
-                            <IconButton
-                                label={t('show-format-help')}
-                                className="ui-icon hover:ui-icon-hover active:scale-95"
-                                onClick={() => {
-                                    setInfoEpisodeModalOpen(true)
-                                }}
-                            >
-                                <Info size={16} aria-hidden="true" />
-                            </IconButton>
-                        </span>
-
-                        <Controller
-                            name="episodeFormat"
-                            control={control}
-                            render={({ field: { name, onChange, value } }) => (
-                                <CustomInput id="episode-format" name={name} onChange={onChange} value={value} />
-                            )}
-                        />
-                    </div>
-
-                    <div className="flex flex-col gap-2 xs:contents mb-4">
-                        <span className="ui-text">{t('sample-episode-format')}</span>
-                        <CustomInput value={resultingEpisodeFormat} disabled={true}></CustomInput>
-                    </div>
-
-                    <div className="flex flex-col gap-2 xs:contents mb-4">
-                        <span className="flex items-center gap-1">
-                            <label className="ui-text" htmlFor="podcast-format">
-                                {t('standard-podcast-format')}
-                            </label>
-                            <IconButton
-                                label={t('show-format-help')}
-                                className="ui-icon hover:ui-icon-hover active:scale-95"
-                                onClick={() => setInfoPodcastModalOpen(true)}
-                            >
-                                <Info size={16} aria-hidden="true" />
-                            </IconButton>
-                        </span>
-
-                        <Controller
-                            name="podcastFormat"
-                            control={control}
-                            render={({ field: { name, onChange, value } }) => (
-                                <CustomInput id="podcast-format" name={name} onChange={onChange} value={value} />
-                            )}
-                        />
-                    </div>
-
-                    <div className="flex flex-col gap-2 xs:contents mb-4">
-                        <span className="ui-text">{t('sample-podcast-format')}</span>
-                        <CustomInput value={resultingPodcastFormat} disabled={true}></CustomInput>
-                    </div>
-
-                    <fieldset className="xs:contents mb-4">
-                        <legend className="self-start mb-2 xs:mb-0 ui-text">
-                            {t('use-direct-paths')}
-                            <SettingsInfoIcon headerKey="use-direct-paths" textKey="use-direct-paths-explanation" />
-                        </legend>
-
-                        <div className="flex flex-col gap-2">
-                            <div className="flex">
-                                <Controller
-                                    name="directPaths"
-                                    control={control}
-                                    render={({ field: { name, onChange, value } }) => (
-                                        <CustomCheckbox
-                                            id="directPaths"
-                                            name={name}
-                                            onChange={onChange}
-                                            value={value}
-                                        />
-                                    )}
-                                />
-                            </div>
-                        </div>
-                    </fieldset>
+                <div className="flex flex-col gap-2 xs:contents mb-4">
+                    <label className="ui-text flex gap-1" htmlFor="colon-replacement">
+                        {t('colon-replacement')}
+                        <SettingsInfoIcon headerKey="colon-replacement" textKey="colon-replacement-explanation" />
+                    </label>
+                    <CustomSelect
+                        id="colon-replacement"
+                        options={REPLACEMENT_STRATEGIES}
+                        value={settings.replacementStrategy}
+                        onChange={(value) =>
+                            update({ replacementStrategy: value as NameSettings['replacementStrategy'] })
+                        }
+                    />
                 </div>
-                <CustomButtonPrimary className="float-right" type="submit">
-                    {t('save')}
-                </CustomButtonPrimary>
-            </form>
-        </>
+
+                <FormatField
+                    id="episode-format"
+                    labelKey="standard-episode-format"
+                    sampleKey="sample-episode-format"
+                    placeholders={EPISODE_PLACEHOLDERS}
+                    previewPath="/api/v1/episodes/formatting"
+                    value={settings.episodeFormat}
+                    onChange={(episodeFormat) => update({ episodeFormat })}
+                />
+                <FormatField
+                    id="podcast-format"
+                    labelKey="standard-podcast-format"
+                    sampleKey="sample-podcast-format"
+                    placeholders={PODCAST_PLACEHOLDERS}
+                    previewPath="/api/v1/podcasts/formatting"
+                    value={settings.podcastFormat}
+                    onChange={(podcastFormat) => update({ podcastFormat })}
+                />
+
+                <fieldset className="xs:contents mb-4">
+                    <legend className="self-start mb-2 xs:mb-0 ui-text">
+                        {t('use-direct-paths')}
+                        <SettingsInfoIcon headerKey="use-direct-paths" textKey="use-direct-paths-explanation" />
+                    </legend>
+                    <CheckboxOption
+                        id="directPaths"
+                        checked={settings.directPaths}
+                        onChange={(directPaths) => update({ directPaths })}
+                    />
+                </fieldset>
+            </div>
+            <CustomButtonPrimary className="float-right" type="submit" loading={save.isPending}>
+                {t('save')}
+            </CustomButtonPrimary>
+        </form>
     )
+}
+
+export const SettingsNaming = () => {
+    const settings = $api.useQuery('get', '/api/v1/settings')
+    return settings.data ? <NamingForm initial={toNameSettings(settings.data)} /> : <Loading />
 }

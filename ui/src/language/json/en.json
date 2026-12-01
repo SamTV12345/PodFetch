@@ -448,5 +448,10 @@
   "move-up": "Move up",
   "move-down": "Move down",
   "podcast-name": "Podcast name",
-  "tag-name": "Tag name"
+  "tag-name": "Tag name",
+  "nfo-format-off": "No NFO files",
+  "nfo-format-tvshow": "Jellyfin TV show",
+  "nfo-format-album": "Music album",
+  "color": "Color",
+  "playlist-deleted": "Playlist deleted"
 }

@@ -8,9 +8,19 @@ type SwitcherProps = {
     onChange: (checked: boolean) => void
     disabled?: boolean
     loading?: boolean
+    /** Name for screen readers when no <label htmlFor={id}> points at the switch. */
+    'aria-label'?: string
 }
 
-export const Switcher: FC<SwitcherProps> = ({ checked, className = '', id, onChange, disabled, loading }) => {
+export const Switcher: FC<SwitcherProps> = ({
+    checked,
+    className = '',
+    id,
+    onChange,
+    disabled,
+    loading,
+    'aria-label': ariaLabel,
+}) => {
     if (loading) {
         return <LoadingSkeletonSpan height="30px" width="50px" loading={true} />
     }
@@ -27,6 +37,7 @@ export const Switcher: FC<SwitcherProps> = ({ checked, className = '', id, onCha
                 id={id}
                 role="switch"
                 aria-checked={!!checked}
+                aria-label={ariaLabel}
                 onChange={(e) => onChange(e.target.checked)}
                 type="checkbox"
             />
