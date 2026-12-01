@@ -156,7 +156,10 @@ pub fn map_podcast_with_context_to_dto(
     api_key: Option<&str>,
     server_url: &str,
 ) -> PodcastDto {
-    let image_url = match resolve_file_handler_type(value.download_location.clone()) {
+    let image_url = match resolve_file_handler_type(
+        value.download_location.clone(),
+        &urls.default_file_handler,
+    ) {
         FileHandlerType::Local => resolve_image_url(&value.image_url, server_url),
         FileHandlerType::S3 => {
             format!("{}/{}", urls.s3_endpoint, value.image_url)

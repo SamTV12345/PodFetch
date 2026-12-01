@@ -51,12 +51,12 @@ impl FileService {
     pub fn create_podcast_root_directory_exists(
         environment: &common_infrastructure::config::EnvironmentService,
     ) -> Result<(), CustomError> {
-        if !FileHandleWrapper::path_exists(
+        if !FileHandleWrapper::from_environment(environment).path_exists(
             &environment.default_podfetch_folder.clone(),
             FileRequest::Directory,
             &environment.default_file_handler,
         ) {
-            return FileHandleWrapper::create_dir(
+            return FileHandleWrapper::from_environment(environment).create_dir(
                 &environment.default_podfetch_folder.clone(),
                 &environment.default_file_handler,
             );
@@ -77,12 +77,13 @@ impl FileService {
         let escaped_title = prepare_podcast_title_to_directory(settings, channel)?;
         let escaped_path = format!("podcasts/{escaped_title}");
 
-        if !FileHandleWrapper::path_exists(
+        if !FileHandleWrapper::from_environment(environment).path_exists(
             &escaped_path,
             FileRequest::Directory,
             &environment.default_file_handler,
         ) {
-            FileHandleWrapper::create_dir(&escaped_path, &environment.default_file_handler)?;
+            FileHandleWrapper::from_environment(environment)
+                .create_dir(&escaped_path, &environment.default_file_handler)?;
             return Ok(escaped_path);
         }
         if directory_id_known {
@@ -94,7 +95,8 @@ impl FileService {
             i += 1;
         }
         let numbered = format!("podcasts/{escaped_title}-{i}");
-        FileHandleWrapper::create_dir(&numbered, &environment.default_file_handler)?;
+        FileHandleWrapper::from_environment(environment)
+            .create_dir(&numbered, &environment.default_file_handler)?;
         Ok(numbered)
     }
 
@@ -136,12 +138,13 @@ impl FileService {
             cover_filename,
             crate::episodes::map_to_local_url,
         );
-        FileHandleWrapper::write_file_async(
-            &file_path.0,
-            image_suffix.1.as_mut_slice(),
-            &environment.default_file_handler,
-        )
-        .await?;
+        FileHandleWrapper::from_environment(environment)
+            .write_file_async(
+                &file_path.0,
+                image_suffix.1.as_mut_slice(),
+                &environment.default_file_handler,
+            )
+            .await?;
         podcasts.update_podcast_image(
             directory_id,
             &file_path.1,
@@ -182,8 +185,11 @@ impl FileService {
 
     /// Remove a podcast's directory and its episode files. A directory that is
     /// already gone counts as removed.
-    pub fn remove_podcast_files(files: &PodcastFiles) -> Result<(), CustomError> {
-        FileHandleWrapper::remove_dir(&files.podcast, &files.episodes)
+    pub fn remove_podcast_files(
+        environment: &common_infrastructure::config::EnvironmentService,
+        files: &PodcastFiles,
+    ) -> Result<(), CustomError> {
+        FileHandleWrapper::from_environment(environment).remove_dir(&files.podcast, &files.episodes)
     }
 }
 

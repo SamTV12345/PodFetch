@@ -13,6 +13,8 @@ pub struct UrlConfig {
     pub auth_enabled: bool,
     /// Base of the URLs of files stored in S3.
     pub s3_endpoint: String,
+    /// Where files go when a podcast stores no location of its own.
+    pub default_file_handler: common_infrastructure::config::FileHandlerType,
 }
 
 impl UrlConfig {
@@ -20,6 +22,7 @@ impl UrlConfig {
         Self {
             auth_enabled: environment.any_auth_enabled,
             s3_endpoint: environment.s3_config.endpoint.clone(),
+            default_file_handler: environment.default_file_handler.clone(),
         }
     }
 }

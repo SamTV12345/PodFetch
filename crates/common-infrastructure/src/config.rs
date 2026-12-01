@@ -74,8 +74,9 @@ pub fn is_env_var_present_and_true(env_var: &str) -> bool {
     }
 }
 
-#[derive(PartialEq, Clone, Debug, Serialize, Deserialize)]
+#[derive(PartialEq, Clone, Debug, Default, Serialize, Deserialize)]
 pub enum FileHandlerType {
+    #[default]
     Local,
     S3,
 }
@@ -253,7 +254,7 @@ pub struct EnvironmentService {
     pub transcription_config: Option<TranscriptionConfig>,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub struct S3Config {
     pub access_key: String,
     pub secret_key: String,

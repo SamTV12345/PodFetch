@@ -34,6 +34,7 @@ pub struct Downloader {
     pub(crate) sponsorblock: Arc<SponsorblockService>,
     pub(crate) nfo: Arc<NfoWriter>,
     pub(crate) probe: Arc<dyn DurationProbe>,
+    pub(crate) storage: FileHandleWrapper,
 }
 
 impl Downloader {
@@ -48,6 +49,7 @@ impl Downloader {
         probe: Arc<dyn DurationProbe>,
     ) -> Self {
         Self {
+            storage: FileHandleWrapper::from_environment(&environment),
             environment,
             catalog,
             settings,
@@ -150,34 +152,37 @@ impl Downloader {
             .with_image_filename(&settings.cover_filename)
             .with_filename(PODCAST_FILENAME)
             .with_direct_paths(settings.direct_paths)
-            .build(|directory| episode_directory_available(&directory, podcast))?;
+            .build(|directory| episode_directory_available(&self.storage, &directory, podcast))?;
 
-        if !FileHandleWrapper::path_exists(
+        if !self.storage.path_exists(
             &podcast.directory_name,
             FileRequest::Directory,
             self.file_handler(),
         ) {
-            FileHandleWrapper::create_dir(&podcast.directory_name, self.file_handler())?;
+            self.storage
+                .create_dir(&podcast.directory_name, self.file_handler())?;
         }
 
         // `paths.filename` is a `String`, so its parent is valid UTF-8 too.
         if let Some(parent) = Path::new(&paths.filename).parent().and_then(Path::to_str)
-            && !FileHandleWrapper::path_exists(parent, FileRequest::Directory, self.file_handler())
+            && !self
+                .storage
+                .path_exists(parent, FileRequest::Directory, self.file_handler())
         {
-            FileHandleWrapper::create_dir(parent, self.file_handler())?;
+            self.storage.create_dir(parent, self.file_handler())?;
         }
 
         let image_written =
             should_download_main_image && image_data.as_ref().is_some_and(|d| !d.1.is_empty());
         if image_written && let Some(ref mut data) = image_data {
-            FileHandleWrapper::write_file(
+            self.storage.write_file(
                 &paths.image_filename,
                 data.1.as_mut_slice(),
                 self.file_handler(),
             )?;
         }
 
-        FileHandleWrapper::write_file(
+        self.storage.write_file(
             &paths.filename,
             podcast_data.1.as_mut_slice(),
             self.file_handler(),
@@ -407,16 +412,18 @@ impl Downloader {
 /// A directory for the episode's files that doesn't exist yet: `base_path`,
 /// or `base_path-<n>`.
 pub(crate) fn episode_directory_available(
+    storage: &FileHandleWrapper,
     base_path: &str,
     podcast: &MediaPodcast,
 ) -> Result<String, CustomError> {
-    let download_location = resolve_file_handler_type(podcast.download_location.clone());
+    let download_location =
+        resolve_file_handler_type(podcast.download_location.clone(), storage.default_handler());
 
     create_available_directory(
         base_path,
-        |path| FileHandleWrapper::path_exists(path, FileRequest::Directory, &download_location),
-        |path| FileHandleWrapper::path_exists(path, FileRequest::NoopS3, &download_location),
-        |path| FileHandleWrapper::create_dir(path, &download_location),
+        |path| storage.path_exists(path, FileRequest::Directory, &download_location),
+        |path| storage.path_exists(path, FileRequest::NoopS3, &download_location),
+        |path| storage.create_dir(path, &download_location),
     )
 }
 
@@ -586,7 +593,7 @@ mod tests {
         let nfo = Arc::new(NfoWriter::new(
             catalog.clone(),
             media_settings.clone(),
-            FileHandlerType::Local,
+            FileHandleWrapper::local(),
         ));
         let sponsorblock = Arc::new(SponsorblockService::new(
             Arc::new(NoSegments),

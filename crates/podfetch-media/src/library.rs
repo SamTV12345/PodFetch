@@ -207,7 +207,10 @@ impl MediaLibrary {
         let mut lost = Vec::new();
         for episode in self.catalog.episodes_of_podcast(podcast_id)? {
             let file = self.file(&episode)?;
-            if !file.deleted && file.download_location.is_some() && file_missing(&file) {
+            if !file.deleted
+                && file.download_location.is_some()
+                && file_missing(&self.downloader.storage, &file)
+            {
                 lost.push(episode);
             }
         }
@@ -224,7 +227,7 @@ impl MediaLibrary {
         let mut affected = 0;
         for episode in self.catalog.episodes_of_podcast(podcast_id)? {
             let file = self.file(&episode)?;
-            if file.download_location.is_some() && file_missing(&file) {
+            if file.download_location.is_some() && file_missing(&self.downloader.storage, &file) {
                 do_retry(|| self.files.clear_download(&episode.id))?;
                 self.listener.removed(&episode.id);
                 affected += 1;
@@ -247,8 +250,12 @@ impl MediaLibrary {
             .into_iter()
             .flatten()
         {
-            if FileHandleWrapper::path_exists(path, FileRequest::File, &handler) {
-                FileHandleWrapper::remove_file(path, &handler)?;
+            if self
+                .downloader
+                .storage
+                .path_exists(path, FileRequest::File, &handler)
+            {
+                self.downloader.storage.remove_file(path, &handler)?;
             }
         }
         do_retry(|| self.files.clear_download(&episode.id))
@@ -310,14 +317,14 @@ fn download_all(
 }
 
 /// Whether a file recorded as downloaded is missing on its storage.
-fn file_missing(file: &EpisodeFile) -> bool {
+fn file_missing(storage: &FileHandleWrapper, file: &EpisodeFile) -> bool {
     let (Some(path), Some(location)) = (
         file.file_episode_path.as_deref(),
         file.download_location.as_deref(),
     ) else {
         return true;
     };
-    !FileHandleWrapper::path_exists(
+    !storage.path_exists(
         path,
         FileRequest::File,
         &FileHandlerType::from_stored(location),

@@ -251,7 +251,7 @@ impl AppState {
                 database.clone(),
             )),
             Arc::new(TranscriptionJobRepositoryImpl::new(database.clone())),
-            environment.default_file_handler.clone(),
+            podfetch_storage::FileHandleWrapper::from_environment(&environment),
             Arc::new(crate::services::transcript::service::CatalogLanguages(
                 podcasts.clone(),
             )),

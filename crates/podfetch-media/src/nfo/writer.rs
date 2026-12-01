@@ -5,7 +5,6 @@
 use super::{NfoFormat, builders};
 use crate::catalog::{Catalog, MediaEpisode, MediaPodcast};
 use crate::settings::MediaSettingsSource;
-use common_infrastructure::config::FileHandlerType;
 use podfetch_storage::{FileHandleWrapper, FileRequest};
 use std::sync::Arc;
 
@@ -15,19 +14,19 @@ pub const COVER_CANDIDATES: &[&str] = &["image", "cover", "folder", "poster"];
 pub struct NfoWriter {
     catalog: Arc<dyn Catalog>,
     settings: Arc<dyn MediaSettingsSource>,
-    file_handler: FileHandlerType,
+    storage: FileHandleWrapper,
 }
 
 impl NfoWriter {
     pub fn new(
         catalog: Arc<dyn Catalog>,
         settings: Arc<dyn MediaSettingsSource>,
-        file_handler: FileHandlerType,
+        storage: FileHandleWrapper,
     ) -> Self {
         Self {
             catalog,
             settings,
-            file_handler,
+            storage,
         }
     }
 
@@ -111,9 +110,12 @@ impl NfoWriter {
             return;
         };
 
-        let fh = &self.file_handler;
+        let fh = self.storage.default_handler();
         let target_path = format!("{dir}/{target}.{ext}");
-        if FileHandleWrapper::path_exists(&target_path, FileRequest::File, fh) {
+        if self
+            .storage
+            .path_exists(&target_path, FileRequest::File, fh)
+        {
             return; // already correct
         }
         for cand in COVER_CANDIDATES {
@@ -121,10 +123,10 @@ impl NfoWriter {
                 continue;
             }
             let cand_path = format!("{dir}/{cand}.{ext}");
-            if !FileHandleWrapper::path_exists(&cand_path, FileRequest::File, fh) {
+            if !self.storage.path_exists(&cand_path, FileRequest::File, fh) {
                 continue;
             }
-            match FileHandleWrapper::rename_file(&cand_path, &target_path, fh) {
+            match self.storage.rename_file(&cand_path, &target_path, fh) {
                 Ok(()) => {
                     tracing::info!("Renamed cover {cand_path} -> {target_path}");
                     let new_url = format!("{}/{}.{}", local_url(dir), target, ext);
@@ -144,7 +146,8 @@ impl NfoWriter {
         // write_file requires &mut [u8]; the Vec allocation is forced by the storage API.
         let mut bytes = xml.as_bytes().to_vec();
         if let Err(err) =
-            FileHandleWrapper::write_file(path, bytes.as_mut_slice(), &self.file_handler)
+            self.storage
+                .write_file(path, bytes.as_mut_slice(), self.storage.default_handler())
         {
             tracing::warn!("Failed to write NFO file {path}: {err}");
         }

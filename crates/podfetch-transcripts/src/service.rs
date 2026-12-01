@@ -17,7 +17,6 @@ use crate::domain::{
 };
 use crate::parser::{self, TranscriptFormat};
 use crate::whisper_client;
-use common_infrastructure::config::FileHandlerType;
 use common_infrastructure::error::{
     CustomError, CustomErrorInner, ErrorSeverity, map_reqwest_error,
 };
@@ -82,7 +81,7 @@ pub struct TranscriptService {
     transcript_repo: Arc<dyn PodcastEpisodeTranscriptRepository<Error = CustomError>>,
     job_repo: Arc<dyn TranscriptionJobRepository<Error = CustomError>>,
     /// The storage transcripts are archived to.
-    file_handler: FileHandlerType,
+    storage: FileHandleWrapper,
     languages: Arc<dyn PodcastLanguages>,
 }
 
@@ -90,13 +89,13 @@ impl TranscriptService {
     pub fn new(
         transcript_repo: Arc<dyn PodcastEpisodeTranscriptRepository<Error = CustomError>>,
         job_repo: Arc<dyn TranscriptionJobRepository<Error = CustomError>>,
-        file_handler: FileHandlerType,
+        storage: FileHandleWrapper,
         languages: Arc<dyn PodcastLanguages>,
     ) -> Self {
         Self {
             transcript_repo,
             job_repo,
-            file_handler,
+            storage,
             languages,
         }
     }
@@ -210,7 +209,11 @@ impl TranscriptService {
         let archive_path = archive_path_for(episode, &extension)?;
 
         let mut bytes_for_write = bytes.clone();
-        FileHandleWrapper::write_file(&archive_path, &mut bytes_for_write, &self.file_handler)?;
+        self.storage.write_file(
+            &archive_path,
+            &mut bytes_for_write,
+            self.storage.default_handler(),
+        )?;
         self.transcript_repo
             .set_file_path(transcript.id, &archive_path)?;
 
@@ -501,7 +504,8 @@ impl TranscriptService {
 
         let vtt = whisper_client::segments_to_vtt(&segments);
         let mut bytes = vtt.into_bytes();
-        FileHandleWrapper::write_file(&archive_path, &mut bytes, &self.file_handler)?;
+        self.storage
+            .write_file(&archive_path, &mut bytes, self.storage.default_handler())?;
 
         let transcript_id = self.transcript_repo.upsert(UpsertTranscript {
             episode_id,
@@ -832,7 +836,7 @@ mod tests {
         TranscriptService::new(
             Arc::new(PodcastEpisodeTranscriptRepositoryImpl::new(database())),
             Arc::new(TranscriptionJobRepositoryImpl::new(database())),
-            FileHandlerType::Local,
+            podfetch_storage::FileHandleWrapper::local(),
             Arc::new(SeededLanguages),
         )
     }
@@ -1513,7 +1517,7 @@ mod tests {
         let svc = TranscriptService::new(
             repo,
             Arc::new(StubJobRepo),
-            FileHandlerType::Local,
+            podfetch_storage::FileHandleWrapper::local(),
             Arc::new(SeededLanguages),
         );
 
