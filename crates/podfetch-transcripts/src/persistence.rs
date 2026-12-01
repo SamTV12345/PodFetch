@@ -875,32 +875,7 @@ impl TranscriptionJobRepository for TranscriptionJobRepositoryImpl {
 #[cfg(all(test, feature = "sqlite"))]
 mod tests {
     use super::*;
-    use std::sync::{Mutex, MutexGuard, OnceLock};
-
-    /// One migrated SQLite database for this test binary.
-    fn database() -> Database {
-        static DATABASE: OnceLock<Database> = OnceLock::new();
-        DATABASE
-            .get_or_init(|| {
-                let path = std::env::temp_dir()
-                    .join(format!("pf-transcripts-{}.db", uuid::Uuid::new_v4()));
-                let database = Database::from_url(&format!("sqlite://{}", path.display()), 4)
-                    .expect("sqlite test database");
-                podfetch_persistence::migrate(&database);
-                database
-            })
-            .clone()
-    }
-
-    /// Serializes the tests: they share the database.
-    fn setup() -> MutexGuard<'static, ()> {
-        static LOCK: Mutex<()> = Mutex::new(());
-        let guard = LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        database();
-        guard
-    }
+    use crate::test_db::{database, setup};
 
     mod seed_schema {
         diesel::table! {
@@ -1017,38 +992,6 @@ mod tests {
             mime_type: "text/vtt".to_string(),
             language: Some("en".to_string()),
         }
-    }
-
-    /// Tests in this module share one process-wide sqlite DB (see `setup()`)
-    /// and nothing truncates `transcription_jobs` between tests. `next_pending`
-    /// and `reset_running_to_pending` operate over the *whole* table, so a
-    /// pending/running row left behind by an earlier test would make a later
-    /// test's assertions depend on run order. Clear the table up front (while
-    /// still holding the shared lock) so each job test starts from empty.
-    fn clear_transcription_jobs() {
-        use self::transcription_jobs::table as tj_table;
-        let mut conn = database().connection().expect("db connection");
-        diesel::delete(tj_table)
-            .execute(&mut conn)
-            .expect("clear transcription_jobs");
-    }
-
-    /// Same run-order hazard as `clear_transcription_jobs`, but for the
-    /// full-text search tests: segments accumulate in the shared on-disk DB
-    /// across test runs, and once more rows match a query term than the
-    /// search limit, a freshly seeded segment can fall off the first page.
-    /// Clear both transcript tables (segment deletes keep the FTS index in
-    /// sync via triggers) so search assertions only ever see their own data.
-    fn clear_transcript_tables() {
-        use self::podcast_episode_transcript_segments::table as seg_table;
-        use self::podcast_episode_transcripts::table as t_table;
-        let mut conn = database().connection().expect("db connection");
-        diesel::delete(seg_table)
-            .execute(&mut conn)
-            .expect("clear segments");
-        diesel::delete(t_table)
-            .execute(&mut conn)
-            .expect("clear transcripts");
     }
 
     fn make_segment(idx: i32, text: &str) -> TranscriptSegment {
@@ -1343,7 +1286,6 @@ mod tests {
     #[test]
     fn search_finds_hit_with_highlighted_snippet_and_start_ms() {
         let _guard = setup();
-        clear_transcript_tables();
         let repo = DieselPodcastEpisodeTranscriptRepository::new(database());
 
         let podcast_id = seed_podcast();
@@ -1435,7 +1377,6 @@ mod tests {
     #[test]
     fn search_with_empty_or_whitespace_query_returns_empty_without_error() {
         let _guard = setup();
-        clear_transcript_tables();
         let repo = DieselPodcastEpisodeTranscriptRepository::new(database());
 
         // Seed a segment that a non-empty query WOULD match, so an empty
@@ -1478,7 +1419,6 @@ mod tests {
     #[test]
     fn search_with_podcast_id_filter_excludes_other_podcasts() {
         let _guard = setup();
-        clear_transcript_tables();
         let repo = DieselPodcastEpisodeTranscriptRepository::new(database());
 
         let podcast_id = seed_podcast();
@@ -1549,7 +1489,6 @@ mod tests {
     #[test]
     fn job_queue_lifecycle() {
         let _guard = setup();
-        clear_transcription_jobs();
         let repo = DieselTranscriptionJobRepository::new(database());
         let podcast_id = seed_podcast();
         let episode_id = seed_episode(&podcast_id);
@@ -1593,7 +1532,6 @@ mod tests {
     #[test]
     fn enqueue_resets_a_failed_job_so_it_can_be_retried() {
         let _guard = setup();
-        clear_transcription_jobs();
         let repo = DieselTranscriptionJobRepository::new(database());
         let podcast_id = seed_podcast();
         let episode_id = seed_episode(&podcast_id);
@@ -1622,7 +1560,6 @@ mod tests {
     #[test]
     fn increment_attempts_and_get_by_episode_id() {
         let _guard = setup();
-        clear_transcription_jobs();
         let repo = DieselTranscriptionJobRepository::new(database());
         let podcast_id = seed_podcast();
         let episode_id = seed_episode(&podcast_id);
