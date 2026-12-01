@@ -103,6 +103,7 @@ impl FileService {
     /// `directory_id` is the podcast's feed/track id (`podcasts.directory_id`),
     /// which is what the image URL is stored by - not the podcast UUID.
     pub async fn download_podcast_image(
+        podcasts: &crate::services::podcast::service::PodcastService,
         podcast_path: &str,
         image_url: String,
         directory_id: &str,
@@ -140,7 +141,11 @@ impl FileService {
             &ENVIRONMENT_SERVICE.default_file_handler,
         )
         .await?;
-        crate::episodes::update_podcast_image(directory_id, &file_path.1)?;
+        podcasts.update_podcast_image(
+            directory_id,
+            &file_path.1,
+            &ENVIRONMENT_SERVICE.default_file_handler.to_string(),
+        )?;
         Ok(())
     }
 

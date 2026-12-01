@@ -101,12 +101,13 @@ fn is_socket_authenticated(socket: &SocketRef, auth_service: &Arc<UserAuthServic
 pub fn run_poll(
     bus: &podfetch_events::EventBus,
     podcasts: &crate::services::podcast::service::PodcastService,
+    feeds: &crate::feeds::FeedPipeline,
 ) -> Result<(), CustomError> {
     let podcast_result = podcasts.get_all_podcasts_raw()?;
     for podcast in podcast_result {
         if podcast.active {
             let podcast_clone = podcast.clone();
-            let insert_result = crate::catalog_ports::refresh_episodes(&podcast);
+            let insert_result = feeds.refresh_episodes(&podcast);
             if let Err(e) = insert_result {
                 tracing::error!(
                     "Could not insert new podcast episodes for podcast: {} with cause {}",

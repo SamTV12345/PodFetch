@@ -47,7 +47,7 @@ pub async fn get_podcast_feed(
 ) -> Result<Json<Value>, CustomError> {
     // The preview makes the server fetch an arbitrary URL; only users who
     // may add podcasts at all get to do that.
-    crate::subscriptions::ensure_can_add_podcasts(&Principal::from(&user), 0)?;
+    state.feeds.ensure_can_add(&Principal::from(&user), 0)?;
     let feed_url = body.rss_feed.trim().to_string();
     if feed_url.is_empty()
         || (!feed_url.starts_with("http://") && !feed_url.starts_with("https://"))
@@ -108,7 +108,7 @@ pub async fn create_podcast(
 ) -> Result<Json<Value>, CustomError> {
     // Same rules as POST /api/v1/podcasts/feed: admins and uploaders, other
     // users only within USER_PODCAST_LIMIT.
-    crate::subscriptions::ensure_can_add_podcasts(&Principal::from(&user), 1)?;
+    state.feeds.ensure_can_add(&Principal::from(&user), 1)?;
     let feed_url = body.media.metadata.feed_url.trim().to_string();
     if feed_url.is_empty() {
         return Err(CustomErrorInner::BadRequest(
@@ -123,6 +123,7 @@ pub async fn create_podcast(
     let inserted = crate::subscriptions::subscribe(
         state.event_bus.clone(),
         state.broadcaster.clone(),
+        state.feeds.clone(),
         SubscribeRequest {
             feed_url: feed_url.clone(),
             title: metadata.title.clone(),

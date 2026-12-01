@@ -270,11 +270,12 @@ pub async fn add_podcast(
     headers: HeaderMap,
     Json(track_id): Json<PodcastAddModel>,
 ) -> Result<Json<PodcastDto>, CustomError> {
-    crate::subscriptions::ensure_can_add_podcasts(&requester, 1)?;
+    state.feeds.ensure_can_add(&requester, 1)?;
     let server_url = resolve_server_url_from_headers(&headers);
     let inserted = crate::subscriptions::subscribe_itunes(
         state.event_bus.clone(),
         state.broadcaster.clone(),
+        state.feeds.clone(),
         track_id.track_id,
         Some(requester.id.into()),
     )
@@ -296,11 +297,12 @@ pub async fn add_podcast_by_feed(
     headers: HeaderMap,
     Json(rss_feed): Json<PodcastRSSAddModel>,
 ) -> Result<Json<PodcastDto>, CustomError> {
-    crate::subscriptions::ensure_can_add_podcasts(&requester, 1)?;
+    state.feeds.ensure_can_add(&requester, 1)?;
     let server_url = resolve_server_url_from_headers(&headers);
     let inserted = crate::subscriptions::subscribe(
         state.event_bus.clone(),
         state.broadcaster.clone(),
+        state.feeds.clone(),
         SubscribeRequest {
             feed_url: rss_feed.rss_feed_url,
             added_by: Some(requester.id.into()),
@@ -328,14 +330,21 @@ pub async fn import_podcasts_from_opml(
 ) -> Result<StatusCode, CustomError> {
     let feed_urls = podfetch_catalog::subscribe::opml_feed_urls(&opml.content)?;
     let feed_count = u32::try_from(feed_urls.len()).unwrap_or(u32::MAX);
-    crate::subscriptions::ensure_can_add_podcasts(&requester, feed_count)?;
+    state.feeds.ensure_can_add(&requester, feed_count)?;
 
     let added_by = Some(requester.id);
     let bus = state.event_bus.clone();
     let ui = state.broadcaster.clone();
+    let feeds = state.feeds.clone();
     spawn_detached("opml-import", move || async move {
         futures::future::join_all(feed_urls.into_iter().map(|feed_url| {
-            import_opml_feed(bus.clone(), ui.clone(), feed_url, added_by.map(Into::into))
+            import_opml_feed(
+                bus.clone(),
+                ui.clone(),
+                feeds.clone(),
+                feed_url,
+                added_by.map(Into::into),
+            )
         }))
         .await;
         Ok::<_, CustomError>(())
@@ -357,7 +366,7 @@ pub async fn add_podcast_from_podindex(
     Extension(requester): Extension<Principal>,
     Json(id): Json<PodcastAddModel>,
 ) -> Result<StatusCode, CustomError> {
-    crate::subscriptions::ensure_can_add_podcasts(&requester, 1)?;
+    state.feeds.ensure_can_add(&requester, 1)?;
     ensure_podindex_configured::<CustomError>(
         crate::subscriptions::directories().podindex_configured(),
     )
@@ -366,9 +375,10 @@ pub async fn add_podcast_from_podindex(
     let added_by = Some(requester.id);
     let bus = state.event_bus.clone();
     let ui = state.broadcaster.clone();
+    let feeds = state.feeds.clone();
     let track_id = id.track_id;
     spawn_detached("podindex-import", move || async move {
-        crate::subscriptions::subscribe_podindex(bus, ui, track_id, added_by.map(Into::into))
+        crate::subscriptions::subscribe_podindex(bus, ui, feeds, track_id, added_by.map(Into::into))
             .await
             .map(|_| ())
     });
@@ -421,9 +431,10 @@ pub async fn refresh_all_podcasts(
     let podcasts = state.podcasts.get_all_podcasts_raw()?;
     let bus = state.event_bus.clone();
     let ui = state.broadcaster.clone();
+    let feeds = state.feeds.clone();
     thread::spawn(move || {
         for podcast in podcasts {
-            let refresh_result = PodcastService::refresh_podcast(&podcast, &bus);
+            let refresh_result = feeds.refresh(&podcast, &bus);
             if let Err(e) = refresh_result {
                 tracing::error!("Error refreshing podcast: {e}");
             }
@@ -449,12 +460,11 @@ pub async fn download_podcast(
 
     let (_podcast_uuid, podcast) = resolve_podcast(&state.podcasts, &id)?;
     let bus = state.event_bus.clone();
-    thread::spawn(
-        move || match PodcastService::refresh_podcast(&podcast, &bus) {
-            Ok(_) => tracing::info!("Successfully refreshed podcast {}", podcast.name),
-            Err(e) => tracing::error!("Error refreshing podcast {}: {e}", podcast.name),
-        },
-    );
+    let feeds = state.feeds.clone();
+    thread::spawn(move || match feeds.refresh(&podcast, &bus) {
+        Ok(_) => tracing::info!("Successfully refreshed podcast {}", podcast.name),
+        Err(e) => tracing::error!("Error refreshing podcast {}: {e}", podcast.name),
+    });
 
     Ok("Refreshing podcast")
 }
@@ -554,6 +564,7 @@ pub async fn update_active_podcast(
 async fn import_opml_feed(
     bus: std::sync::Arc<podfetch_events::EventBus>,
     ui: ChatServerHandle,
+    feeds: std::sync::Arc<crate::feeds::FeedPipeline>,
     feed_url: String,
     added_by: Option<uuid::Uuid>,
 ) {
@@ -562,7 +573,7 @@ async fn import_opml_feed(
         added_by,
         ..SubscribeRequest::default()
     };
-    match crate::subscriptions::subscribe(bus, ui.clone(), request).await {
+    match crate::subscriptions::subscribe(bus, ui.clone(), feeds, request).await {
         Ok(podcast) => ui.broadcast_opml_added(&podcast),
         Err(error) => ui.broadcast_opml_error(error.to_string()),
     }
