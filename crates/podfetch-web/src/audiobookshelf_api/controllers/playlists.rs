@@ -19,7 +19,6 @@ use common_infrastructure::error::{CustomError, CustomErrorInner};
 use podfetch_audiobooks::domain::library_item_id::{EpisodeId, LibraryItemId};
 use podfetch_library::domain::playlist::{Playlist, PlaylistItem, PlaylistRepository};
 use podfetch_library::persistence::PlaylistRepositoryImpl;
-use podfetch_persistence::db::database;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::HashSet;
@@ -27,8 +26,8 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 use uuid::Uuid;
 
-fn repo() -> PlaylistRepositoryImpl {
-    PlaylistRepositoryImpl::new(database())
+fn repo(state: &AppState) -> PlaylistRepositoryImpl {
+    PlaylistRepositoryImpl::new(state.database.clone())
 }
 
 #[derive(Deserialize, utoipa::ToSchema)]
@@ -77,7 +76,7 @@ pub async fn list_playlists(
     AuthenticatedUser(user): AuthenticatedUser,
 ) -> Result<Json<Value>, CustomError> {
     let library_id = library_id(&state)?;
-    let playlists = repo().list_by_user(user.id)?;
+    let playlists = repo(&state).list_by_user(user.id)?;
     let dtos: Vec<Value> = playlists
         .into_iter()
         .map(|p| expand_playlist(&state, &p, &library_id))
@@ -97,7 +96,7 @@ pub async fn get_playlist(
     AuthenticatedUser(user): AuthenticatedUser,
     Path(id): Path<String>,
 ) -> Result<Json<Value>, CustomError> {
-    let playlist = ensure_owned(&id, user.id)?;
+    let playlist = ensure_owned(&state, &id, user.id)?;
     let library_id = library_id(&state)?;
     Ok(Json(expand_playlist(&state, &playlist, &library_id)?))
 }
@@ -119,7 +118,7 @@ pub async fn create_playlist(
         return Err(CustomErrorInner::BadRequest("name is required".into(), Warning).into());
     }
     let library_id = library_id(&state)?;
-    let playlist = repo().insert_playlist(Playlist {
+    let playlist = repo(&state).insert_playlist(Playlist {
         id: Uuid::new_v4().to_string(),
         name: name.to_string(),
         user_id: user.id,
@@ -130,7 +129,7 @@ pub async fn create_playlist(
         if !seen.insert(episode_id) {
             continue;
         }
-        repo().insert_playlist_item(PlaylistItem {
+        repo(&state).insert_playlist_item(PlaylistItem {
             playlist_id: playlist.id.clone(),
             episode: episode_id,
             position: idx as i32,
@@ -153,27 +152,27 @@ pub async fn update_playlist(
     Path(id): Path<String>,
     Json(body): Json<UpdatePlaylistRequest>,
 ) -> Result<Json<Value>, CustomError> {
-    let playlist = ensure_owned(&id, user.id)?;
+    let playlist = ensure_owned(&state, &id, user.id)?;
     let library_id = library_id(&state)?;
 
     if let Some(name) = body.name.as_deref() {
         let trimmed = name.trim();
         if !trimmed.is_empty() {
-            repo().update_playlist_name(&playlist.id, user.id, trimmed)?;
+            repo(&state).update_playlist_name(&playlist.id, user.id, trimmed)?;
         }
     }
     if let Some(items) = body.items.as_ref() {
-        repo().delete_items_by_playlist_id(&playlist.id)?;
+        repo(&state).delete_items_by_playlist_id(&playlist.id)?;
         for (idx, item) in items.iter().enumerate() {
             let episode_id = require_episode_id(&state.episodes, item)?;
-            repo().insert_playlist_item(PlaylistItem {
+            repo(&state).insert_playlist_item(PlaylistItem {
                 playlist_id: playlist.id.clone(),
                 episode: episode_id,
                 position: idx as i32,
             })?;
         }
     }
-    let playlist = ensure_owned(&id, user.id)?;
+    let playlist = ensure_owned(&state, &id, user.id)?;
     Ok(Json(expand_playlist(&state, &playlist, &library_id)?))
 }
 
@@ -185,12 +184,13 @@ pub async fn update_playlist(
     tag = "audiobookshelf"
 )]
 pub async fn delete_playlist(
+    State(state): State<AppState>,
     AuthenticatedUser(user): AuthenticatedUser,
     Path(id): Path<String>,
 ) -> Result<Json<Value>, CustomError> {
-    ensure_owned(&id, user.id)?;
-    repo().delete_items_by_playlist_id(&id)?;
-    repo().delete_playlist(&id, user.id)?;
+    ensure_owned(&state, &id, user.id)?;
+    repo(&state).delete_items_by_playlist_id(&id)?;
+    repo(&state).delete_playlist(&id, user.id)?;
     Ok(Json(json!({ "success": true })))
 }
 
@@ -208,14 +208,14 @@ pub async fn add_item(
     Path(id): Path<String>,
     Json(item): Json<PlaylistItemInput>,
 ) -> Result<Json<Value>, CustomError> {
-    let playlist = ensure_owned(&id, user.id)?;
+    let playlist = ensure_owned(&state, &id, user.id)?;
     let library_id = library_id(&state)?;
     let episode_id = require_episode_id(&state.episodes, &item)?;
-    let existing = repo().list_items_by_playlist_id(&playlist.id)?;
+    let existing = repo(&state).list_items_by_playlist_id(&playlist.id)?;
     if existing.iter().any(|i| i.episode == episode_id) {
         return Err(CustomErrorInner::Conflict("Item already in playlist".into(), Warning).into());
     }
-    repo().insert_playlist_item(PlaylistItem {
+    repo(&state).insert_playlist_item(PlaylistItem {
         playlist_id: playlist.id.clone(),
         episode: episode_id,
         position: existing.len() as i32,
@@ -235,7 +235,7 @@ pub async fn remove_item_by_library_item(
     AuthenticatedUser(user): AuthenticatedUser,
     Path((id, library_item_id)): Path<(String, String)>,
 ) -> Result<Json<Value>, CustomError> {
-    remove_items_in(&id, user.id, |items| {
+    remove_items_in(&state, &id, user.id, |items| {
         // Accept legacy `li_pod_{int}` as well as `li_pod_{uuid}`.
         let Ok(podcast_id) = resolve_podcast_library_item(&state.podcasts, &library_item_id) else {
             return Vec::new();
@@ -253,7 +253,7 @@ pub async fn remove_item_by_library_item(
             .map(|i| i.episode)
             .collect()
     })?;
-    let playlist = ensure_owned(&id, user.id)?;
+    let playlist = ensure_owned(&state, &id, user.id)?;
     let library_id = library_id(&state)?;
     Ok(Json(expand_playlist(&state, &playlist, &library_id)?))
 }
@@ -276,8 +276,8 @@ pub async fn remove_item_by_episode(
 ) -> Result<Json<Value>, CustomError> {
     // Accept legacy `ep_{int}` as well as `ep_{uuid}`.
     let ep = resolve_episode(&state.episodes, &episode_id)?;
-    remove_items_in(&id, user.id, |_| vec![ep])?;
-    let playlist = ensure_owned(&id, user.id)?;
+    remove_items_in(&state, &id, user.id, |_| vec![ep])?;
+    let playlist = ensure_owned(&state, &id, user.id)?;
     let library_id = library_id(&state)?;
     Ok(Json(expand_playlist(&state, &playlist, &library_id)?))
 }
@@ -296,9 +296,9 @@ pub async fn batch_add(
     Path(id): Path<String>,
     Json(body): Json<BatchItemsRequest>,
 ) -> Result<Json<Value>, CustomError> {
-    let playlist = ensure_owned(&id, user.id)?;
+    let playlist = ensure_owned(&state, &id, user.id)?;
     let library_id = library_id(&state)?;
-    let mut existing = repo().list_items_by_playlist_id(&playlist.id)?;
+    let mut existing = repo(&state).list_items_by_playlist_id(&playlist.id)?;
     let mut next_pos = existing.iter().map(|i| i.position).max().unwrap_or(-1) + 1;
     for item in &body.items {
         let episode_id = require_episode_id(&state.episodes, item)?;
@@ -310,7 +310,7 @@ pub async fn batch_add(
             episode: episode_id,
             position: next_pos,
         };
-        repo().insert_playlist_item(new_item.clone())?;
+        repo(&state).insert_playlist_item(new_item.clone())?;
         existing.push(new_item);
         next_pos += 1;
     }
@@ -343,16 +343,20 @@ pub async fn batch_remove(
             to_remove.push(ep);
         }
     }
-    remove_items_in(&id, user.id, |_| to_remove.clone())?;
-    let playlist = ensure_owned(&id, user.id)?;
+    remove_items_in(&state, &id, user.id, |_| to_remove.clone())?;
+    let playlist = ensure_owned(&state, &id, user.id)?;
     let library_id = library_id(&state)?;
     Ok(Json(expand_playlist(&state, &playlist, &library_id)?))
 }
 
 // ── helpers ─────────────────────────────────────────────────────────────────
 
-fn ensure_owned(playlist_id: &str, user_id: Uuid) -> Result<Playlist, CustomError> {
-    repo()
+fn ensure_owned(
+    state: &AppState,
+    playlist_id: &str,
+    user_id: Uuid,
+) -> Result<Playlist, CustomError> {
+    repo(state)
         .find_by_user_and_id(playlist_id, user_id)?
         .ok_or_else(|| CustomError::from(CustomErrorInner::NotFound(Debug)))
 }
@@ -386,18 +390,19 @@ fn require_episode_id(
 /// because remove-by-libraryItem / remove-by-episode / batch-remove all
 /// need the same cleanup.
 fn remove_items_in(
+    state: &AppState,
     playlist_id: &str,
     user_id: Uuid,
     selector: impl FnOnce(&[PlaylistItem]) -> Vec<Uuid>,
 ) -> Result<(), CustomError> {
-    let playlist = ensure_owned(playlist_id, user_id)?;
-    let items = repo().list_items_by_playlist_id(&playlist.id)?;
+    let playlist = ensure_owned(state, playlist_id, user_id)?;
+    let items = repo(state).list_items_by_playlist_id(&playlist.id)?;
     let to_remove = selector(&items);
     if to_remove.is_empty() {
         return Ok(());
     }
     for episode_id in &to_remove {
-        repo().delete_playlist_item(&playlist.id, *episode_id)?;
+        repo(state).delete_playlist_item(&playlist.id, *episode_id)?;
     }
     let mut remaining: Vec<PlaylistItem> = items
         .into_iter()
@@ -406,10 +411,10 @@ fn remove_items_in(
     remaining.sort_by_key(|i| i.position);
     // Diesel's repo lacks an `update_position` — re-insert via delete+add to
     // keep order tight. Cheap because playlists are bounded.
-    repo().delete_items_by_playlist_id(&playlist.id)?;
+    repo(state).delete_items_by_playlist_id(&playlist.id)?;
     for (idx, mut item) in remaining.into_iter().enumerate() {
         item.position = idx as i32;
-        repo().insert_playlist_item(item)?;
+        repo(state).insert_playlist_item(item)?;
     }
     Ok(())
 }
@@ -419,7 +424,7 @@ pub fn expand_playlist(
     playlist: &Playlist,
     library_id: &str,
 ) -> Result<Value, CustomError> {
-    let items = repo().list_items_by_playlist_id(&playlist.id)?;
+    let items = repo(state).list_items_by_playlist_id(&playlist.id)?;
     let now_ms = Utc::now().naive_utc().and_utc().timestamp_millis();
     let mut item_values: Vec<Value> = Vec::with_capacity(items.len());
     for (idx, pmi) in items.iter().enumerate() {

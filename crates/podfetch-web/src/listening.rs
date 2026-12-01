@@ -18,7 +18,7 @@ pub fn episode_actions() -> DieselEpisodeRepository {
 }
 
 /// The catalog side of the statistics' [`PodcastLookup`] port.
-pub struct CatalogPodcasts;
+pub struct CatalogPodcasts(pub Arc<crate::services::podcast::service::PodcastService>);
 
 impl podfetch_listening::services::stats::PodcastLookup for CatalogPodcasts {
     fn describe(
@@ -28,7 +28,8 @@ impl podfetch_listening::services::stats::PodcastLookup for CatalogPodcasts {
         std::collections::HashMap<uuid::Uuid, podfetch_listening::services::stats::PodcastInfo>,
         common_infrastructure::error::CustomError,
     > {
-        Ok(crate::services::podcast::service::podcasts()
+        Ok(self
+            .0
             .get_podcasts_by_ids(podcast_ids)?
             .into_iter()
             .filter_map(|podcast| {

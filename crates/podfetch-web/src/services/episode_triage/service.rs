@@ -8,8 +8,6 @@ use podfetch_identity::api::Principal;
 use podfetch_library::domain::episode_triage::{
     EpisodeTriage, EpisodeTriageRepository, TriageStatus,
 };
-use podfetch_library::persistence::EpisodeTriageRepositoryImpl;
-use podfetch_persistence::db::database;
 use std::sync::Arc;
 use uuid::Uuid;
 
@@ -23,36 +21,33 @@ const CLEAR_INBOX_LIMIT: i64 = 10_000;
 pub struct EpisodeTriageService {
     repository: Arc<dyn EpisodeTriageRepository<Error = CustomError>>,
     episodes: Arc<crate::episodes::Episodes>,
+    watchtime: Arc<crate::usecases::watchtime::WatchtimeUseCase>,
 }
 
 impl EpisodeTriageService {
     pub fn new(
         repository: Arc<dyn EpisodeTriageRepository<Error = CustomError>>,
         episodes: Arc<crate::episodes::Episodes>,
+        watchtime: Arc<crate::usecases::watchtime::WatchtimeUseCase>,
     ) -> Self {
         Self {
             repository,
             episodes,
+            watchtime,
         }
-    }
-
-    /// Transitional (step 7): for code without `AppState`.
-    pub fn default_service() -> Self {
-        Self::new(
-            Arc::new(EpisodeTriageRepositoryImpl::new(database())),
-            Arc::new(crate::episodes::episodes()),
-        )
     }
 
     /// Build a `PodcastEpisodeWithHistory` DTO for a single episode, attaching
     /// the requesting user's listen history so the UI can render progress.
     fn to_item(
+        &self,
         episode: PodcastEpisode,
         user: &Principal,
         api_key: Option<&str>,
         server_url: &str,
     ) -> PodcastEpisodeWithHistory {
-        let history = crate::usecases::watchtime::watchtime()
+        let history = self
+            .watchtime
             .get_watchtime(&episode.episode_id, &user.username)
             .ok()
             .flatten();
@@ -81,7 +76,7 @@ impl EpisodeTriageService {
             .get_inbox_episodes(&triaged, last_date.as_deref(), limit)?;
         Ok(episodes
             .into_iter()
-            .map(|episode| Self::to_item(episode, user, api_key, server_url))
+            .map(|episode| self.to_item(episode, user, api_key, server_url))
             .collect())
     }
 
@@ -110,7 +105,7 @@ impl EpisodeTriageService {
 
         Ok(episodes
             .into_iter()
-            .map(|episode| Self::to_item(episode, user, api_key, server_url))
+            .map(|episode| self.to_item(episode, user, api_key, server_url))
             .collect())
     }
 
@@ -128,7 +123,7 @@ impl EpisodeTriageService {
             .get_downloaded_episodes_paginated(last_date.as_deref(), limit)?;
         Ok(episodes
             .into_iter()
-            .map(|episode| Self::to_item(episode, user, api_key, server_url))
+            .map(|episode| self.to_item(episode, user, api_key, server_url))
             .collect())
     }
 

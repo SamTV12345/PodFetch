@@ -16,11 +16,11 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 /// The language of an episode's podcast, from the catalog.
-pub struct CatalogLanguages;
+pub struct CatalogLanguages(pub Arc<crate::services::podcast::service::PodcastService>);
 
 impl PodcastLanguages for CatalogLanguages {
     fn language_of_episode(&self, episode_id: Uuid) -> Option<String> {
-        crate::services::podcast::service::podcasts()
+        self.0
             .get_podcast_by_episode_id(episode_id)
             .ok()
             .and_then(|podcast| podcast.language)
@@ -33,7 +33,9 @@ pub fn default_service() -> TranscriptService {
         Arc::new(PodcastEpisodeTranscriptRepositoryImpl::new(database())),
         Arc::new(TranscriptionJobRepositoryImpl::new(database())),
         ENVIRONMENT_SERVICE.default_file_handler.clone(),
-        Arc::new(CatalogLanguages),
+        Arc::new(CatalogLanguages(Arc::new(
+            crate::services::podcast::service::podcasts(),
+        ))),
     )
 }
 
