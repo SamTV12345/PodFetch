@@ -1,6 +1,4 @@
-import type { FC } from 'react'
 import { $api } from '@/lib/http'
-import type { AudioAmplifier } from './AudioAmplifier'
 import useAudioPlayer from './AudioPlayerSlice'
 import { CastButton } from './CastButton'
 import { PlayerEpisodeInfo } from './PlayerEpisodeInfo'
@@ -8,11 +6,7 @@ import { PlayerProgressBar } from './PlayerProgressBar'
 import { PlayerTimeControls } from './PlayerTimeControls'
 import { PlayerVolumeSlider } from './PlayerVolumeSlider'
 
-type DrawerAudioPlayerProps = {
-    audioAmplifier: AudioAmplifier | undefined
-}
-
-export const DrawerAudioPlayer: FC<DrawerAudioPlayerProps> = ({ audioAmplifier }) => {
+export const DrawerAudioPlayer = () => {
     const podcastEpisode = useAudioPlayer((state) => state.loadedPodcastEpisode)
     const podcast = $api.useQuery('get', '/api/v1/podcasts/{id}', {
         params: {
@@ -40,13 +34,13 @@ export const DrawerAudioPlayer: FC<DrawerAudioPlayerProps> = ({ audioAmplifier }
             )}
 
             <div className="flex flex-col gap-2 w-full">
-                <PlayerTimeControls currentPodcastEpisode={podcastEpisode} />
-                <PlayerProgressBar currentPodcastEpisode={podcastEpisode} />
+                <PlayerTimeControls />
+                <PlayerProgressBar />
             </div>
 
             <div className="flex items-center gap-2 w-full">
                 <CastButton />
-                <PlayerVolumeSlider audioAmplifier={audioAmplifier} />
+                <PlayerVolumeSlider />
             </div>
         </div>
     )

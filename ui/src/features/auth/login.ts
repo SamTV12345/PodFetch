@@ -13,22 +13,11 @@ export const getLogin = (): LoginObject | null => {
     return null
 }
 
+/** Stores the credential (basic auth string or id token) where the login type says: kept or per session. */
 export const setAuth = (auth: string) => {
     const login = getLogin()
     if (login) {
-        if (login.loginType === 'basic') {
-            if (login.rememberMe) {
-                localStorage.setItem('auth', auth)
-            } else {
-                sessionStorage.setItem('auth', auth)
-            }
-        } else if (login.loginType === 'oidc') {
-            if (login.rememberMe) {
-                localStorage.setItem('auth', auth)
-            } else {
-                sessionStorage.setItem('auth', auth)
-            }
-        }
+        ;(login.rememberMe ? localStorage : sessionStorage).setItem('auth', auth)
     }
 }
 
