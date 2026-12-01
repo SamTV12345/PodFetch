@@ -139,8 +139,9 @@ pub async fn set_episode_triage(
         )
         .into()
     })?;
-    let episode_uuid = resolve_episode_uuid(&id)?;
-    let episode = crate::episodes::episodes()
+    let episode_uuid = resolve_episode_uuid(&state.episodes, &id)?;
+    let episode = state
+        .episodes
         .get_podcast_episode_by_internal_id(episode_uuid)?
         .ok_or_else(|| -> CustomError { CustomErrorInner::NotFound(Warning).into() })?;
 
@@ -156,6 +157,7 @@ pub async fn set_episode_triage(
     {
         spawn_single_episode_download(
             state.media.library.clone(),
+            state.episodes.clone(),
             state.podcasts.clone(),
             episode.episode_id,
         );

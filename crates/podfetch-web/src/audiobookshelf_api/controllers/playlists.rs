@@ -126,7 +126,7 @@ pub async fn create_playlist(
     })?;
     let mut seen = HashSet::new();
     for (idx, item) in body.items.iter().enumerate() {
-        let episode_id = require_episode_id(item)?;
+        let episode_id = require_episode_id(&state.episodes, item)?;
         if !seen.insert(episode_id) {
             continue;
         }
@@ -165,7 +165,7 @@ pub async fn update_playlist(
     if let Some(items) = body.items.as_ref() {
         repo().delete_items_by_playlist_id(&playlist.id)?;
         for (idx, item) in items.iter().enumerate() {
-            let episode_id = require_episode_id(item)?;
+            let episode_id = require_episode_id(&state.episodes, item)?;
             repo().insert_playlist_item(PlaylistItem {
                 playlist_id: playlist.id.clone(),
                 episode: episode_id,
@@ -210,7 +210,7 @@ pub async fn add_item(
 ) -> Result<Json<Value>, CustomError> {
     let playlist = ensure_owned(&id, user.id)?;
     let library_id = library_id(&state)?;
-    let episode_id = require_episode_id(&item)?;
+    let episode_id = require_episode_id(&state.episodes, &item)?;
     let existing = repo().list_items_by_playlist_id(&playlist.id)?;
     if existing.iter().any(|i| i.episode == episode_id) {
         return Err(CustomErrorInner::Conflict("Item already in playlist".into(), Warning).into());
@@ -243,7 +243,8 @@ pub async fn remove_item_by_library_item(
         items
             .iter()
             .filter(|i| {
-                crate::episodes::episodes()
+                state
+                    .episodes
                     .get_podcast_episode_by_internal_id(i.episode)
                     .ok()
                     .flatten()
@@ -274,7 +275,7 @@ pub async fn remove_item_by_episode(
     Path((id, _library_item_id, episode_id)): Path<(String, String, String)>,
 ) -> Result<Json<Value>, CustomError> {
     // Accept legacy `ep_{int}` as well as `ep_{uuid}`.
-    let ep = resolve_episode(&episode_id)?;
+    let ep = resolve_episode(&state.episodes, &episode_id)?;
     remove_items_in(&id, user.id, |_| vec![ep])?;
     let playlist = ensure_owned(&id, user.id)?;
     let library_id = library_id(&state)?;
@@ -300,7 +301,7 @@ pub async fn batch_add(
     let mut existing = repo().list_items_by_playlist_id(&playlist.id)?;
     let mut next_pos = existing.iter().map(|i| i.position).max().unwrap_or(-1) + 1;
     for item in &body.items {
-        let episode_id = require_episode_id(item)?;
+        let episode_id = require_episode_id(&state.episodes, item)?;
         if existing.iter().any(|i| i.episode == episode_id) {
             continue;
         }
@@ -337,7 +338,7 @@ pub async fn batch_remove(
         if let Some(ep) = item
             .episode_id
             .as_deref()
-            .and_then(|e| resolve_episode(e).ok())
+            .and_then(|e| resolve_episode(&state.episodes, e).ok())
         {
             to_remove.push(ep);
         }
@@ -364,11 +365,14 @@ fn library_id(state: &AppState) -> Result<String, CustomError> {
         .ok_or_else(|| CustomError::from(CustomErrorInner::NotFound(Debug)))
 }
 
-fn require_episode_id(item: &PlaylistItemInput) -> Result<Uuid, CustomError> {
+fn require_episode_id(
+    episodes: &crate::episodes::Episodes,
+    item: &PlaylistItemInput,
+) -> Result<Uuid, CustomError> {
     // Accept legacy `ep_{int}` as well as `ep_{uuid}`.
     item.episode_id
         .as_deref()
-        .and_then(|e| resolve_episode(e).ok())
+        .and_then(|e| resolve_episode(episodes, e).ok())
         .ok_or_else(|| {
             CustomError::from(CustomErrorInner::BadRequest(
                 "episodeId in 'ep_<id>' form is required (PodFetch does not yet host book playlists)".into(),
@@ -427,8 +431,7 @@ pub fn expand_playlist(
         };
         let episode_uuid = Uuid::parse_str(&episode.id)
             .map_err(|_| CustomError::from(CustomErrorInner::NotFound(Debug)))?;
-        let podcast = crate::services::podcast::service::podcasts()
-            .get_podcast_by_episode_id(episode_uuid)?;
+        let podcast = state.podcasts.get_podcast_by_episode_id(episode_uuid)?;
         let podcast_domain: podfetch_catalog::domain::podcast::Podcast = podcast.into();
         let library_item_id = LibraryItemId::Podcast(podcast_domain.id).as_string();
         let episode_id_str = EpisodeId(episode.uuid()).as_string();

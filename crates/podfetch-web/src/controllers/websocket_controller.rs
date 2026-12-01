@@ -221,7 +221,8 @@ pub async fn get_rss_feed_for_podcast(
     let podcast_uuid = resolve_podcast_uuid(&state.podcasts, &id)?;
     let podcast = state.podcasts.get_podcast(podcast_uuid)?;
 
-    let downloaded_episodes: Vec<PodcastEpisodeDto> = crate::episodes::episodes()
+    let downloaded_episodes: Vec<PodcastEpisodeDto> = state
+        .episodes
         .find_all_downloaded_podcast_episodes_by_podcast_id(podcast_uuid)?
         .into_iter()
         .map(|c| {

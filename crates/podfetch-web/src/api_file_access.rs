@@ -24,12 +24,14 @@ pub async fn check_permissions_for_files(
         &server_url,
         |api_key| state.user_auth_service.is_api_key_valid(api_key),
         |path| {
-            crate::episodes::episodes()
+            state
+                .episodes
                 .get_podcast_episodes_by_url(path)
                 .map(|episode| episode.and_then(|e| e.file_image_path))
         },
         |encoded_path| {
-            crate::services::podcast::service::podcasts()
+            state
+                .podcasts
                 .find_podcast_by_image_path(encoded_path)
                 .map(|podcast| podcast.is_some())
         },

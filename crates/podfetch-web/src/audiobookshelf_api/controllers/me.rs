@@ -247,7 +247,7 @@ fn upsert_progress_from_payload(
     };
     let library_item_id = library_item_id.as_str();
     let episode_id: Option<String> = match (kind, episode_id) {
-        (LibraryItemKind::Podcast, Some(ep)) => match resolve_episode(&ep) {
+        (LibraryItemKind::Podcast, Some(ep)) => match resolve_episode(&state.episodes, &ep) {
             Ok(uuid) => Some(EpisodeId(uuid).as_string()),
             Err(_) => Some(ep),
         },

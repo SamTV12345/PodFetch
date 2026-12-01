@@ -135,7 +135,7 @@ pub async fn delete_playlist_item(
     requester: Extension<Principal>,
     Path(path): Path<(String, String)>,
 ) -> Result<StatusCode, CustomError> {
-    let episode_uuid = resolve_episode_uuid(&path.1)?;
+    let episode_uuid = resolve_episode_uuid(&state.episodes, &path.1)?;
     playlist::delete_playlist_item(
         state.playlist_service.as_ref(),
         requester.id.into(),
