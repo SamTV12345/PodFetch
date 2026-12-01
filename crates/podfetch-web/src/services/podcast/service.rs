@@ -1,4 +1,3 @@
-use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
 use podfetch_catalog::persistence::podcast::PodcastEntity as Podcast;
 use podfetch_identity::api::Principal;
 
@@ -303,16 +302,6 @@ impl PodcastService {
         self.podcast_repo
             .update_rss_feed(podcast_id_to_update, new_url)
             .map_err(CustomError::from)
-    }
-
-    pub fn query_for_podcast(query: &str) -> Result<Vec<PodcastEpisode>, CustomError> {
-        use podfetch_catalog::domain::podcast_episode::PodcastEpisodeRepository;
-        podfetch_catalog::persistence::podcast_episode::DieselPodcastEpisodeRepository::new(
-            podfetch_persistence::db::database(),
-        )
-        .search_by_text(query)
-        .map_err(CustomError::from)
-        .and_then(crate::episodes::with_files)
     }
 
     /// Mirror subscription changes made on a GPodder device that shares its

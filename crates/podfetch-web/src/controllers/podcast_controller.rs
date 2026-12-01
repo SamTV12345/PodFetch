@@ -383,11 +383,14 @@ responses(
 (status = 200, description = "Queries for a podcast episode by a query string", body = Vec<PodcastEpisodeDto>)),
 tag="podcasts",)]
 pub async fn query_for_podcast(
+    State(state): State<AppState>,
     podcast: Path<String>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<PodcastEpisodeDto>>, CustomError> {
     let server_url = resolve_server_url_from_headers(&headers);
-    let res = crate::services::podcast::service::PodcastService::query_for_podcast(&podcast)?
+    let res = state
+        .episodes
+        .search(&podcast)?
         .into_iter()
         .map(|p| {
             PodcastEpisodeDto::from_episode_with_user(
@@ -603,7 +606,7 @@ pub async fn delete_podcast(
     // podcast stays complete and the delete can simply be retried.
     let files = data
         .delete_files
-        .then(|| FileService::collect_podcast_files(&podcast));
+        .then(|| FileService::collect_podcast_files(&state.episodes, &podcast));
 
     crate::podcast_removal::remove_podcast(&state, podcast_uuid)?;
 

@@ -3,7 +3,6 @@ use podfetch_catalog::persistence::podcast::PodcastEntity as Podcast;
 use std::path::Path;
 
 use crate::podcast_settings::PodcastSetting;
-use crate::services::podcast_settings::service::PodcastSettingsService;
 use crate::services::settings::service::SettingsService;
 use common_infrastructure::error::{CustomError, CustomErrorInner, ErrorSeverity};
 use common_infrastructure::rss::RSSFeedParser;
@@ -27,8 +26,11 @@ pub struct FileService {}
 impl FileService {
     /// Whether the podcast's own cover is on disk already (its stored image
     /// URL is a local path that exists).
-    pub fn check_if_podcast_main_image_downloaded(podcast_id: &str) -> bool {
-        let podcast = crate::services::podcast::service::podcasts()
+    pub fn check_if_podcast_main_image_downloaded(
+        podcasts: &crate::services::podcast::service::PodcastService,
+        podcast_id: &str,
+    ) -> bool {
+        let podcast = podcasts
             .get_podcast_by_directory_id(podcast_id)
             .unwrap_or_else(|e| {
                 tracing::error!("Could not load podcast {podcast_id}: {e}");
@@ -144,9 +146,12 @@ impl FileService {
 
     /// Everything needed to delete a podcast's files later, collected while
     /// its episodes are still in the database.
-    pub fn collect_podcast_files(podcast: &Podcast) -> PodcastFiles {
+    pub fn collect_podcast_files(
+        episodes: &crate::episodes::Episodes,
+        podcast: &Podcast,
+    ) -> PodcastFiles {
         let podcast_uuid = uuid::Uuid::parse_str(&podcast.id).unwrap_or_else(|_| uuid::Uuid::nil());
-        let episodes = crate::episodes::episodes()
+        let episodes = episodes
             .get_episodes_by_podcast_id(podcast_uuid)
             .unwrap_or_default();
         let episodes = episodes
@@ -180,11 +185,10 @@ pub fn prepare_podcast_title_to_directory(channel: &Channel) -> Result<String, C
     let retrieved_settings = required_settings()?;
     // The podcast row does not exist yet at this point (this runs during
     // initial insert), so there can be no per-podcast settings override.
-    let opt_podcast_settings = PodcastSettingsService::get_settings_for_podcast(uuid::Uuid::nil())?;
     let podcast = RSSFeedParser::parse_rss_feed(channel.clone());
 
     podfetch_media::naming::podcast_directory_name(
-        &naming_rules(&retrieved_settings, opt_podcast_settings.as_ref()),
+        &naming_rules(&retrieved_settings, None),
         &podcast,
     )
 }
@@ -263,7 +267,10 @@ mod tests {
     fn main_image_not_downloaded_when_podcast_not_found() {
         crate::test_support::tests::ensure_test_env_vars();
         assert!(
-            !FileService::check_if_podcast_main_image_downloaded("nonexistent-id"),
+            !FileService::check_if_podcast_main_image_downloaded(
+                &crate::test_support::tests::app_state().podcasts,
+                "nonexistent-id",
+            ),
             "non-existent podcast → image not downloaded"
         );
     }
@@ -275,7 +282,10 @@ mod tests {
         seed_podcast("https://example.com/cover.jpg", &dir_id);
 
         crate::test_support::tests::ensure_test_env_vars();
-        let result = FileService::check_if_podcast_main_image_downloaded(&dir_id);
+        let result = FileService::check_if_podcast_main_image_downloaded(
+            &crate::test_support::tests::app_state().podcasts,
+            &dir_id,
+        );
         cleanup_podcast(&dir_id);
         assert!(!result, "HTTP image_url → not downloaded");
     }
@@ -287,7 +297,10 @@ mod tests {
         seed_podcast("/tmp/does-not-exist-928347.jpg", &dir_id);
 
         crate::test_support::tests::ensure_test_env_vars();
-        let result = FileService::check_if_podcast_main_image_downloaded(&dir_id);
+        let result = FileService::check_if_podcast_main_image_downloaded(
+            &crate::test_support::tests::app_state().podcasts,
+            &dir_id,
+        );
         cleanup_podcast(&dir_id);
         assert!(!result, "local path but file missing → not downloaded");
     }
@@ -307,7 +320,10 @@ mod tests {
         seed_podcast(&tmp.to_string_lossy(), &dir_id);
 
         crate::test_support::tests::ensure_test_env_vars();
-        let result = FileService::check_if_podcast_main_image_downloaded(&dir_id);
+        let result = FileService::check_if_podcast_main_image_downloaded(
+            &crate::test_support::tests::app_state().podcasts,
+            &dir_id,
+        );
         cleanup_podcast(&dir_id);
         let _ = std::fs::remove_file(&tmp);
         assert!(result, "local file exists → downloaded");

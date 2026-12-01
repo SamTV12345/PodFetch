@@ -420,6 +420,15 @@ impl Episodes {
         Ok(liked)
     }
 
+    /// The episodes whose text matches the query, with their file states.
+    pub fn search(&self, query: &str) -> Result<Vec<PodcastEpisodeEntity>, CustomError> {
+        let found = self
+            .catalog
+            .search_by_text(query)
+            .map_err(CustomError::from)?;
+        self.compose(found)
+    }
+
     /// The episode with its file state.
     pub fn with_file(&self, episode: CatalogEpisode) -> Result<PodcastEpisodeEntity, CustomError> {
         let file = self.files.file(&episode.id.to_string())?;
