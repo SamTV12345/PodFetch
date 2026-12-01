@@ -11,10 +11,15 @@ use serde::{Deserialize, Serialize};
 /// An episode file was downloaded and is ready to be played.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EpisodeDownloaded {
+    /// The feed's id of the episode.
     pub episode_id: String,
     pub episode_name: String,
     pub podcast_id: String,
     pub podcast_name: String,
+    /// The episode's id in the catalog. Events stored before it existed
+    /// don't carry it.
+    #[serde(default)]
+    pub catalog_episode_id: Option<String>,
 }
 
 impl Event for EpisodeDownloaded {

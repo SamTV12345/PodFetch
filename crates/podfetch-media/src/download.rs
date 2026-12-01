@@ -20,12 +20,6 @@ use reqwest::header::{ACCEPT_ENCODING, HeaderMap, HeaderValue, USER_AGENT};
 use std::path::Path;
 use std::sync::Arc;
 
-/// Told about every downloaded episode, before it is transcoded (the
-/// transcripts context reads the original file).
-pub trait DownloadListener: Send + Sync {
-    fn downloaded(&self, episode: &MediaEpisode, file_path: &str, settings: &MediaSettings);
-}
-
 /// Measures the real length of an audio file.
 pub trait DurationProbe: Send + Sync {
     /// Length in seconds.
@@ -39,7 +33,6 @@ pub struct Downloader {
     pub(crate) files: Arc<EpisodeFileService>,
     pub(crate) sponsorblock: Arc<SponsorblockService>,
     pub(crate) nfo: Arc<NfoWriter>,
-    pub(crate) listener: Arc<dyn DownloadListener>,
     pub(crate) probe: Arc<dyn DurationProbe>,
 }
 
@@ -52,7 +45,6 @@ impl Downloader {
         files: Arc<EpisodeFileService>,
         sponsorblock: Arc<SponsorblockService>,
         nfo: Arc<NfoWriter>,
-        listener: Arc<dyn DownloadListener>,
         probe: Arc<dyn DurationProbe>,
     ) -> Self {
         Self {
@@ -62,7 +54,6 @@ impl Downloader {
             files,
             sponsorblock,
             nfo,
-            listener,
             probe,
         }
     }
@@ -212,11 +203,6 @@ impl Downloader {
             }
             Err(err) => tracing::error!("Error handling metadata insertion: {err:?}"),
         }
-
-        // Transcripts (feed transcripts, auto-transcription). Must never fail
-        // the download.
-        self.listener
-            .downloaded(episode, &paths.filename, &settings);
 
         // SponsorBlock: fetch + store segments for YouTube-sourced episodes.
         // Non-fatal — must never fail the download.
@@ -506,19 +492,6 @@ mod tests {
         }
     }
 
-    /// Remembers the downloaded file and whether it existed when told.
-    #[derive(Default)]
-    struct RecordingListener(Mutex<Vec<(String, bool)>>);
-
-    impl DownloadListener for RecordingListener {
-        fn downloaded(&self, _: &MediaEpisode, file_path: &str, _: &MediaSettings) {
-            self.0
-                .lock()
-                .unwrap()
-                .push((file_path.to_string(), Path::new(file_path).exists()));
-        }
-    }
-
     struct FixedDuration(f64);
 
     impl DurationProbe for FixedDuration {
@@ -594,7 +567,6 @@ mod tests {
     struct Fixture {
         downloader: Downloader,
         catalog: Arc<FakeCatalog>,
-        listener: Arc<RecordingListener>,
         files: Arc<EpisodeFileService>,
     }
 
@@ -610,7 +582,6 @@ mod tests {
     fn fixture(settings: MediaSettings) -> Fixture {
         let catalog = Arc::new(FakeCatalog::default());
         let media_settings: Arc<dyn MediaSettingsSource> = Arc::new(FixedSettings(settings));
-        let listener = Arc::new(RecordingListener::default());
         let files = Arc::new(EpisodeFileService::new(Arc::new(MemoryFiles::default())));
         let nfo = Arc::new(NfoWriter::new(
             catalog.clone(),
@@ -632,13 +603,11 @@ mod tests {
             files.clone(),
             sponsorblock,
             nfo,
-            listener.clone(),
             Arc::new(FixedDuration(1594.4)),
         );
         Fixture {
             downloader,
             catalog,
-            listener,
             files,
         }
     }
@@ -747,8 +716,6 @@ mod tests {
         assert_eq!(*f.catalog.numbered.lock().unwrap(), [true]);
         assert_eq!(*f.catalog.durations.lock().unwrap(), [1594]);
 
-        let told = f.listener.0.lock().unwrap().clone();
-        assert_eq!(told, [(audio.to_str().unwrap().to_string(), true)]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -780,7 +747,6 @@ mod tests {
 
         assert!(f.downloader.download(&unreachable, &podcast(&dir)).is_err());
         assert!(f.files.file("e1").unwrap().is_empty());
-        assert!(f.listener.0.lock().unwrap().is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

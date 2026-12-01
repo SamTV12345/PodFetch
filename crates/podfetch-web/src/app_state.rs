@@ -279,6 +279,12 @@ impl AppState {
         podfetch_audiobooks::handlers::subscribe(&event_bus, database.clone());
         podfetch_media::handlers::subscribe_user_cleanup(&event_bus, media.sponsorblock.clone());
         podfetch_media::handlers::subscribe_auto_download(&event_bus, media.auto_download.clone());
+        podfetch_transcripts::handlers::subscribe(
+            &event_bus,
+            transcript_service.clone(),
+            Arc::new(crate::media::TranscriptSources),
+            environment.transcription_config.is_some(),
+        );
         let user_admin_service = Arc::new(UserAdminService::new(
             Arc::new(UserAdminRepositoryImpl::new(database.clone())),
             environment.clone(),

@@ -9,11 +9,12 @@ workspace = true
 
 [features]
 default = []
-sqlite = ["common-infrastructure/sqlite", "podfetch-persistence/sqlite"]
-postgresql = ["common-infrastructure/postgresql", "podfetch-persistence/postgresql"]
+sqlite = ["common-infrastructure/sqlite", "podfetch-events/sqlite", "podfetch-persistence/sqlite"]
+postgresql = ["common-infrastructure/postgresql", "podfetch-events/postgresql", "podfetch-persistence/postgresql"]
 
 [dependencies]
 common-infrastructure = { workspace = true }
+podfetch-events = { workspace = true }
 podfetch-storage = { workspace = true }
 chrono = { workspace = true }
 diesel = { workspace = true }
@@ -22,10 +23,10 @@ reqwest = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
+tokio = { workspace = true }
 tracing = { workspace = true }
 uuid = { workspace = true }
 
 [dev-dependencies]
 axum = { workspace = true }
 podfetch-persistence = { workspace = true }
-tokio = { workspace = true }
