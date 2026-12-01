@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import {getKey} from '../api/queryKeys'
 import { useQueryClient } from '@tanstack/react-query'
 import { $api } from '../utils/http'
 import { useSnackbar } from '../utils/toast'
@@ -51,8 +52,8 @@ export const SettingsEvents = () => {
             await retry.mutateAsync({ params: { path: { event_seq: eventSeq, handler } } })
             enqueueSnackbar(t('events-retry-queued'), { variant: 'success' })
             await Promise.all([
-                queryClient.invalidateQueries({ queryKey: ['get', '/api/v1/events/deliveries'] }),
-                queryClient.invalidateQueries({ queryKey: ['get', '/api/v1/events/stats'] }),
+                queryClient.invalidateQueries({ queryKey: getKey('/api/v1/events/deliveries') }),
+                queryClient.invalidateQueries({ queryKey: getKey('/api/v1/events/stats') }),
             ])
         } catch {
             // error already surfaced by middleware

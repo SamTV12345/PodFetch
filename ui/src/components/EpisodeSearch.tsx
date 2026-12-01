@@ -1,7 +1,7 @@
 import { type FC, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Search } from 'lucide-react'
-import {formatTime, removeHTML} from '../utils/Utilities'
+import {formatTime, } from '../utils/Utilities'
 import { useDebounce } from '../utils/useDebounce'
 import { CustomInput } from './CustomInput'
 import { Spinner } from './Spinner'

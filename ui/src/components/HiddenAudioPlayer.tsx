@@ -4,7 +4,6 @@ import useAudioPlayer from '../store/AudioPlayerSlice'
 import type { AudioAmplifier } from '../models/AudioAmplifier'
 import { $api } from '../utils/http'
 import {getAudioPlayer} from "../utils/audioPlayer";
-import useCommon from "../store/CommonSlice";
 import {SKIPPED_TIME} from "../utils/Utilities";
 import {usePlaybackLogger} from "../hooks/usePlaybackLogger";
 
@@ -22,7 +21,7 @@ export const HiddenAudioPlayer: FC<HiddenAudioPlayerProps> = ({ setAudioAmplifie
     const setMetadata = useAudioPlayer(state => state.setMetadata)
     const setCurrentTimeUpdate = useAudioPlayer(state => state.setCurrentTimeUpdate)
     const volume = useAudioPlayer(state => state.volume)
-    const selectedEpisodes = useCommon(state => state.selectedEpisodes)
+    const selectedEpisodes = useAudioPlayer(state => state.queue)
     const setPlaying = useAudioPlayer(state => state.setPlaying)
 
 

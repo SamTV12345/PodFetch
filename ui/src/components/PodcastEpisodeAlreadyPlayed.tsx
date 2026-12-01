@@ -4,18 +4,17 @@ import { SafeHtml } from './SafeHtml'
 import useCommon from '../store/CommonSlice'
 import {CustomButtonPrimary} from "./CustomButtonPrimary";
 import {CustomButtonSecondary} from "./CustomButtonSecondary";
-import {useMemo} from "react";
 import useAudioPlayer from "../store/AudioPlayerSlice";
-import {removeHTML} from "../utils/Utilities";
-import type {components} from "../../schema";
+import {useQueryClient} from "@tanstack/react-query";
+import {updateEpisode, withPosition} from "../api/episodes";
 import {startAudioPlayer} from "../utils/audioPlayer";
 import {usePlaybackLogger} from "../hooks/usePlaybackLogger";
 
 export const PodcastEpisodeAlreadyPlayed = () => {
     const infoModalOpen = useCommon(state => state.podcastAlreadyPlayed)
     const selectedPodcastEpisode = useCommon(state => state.podcastEpisodeAlreadyPlayed)
-    const setSelectedPodcastEpisodes = useCommon(state => state.setSelectedEpisodes)
-    const selectedPodcastEpisodes = useCommon(state => state.selectedEpisodes)
+    const queue = useAudioPlayer(state => state.queue)
+    const queryClient = useQueryClient()
     const {t} = useTranslation()
     const logPlaybackTime = usePlaybackLogger()
     const setCurrentPodcastEpisode = useAudioPlayer(state => state.setCurrentPodcastEpisode)
@@ -39,22 +38,9 @@ export const PodcastEpisodeAlreadyPlayed = () => {
                             return
                         }
 
-                        const watchedModel: components["schemas"]["EpisodeDto"] = {
-                            ...selectedPodcastEpisode.podcastHistoryItem!,
-                            position: 0
-                        }
-
-                        const newSelectedEpisodes = selectedPodcastEpisodes.map(e => {
-                            if (e.podcastEpisode.episode_id === selectedPodcastEpisode.podcastEpisode.episode_id) {
-                                return {
-                                    ...e,
-                                    podcastHistoryItem: watchedModel
-                                }
-                            }
-                            return e
-                        })
-                        const index = selectedPodcastEpisodes.findIndex(e => e.podcastEpisode.episode_id === selectedPodcastEpisode.podcastEpisode.episode_id)
-                        setSelectedPodcastEpisodes(newSelectedEpisodes)
+                        const episodeId = selectedPodcastEpisode.podcastEpisode.episode_id
+                        const index = queue.findIndex(e => e.podcastEpisode.episode_id === episodeId)
+                        updateEpisode(queryClient, episodeId, e => withPosition(e, 0))
                         if (index !== -1) {
                             setCurrentPodcastEpisode(index)
                         }

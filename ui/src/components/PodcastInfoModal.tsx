@@ -1,7 +1,6 @@
 import { type FC, useState } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useTranslation } from 'react-i18next'
-import { removeHTML } from '../utils/Utilities'
 import { Heading2 } from './Heading2'
 import { Download, Trash2 } from 'lucide-react'
 import { $api } from '../utils/http'

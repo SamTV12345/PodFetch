@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import {getKey} from '../api/queryKeys'
 import { useQueryClient } from '@tanstack/react-query'
 import { $api } from '../utils/http'
 import { CustomButtonPrimary } from '../components/CustomButtonPrimary'
@@ -29,7 +30,7 @@ export const MopidyIntegration = () => {
     const deleteServer = $api.useMutation('delete', '/api/v1/mopidy/servers/{id}')
 
     const invalidate = () =>
-        queryClient.invalidateQueries({ queryKey: ['get', '/api/v1/mopidy/servers'] })
+        queryClient.invalidateQueries({ queryKey: getKey('/api/v1/mopidy/servers') })
 
     const onTest = async () => {
         try {

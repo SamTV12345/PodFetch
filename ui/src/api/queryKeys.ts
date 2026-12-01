@@ -14,3 +14,10 @@ export type GetPath = {
  *     queryClient.setQueriesData({ queryKey: getKey('/api/v1/podcasts/{id}/episodes') }, update)
  */
 export const getKey = <P extends GetPath>(path: P) => ['get', path] as const
+
+/**
+ * Paginated queries cache pages (`{ pages, pageParams }`) instead of a plain
+ * response. Their keys end with this marker, so they never share a cache
+ * entry with a plain query of the same path and parameters.
+ */
+export const INFINITE = 'infinite' as const
