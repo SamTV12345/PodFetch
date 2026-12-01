@@ -174,7 +174,9 @@ pub fn auto_download_now(podcast_id: &str) -> Result<(), CustomError> {
     let auto_download = MediaServices::build(
         database(),
         Arc::new(ENVIRONMENT_SERVICE.clone()),
-        Arc::new(SettingsService::shared()),
+        Arc::new(SettingsService::new(Arc::new(
+            podfetch_persistence::adapters::SettingsRepositoryImpl::new(database()),
+        ))),
         Arc::new(BusEvents(podfetch_events::EventBus::new(
             database(),
             podfetch_events::EventBusConfig::default(),
@@ -200,11 +202,6 @@ pub fn auto_download_now(podcast_id: &str) -> Result<(), CustomError> {
         .wait_idle(std::time::Duration::from_secs(60))
     {}
     Ok(())
-}
-
-/// The file state of the episodes.
-pub fn episode_files() -> EpisodeFileService {
-    EpisodeFileService::new(Arc::new(DieselEpisodeFileRepository::new(database())))
 }
 
 // ── Translation ─────────────────────────────────────────────────────────

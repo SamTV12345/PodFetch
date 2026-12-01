@@ -32,7 +32,8 @@ mod tests {
     }
 
     fn podcast(name: &str) -> String {
-        crate::services::podcast::service::podcasts()
+        crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 name,
                 &format!("dir-{name}"),
@@ -126,7 +127,8 @@ mod tests {
         let (admin_id, _) = admin();
         let favored = podcast("Favored");
         let other = podcast("Other");
-        crate::services::podcast::service::podcasts()
+        crate::test_support::tests::app_state()
+            .podcasts
             .update_favor_podcast(
                 &crate::test_support::tests::app_state().event_bus,
                 Uuid::parse_str(&favored).unwrap(),
@@ -187,7 +189,9 @@ mod tests {
         episode(&podcast_id, "cleanup", "2026-05-01T00:00:00Z");
         listen(&ts.test_server, "cleanup", 30).await;
         let listener = Listener::new(admin_id, admin_name.clone());
-        let actions = crate::listening::episode_actions();
+        let actions = podfetch_listening::persistence::episode::DieselEpisodeRepository::new(
+            crate::test_support::tests::app_state().database.clone(),
+        );
         assert_eq!(actions.guids_with_actions(&listener).unwrap().len(), 1);
 
         let processor = state.event_bus.spawn_processor();
@@ -216,7 +220,8 @@ mod tests {
         assert!(done, "cleanup handler ran");
         assert!(actions.guids_with_actions(&listener).unwrap().is_empty());
         assert!(
-            crate::listening::listening_events()
+            crate::test_support::tests::app_state()
+                .listening_events
                 .get_by_user_and_range(admin_id, None, None)
                 .unwrap()
                 .is_empty()

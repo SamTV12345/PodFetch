@@ -915,7 +915,8 @@ pub mod tests {
         let collection_name = unique_name("collection");
         let podcast_name = unique_name("The homelab podcast");
         let directory_name = unique_name("test123");
-        let saved_podcast = crate::services::podcast::service::podcasts()
+        let saved_podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &collection_name,
                 &podcast_name,
@@ -934,7 +935,8 @@ pub mod tests {
             .await;
         assert_eq!(resp.status_code(), 200);
         assert_eq!(
-            crate::services::podcast::service::podcasts()
+            crate::test_support::tests::app_state()
+                .podcasts
                 .get_podcast(Uuid::parse_str(&saved_podcast.id).unwrap())
                 .unwrap()
                 .name,
@@ -1006,7 +1008,8 @@ pub mod tests {
     #[serial]
     async fn test_update_name_of_podcast_rejects_invalid_payload() {
         let ts_server = handle_test_startup().await;
-        let saved_podcast = crate::services::podcast::service::podcasts()
+        let saved_podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &unique_name("invalid-payload-collection"),
                 &unique_name("Invalid Payload Podcast"),
@@ -1032,7 +1035,8 @@ pub mod tests {
     async fn test_update_name_of_podcast_noop_with_same_name() {
         let ts_server = handle_test_startup().await;
         let original_name = unique_name("Noop Rename Podcast");
-        let saved_podcast = crate::services::podcast::service::podcasts()
+        let saved_podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &unique_name("noop-collection"),
                 &original_name,
@@ -1051,7 +1055,8 @@ pub mod tests {
             .await;
         assert_eq!(resp.status_code(), 200);
 
-        let persisted = crate::services::podcast::service::podcasts()
+        let persisted = crate::test_support::tests::app_state()
+            .podcasts
             .get_podcast(Uuid::parse_str(&saved_podcast.id).unwrap())
             .unwrap();
         assert_eq!(persisted.name, original_name);
@@ -1061,7 +1066,8 @@ pub mod tests {
     #[serial]
     async fn test_update_name_of_podcast_returns_forbidden_for_non_admin() {
         let non_admin = UserTestDataBuilder::new().build();
-        let saved_podcast = crate::services::podcast::service::podcasts()
+        let saved_podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &unique_name("forbidden-collection"),
                 &unique_name("Forbidden Rename Podcast"),
@@ -1091,7 +1097,8 @@ pub mod tests {
     #[serial]
     async fn test_get_podcast_settings_returns_not_found_when_missing() {
         let ts_server = handle_test_startup().await;
-        let saved_podcast = crate::services::podcast::service::podcasts()
+        let saved_podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &unique_name("settings-missing-collection"),
                 &unique_name("Settings Missing Podcast"),
@@ -1113,7 +1120,8 @@ pub mod tests {
     #[serial]
     async fn test_update_and_get_podcast_settings_happy_path() {
         let ts_server = handle_test_startup().await;
-        let saved_podcast = crate::services::podcast::service::podcasts()
+        let saved_podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &unique_name("settings-happy-collection"),
                 &unique_name("Settings Happy Podcast"),
@@ -1167,7 +1175,8 @@ pub mod tests {
     #[serial]
     async fn test_podcast_endpoints_return_client_error_for_wrong_http_methods() {
         let ts_server = handle_test_startup().await;
-        let saved_podcast = crate::services::podcast::service::podcasts()
+        let saved_podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &unique_name("method-mismatch-collection"),
                 &unique_name("Method Mismatch Podcast"),

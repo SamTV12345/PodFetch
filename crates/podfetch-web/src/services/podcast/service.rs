@@ -14,7 +14,6 @@ use podfetch_catalog::persistence::podcast::DieselPodcastRepository;
 use podfetch_events::EventBus;
 use podfetch_library::domain::favorite::FavoriteRepository;
 use podfetch_library::persistence::favorite::DieselFavoriteRepository;
-use podfetch_persistence::db::database;
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -24,13 +23,6 @@ pub struct PodcastService {
     podcast_repo: DieselPodcastRepository,
     favorite_repo: DieselFavoriteRepository,
     tags: podfetch_library::services::tag::TagService,
-}
-
-/// The podcast service for code without injected dependencies.
-///
-/// Transitional (step 7): goes once every caller gets the service passed.
-pub fn podcasts() -> PodcastService {
-    PodcastService::new(database())
 }
 
 impl PodcastService {

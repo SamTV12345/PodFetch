@@ -559,7 +559,8 @@ mod tests {
     fn create_podcast_for_rss() -> Podcast {
         let unique = Uuid::new_v4().to_string();
         let slug = format!("rss-podcast-{unique}");
-        crate::services::podcast::service::podcasts()
+        crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &format!("RSS Podcast {unique}"),
                 &slug,

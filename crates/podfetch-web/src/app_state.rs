@@ -120,6 +120,7 @@ pub struct AppState {
     pub user_onboarding_service: Arc<UserOnboardingService>,
     pub watchtime_service: Arc<WatchtimeUseCase>,
     pub feeds: Arc<crate::feeds::FeedPipeline>,
+    pub listening_events: Arc<podfetch_listening::services::listening_event::ListeningEventService>,
 }
 
 impl AppState {
@@ -426,6 +427,7 @@ impl AppState {
             user_onboarding_service,
             watchtime_service,
             feeds,
+            listening_events,
         }
     }
 }

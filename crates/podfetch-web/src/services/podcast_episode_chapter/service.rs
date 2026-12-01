@@ -1,9 +1,7 @@
 use crate::settings::UpsertPodcastEpisodeChapter;
 use common_infrastructure::error::CustomError;
 use podfetch_catalog::domain::chapter::PodcastEpisodeChapterRepository;
-use podfetch_catalog::persistence::chapter::PodcastEpisodeChapterRepositoryImpl;
 use podfetch_media::audio::Chapter;
-use podfetch_persistence::db::database;
 use std::sync::Arc;
 
 #[derive(Clone)]
@@ -14,12 +12,6 @@ pub struct PodcastEpisodeChapterService {
 impl PodcastEpisodeChapterService {
     pub fn new(repository: Arc<dyn PodcastEpisodeChapterRepository<Error = CustomError>>) -> Self {
         Self { repository }
-    }
-
-    pub fn default_service() -> Self {
-        Self::new(Arc::new(PodcastEpisodeChapterRepositoryImpl::new(
-            database(),
-        )))
     }
 
     pub fn save_chapter(

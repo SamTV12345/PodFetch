@@ -408,7 +408,8 @@ mod tests {
         let podcast_slug = format!("forbidden-item-podcast-{unique}");
         let playlist_name = unique_name("Owner Item Playlist");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &format!("Forbidden Item Podcast {unique}"),
                 &podcast_slug,
@@ -459,7 +460,8 @@ mod tests {
         let podcast_slug = format!("playlist-podcast-{unique}");
         let playlist_name = unique_name("Single Item Playlist");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &format!("Playlist Podcast {unique}"),
                 &podcast_slug,
@@ -565,7 +567,8 @@ mod tests {
         let podcast_slug = format!("update-items-podcast-{unique}");
         let playlist_name = unique_name("Replace Items Playlist");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &format!("Update Items Podcast {unique}"),
                 &podcast_slug,
@@ -637,7 +640,8 @@ mod tests {
         let podcast_slug = format!("noop-delete-item-podcast-{unique}");
         let playlist_name = unique_name("Noop Delete Item Playlist");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &format!("Noop Delete Item Podcast {unique}"),
                 &podcast_slug,
@@ -694,7 +698,8 @@ mod tests {
         let podcast_slug = format!("add-item-playlist-podcast-{unique}");
         let playlist_name = unique_name("Add Item Response Playlist");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &format!("Add Item Response Podcast {unique}"),
                 &podcast_slug,
@@ -873,7 +878,8 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let podcast_slug = format!("playlist-order-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &format!("Playlist Order Podcast {unique}"),
                 &podcast_slug,
@@ -1024,7 +1030,8 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let podcast_slug = format!("delete-item-after-delete-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &format!("Delete Item After Delete Podcast {unique}"),
                 &podcast_slug,
@@ -1077,7 +1084,8 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let podcast_slug = format!("idempotent-delete-item-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &format!("Idempotent Delete Item Podcast {unique}"),
                 &podcast_slug,

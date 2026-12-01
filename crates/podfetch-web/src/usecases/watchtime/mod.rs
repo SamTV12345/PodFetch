@@ -18,7 +18,6 @@ use podfetch_listening::domain::episode::Episode;
 use podfetch_listening::domain::episode::{EpisodeRepository, Listener, NewEpisode};
 use podfetch_listening::domain::listening_event::NewListeningEvent;
 use podfetch_listening::persistence::episode::DieselEpisodeRepository;
-use podfetch_persistence::db::database;
 use std::sync::Arc;
 
 use common_infrastructure::error::CustomErrorInner;
@@ -32,17 +31,7 @@ pub struct WatchtimeUseCase {
     podcasts: std::sync::Arc<crate::services::podcast::service::PodcastService>,
     actions: Arc<DieselEpisodeRepository>,
     listening_events: Arc<podfetch_listening::services::listening_event::ListeningEventService>,
-}
-
-/// The watchtime use case for code without injected dependencies.
-///
-/// Transitional (step 7): goes once every caller gets it passed.
-pub fn watchtime() -> WatchtimeUseCase {
-    WatchtimeUseCase::new(
-        std::sync::Arc::new(crate::episodes::episodes()),
-        std::sync::Arc::new(crate::services::podcast::service::podcasts()),
-        database(),
-    )
+    identity: Arc<podfetch_identity::api::Identity>,
 }
 
 const LISTENING_DELTA_GRACE_SECONDS: i64 = 15;
@@ -57,6 +46,9 @@ impl WatchtimeUseCase {
             episodes,
             podcasts,
             actions: Arc::new(DieselEpisodeRepository::new(database.clone())),
+            identity: Arc::new(podfetch_identity::api::Identity::new(Arc::new(
+                UserAdminRepositoryImpl::new(database.clone()),
+            ))),
             listening_events: Arc::new(
                 podfetch_listening::services::listening_event::ListeningEventService::new(
                     Arc::new(
@@ -69,15 +61,15 @@ impl WatchtimeUseCase {
         }
     }
 
-    fn get_user_id_by_username(username: &str) -> Result<Uuid, CustomError> {
-        Self::listener(username).map(|listener| listener.id)
+    fn get_user_id_by_username(&self, username: &str) -> Result<Uuid, CustomError> {
+        self.listener(username).map(|listener| listener.id)
     }
 
     /// The listener behind a username (gPodder clients and the CLI speak in
     /// usernames, the listening context stores user ids).
-    pub fn listener(username: &str) -> Result<Listener, CustomError> {
+    pub fn listener(&self, username: &str) -> Result<Listener, CustomError> {
         use podfetch_identity::api::IdentityApi;
-        podfetch_identity::api::Identity::new(Arc::new(UserAdminRepositoryImpl::new(database())))
+        self.identity
             .principal_by_username(username)?
             .map(|principal| Listener::new(principal.id.as_uuid(), principal.username))
             .ok_or_else(|| CustomErrorInner::NotFound(Warning).into())
@@ -188,7 +180,7 @@ impl WatchtimeUseCase {
         let Some(podcast_episode) = self.find_podcast_episode_for_action(action)? else {
             return Ok(());
         };
-        let user_id = Self::get_user_id_by_username(&action.username)?;
+        let user_id = self.get_user_id_by_username(&action.username)?;
 
         self.listening_events.create(NewListeningEvent {
             user_id,
@@ -248,7 +240,7 @@ impl WatchtimeUseCase {
     ) -> Result<Vec<Episode>, CustomError> {
         self.actions
             .find_actions(
-                &Self::listener(username)?,
+                &self.listener(username)?,
                 since_date,
                 opt_device.as_deref(),
                 opt_podcast.as_deref(),
@@ -266,7 +258,7 @@ impl WatchtimeUseCase {
         let Some(podcast_episode) = self.episodes.get_podcast_episode_by_id(episode_id)? else {
             return Ok(None);
         };
-        let Ok(listener) = Self::listener(username) else {
+        let Ok(listener) = self.listener(username) else {
             return Ok(None);
         };
         self.actions
@@ -343,7 +335,7 @@ impl WatchtimeUseCase {
         let podcast = self.podcasts.get_podcast(podcast_uuid)?;
 
         let now = Utc::now().naive_utc();
-        let user_id = Self::get_user_id_by_username(&username)?;
+        let user_id = self.get_user_id_by_username(&username)?;
 
         match self.get_watchlog_by_device_and_episode(
             &username,
@@ -410,7 +402,7 @@ impl WatchtimeUseCase {
         let episodes = self.episodes.get_episodes_by_podcast_id(podcast_id)?;
         let now = Utc::now().naive_utc();
         let repo = &self.actions;
-        let listener = Self::listener(username)?;
+        let listener = self.listener(username)?;
         let mut changed = 0;
 
         for (index, episode) in episodes.into_iter().enumerate() {
@@ -471,7 +463,7 @@ impl WatchtimeUseCase {
         episode_guid: &str,
         device_id: &str,
     ) -> Result<Option<Episode>, CustomError> {
-        let Ok(listener) = Self::listener(username) else {
+        let Ok(listener) = self.listener(username) else {
             return Ok(None);
         };
         self.actions

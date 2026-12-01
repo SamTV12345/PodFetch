@@ -4,7 +4,6 @@ use crate::gpodder::{
     map_gpodder_error, parse_since_epoch,
 };
 use crate::history::{EpisodeDto, map_episode_dto_to_episode, map_episode_to_dto};
-use crate::usecases::watchtime::WatchtimeUseCase as WatchtimeService;
 use axum::extract::{Path, Query, State};
 use axum::{Extension, Json};
 use common_infrastructure::error::CustomError;
@@ -75,7 +74,7 @@ pub async fn upload_episode_actions(
 ) -> Result<Json<EpisodeActionPostResponse>, CustomError> {
     let username = trim_from_path(&username);
     ensure_session_user::<CustomError>(&flag.username, username.0).map_err(map_gpodder_error)?;
-    let listener = WatchtimeService::listener(username.0)?;
+    let listener = state.watchtime_service.listener(username.0)?;
     let mut inserted_episodes = vec![];
     podcast_episode.iter().for_each(|episode| {
         let episode = map_episode_dto_to_episode(episode, &listener);
@@ -374,7 +373,8 @@ pub mod tests {
             .await;
         assert_eq!(resp.status_code(), 200);
 
-        let events = crate::listening::listening_events()
+        let events = crate::test_support::tests::app_state()
+            .listening_events
             .get_by_user_and_range(user.id, None, None)
             .unwrap();
         assert_eq!(events.len(), 2, "one listening event per new play action");

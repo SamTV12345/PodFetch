@@ -1,21 +1,6 @@
-//! Listening services for code that has no injected dependencies yet.
-//!
-//! Transitional, like [`crate::library`]: goes away once the podcast and
-//! episode pipeline gets its own services (migration step 5).
+//! The listening context's ports towards the catalog.
 
-use podfetch_listening::persistence::ListeningEventRepositoryImpl;
-use podfetch_listening::persistence::episode::DieselEpisodeRepository;
-use podfetch_listening::services::listening_event::ListeningEventService;
-use podfetch_persistence::db::database;
 use std::sync::Arc;
-
-pub fn listening_events() -> ListeningEventService {
-    ListeningEventService::new(Arc::new(ListeningEventRepositoryImpl::new(database())))
-}
-
-pub fn episode_actions() -> DieselEpisodeRepository {
-    DieselEpisodeRepository::new(database())
-}
 
 /// The catalog side of the statistics' [`PodcastLookup`] port.
 pub struct CatalogPodcasts(pub Arc<crate::services::podcast::service::PodcastService>);

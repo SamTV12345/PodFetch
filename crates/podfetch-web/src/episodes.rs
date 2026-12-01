@@ -155,17 +155,6 @@ pub(crate) fn parse_id(id: &str) -> Result<Uuid, CustomError> {
     })
 }
 
-/// The episodes for code without injected dependencies.
-///
-/// Transitional, like `media::services()` was: the static podcast service,
-/// the transcript worker and a few others have no `AppState` yet (step 7).
-pub fn episodes() -> Episodes {
-    Episodes::new(
-        podfetch_persistence::db::database(),
-        Arc::new(crate::media::episode_files()),
-    )
-}
-
 impl Episodes {
     pub fn new(database: Database, files: Arc<EpisodeFileService>) -> Self {
         Self {

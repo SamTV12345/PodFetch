@@ -191,7 +191,8 @@ mod tests {
 
     /// One row in every table that references the podcast or its episodes.
     fn seed(user_id: &str) -> (String, Vec<String>) {
-        let podcast_id = crate::services::podcast::service::podcasts()
+        let podcast_id = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 "Removal",
                 "dir-removal",

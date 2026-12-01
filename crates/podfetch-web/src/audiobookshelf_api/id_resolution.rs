@@ -175,14 +175,17 @@ mod tests {
         let _server = crate::test_support::tests::handle_test_startup().await;
         assert!(
             resolve_podcast_library_item(
-                &crate::services::podcast::service::podcasts(),
+                &crate::test_support::tests::app_state().podcasts,
                 "li_book_abc"
             )
             .is_err()
         );
         assert!(
-            resolve_podcast_library_item(&crate::services::podcast::service::podcasts(), "pod_42")
-                .is_err()
+            resolve_podcast_library_item(
+                &crate::test_support::tests::app_state().podcasts,
+                "pod_42"
+            )
+            .is_err()
         );
         assert!(
             resolve_episode(
