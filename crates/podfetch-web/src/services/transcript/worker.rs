@@ -3,7 +3,6 @@
 //! the jobs' status.
 
 use crate::server::ChatServerHandle;
-use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 use podfetch_transcripts::persistence::TranscriptionJobRepositoryImpl;
 use podfetch_transcripts::worker::{JobListener, run_worker};
 use std::sync::Arc;
@@ -25,8 +24,9 @@ pub async fn run_transcription_worker(
     sources: crate::media::TranscriptSources,
     database: common_infrastructure::db::Database,
     transcripts: Arc<crate::services::transcript::service::TranscriptService>,
+    environment: Arc<common_infrastructure::config::EnvironmentService>,
 ) {
-    let Some(config) = ENVIRONMENT_SERVICE.transcription_config.clone() else {
+    let Some(config) = environment.transcription_config.clone() else {
         tracing::info!("Transcription worker not starting: no transcription backend configured");
         return;
     };

@@ -18,7 +18,7 @@ use common_infrastructure::error::CustomError;
 use podfetch_catalog::domain::podcast::Podcast;
 use podfetch_catalog::feed::{FeedSync, HttpFeedFetcher};
 use podfetch_catalog::persistence::podcast::PodcastEntity;
-use podfetch_catalog::subscribe::{PodcastStorage, SubscribeRequest, Subscriptions};
+use podfetch_catalog::subscribe::{Directories, PodcastStorage, SubscribeRequest, Subscriptions};
 use podfetch_events::EventBus;
 use podfetch_identity::api::Principal;
 use podfetch_media::settings::MediaSettingsSource;
@@ -28,6 +28,7 @@ use uuid::Uuid;
 
 /// Podcast covers: the file name in effect and the download.
 pub struct CoverStore {
+    environment: Arc<EnvironmentService>,
     podcasts: Arc<PodcastService>,
     settings: SettingsAdapter,
 }
@@ -56,6 +57,7 @@ impl CoverStore {
         cover_filename: &str,
     ) -> Result<(), CustomError> {
         FileService::download_podcast_image(
+            &self.environment,
             &self.podcasts,
             directory_name,
             image_url,
@@ -76,6 +78,7 @@ impl PodcastStorage for MediaPodcastStorage {
         directory_id_known: bool,
     ) -> Result<String, CustomError> {
         FileService::create_podcast_directory(
+            &self.0.environment,
             &self.0.settings.settings,
             channel,
             directory_id_known,
@@ -96,6 +99,7 @@ impl PodcastStorage for MediaPodcastStorage {
 /// Adding podcasts and refreshing them from their feeds.
 pub struct FeedPipeline {
     subscriptions: Subscriptions,
+    directories: Directories,
     feed_sync: FeedSync,
     transcripts: Arc<TranscriptService>,
     episodes: Arc<Episodes>,
@@ -118,6 +122,7 @@ impl FeedPipeline {
     ) -> Self {
         let fetcher = Arc::new(HttpFeedFetcher::new(environment.clone()));
         let covers = Arc::new(CoverStore {
+            environment: environment.clone(),
             podcasts,
             settings: SettingsAdapter {
                 settings,
@@ -132,6 +137,7 @@ impl FeedPipeline {
                 environment.user_podcast_limit,
             ),
             feed_sync: FeedSync::new(database, fetcher),
+            directories: Directories::new(environment),
             transcripts,
             episodes,
             covers,
@@ -180,6 +186,11 @@ impl FeedPipeline {
     pub fn ensure_can_add(&self, user: &Principal, adding: u32) -> Result<(), CustomError> {
         self.subscriptions
             .ensure_can_add(user.id.into(), user.is_privileged_user(), adding)
+    }
+
+    /// The podcast directories (iTunes, Podindex).
+    pub fn directories(&self) -> &Directories {
+        &self.directories
     }
 
     /// Adds the podcast (blocking: fetches the feed and the cover).

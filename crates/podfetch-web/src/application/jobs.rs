@@ -33,6 +33,7 @@ impl BackgroundJobs {
                     state.media.transcript_sources(),
                     state.database.clone(),
                     state.transcript_service.clone(),
+                    state.environment.clone(),
                 ),
             )
         });

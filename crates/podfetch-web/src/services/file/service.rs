@@ -6,7 +6,6 @@ use crate::podcast_settings::PodcastSetting;
 use crate::services::settings::service::SettingsService;
 use common_infrastructure::error::{CustomError, CustomErrorInner, ErrorSeverity};
 use common_infrastructure::rss::RSSFeedParser;
-use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
 use podfetch_media::naming::{NamingRules, Replacement};
 use podfetch_storage::FileHandleWrapper;
 use podfetch_storage::FileRequest;
@@ -49,15 +48,17 @@ impl FileService {
         false
     }
 
-    pub fn create_podcast_root_directory_exists() -> Result<(), CustomError> {
+    pub fn create_podcast_root_directory_exists(
+        environment: &common_infrastructure::config::EnvironmentService,
+    ) -> Result<(), CustomError> {
         if !FileHandleWrapper::path_exists(
-            &ENVIRONMENT_SERVICE.default_podfetch_folder.clone(),
+            &environment.default_podfetch_folder.clone(),
             FileRequest::Directory,
-            &ENVIRONMENT_SERVICE.default_file_handler,
+            &environment.default_file_handler,
         ) {
             return FileHandleWrapper::create_dir(
-                &ENVIRONMENT_SERVICE.default_podfetch_folder.clone(),
-                &ENVIRONMENT_SERVICE.default_file_handler,
+                &environment.default_podfetch_folder.clone(),
+                &environment.default_file_handler,
             );
         }
 
@@ -68,6 +69,7 @@ impl FileService {
     /// name. `directory_id_known`: a podcast with the same directory id is
     /// in the catalog, so an existing directory of the same name is its own.
     pub fn create_podcast_directory(
+        environment: &common_infrastructure::config::EnvironmentService,
         settings: &SettingsService,
         channel: &Channel,
         directory_id_known: bool,
@@ -78,12 +80,9 @@ impl FileService {
         if !FileHandleWrapper::path_exists(
             &escaped_path,
             FileRequest::Directory,
-            &ENVIRONMENT_SERVICE.default_file_handler,
+            &environment.default_file_handler,
         ) {
-            FileHandleWrapper::create_dir(
-                &escaped_path,
-                &ENVIRONMENT_SERVICE.default_file_handler,
-            )?;
+            FileHandleWrapper::create_dir(&escaped_path, &environment.default_file_handler)?;
             return Ok(escaped_path);
         }
         if directory_id_known {
@@ -95,7 +94,7 @@ impl FileService {
             i += 1;
         }
         let numbered = format!("podcasts/{escaped_title}-{i}");
-        FileHandleWrapper::create_dir(&numbered, &ENVIRONMENT_SERVICE.default_file_handler)?;
+        FileHandleWrapper::create_dir(&numbered, &environment.default_file_handler)?;
         Ok(numbered)
     }
 
@@ -104,6 +103,7 @@ impl FileService {
     /// `directory_id` is the podcast's feed/track id (`podcasts.directory_id`),
     /// which is what the image URL is stored by - not the podcast UUID.
     pub async fn download_podcast_image(
+        environment: &common_infrastructure::config::EnvironmentService,
         podcasts: &crate::services::podcast::service::PodcastService,
         podcast_path: &str,
         image_url: String,
@@ -115,7 +115,7 @@ impl FileService {
         } else {
             let image_url_cloned = image_url.clone();
             podfetch_media::images::fetch_with_suffix_async(
-                &ENVIRONMENT_SERVICE,
+                environment,
                 spawn_blocking(move || {
                     let client = reqwest::blocking::Client::new();
                     determine_file_extension(&image_url_cloned, &client, FileType::Image)
@@ -139,13 +139,13 @@ impl FileService {
         FileHandleWrapper::write_file_async(
             &file_path.0,
             image_suffix.1.as_mut_slice(),
-            &ENVIRONMENT_SERVICE.default_file_handler,
+            &environment.default_file_handler,
         )
         .await?;
         podcasts.update_podcast_image(
             directory_id,
             &file_path.1,
-            &ENVIRONMENT_SERVICE.default_file_handler.to_string(),
+            &environment.default_file_handler.to_string(),
         )?;
         Ok(())
     }

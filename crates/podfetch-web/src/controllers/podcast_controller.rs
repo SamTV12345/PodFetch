@@ -252,7 +252,8 @@ pub async fn find_podcast(
             .map_err(map_podcast_error)?;
 
             Ok(Json(PodcastSearchReturn::Podindex(
-                PodcastService::find_podcast_on_podindex(&state.http, &podcast).await?,
+                PodcastService::find_podcast_on_podindex(&state.http, &state.environment, &podcast)
+                    .await?,
             )))
         }
     }
@@ -372,10 +373,8 @@ pub async fn add_podcast_from_podindex(
     Json(id): Json<PodcastAddModel>,
 ) -> Result<StatusCode, CustomError> {
     state.feeds.ensure_can_add(&requester, 1)?;
-    ensure_podindex_configured::<CustomError>(
-        crate::subscriptions::directories().podindex_configured(),
-    )
-    .map_err(map_podcast_error)?;
+    ensure_podindex_configured::<CustomError>(state.feeds.directories().podindex_configured())
+        .map_err(map_podcast_error)?;
 
     let added_by = Some(requester.id);
     let bus = state.event_bus.clone();

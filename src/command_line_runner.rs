@@ -59,7 +59,12 @@ pub async fn start_command_line(state: &AppState, mut args: Args) -> Result<(), 
                                 ),
                             )
                             .refresh_episodes(&podcast)?;
-                            podfetch_web::media::auto_download_now(&podcast.id)
+                            podfetch_web::media::auto_download_now(
+                                std::sync::Arc::new(
+                                    common_infrastructure::runtime::ENVIRONMENT_SERVICE.clone(),
+                                ),
+                                &podcast.id,
+                            )
                         }
                         None => {
                             println!("Please provide a podcast rss feed url");
@@ -82,7 +87,12 @@ pub async fn start_command_line(state: &AppState, mut args: Args) -> Result<(), 
                         println!("Refreshing podcast {}", podcast.name);
 
                         feeds.refresh_episodes(&podcast)?;
-                        podfetch_web::media::auto_download_now(&podcast.id)?;
+                        podfetch_web::media::auto_download_now(
+                            std::sync::Arc::new(
+                                common_infrastructure::runtime::ENVIRONMENT_SERVICE.clone(),
+                            ),
+                            &podcast.id,
+                        )?;
                     }
                     Ok(())
                 }

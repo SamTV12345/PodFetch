@@ -37,12 +37,13 @@ pub struct DiscoverService;
 impl DiscoverService {
     pub async fn trending(
         http: &reqwest::Client,
+        environment: &common_infrastructure::config::EnvironmentService,
         categories: &[u32],
         language: Option<&str>,
         limit: u32,
     ) -> Result<PodindexResponse, CustomError> {
         let max = limit.clamp(1, 100);
-        PodcastService::trending_on_podindex(http, categories, language, max).await
+        PodcastService::trending_on_podindex(http, environment, categories, language, max).await
     }
 
     pub async fn charts(
@@ -79,6 +80,7 @@ impl DiscoverService {
     /// user is already subscribed to.
     pub async fn for_you(
         http: &reqwest::Client,
+        environment: &common_infrastructure::config::EnvironmentService,
         database: &common_infrastructure::db::Database,
         user: &Principal,
         language: Option<&str>,
@@ -113,8 +115,14 @@ impl DiscoverService {
 
         let max = limit.clamp(1, 100);
         let over_fetch = (max * 2).min(200);
-        let trending =
-            PodcastService::trending_on_podindex(http, &top_cats, language, over_fetch).await?;
+        let trending = PodcastService::trending_on_podindex(
+            http,
+            environment,
+            &top_cats,
+            language,
+            over_fetch,
+        )
+        .await?;
 
         let filtered: Vec<Feed> = trending
             .feeds
