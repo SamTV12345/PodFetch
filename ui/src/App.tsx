@@ -18,7 +18,7 @@ import {
     WaitingListViewLazyLoad,
 } from '@/app/lazyPages'
 import { Root } from '@/app/Root'
-import { UserAdminInvites } from '@/features/admin/UserAdminInvites'
+import { UserAdminInvites } from '@/features/admin/invites/UserAdminInvites'
 import { UserAdminUsers } from '@/features/admin/UserAdminUsers'
 import { AcceptInvite } from '@/features/auth/AcceptInvite'
 import { Login } from '@/features/auth/Login'
@@ -26,7 +26,7 @@ import { PlaylistPage } from '@/features/playlists/PlaylistPage'
 import { GPodderIntegration } from '@/features/profile/GPodderIntegration'
 import { MopidyIntegration } from '@/features/profile/MopidyIntegration'
 import { UserManagementPage } from '@/features/profile/ProfilePage'
-import { Settings } from '@/features/settings/SettingsData'
+import { SettingsData } from '@/features/settings/SettingsData'
 import { SettingsEvents } from '@/features/settings/SettingsEvents'
 import { SettingsNaming } from '@/features/settings/SettingsNaming'
 import { SettingsOPMLExport } from '@/features/settings/SettingsOPMLExport'
@@ -197,7 +197,7 @@ export const router = createBrowserRouter(
                     }
                 >
                     <Route index element={<Navigate to="retention" />} />
-                    <Route path="retention" element={<Settings />} />
+                    <Route path="retention" element={<SettingsData />} />
                     <Route path="opml" element={<SettingsOPMLExport />} />
                     <Route path="naming" element={<SettingsNaming />} />
                     <Route path="podcasts" element={<SettingsPodcastDelete />} />

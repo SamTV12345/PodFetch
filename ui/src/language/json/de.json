@@ -446,5 +446,7 @@
   "tag-name": "Name des Tags",
   "nfo-format-off": "Keine NFO-Dateien",
   "nfo-format-tvshow": "Jellyfin-Serie",
-  "nfo-format-album": "Musikalbum"
+  "nfo-format-album": "Musikalbum",
+  "color": "Farbe",
+  "playlist-deleted": "Playlist gelöscht"
 }

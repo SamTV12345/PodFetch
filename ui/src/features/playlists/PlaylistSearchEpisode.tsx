@@ -55,8 +55,7 @@ export const PlaylistSearchEpisode = ({ items, setItems }: PlaylistSearchEpisode
                     {items.map((item, index) => (
                         // biome-ignore lint/a11y/noNoninteractiveElementInteractions lint/a11y/noStaticElementInteractions: drag-and-drop is a mouse shortcut for the move up/down buttons
                         <div
-                            // biome-ignore lint/suspicious/noArrayIndexKey: an episode can be in a playlist twice, so its position is part of the key
-                            key={`${item.podcastEpisode.id}-${index}`}
+                            key={item.podcastEpisode.id}
                             className="grid grid-cols-[2rem_1fr_auto] items-center gap-2 border-b ui-border px-3 py-2"
                             draggable
                             onDragStart={(event: DragEvent<HTMLDivElement>) => {

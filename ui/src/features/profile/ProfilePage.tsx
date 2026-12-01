@@ -13,7 +13,7 @@ import { $api } from '@/lib/http'
 import { getKey } from '@/lib/queryKeys'
 import type { components } from '../../../schema'
 import { ProfileCastDevices } from './ProfileCastDevices'
-import { ProfileGPodderSyncGroups } from './ProfileGPodderSyncGroups'
+import { SyncGroupsSection } from './sync-groups/SyncGroupsSection'
 
 type UserManagementPageProps = Record<string, never>
 
@@ -152,7 +152,7 @@ export const UserManagementPage: FC<UserManagementPageProps> = () => {
             <div className="mt-12 pt-8 border-t ui-border">
                 <Heading2>{t('gpodder-sync-groups')}</Heading2>
                 <div className="mt-5">
-                    <ProfileGPodderSyncGroups />
+                    <SyncGroupsSection />
                 </div>
             </div>
         </div>
