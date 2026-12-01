@@ -673,26 +673,13 @@ mod tests {
     use axum::Router;
     use axum::http::StatusCode;
     use axum::routing::get;
-    use common_infrastructure::db::Database;
+
     use diesel::prelude::*;
     use podfetch_persistence::schema::{podcast_episodes, podcasts};
-    use std::sync::{Mutex, MutexGuard, OnceLock};
+    use std::sync::Mutex;
     // ── shared DB test setup ────────────────────────────────────────────
 
-    /// One migrated SQLite database for this test binary.
-    fn database() -> Database {
-        static DATABASE: OnceLock<Database> = OnceLock::new();
-        DATABASE
-            .get_or_init(|| {
-                let path = std::env::temp_dir()
-                    .join(format!("pf-transcript-service-{}.db", Uuid::new_v4()));
-                let database = Database::from_url(&format!("sqlite://{}", path.display()), 4)
-                    .expect("sqlite test database");
-                podfetch_persistence::migrate(&database);
-                database
-            })
-            .clone()
-    }
+    use crate::test_db::database;
 
     fn get_connection() -> impl std::ops::DerefMut<Target = common_infrastructure::db::DBType> {
         database().connection().expect("test connection")
@@ -714,26 +701,15 @@ mod tests {
         }
     }
 
-    fn lock_and_prepare_db() -> MutexGuard<'static, ()> {
-        static LOCK: Mutex<()> = Mutex::new(());
-        let guard = LOCK
+    /// The test's own database. The seeded lookups are shared but keyed by
+    /// episode id, so parallel tests don't see each other's entries.
+    fn lock_and_prepare_db() -> crate::test_db::TestDatabase {
+        LANGUAGES.lock().unwrap().get_or_insert_with(HashMap::new);
+        PODCAST_LANGUAGES
             .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        *LANGUAGES.lock().unwrap() = Some(HashMap::new());
-        *PODCAST_LANGUAGES.lock().unwrap() = Some(HashMap::new());
-
-        let mut conn = get_connection();
-        for table in [
-            "podcast_episode_transcript_segments",
-            "podcast_episode_transcripts",
-            "transcription_jobs",
-            "podcast_episodes",
-            "podcasts",
-        ] {
-            let _ = diesel::sql_query(format!("DELETE FROM {table}")).execute(&mut *conn);
-        }
-
-        guard
+            .unwrap()
+            .get_or_insert_with(HashMap::new);
+        crate::test_db::setup()
     }
 
     #[derive(Insertable)]

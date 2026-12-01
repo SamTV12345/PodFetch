@@ -10,5 +10,7 @@ pub mod inbound;
 pub mod parser;
 pub mod persistence;
 pub mod service;
+#[cfg(all(test, feature = "sqlite"))]
+mod test_db;
 pub mod whisper_client;
 pub mod worker;
