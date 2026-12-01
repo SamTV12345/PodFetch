@@ -4,13 +4,12 @@ import {useSnackbar} from '@/utils/toast'
 import {formatTime, } from '../utils/Utilities'
 import { Captions, Check, CirclePlay, CloudDownload, Heart } from 'lucide-react'
 import { getConfigFromHtmlFile } from '../utils/config'
-import useCommon from "../store/CommonSlice";
 import type {components} from "../../schema";
 import {$api} from "../utils/http";
 import {useQueryClient} from "@tanstack/react-query";
 import useAudioPlayer from "../store/AudioPlayerSlice";
 import {startAudioPlayer} from "../utils/audioPlayer";
-import {patchEpisode, updateCachedEpisode, waitForDownload, withPlayedHistory} from "../api/episodes";
+import {patchEpisode, updateEpisode, waitForDownload, withPlayedHistory} from "../api/episodes";
 import {usePlaybackLogger} from "../hooks/usePlaybackLogger";
 import { SafeHtml } from './SafeHtml'
 
@@ -24,15 +23,13 @@ type PodcastDetailItemProps = {
 export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, currentEpisodes, onShowInfo}) => {
     const { enqueueSnackbar } = useSnackbar()
     const { t } =  useTranslation()
-    const selectedEpisodes = useCommon(state => state.selectedEpisodes)
     const percentagePlayed = useMemo(()=>{
         if(!episode.podcastHistoryItem){
             return -1
         }
         return Math.round(episode.podcastHistoryItem.position!*100/episode.podcastEpisode.total_time)
     }, [episode.podcastHistoryItem?.position])
-    const setEpisodeDownloaded = useCommon(state => state.setEpisodeDownloaded)
-    const setSelectedEpisodes = useCommon(state => state.setSelectedEpisodes)
+    const setSelectedEpisodes = useAudioPlayer(state => state.setQueue)
     const setSelectedEpisode = useAudioPlayer(state => state.setCurrentPodcastEpisode)
     const setMetadata = useAudioPlayer(state => state.setMetadata)
     const queryClient = useQueryClient()
@@ -113,7 +110,6 @@ export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, 
                                 enqueueSnackbar(t('episode-download-started'), { variant: "info" })
                                 const episodeId = episode.podcastEpisode.episode_id
                                 if (await waitForDownload(queryClient, episode.podcastEpisode.podcast_id, episodeId)) {
-                                    setEpisodeDownloaded(episodeId)
                                     enqueueSnackbar(t('episode-downloaded-to-server'), { variant: "success" })
                                 }
                             })
@@ -125,11 +121,7 @@ export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, 
                             e.stopPropagation()
                             const totalTime = episode.podcastEpisode.total_time || 0
                             logCurrentPlaybackTime(episode.podcastEpisode.episode_id, totalTime)
-                            const mappedEpisodes = selectedEpisodes.map(s =>
-                                s.podcastEpisode.episode_id === episode.podcastEpisode.episode_id ? withPlayedHistory(s, totalTime) : s
-                            )
-                            setSelectedEpisodes(mappedEpisodes)
-                            updateCachedEpisode(queryClient, episode.podcastEpisode.episode_id, e => withPlayedHistory(e, totalTime))
+                            updateEpisode(queryClient, episode.podcastEpisode.episode_id, e => withPlayedHistory(e, totalTime))
                         }} />
                         {transcriptionEnabled && episode.podcastEpisode.status && (
                             <Captions
@@ -178,7 +170,7 @@ export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, 
                                           favored: !episode.podcastEpisode.favored
                                       }
                                   })
-                                  updateCachedEpisode(queryClient, episode.podcastEpisode.episode_id,
+                                  updateEpisode(queryClient, episode.podcastEpisode.episode_id,
                                       patchEpisode({favored: !episode.podcastEpisode.favored}))
                               }}
                         />

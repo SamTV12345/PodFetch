@@ -1,13 +1,12 @@
 import io, {type Socket} from "socket.io-client";
 import useOpmlImport from "../store/opmlImportSlice";
-import useCommon from "../store/CommonSlice";
 import useCast from "../store/CastSlice";
 import type {components} from "../../schema";
 import {decodeHTMLEntities} from "./decodingUtilities";
 import {enqueueSnackbar} from "@/utils/toast";
 import {t} from "i18next";
 import {QueryClient} from "@tanstack/react-query";
-import {patchEpisode, updateCachedEpisode} from "../api/episodes";
+import {patchEpisode, updateEpisode} from "../api/episodes";
 import {addCachedPodcast} from "../api/podcasts";
 
 const queryClient = new QueryClient({
@@ -36,7 +35,7 @@ export function connectSocket(apiKey: string) {
         }
         enqueueSnackbar(t('new-podcast-episode-added', {name: decodeHTMLEntities(data.podcast_episode.name)}), {variant: 'success'})
         const {status, url, local_url, image_url, local_image_url} = {...data.podcast_episode, status: true}
-        updateCachedEpisode(queryClient, data.podcast_episode.episode_id,
+        updateEpisode(queryClient, data.podcast_episode.episode_id,
             patchEpisode({status, url, local_url, image_url, local_image_url}))
     })
 
@@ -85,20 +84,8 @@ export function connectSocket(apiKey: string) {
     })
 
     socket.on('deletedPodcastEpisodeLocally', (data) => {
-        const updatedPodcastEpisodes = useCommon.getState().selectedEpisodes.map(e => {
-            if (e.podcastEpisode.episode_id === data.podcast_episode.episode_id) {
-                const clonedPodcast = Object.assign({}, data.podcast_episode)
-                clonedPodcast.status = false
-                return {
-                    podcastEpisode: clonedPodcast
-                }
-            }
-            return e
-        })
-
         enqueueSnackbar(t('podcast-episode-deleted', {name: decodeHTMLEntities(data.podcast_episode.name)}), {variant: 'success'})
-        useCommon.getState().setSelectedEpisodes(updatedPodcastEpisodes)
-        updateCachedEpisode(queryClient, data.podcast_episode.episode_id, patchEpisode({...data.podcast_episode, status: false}))
+        updateEpisode(queryClient, data.podcast_episode.episode_id, patchEpisode({...data.podcast_episode, status: false}))
     })
 
     socket.on('opmlAdded', () => {
