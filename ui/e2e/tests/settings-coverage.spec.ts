@@ -70,8 +70,8 @@ test('every data retention toggle persists across a reload', async ({ page }) =>
 
     const flipAllAndSave = async () => {
         for (const id of RETENTION_TOGGLES) {
-            // The input is sr-only; its wrapping div carries the click handler.
-            await page.locator(`#${id}`).locator('xpath=ancestor::div[1]').click()
+            // The input is sr-only; the label around it is the switch's track.
+            await page.locator(`#${id}`).locator('xpath=..').click()
         }
         await page.getByRole('button', { name: 'Save' }).click()
         await expect(page.getByText('Settings saved')).toBeVisible()

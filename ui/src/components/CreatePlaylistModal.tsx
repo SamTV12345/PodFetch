@@ -169,6 +169,7 @@ export const CreatePlaylistModal: FC<CreatePlaylistModalProps> = ({ open, onOpen
             <DialogContent
                 className="max-w-5xl w-full md:w-[70%] max-h-[92vh] overflow-hidden sm:max-w-5xl"
             >
+                {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: keeps Enter from submitting the form before the last step */}
                 <form
                     onSubmit={(e) => {
                         e.preventDefault()

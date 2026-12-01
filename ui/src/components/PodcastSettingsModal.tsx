@@ -133,8 +133,8 @@ export const PodcastSettingsModal: FC<PodcastSettingsModalProps> = ({
         <Dialog>
             <DialogTrigger
                 render={
-                    <button className="inline cursor-pointer align-middle ui-icon hover:ui-icon-hover">
-                        <Settings size={20} />
+                    <button type="button" aria-label={t('podcast-settings')} title={t('podcast-settings')} className="inline cursor-pointer align-middle ui-icon hover:ui-icon-hover">
+                        <Settings size={20} aria-hidden="true" />
                     </button>
                 }
             />
@@ -181,19 +181,19 @@ export const PodcastSettingsModal: FC<PodcastSettingsModalProps> = ({
 
                         {activeTab === 'settings' && (
                         <div className="grid grid-cols-3 gap-5">
-                            <label className="col-span-2 ui-text">
+                            <label className="col-span-2 ui-text" htmlFor="podcast-episode-numbering">
                                 {t('episode-numbering')}
                             </label>
-                            <Switcher
+                            <Switcher id="podcast-episode-numbering"
                                 checked={draft.episodeNumbering}
                                 onChange={(v) =>
                                     update('episodeNumbering', v)
                                 }
                             />
 
-                            <label className="ui-text">
+                            <span className="ui-text">
                                 {t('auto-cleanup')}
-                            </label>
+                            </span>
                             <CustomButtonSecondary
                                 onClick={() => runCleanupMutation.mutate({})}
                             >
@@ -206,14 +206,14 @@ export const PodcastSettingsModal: FC<PodcastSettingsModalProps> = ({
                                 }
                             />
 
-                            <label className="col-span-2 ui-text">
+                            <label className="col-span-2 ui-text" htmlFor="podcast-days-to-keep">
                                 {t('days-to-keep')}
                                 <SettingsInfoIcon
                                     headerKey="days-to-keep"
                                     textKey="days-to-keep-explanation"
                                 />
                             </label>
-                            <CustomInput
+                            <CustomInput id="podcast-days-to-keep"
                                 type="number"
                                 value={draft.autoCleanupDays}
                                 onChange={(e) =>
@@ -224,20 +224,20 @@ export const PodcastSettingsModal: FC<PodcastSettingsModalProps> = ({
                                 }
                             />
 
-                            <label className="col-span-2 ui-text">
+                            <label className="col-span-2 ui-text" htmlFor="podcast-auto-update">
                                 {t('auto-update')}
                             </label>
-                            <Switcher
+                            <Switcher id="podcast-auto-update"
                                 checked={draft.autoUpdate}
                                 onChange={(v) =>
                                     update('autoUpdate', v)
                                 }
                             />
 
-                            <label className="col-span-2 ui-text">
+                            <label className="col-span-2 ui-text" htmlFor="podcast-auto-download">
                                 {t('auto-download')}
                             </label>
-                            <Switcher
+                            <Switcher id="podcast-auto-download"
                                 checked={draft.autoDownload}
                                 onChange={(v) =>
                                     update('autoDownload', v)
@@ -245,10 +245,10 @@ export const PodcastSettingsModal: FC<PodcastSettingsModalProps> = ({
                             />
 
                             {transcriptionEnabled && <>
-                                <label className="col-span-2 ui-text">
+                                <label className="col-span-2 ui-text" htmlFor="podcast-auto-transcribe">
                                     {t('auto-transcribe')}
                                 </label>
-                                <Switcher
+                                <Switcher id="podcast-auto-transcribe"
                                     checked={draft.autoTranscribe}
                                     onChange={(v) =>
                                         update('autoTranscribe', v)
@@ -256,14 +256,14 @@ export const PodcastSettingsModal: FC<PodcastSettingsModalProps> = ({
                                 />
                             </>}
 
-                            <label className="col-span-2 ui-text">
+                            <label className="col-span-2 ui-text" htmlFor="podcast-colon-replacement">
                                 {t('colon-replacement')}
                                 <SettingsInfoIcon
                                     headerKey="colon-replacement"
                                     textKey="colon-replacement-explanation"
                                 />
                             </label>
-                            <CustomSelect
+                            <CustomSelect id="podcast-colon-replacement"
                                 options={options}
                                 value={draft.replacementStrategy}
                                 onChange={(v) =>
@@ -271,24 +271,24 @@ export const PodcastSettingsModal: FC<PodcastSettingsModalProps> = ({
                                 }
                             />
 
-                            <label className="col-span-2 ui-text">
+                            <label className="col-span-2 ui-text" htmlFor="podcast-use-one-cover-for-all-episodes">
                                 {t('use-one-cover-for-all-episodes')}
                                 <SettingsInfoIcon
                                     headerKey="use-one-cover-for-all-episodes"
                                     textKey="use-one-cover-for-all-episodes-explanation"
                                 />
                             </label>
-                            <Switcher
+                            <Switcher id="podcast-use-one-cover-for-all-episodes"
                                 checked={draft.useOneCoverForAllEpisodes}
                                 onChange={(v) =>
                                     update('useOneCoverForAllEpisodes', v)
                                 }
                             />
 
-                            <label className="col-span-2 ui-text">
+                            <label className="col-span-2 ui-text" htmlFor="podcast-nfo-format">
                                 {t('nfo-format')}
                             </label>
-                            <CustomSelect
+                            <CustomSelect id="podcast-nfo-format"
                                 value={draft.nfoFormat ?? 'off'}
                                 options={[
                                     { label: 'No NFO files', value: 'off' },
@@ -298,23 +298,23 @@ export const PodcastSettingsModal: FC<PodcastSettingsModalProps> = ({
                                 onChange={(v) => update('nfoFormat', v)}
                             />
 
-                            <label className="col-span-2 ui-text">
+                            <label className="col-span-2 ui-text" htmlFor="podcast-cover-filename">
                                 {t('cover-filename')}
                             </label>
-                            <CustomInput
+                            <CustomInput id="podcast-cover-filename"
                                 placeholder="image"
                                 value={draft.coverFilename}
                                 onChange={(e) => update('coverFilename', e.target.value)}
                             />
 
-                            <label className="col-span-2 ui-text">
+                            <label className="col-span-2 ui-text" htmlFor="podcast-number-of-podcasts-to-download">
                                 {t('number-of-podcasts-to-download')}
                                 <SettingsInfoIcon
                                     headerKey="number-of-podcasts-to-download"
                                     textKey="number-of-podcasts-to-download-explanation"
                                 />
                             </label>
-                            <CustomInput
+                            <CustomInput id="podcast-number-of-podcasts-to-download"
                                 type="number"
                                 value={draft.podcastPrefill}
                                 onChange={(e) =>
@@ -325,10 +325,10 @@ export const PodcastSettingsModal: FC<PodcastSettingsModalProps> = ({
                                 }
                             />
 
-                            <label className="col-span-2 ui-text">
+                            <label className="col-span-2 ui-text" htmlFor="podcast-activated">
                                 {t('activated')}
                             </label>
-                            <Switcher
+                            <Switcher id="podcast-activated"
                                 checked={draft.activated}
                                 onChange={(v) =>
                                     update('activated', v)
@@ -510,7 +510,7 @@ export const PodcastSettingsModal: FC<PodcastSettingsModalProps> = ({
                 <div className="mt-6 flex justify-end gap-3">
                     <DialogClose
                         render={
-                            <button className="ui-text">
+                            <button type="button" className="ui-text">
                                 {t('cancel')}
                             </button>
                         }

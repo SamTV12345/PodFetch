@@ -8,7 +8,7 @@ export const MainContentPanel: FC<PropsWithChildren> = ({ children }) => {
     return (
         <div className="flex flex-col px-4 xs:px-8 overflow-y-auto pb-28">
             {/* Scrim for sidebar */}
-            <div className={`fixed inset-0 z-10 ${sidebarCollapsed ? 'hidden' : 'block md:hidden'}`} onClick={() => { setSidebarCollapsed(!sidebarCollapsed) }}></div>
+            <div aria-hidden="true" className={`fixed inset-0 z-10 ${sidebarCollapsed ? 'hidden' : 'block md:hidden'}`} onClick={() => { setSidebarCollapsed(!sidebarCollapsed) }}></div>
 
             {children}
         </div>

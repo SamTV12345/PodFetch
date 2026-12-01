@@ -38,7 +38,7 @@ describe('Settings', () => {
             }),
         )
         const { queryClient } = renderWithProviders(<Settings />)
-        const autoUpdate = await screen.findByRole('checkbox', { name: /Automatically update podcasts/ })
+        const autoUpdate = await screen.findByRole('switch', { name: /Automatically update podcasts/ })
         await waitFor(() => expect(autoUpdate).toBeChecked())
 
         await userEvent.click(autoUpdate)

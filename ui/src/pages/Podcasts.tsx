@@ -1,3 +1,4 @@
+import { IconButton } from '../components/IconButton'
 import {type FC, useMemo, useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {
@@ -111,13 +112,11 @@ export const Podcasts: FC<PodcastsProps> = ({onlyFavorites}) => {
                             <Heading1>{t('all-subscriptions')}</Heading1>
                     }
 
-                    <RotateCw
-                        size={20}
-                        className="cursor-pointer ui-icon hover:ui-icon-hover"
-                        onClick={() => {
+                    <IconButton label={t('refresh-all-podcasts')} className="cursor-pointer ui-icon hover:ui-icon-hover" onClick={() => {
                             refreshAllPodcasts.mutate({})
-                        }}
-                    />
+                        }}>
+                        <RotateCw size={20} aria-hidden="true"/>
+                    </IconButton>
                     <div>
                         <CustomSelect
                             options={mappedTagsOptions}

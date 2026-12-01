@@ -1,34 +1,33 @@
 import { type FC, useState } from 'react'
-import type { IconProps } from './PlayIcon'
+import { useTranslation } from 'react-i18next'
 import { Volume, Volume1, Volume2, VolumeX } from 'lucide-react'
-import {getAudioPlayer} from "../utils/audioPlayer";
+import { getAudioPlayer } from "../utils/audioPlayer";
+import { IconButton } from '../components/IconButton'
 
-interface VolumeProps extends IconProps {
+interface VolumeProps {
     max: number,
     volume: number
 }
 
-const ICON_CLASS = "cursor-pointer ui-text hover:ui-text-hover"
 const ICON_SIZE = 22
 
+/** Mute toggle whose icon shows the current volume. */
 export const VolumeIcon: FC<VolumeProps> = ({ max, volume }) => {
+    const { t } = useTranslation()
     const [muted, setMuted] = useState(false)
 
-    const handleClick = (next: boolean) => {
+    const toggleMuted = () => {
         const audioPlayer = getAudioPlayer()
         if (!audioPlayer) return
-        audioPlayer.muted = next
-        setMuted(next)
+        audioPlayer.muted = !muted
+        setMuted(!muted)
     }
 
-    if (muted) {
-        return <VolumeX size={ICON_SIZE} className={ICON_CLASS} onClick={() => handleClick(false)} />
-    }
-    if (volume === 0) {
-        return <Volume size={ICON_SIZE} className={ICON_CLASS} onClick={() => handleClick(true)} />
-    }
-    if ((volume / max) < 0.5) {
-        return <Volume1 size={ICON_SIZE} className={ICON_CLASS} onClick={() => handleClick(true)} />
-    }
-    return <Volume2 size={ICON_SIZE} className={ICON_CLASS} onClick={() => handleClick(true)} />
+    const Icon = muted ? VolumeX : volume === 0 ? Volume : (volume / max) < 0.5 ? Volume1 : Volume2
+
+    return (
+        <IconButton label={t(muted ? 'unmute' : 'mute')} aria-pressed={muted} className="ui-text hover:ui-text-hover" onClick={toggleMuted}>
+            <Icon size={ICON_SIZE} aria-hidden="true" />
+        </IconButton>
+    )
 }

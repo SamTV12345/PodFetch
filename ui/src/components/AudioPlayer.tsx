@@ -14,6 +14,7 @@ export const AudioPlayer: FC<AudioPlayerProps> = ({  audioAmplifier, setAudioAmp
 
     return <>
         <div id="media-player-parking-slot" className="hidden">
+            {/* biome-ignore lint/a11y/useMediaCaption: hidden media engine for the player UI; transcripts are shown in the player's transcript tab */}
             <video
                 id="audio-player"
                 crossOrigin="anonymous"

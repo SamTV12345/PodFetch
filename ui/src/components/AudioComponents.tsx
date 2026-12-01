@@ -46,7 +46,6 @@ export const AudioComponents = () => {
         return () => {
             cancelled = true
         }
-        // biome-ignore lint/correctness/useExhaustiveDependencies: reload only when another episode starts
     }, [currentEpisodeId, queryClient])
 
     return (

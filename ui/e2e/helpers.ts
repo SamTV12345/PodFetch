@@ -21,7 +21,7 @@ export const episodeRow = (page: Page, title: string): Locator =>
 
 /** Starts playback of an episode via the big play button in its row. */
 export const playEpisode = async (page: Page, title: string) => {
-    await episodeRow(page, title).locator('svg.lucide-circle-play').click()
+    await episodeRow(page, title).getByRole('button', { name: 'Play', exact: true }).click()
 }
 
 /** Opens the detailed player through the maximize overlay of the bottom bar. */

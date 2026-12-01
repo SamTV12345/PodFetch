@@ -19,7 +19,7 @@ export const EpisodeCard: FC<EpisodeCardProps> = ({ podcast, podcastEpisode,  po
 
 
     return (
-        <div className="group cursor-pointer" key={podcastEpisode.episode_id+"dv"} onClick={async (e)=>{
+        <button type="button" className="group block w-full cursor-pointer text-left rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--ring)" key={podcastEpisode.episode_id+"dv"} onClick={async (e)=>{
             // Prevent icon click from triggering info modal
             e.stopPropagation()
             setCurrentEpisodes([{
@@ -62,6 +62,6 @@ export const EpisodeCard: FC<EpisodeCardProps> = ({ podcast, podcastEpisode,  po
                 <span className="block font-bold leading-[1.2] mb-2 text-sm ui-text transition-colors group-hover:ui-text-hover break-normal">{podcastEpisode.name}</span>
                 <span className="block leading-[1.2] text-xs ui-text">{podcast.name}</span>
             </div>
-        </div>
+        </button>
     )
 }

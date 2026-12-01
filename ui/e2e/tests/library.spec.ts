@@ -65,7 +65,7 @@ test('the download button says the download started, then that it finished', asy
     await page.goto(detailPage())
 
     // The oldest episode is outside the initial prefill and not downloaded.
-    await episodeRow(page, 'iTunes Episode 1').locator('svg.lucide-cloud-download').click()
+    await episodeRow(page, 'iTunes Episode 1').getByRole('button', { name: 'Download to server' }).click()
 
     await expect(page.getByText('Download to server started', { exact: true })).toBeVisible()
     await expect(page.getByText('Episode downloaded to server', { exact: true })).toBeVisible({
@@ -77,7 +77,8 @@ const setUnplayedFilter = async (page: Page, enabled: boolean) => {
     const toggle = page.locator('div.flex.gap-4.justify-end', { hasText: 'Unplayed' })
     const input = toggle.locator('input[type="checkbox"]')
     if ((await input.isChecked()) !== enabled) {
-        await toggle.locator('div.cursor-pointer').first().click()
+        // The switch's track is the label around the visually hidden checkbox.
+        await input.locator('xpath=..').click()
     }
     await expect(input).toBeChecked({ checked: enabled })
 }

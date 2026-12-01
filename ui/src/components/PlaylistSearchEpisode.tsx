@@ -58,6 +58,7 @@ export const PlaylistSearchEpisode = ({items, setItems}: PlaylistSearchEpisodePr
                         </div>
                     )}
                     {items.map((item, index) => (
+                        // biome-ignore lint/a11y/noNoninteractiveElementInteractions lint/a11y/noStaticElementInteractions: drag-and-drop is a mouse shortcut; the move up/down buttons do the same by keyboard
                         <div
                             key={`${item.podcastEpisode.id}-${index}`}
                             className="grid grid-cols-[2rem_1fr_auto] items-center gap-2 border-b ui-border px-3 py-2"
@@ -90,8 +91,10 @@ export const PlaylistSearchEpisode = ({items, setItems}: PlaylistSearchEpisodePr
                                         moveItem(index, index - 1)
                                     }}
                                     disabled={index === 0}
+                                    aria-label={t('move-up')}
+                                    title={t('move-up')}
                                 >
-                                    <ArrowUp size={16} />
+                                    <ArrowUp size={16} aria-hidden="true" />
                                 </button>
                                 <button
                                     type="button"
@@ -101,8 +104,10 @@ export const PlaylistSearchEpisode = ({items, setItems}: PlaylistSearchEpisodePr
                                         moveItem(index, index + 1)
                                     }}
                                     disabled={index === items.length - 1}
+                                    aria-label={t('move-down')}
+                                    title={t('move-down')}
                                 >
-                                    <ArrowDown size={16} />
+                                    <ArrowDown size={16} aria-hidden="true" />
                                 </button>
                                 <button
                                     type="button"
@@ -111,8 +116,10 @@ export const PlaylistSearchEpisode = ({items, setItems}: PlaylistSearchEpisodePr
                                         e.preventDefault()
                                         setItems(items.filter((_, i) => i !== index))
                                     }}
+                                    aria-label={t('remove')}
+                                    title={t('remove')}
                                 >
-                                    <Trash2 size={16} />
+                                    <Trash2 size={16} aria-hidden="true" />
                                 </button>
                             </div>
                         </div>

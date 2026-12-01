@@ -99,7 +99,7 @@ export const PlaylistPage = () => {
                             >
                                 {t('edit')}
                             </CustomButtonSecondary>
-                            <button
+                            <button type="button"
                                 className="ml-auto flex items-center text-sm ui-text-danger hover:ui-text-danger-hover"
                                 onClick={async () => {
                                     await deletePlaylistMutation.mutateAsync({

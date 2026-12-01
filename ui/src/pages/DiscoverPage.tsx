@@ -213,8 +213,9 @@ export const DiscoverPage: FC = () => {
             {tab === 'trending' && (
                 <section>
                     <div className="flex items-center gap-3 mb-4">
-                        <label className="text-sm ui-text-muted">{t('discover-category')}</label>
+                        <label className="text-sm ui-text-muted" htmlFor="trending-category">{t('discover-category')}</label>
                         <CustomSelect
+                            id="trending-category"
                             options={categoryOptions}
                             value={trendingCat}
                             onChange={(v) => setTrendingCat(v)}
@@ -231,15 +232,17 @@ export const DiscoverPage: FC = () => {
             {tab === 'charts' && (
                 <section>
                     <div className="flex flex-wrap items-center gap-3 mb-4">
-                        <label className="text-sm ui-text-muted">{t('discover-country')}</label>
+                        <label className="text-sm ui-text-muted" htmlFor="chart-country">{t('discover-country')}</label>
                         <CustomSelect
+                            id="chart-country"
                             options={COUNTRY_OPTIONS}
                             value={chartCountry}
                             onChange={(v) => setChartCountry(v)}
                             placeholder={t('discover-country')}
                         />
-                        <label className="text-sm ui-text-muted">{t('discover-genre')}</label>
+                        <label className="text-sm ui-text-muted" htmlFor="chart-genre">{t('discover-genre')}</label>
                         <CustomSelect
+                            id="chart-genre"
                             options={genreOptions}
                             value={chartGenre}
                             onChange={(v) => setChartGenre(v)}
@@ -260,7 +263,7 @@ export const DiscoverPage: FC = () => {
             {tab === 'categories' && (
                 <section className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                     {(categoriesQuery.data ?? []).map((c: Category) => (
-                        <button
+                        <button type="button"
                             key={c.podindexId}
                             className="ui-surface rounded-xl py-4 text-left px-4 hover:ui-bg-accent-subtle"
                             onClick={() => {
@@ -279,6 +282,7 @@ export const DiscoverPage: FC = () => {
 
 const TabButton: FC<{ label: string; active: boolean; onClick: () => void }> = ({ label, active, onClick }) => (
     <button
+        type="button"
         role="tab"
         aria-selected={active}
         onClick={onClick}
@@ -308,15 +312,17 @@ const LocaleBar: FC<{
     return (
         <div className="ui-surface rounded-xl p-4 mt-4 flex flex-wrap items-center gap-3">
             <span className="text-sm ui-text-muted">{t('discover-locale-hint')}</span>
-            <label className="text-sm ui-text-muted">{t('discover-country')}</label>
+            <label className="text-sm ui-text-muted" htmlFor="for-you-country">{t('discover-country')}</label>
             <CustomSelect
+                id="for-you-country"
                 options={COUNTRY_OPTIONS}
                 value={country}
                 onChange={(v) => setCountry(v)}
                 placeholder={t('discover-country')}
             />
-            <label className="text-sm ui-text-muted">{t('discover-language')}</label>
+            <label className="text-sm ui-text-muted" htmlFor="for-you-language">{t('discover-language')}</label>
             <CustomSelect
+                id="for-you-language"
                 options={LANGUAGE_OPTIONS}
                 value={language}
                 onChange={(v) => setLanguage(v)}

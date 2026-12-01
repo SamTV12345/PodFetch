@@ -79,24 +79,25 @@ const TranscriptSearchResults = ({ query }: { query: string }) => {
                 {/* Thumbnail */}
                 <img
                     alt={group.episode.name}
-                    className="hidden xs:block shrink-0 rounded-lg w-32 h-32 object-cover cursor-pointer transition-shadow group-hover:shadow-[0_4px_32px_rgba(0,0,0,0.3)]"
+                    className="hidden xs:block shrink-0 rounded-lg w-32 h-32 object-cover transition-shadow group-hover:shadow-[0_4px_32px_rgba(0,0,0,0.3)]"
                     src={group.episode.image_url}
-                    onClick={() => playEpisodeAt(group.episode, group.hits[0]?.startMs)}
                 />
 
                 {/* Information */}
                 <div className="flex min-w-0 flex-col gap-2">
                     <span className="text-sm ui-text-muted">{formatTime(group.episode.date_of_recording)}</span>
-                    <span
-                        className="font-bold leading-tight ui-text cursor-pointer transition-color hover:ui-text-hover break-words [overflow-wrap:anywhere]"
+                    <button
+                        type="button"
+                        className="text-left font-bold leading-tight ui-text cursor-pointer transition-color hover:ui-text-hover break-words [overflow-wrap:anywhere] rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring)"
                         onClick={() => playEpisodeAt(group.episode, group.hits[0]?.startMs)}
                     >
                         {group.episode.name}
-                    </span>
+                    </button>
 
                     {group.hits.slice(0, 3).map(hit => (
-                        <div
-                            className="flex items-baseline gap-2 cursor-pointer"
+                        <button
+                            type="button"
+                            className="flex items-baseline gap-2 cursor-pointer text-left rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring)"
                             key={hit.transcriptId + (hit.startMs ?? '') + hit.snippet}
                             onClick={() => playEpisodeAt(group.episode, hit.startMs)}
                         >
@@ -111,7 +112,7 @@ const TranscriptSearchResults = ({ query }: { query: string }) => {
                                 html={hit.snippet}
                                 sanitize={snippetToSafeHtml}
                             />
-                        </div>
+                        </button>
                     ))}
                 </div>
             </li>

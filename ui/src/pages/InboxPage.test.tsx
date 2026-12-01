@@ -27,7 +27,7 @@ describe('InboxPage', () => {
         renderWithProviders(<InboxPage />)
 
         expect(await screen.findByText('First episode')).toBeInTheDocument()
-        const [dismissFirst] = screen.getAllByLabelText('Not interesting')
+        const [dismissFirst] = screen.getAllByRole('button', { name: 'Not interesting' })
         await userEvent.click(dismissFirst as HTMLElement)
 
         await waitFor(() => expect(screen.queryByText('First episode')).not.toBeInTheDocument())
