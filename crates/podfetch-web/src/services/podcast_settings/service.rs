@@ -2,8 +2,6 @@ use crate::podcast_settings::PodcastSetting;
 use common_infrastructure::error::ErrorSeverity::Warning;
 use common_infrastructure::error::{CustomError, CustomErrorInner};
 use podfetch_domain::podcast_settings::PodcastSettingsRepository;
-use podfetch_persistence::adapters::PodcastSettingsRepositoryImpl;
-use podfetch_persistence::db::database;
 use std::sync::Arc;
 use uuid::Uuid;
 
@@ -25,21 +23,6 @@ impl PodcastSettingsService {
             episodes,
             podcasts,
         }
-    }
-
-    /// Transitional (step 7): for code without `AppState`.
-    pub fn default_service() -> Self {
-        Self::new(
-            Arc::new(PodcastSettingsRepositoryImpl::new(database())),
-            Arc::new(crate::episodes::episodes()),
-            Arc::new(crate::services::podcast::service::podcasts()),
-        )
-    }
-
-    pub fn get_settings_for_podcast(
-        podcast_id: Uuid,
-    ) -> Result<Option<PodcastSetting>, CustomError> {
-        Self::default_service().get_settings(podcast_id)
     }
 
     pub fn get_settings(&self, podcast_id: Uuid) -> Result<Option<PodcastSetting>, CustomError> {

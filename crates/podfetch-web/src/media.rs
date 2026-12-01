@@ -85,6 +85,8 @@ impl MediaServices {
         let catalog_api: Arc<dyn CatalogApi> = Arc::new(LocalCatalog::new(database.clone()));
         let catalog: Arc<dyn Catalog> = Arc::new(CatalogAdapter {
             api: catalog_api.clone(),
+            podcasts: podcasts.clone(),
+            file_handler: environment.default_file_handler.to_string(),
             episodes: episodes.clone(),
             chapters: Arc::new(PodcastEpisodeChapterService::new(Arc::new(
                 podfetch_catalog::persistence::chapter::PodcastEpisodeChapterRepositoryImpl::new(
@@ -277,6 +279,8 @@ fn parse_id(id: &str) -> Result<Uuid, CustomError> {
 /// episode use case until it moves into the catalog crate (step 5.3c).
 pub struct CatalogAdapter {
     api: Arc<dyn CatalogApi>,
+    podcasts: Arc<crate::services::podcast::service::PodcastService>,
+    file_handler: String,
     episodes: Arc<crate::episodes::Episodes>,
     chapters: Arc<PodcastEpisodeChapterService>,
 }
@@ -338,7 +342,7 @@ impl Catalog for CatalogAdapter {
     }
 
     fn podcast_cover_downloaded(&self, directory_id: &str) -> bool {
-        FileService::check_if_podcast_main_image_downloaded(directory_id)
+        FileService::check_if_podcast_main_image_downloaded(&self.podcasts, directory_id)
     }
 
     fn set_numbered(&self, episode: &MediaEpisode, numbered: bool) -> Result<(), CustomError> {
@@ -360,7 +364,8 @@ impl Catalog for CatalogAdapter {
         podcast: &MediaPodcast,
         image_url: &str,
     ) -> Result<(), CustomError> {
-        crate::episodes::update_podcast_image(&podcast.directory_id, image_url)
+        self.podcasts
+            .update_podcast_image(&podcast.directory_id, image_url, &self.file_handler)
     }
 }
 
