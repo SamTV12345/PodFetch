@@ -5,6 +5,7 @@ import { Heading2 } from '../components/Heading2'
 import { PodcastEpisodeAlreadyPlayed } from '../components/PodcastEpisodeAlreadyPlayed'
 import { LoadingPodcastCard } from '../components/ui/LoadingPodcastCard'
 import { $api } from '../utils/http'
+import { placeholderKeys } from '../utils/placeholderKeys'
 
 export const Homepage = () => {
     const { t } = useTranslation()
@@ -36,7 +37,7 @@ export const Homepage = () => {
                 >
                     <div className="flex gap-8">
                         {lastWatched.isLoading
-                            ? Array.from({ length: 5 }).map((_, index) => <LoadingPodcastCard key={index} />)
+                            ? placeholderKeys(5).map((key) => <LoadingPodcastCard key={key} />)
                             : lastWatched.data?.map((v) => {
                                   return (
                                       <div
@@ -73,7 +74,7 @@ export const Homepage = () => {
                 >
                     <div className="flex gap-8">
                         {timeline.isLoading
-                            ? Array.from({ length: 10 }).map((_, index) => <LoadingPodcastCard key={index} />)
+                            ? placeholderKeys(10).map((key) => <LoadingPodcastCard key={key} />)
                             : timeline.data?.data.map((episode) => {
                                   return (
                                       <div

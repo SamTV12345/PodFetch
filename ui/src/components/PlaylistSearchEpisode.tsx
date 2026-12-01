@@ -22,10 +22,11 @@ export const PlaylistSearchEpisode = ({ items, setItems }: PlaylistSearchEpisode
             return
         }
         const newItems = [...items]
-        const dragged = newItems[from]!
-        newItems.splice(from, 1)
-        newItems.splice(to, 0, dragged)
-        setItems(newItems)
+        const [dragged] = newItems.splice(from, 1)
+        if (dragged) {
+            newItems.splice(to, 0, dragged)
+            setItems(newItems)
+        }
     }
 
     const addEpisode = (episode: components['schemas']['PodcastEpisodeDto']) => {
@@ -52,8 +53,9 @@ export const PlaylistSearchEpisode = ({ items, setItems }: PlaylistSearchEpisode
                 <div className="max-h-[18rem] overflow-y-auto">
                     {!items.length && <div className="p-4 text-sm ui-text-muted">{t('playlist-search-help')}</div>}
                     {items.map((item, index) => (
-                        // biome-ignore lint/a11y/noNoninteractiveElementInteractions lint/a11y/noStaticElementInteractions: drag-and-drop is a mouse shortcut; the move up/down buttons do the same by keyboard
+                        // biome-ignore lint/a11y/noNoninteractiveElementInteractions lint/a11y/noStaticElementInteractions: drag-and-drop is a mouse shortcut for the move up/down buttons
                         <div
+                            // biome-ignore lint/suspicious/noArrayIndexKey: an episode can be in a playlist twice, so its position is part of the key
                             key={`${item.podcastEpisode.id}-${index}`}
                             className="grid grid-cols-[2rem_1fr_auto] items-center gap-2 border-b ui-border px-3 py-2"
                             draggable

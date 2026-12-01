@@ -38,11 +38,11 @@ export const PlaylistDetailPage = () => {
     const selectedPlaylist = playlistQuery.data
 
     const playFromIndex = async (index: number) => {
-        if (!selectedPlaylist?.items?.[index]) {
+        const items = selectedPlaylist?.items ?? []
+        const startItem = items[index]
+        if (!startItem) {
             return
         }
-        const items = selectedPlaylist.items
-        const startItem = items[index]!
         setSelectedEpisodes(items)
         setSelectedEpisodeIndex(index)
         await startAudioPlayer(startItem.podcastEpisode.local_url, startItem.podcastHistoryItem?.position ?? 0)

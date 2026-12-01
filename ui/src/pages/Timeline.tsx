@@ -77,7 +77,7 @@ export const Timeline = () => {
                 className="relative isolate z-0 grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-x-8 gap-y-12 pl-6"
             >
                 {items.map((e, index) => (
-                    <Fragment key={`${e.podcast_episode.episode_id + index}Parent`}>
+                    <Fragment key={e.podcast_episode.episode_id}>
                         {
                             /* Section start */
                             index === 0 ||

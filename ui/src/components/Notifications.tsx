@@ -78,11 +78,13 @@ export const Notifications: FC = () => {
         return [...notifications].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
     }, [notifications])
 
+    // Fresh notifications whenever the panel opens.
+    const { refetch: refetchNotifications } = notificationsQuery
     useEffect(() => {
         if (open) {
-            notificationsQuery.refetch()
+            void refetchNotifications()
         }
-    }, [open])
+    }, [open, refetchNotifications])
 
     useEffect(() => {
         if (unreadCount > previousUnreadCount.current) {

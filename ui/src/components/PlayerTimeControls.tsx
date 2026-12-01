@@ -56,11 +56,11 @@ export const PlayerTimeControls: FC<PlayerTimeControlsProps> = ({ currentPodcast
         audioPlayer.onended = () => {
             if (currentPodcastEpisode === undefined) return
             logCurrentPlaybackTime(
-                currentPodcastEpisode!.podcastEpisode.episode_id,
-                currentPodcastEpisode!.podcastEpisode.total_time,
+                currentPodcastEpisode.podcastEpisode.episode_id,
+                currentPodcastEpisode.podcastEpisode.total_time,
             )
         }
-    }, [currentPodcastEpisode])
+    }, [currentPodcastEpisode, logCurrentPlaybackTime])
 
     const skipToNextEpisode = () => {
         if (currentPodcastEpisode === undefined) return
@@ -115,16 +115,10 @@ export const PlayerTimeControls: FC<PlayerTimeControlsProps> = ({ currentPodcast
             return
         }
 
-        const currentIndex = SPEED_STEPS.indexOf(speed)
-
-        if (currentIndex === SPEED_STEPS.length - 1) {
-            audioPlayer.playbackRate = SPEED_STEPS[0]!
-            setPlaybackRate(SPEED_STEPS[0]!)
-            return
-        }
-
-        audioPlayer.playbackRate = SPEED_STEPS[currentIndex + 1]!
-        setPlaybackRate(SPEED_STEPS[currentIndex + 1]!)
+        // The next step, wrapping around to the slowest after the fastest.
+        const next = SPEED_STEPS[(SPEED_STEPS.indexOf(speed) + 1) % SPEED_STEPS.length] ?? 1
+        audioPlayer.playbackRate = next
+        setPlaybackRate(next)
     }
 
     const seekForward = () => {
@@ -160,11 +154,11 @@ export const PlayerTimeControls: FC<PlayerTimeControlsProps> = ({ currentPodcast
         }
     }
 
-    useKeyDown(seekBackward, ['j', 'ArrowLeft'], false)
+    useKeyDown(['j', 'ArrowLeft'], seekBackward)
 
-    useKeyDown(seekForward, ['l', 'ArrowRight'], false)
+    useKeyDown(['l', 'ArrowRight'], seekForward)
 
-    useKeyDown(handleButton, ['k', ' '], false)
+    useKeyDown(['k', ' '], handleButton)
 
     const isCurrentlyPlaying = cast.isCasting ? cast.state === 'playing' || cast.state === 'buffering' : isPlaying
 

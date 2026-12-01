@@ -51,8 +51,11 @@ export const ChangeRoleModal: FC<ChangeRoleModalProps> = ({ open, onOpenChange, 
             })
             .then(() => {
                 enqueueSnackbar(t('role-changed'), { variant: 'success' })
+                if (!user) {
+                    return
+                }
                 onSuccess({
-                    ...user!,
+                    ...user,
                     role,
                     explicitConsent,
                 } satisfies User)

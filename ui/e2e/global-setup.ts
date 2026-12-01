@@ -44,7 +44,9 @@ export default async function globalSetup() {
     let transcriptParsed = false
     for (let attempt = 0; attempt < 60 && !transcriptParsed; attempt++) {
         const transcripts = await (await api.get(`/api/v1/podcasts/episodes/${smokeEpisodeId}/transcripts`)).json()
-        transcriptParsed = transcripts.some((t: any) => t.source === 'feed' && t.status === 'parsed')
+        transcriptParsed = transcripts.some(
+            (t: { source: string; status: string }) => t.source === 'feed' && t.status === 'parsed',
+        )
         if (!transcriptParsed) {
             await sleep(1000)
         }

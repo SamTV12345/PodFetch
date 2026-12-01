@@ -1,12 +1,13 @@
 import { Mic } from 'lucide-react'
 import { Controller, type SubmitHandler, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { enqueueSnackbar } from '@/utils/toast'
 import { CustomButtonPrimary } from '../components/CustomButtonPrimary'
 import { CustomInput } from '../components/CustomInput'
 import { Heading2 } from '../components/Heading2'
 import { Loading } from '../components/Loading'
+import { useRequiredParam } from '../hooks/useRequiredParam'
 import { $api } from '../utils/http'
 import { formatTime } from '../utils/Utilities'
 import type { LoginData } from './Login'
@@ -14,7 +15,7 @@ import type { LoginData } from './Login'
 export const AcceptInvite = () => {
     const { control, handleSubmit } = useForm<LoginData>()
     const navigate = useNavigate()
-    const params = useParams()
+    const id = useRequiredParam('id')
     const { t } = useTranslation()
     const inviteQuery = $api.useQuery(
         'get',
@@ -22,7 +23,7 @@ export const AcceptInvite = () => {
         {
             params: {
                 path: {
-                    invite_id: params.id!,
+                    invite_id: id,
                 },
             },
         },
@@ -42,7 +43,7 @@ export const AcceptInvite = () => {
                 body: {
                     username: data.username,
                     password: data.password,
-                    inviteId: params.id!,
+                    inviteId: id,
                 },
             })
             .then(() => {
@@ -90,7 +91,7 @@ export const AcceptInvite = () => {
                 <form className="flex flex-col gap-6" onSubmit={handleSubmit(onSubmit)}>
                     <div className="flex flex-col gap-2">
                         <label className="text-sm ui-text" htmlFor="username">
-                            {t('username')!}
+                            {t('username')}
                         </label>
 
                         <Controller
@@ -103,7 +104,7 @@ export const AcceptInvite = () => {
                                     id="username"
                                     name={name}
                                     onChange={onChange}
-                                    placeholder={t('your-username')!}
+                                    placeholder={t('your-username')}
                                     value={value}
                                     required
                                 />

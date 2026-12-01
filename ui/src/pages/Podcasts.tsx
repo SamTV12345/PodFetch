@@ -13,6 +13,7 @@ import { PodcastCard } from '../components/PodcastCard'
 import { LoadingPodcastCard } from '../components/ui/LoadingPodcastCard'
 import { Order } from '../models/Order'
 import { $api } from '../utils/http'
+import { placeholderKeys } from '../utils/placeholderKeys'
 import {
     type OrderCriteriaSortingType,
     TIME_ASCENDING,
@@ -129,7 +130,10 @@ export const Podcasts: FC<PodcastsProps> = ({ onlyFavorites }) => {
                             options={mappedTagsOptions}
                             value={tagsVal.value}
                             onChange={(v) => {
-                                setTagVal(mappedTagsOptions.filter((e) => e.value === v)[0]!)
+                                const tag = mappedTagsOptions.find((e) => e.value === v)
+                                if (tag) {
+                                    setTagVal(tag)
+                                }
                             }}
                         />
                     </div>
@@ -157,7 +161,7 @@ export const Podcasts: FC<PodcastsProps> = ({ onlyFavorites }) => {
                                 title: v.target.value,
                             })
                         }
-                        placeholder={t('search')!}
+                        placeholder={t('search')}
                         value={filters?.data?.title || ''}
                     />
 
@@ -183,7 +187,7 @@ export const Podcasts: FC<PodcastsProps> = ({ onlyFavorites }) => {
             {/* Podcast list */}
             <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-x-8 gap-y-12">
                 {podcasts.isLoading || !podcasts.data
-                    ? Array.from({ length: 5 }).map((_, index) => <LoadingPodcastCard key={index} />)
+                    ? placeholderKeys(5).map((key) => <LoadingPodcastCard key={key} />)
                     : podcastsToShow.map((podcast) => {
                           return <PodcastCard podcast={podcast} key={podcast.id} />
                       })}

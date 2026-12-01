@@ -107,7 +107,7 @@ test('transcript snippets escape embedded markup instead of executing it', async
 
     await expect(page.locator('b', { hasText: 'xanadu99' })).toBeVisible()
     // The transcript text contains a <script> tag; it must never execute.
-    expect(await page.evaluate(() => (window as any).__xss)).toBeUndefined()
+    expect(await page.evaluate(() => (window as Window & { __xss?: unknown }).__xss)).toBeUndefined()
 })
 
 test('generated rss feed re-exports the transcript tag', async ({ page }) => {

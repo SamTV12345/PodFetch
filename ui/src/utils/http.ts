@@ -9,9 +9,7 @@ import { APIError } from './ErrorDefinition'
 const origin = `${window.location.protocol}//${window.location.hostname}:${window.location.port}`
 
 /** The API's base URL: the origin, plus the sub directory PodFetch runs under (everything before `/ui/`). */
-export const apiURL: string = window.location.pathname.startsWith('/ui')
-    ? origin
-    : `${origin}/${/\/([^/]+)\/ui\//.exec(window.location.href)![1]}`
+export const apiURL = `${origin}${/^(.*?)\/ui(\/|$)/.exec(window.location.pathname)?.[1] ?? ''}`
 export const uiURL = `${origin}/ui`
 
 export const client = createClient<paths>({ baseUrl: apiURL })

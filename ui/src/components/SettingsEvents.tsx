@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getKey } from '../api/queryKeys'
 import { $api } from '../utils/http'
+import { placeholderKeys } from '../utils/placeholderKeys'
 import { useSnackbar } from '../utils/toast'
 import { Chip } from './Chip'
 import { CustomSelect, type Option } from './CustomSelect'
@@ -91,8 +92,8 @@ export const SettingsEvents = () => {
 
             {deliveries.isLoading ? (
                 <div className="flex flex-col gap-3">
-                    {Array.from({ length: 3 }).map((_, index) => (
-                        <LoadingSkeletonSpan key={index} height="20px" loading />
+                    {placeholderKeys(3).map((key) => (
+                        <LoadingSkeletonSpan key={key} height="20px" loading />
                     ))}
                 </div>
             ) : rows.length === 0 ? (

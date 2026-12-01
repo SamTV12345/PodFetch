@@ -4,8 +4,9 @@ import { Controller, type SubmitHandler, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { enqueueSnackbar } from '@/utils/toast'
 import type { components } from '../../schema'
+import { errorMessage } from '../utils/ErrorDefinition'
 import { $api } from '../utils/http'
-import { useDebounce } from '../utils/useDebounce'
+import { useDebouncedValue } from '../utils/useDebouncedValue'
 import { CustomButtonPrimary } from './CustomButtonPrimary'
 import { CustomCheckbox } from './CustomCheckbox'
 import { CustomInput } from './CustomInput'
@@ -34,6 +35,10 @@ export const options = [
     },
 ]
 
+/** The formatted name, or why the format is invalid. */
+const previewText = (preview: { data?: string; error: unknown }) =>
+    preview.error ? errorMessage(preview.error) : (preview.data ?? '')
+
 export const SettingsNaming: FC = () => {
     const settings = $api.useQuery('get', '/api/v1/settings')
 
@@ -48,10 +53,6 @@ const Settings: FC<SettingsProps> = ({ intialSettings }) => {
     const { t } = useTranslation()
     const [infoEpisodeModalOpen, setInfoEpisodeModalOpen] = useState<boolean>(false)
     const [infoPodcastModalOpen, setInfoPodcastModalOpen] = useState<boolean>(false)
-    const [resultingPodcastFormat, setResultingPodcastFormat] = useState<string>('')
-    const [resultingEpisodeFormat, setResultingEpisodeFormat] = useState<string>('')
-    const previewEpisodeFormatMutation = $api.useMutation('post', '/api/v1/episodes/formatting')
-    const previewPodcastFormatMutation = $api.useMutation('post', '/api/v1/podcasts/formatting')
     const saveNamingSettingsMutation = $api.useMutation('put', '/api/v1/settings/name')
     const { control, handleSubmit, watch } = useForm<components['schemas']['UpdateNameSettings']>({
         defaultValues: {
@@ -67,37 +68,21 @@ const Settings: FC<SettingsProps> = ({ intialSettings }) => {
     const episodeFormat = watch('episodeFormat')
     const podcastFormat = watch('podcastFormat')
 
-    useDebounce(
-        () => {
-            const content = {
-                content: episodeFormat,
-            }
-            previewEpisodeFormatMutation
-                .mutateAsync({
-                    body: content,
-                })
-                .then((v) => setResultingEpisodeFormat(v ?? ''))
-                .catch((e) => setResultingEpisodeFormat(e.response.data.error))
-        },
-        2000,
-        [episodeFormat],
+    // Preview how files would be named, once the format stopped changing.
+    const episodePreview = $api.useQuery(
+        'post',
+        '/api/v1/episodes/formatting',
+        { body: { content: useDebouncedValue(episodeFormat, 1000) } },
+        { retry: false },
     )
-
-    useDebounce(
-        () => {
-            const content = {
-                content: podcastFormat,
-            }
-            previewPodcastFormatMutation
-                .mutateAsync({
-                    body: content,
-                })
-                .then((v) => setResultingPodcastFormat(v ?? ''))
-                .catch((e) => setResultingPodcastFormat(e.response.data.error))
-        },
-        2000,
-        [podcastFormat],
+    const podcastPreview = $api.useQuery(
+        'post',
+        '/api/v1/podcasts/formatting',
+        { body: { content: useDebouncedValue(podcastFormat, 1000) } },
+        { retry: false },
     )
+    const resultingEpisodeFormat = previewText(episodePreview)
+    const resultingPodcastFormat = previewText(podcastPreview)
 
     const update_settings: SubmitHandler<components['schemas']['UpdateNameSettings']> = (data) => {
         saveNamingSettingsMutation
@@ -107,8 +92,8 @@ const Settings: FC<SettingsProps> = ({ intialSettings }) => {
             .then(() => {
                 enqueueSnackbar(t('settings-saved'), { variant: 'success' })
             })
-            .catch((e) => {
-                enqueueSnackbar(e.response.data.error, { variant: 'error' })
+            .catch(() => {
+                // the HTTP middleware already shows the API's error message
             })
     }
 

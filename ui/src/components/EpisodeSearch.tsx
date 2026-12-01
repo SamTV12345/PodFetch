@@ -5,7 +5,7 @@ import type { components } from '../../schema'
 import { EmptyResultIcon } from '../icons/EmptyResultIcon'
 import { $api } from '../utils/http'
 import { formatTime } from '../utils/Utilities'
-import { useDebounce } from '../utils/useDebounce'
+import { useDebouncedValue } from '../utils/useDebouncedValue'
 import { CustomInput } from './CustomInput'
 import { SafeHtml } from './SafeHtml'
 import { Spinner } from './Spinner'
@@ -23,47 +23,17 @@ export const EpisodeSearch: FC<EpisodeSearchProps> = ({
     resultsMaxHeight = 'none',
     showBlankState = true,
 }) => {
-    const [searching, setSearching] = useState<boolean>()
     const [searchName, setSearchName] = useState<string>('')
-    const [searchResults, setSearchResults] = useState<components['schemas']['PodcastEpisodeDto'][]>([])
-    const searchEpisodesMutation = $api.useMutation('get', '/api/v1/podcasts/{podcast}/query')
+    const query = useDebouncedValue(searchName.trim(), 500)
     const { t } = useTranslation()
-    const { data, isLoading } = $api.useQuery('get', '/api/v1/users/{username}', {
-        params: {
-            path: {
-                username: 'me',
-            },
-        },
-    })
-
-    const performSearch = () => {
-        if (searchName.trim().length > 0) {
-            setSearching(true)
-
-            searchEpisodesMutation
-                .mutateAsync({
-                    params: {
-                        path: {
-                            podcast: searchName,
-                        },
-                    },
-                })
-                .then((v) => {
-                    setSearchResults(v ?? [])
-                    setSearching(false)
-                })
-        }
-    }
-
-    useDebounce(performSearch, 500, [searchName])
-
-    if (isLoading || !data) {
-        return (
-            <div className="grid place-items-center p-10">
-                <Spinner className="w-12 h-12" />
-            </div>
-        )
-    }
+    const search = $api.useQuery(
+        'get',
+        '/api/v1/podcasts/{podcast}/query',
+        { params: { path: { podcast: query } } },
+        { enabled: query.length > 0 },
+    )
+    const searching = search.isFetching
+    const searchResults = query ? (search.data ?? []) : []
 
     return (
         <>
@@ -73,7 +43,7 @@ export const EpisodeSearch: FC<EpisodeSearchProps> = ({
                     className="pl-10 w-full"
                     id="search-input"
                     onChange={(v) => setSearchName(v.target.value)}
-                    placeholder={t('search-episodes')!}
+                    placeholder={t('search-episodes')}
                     type="text"
                     value={searchName}
                 />
@@ -102,8 +72,8 @@ export const EpisodeSearch: FC<EpisodeSearchProps> = ({
                         className={`flex min-w-0 flex-col gap-10 overflow-y-auto overflow-x-hidden my-4 px-6 py-6 scrollbox-y ${classNameResults}`}
                         style={{ maxHeight: resultsMaxHeight }}
                     >
-                        {searchResults.map((episode, i) => (
-                            <li key={episode.episode_id ?? i}>
+                        {searchResults.map((episode) => (
+                            <li key={episode.episode_id}>
                                 <button
                                     type="button"
                                     className="flex w-full min-w-0 min-h-24 gap-4 cursor-pointer group overflow-hidden text-left rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring)"

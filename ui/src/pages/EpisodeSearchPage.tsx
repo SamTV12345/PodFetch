@@ -13,7 +13,7 @@ import useAudioPlayer from '../store/AudioPlayerSlice'
 import { startAudioPlayer } from '../utils/audioPlayer'
 import { $api } from '../utils/http'
 import { formatTime } from '../utils/Utilities'
-import { useDebounce } from '../utils/useDebounce'
+import { useDebouncedValue } from '../utils/useDebouncedValue'
 
 type SearchMode = 'metadata' | 'transcripts'
 
@@ -140,9 +140,7 @@ export const EpisodeSearchPage = () => {
     const { t } = useTranslation()
     const [mode, setMode] = useState<SearchMode>('metadata')
     const [transcriptSearchText, setTranscriptSearchText] = useState('')
-    const [debouncedTranscriptQuery, setDebouncedTranscriptQuery] = useState('')
-
-    useDebounce(() => setDebouncedTranscriptQuery(transcriptSearchText.trim()), 500, [transcriptSearchText])
+    const debouncedTranscriptQuery = useDebouncedValue(transcriptSearchText.trim(), 500)
 
     const modeButtonClass = (buttonMode: SearchMode) =>
         `px-4 py-2 text-sm cursor-pointer transition-colors ${mode === buttonMode ? 'ui-bg-accent ui-text-inverse' : 'ui-text hover:ui-text-hover'}`
@@ -173,7 +171,7 @@ export const EpisodeSearchPage = () => {
                             className="pl-10 w-full"
                             id="transcript-search-input"
                             onChange={(v) => setTranscriptSearchText(v.target.value)}
-                            placeholder={t('search-in-transcripts')!}
+                            placeholder={t('search-in-transcripts')}
                             type="text"
                             value={transcriptSearchText}
                         />

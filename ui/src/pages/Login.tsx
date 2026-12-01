@@ -89,7 +89,7 @@ export const Login = () => {
 
                         <div className="flex flex-col gap-2">
                             <label className="text-sm ui-text" htmlFor="username">
-                                {t('username')!}
+                                {t('username')}
                             </label>
 
                             <Controller
@@ -102,7 +102,7 @@ export const Login = () => {
                                         id="username"
                                         name={name}
                                         onChange={onChange}
-                                        placeholder={t('your-username')!}
+                                        placeholder={t('your-username')}
                                         value={value}
                                         required
                                     />

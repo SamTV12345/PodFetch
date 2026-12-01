@@ -1,12 +1,10 @@
-import type { IncomingMessage } from 'node:http'
+import type { ClientRequest, IncomingMessage } from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type PluginOption } from 'vite'
+import { defineConfig, type PluginOption, type ProxyOptions } from 'vite'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-
-const ReactCompilerConfig = {}
 
 function chartingLibrary(): PluginOption {
     return {
@@ -46,7 +44,7 @@ function chartingLibrary(): PluginOption {
     }
 }
 
-function forwardRequestOrigin(proxyReq: any, req: IncomingMessage) {
+function forwardRequestOrigin(proxyReq: ClientRequest, req: IncomingMessage) {
     const host = req.headers.host
     if (host) {
         proxyReq.setHeader('x-forwarded-host', host)
@@ -60,15 +58,11 @@ function createBackendProxy(ws = false) {
         changeOrigin: true,
         secure: false,
         ws,
-        configure: (proxy: any) => {
-            proxy.on('proxyReq', (proxyReq: any, req: IncomingMessage) => {
-                forwardRequestOrigin(proxyReq, req)
-            })
-            proxy.on('proxyReqWs', (proxyReq: any, req: IncomingMessage) => {
-                forwardRequestOrigin(proxyReq, req)
-            })
+        configure: (proxy) => {
+            proxy.on('proxyReq', forwardRequestOrigin)
+            proxy.on('proxyReqWs', forwardRequestOrigin)
         },
-    }
+    } satisfies ProxyOptions
 }
 
 // https://vitejs.dev/config/
@@ -80,8 +74,7 @@ export default defineConfig(({ command }) => ({
             // The React Compiler walks every component for auto-memoization
             // (68% of plugin time on prod builds per PLUGIN_TIMINGS). HMR and
             // React DevTools don't need that analysis - skip it in `vite dev`.
-            babel:
-                command === 'build' ? { plugins: [['babel-plugin-react-compiler', ReactCompilerConfig]] } : undefined,
+            compiler: command === 'build',
         }),
     ],
     resolve: {

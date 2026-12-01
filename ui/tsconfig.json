@@ -2,11 +2,19 @@
   "compilerOptions": {
     "target": "ESNext",
     "paths": {
-      "@/*": ["./src/*"],
-      "*": ["./*"]
+      "@/*": [
+        "./src/*"
+      ],
+      "*": [
+        "./*"
+      ]
     },
     "useDefineForClassFields": true,
-    "lib": ["DOM", "DOM.Iterable", "ESNext"],
+    "lib": [
+      "DOM",
+      "DOM.Iterable",
+      "ESNext"
+    ],
     "allowJs": false,
     "skipLibCheck": true,
     "allowSyntheticDefaultImports": true,
@@ -20,6 +28,8 @@
     "jsx": "react-jsx",
     "noUncheckedIndexedAccess": true
   },
-  "include": ["src", "test"],
-  "references": [{ "path": "./tsconfig.node.json" }]
+  "include": [
+    "src",
+    "test"
+  ]
 }

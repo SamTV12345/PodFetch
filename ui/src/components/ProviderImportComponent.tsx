@@ -110,7 +110,7 @@ export const ProviderImportComponent: FC<ProviderImportComponent> = ({ selectedS
                 <CustomInput
                     type="text"
                     value={searchText}
-                    placeholder={t('search-podcast')!}
+                    placeholder={t('search-podcast')}
                     className="pl-10 w-full"
                     onChange={(v) => setSearchText(v.target.value)}
                 />

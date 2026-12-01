@@ -10,6 +10,7 @@ import useAudioPlayer from '../store/AudioPlayerSlice'
 import { startAudioPlayer } from '../utils/audioPlayer'
 import { getConfigFromHtmlFile } from '../utils/config'
 import { $api } from '../utils/http'
+import { playedFraction } from '../utils/PlayHandler'
 import { formatTime } from '../utils/Utilities'
 import { IconButton } from './IconButton'
 import { SafeHtml } from './SafeHtml'
@@ -24,12 +25,10 @@ type PodcastDetailItemProps = {
 export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, currentEpisodes, onShowInfo }) => {
     const { enqueueSnackbar } = useSnackbar()
     const { t } = useTranslation()
-    const percentagePlayed = useMemo(() => {
-        if (!episode.podcastHistoryItem) {
-            return -1
-        }
-        return Math.round((episode.podcastHistoryItem.position! * 100) / episode.podcastEpisode.total_time)
-    }, [episode.podcastHistoryItem?.position])
+    // -1: never started
+    const percentagePlayed = episode.podcastHistoryItem
+        ? Math.round(playedFraction(episode.podcastEpisode, episode.podcastHistoryItem) * 100)
+        : -1
     const setSelectedEpisodes = useAudioPlayer((state) => state.setQueue)
     const setSelectedEpisode = useAudioPlayer((state) => state.setCurrentPodcastEpisode)
     const setMetadata = useAudioPlayer((state) => state.setMetadata)
@@ -63,14 +62,10 @@ export const PodcastDetailItem: FC<PodcastDetailItemProps> = ({ episode, index, 
         return { key: 'transcription-pending', tooltip: undefined, done: false }
     }, [generatedTranscript])
 
-    const playedTime = useMemo(() => {
-        if (percentagePlayed === -1) {
-            return t('not-yet-played')
-        }
-        return t('podcast-episode-played', {
-            percentage: `${percentagePlayed}%`,
-        })
-    }, [percentagePlayed])
+    const playedTime =
+        percentagePlayed === -1
+            ? t('not-yet-played')
+            : t('podcast-episode-played', { percentage: `${percentagePlayed}%` })
 
     return (
         <Fragment key={`episode_${episode.podcastEpisode.id}`}>

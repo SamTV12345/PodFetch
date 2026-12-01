@@ -1,24 +1,28 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { useCtrlPressed } from '../hooks/useKeyDown'
+import { useKeyDown } from '../hooks/useKeyDown'
 import { EpisodeSearch } from './EpisodeSearch'
 
 export const EpisodeSearchModal = () => {
     const [open, setOpen] = useState<boolean>(false)
     const navigate = useNavigate()
 
-    useCtrlPressed(() => {
-        setOpen((prev) => {
-            const next = !prev
-            if (!next) {
-                document.getElementById('search-input')?.blur()
-            } else {
-                setTimeout(() => document.getElementById('search-input')?.focus(), 0)
-            }
-            return next
-        })
-    }, ['f'])
+    useKeyDown(
+        ['f'],
+        () => {
+            setOpen((prev) => {
+                const next = !prev
+                if (!next) {
+                    document.getElementById('search-input')?.blur()
+                } else {
+                    setTimeout(() => document.getElementById('search-input')?.focus(), 0)
+                }
+                return next
+            })
+        },
+        { ctrl: true, whileFocused: true },
+    )
 
     const handleOpenChange = (nextOpen: boolean) => {
         setOpen(nextOpen)

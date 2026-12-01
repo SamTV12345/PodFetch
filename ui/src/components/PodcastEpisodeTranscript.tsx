@@ -58,6 +58,7 @@ export const PodcastEpisodeTranscript: FC<PodcastEpisodeTranscriptProps> = ({ po
         return active
     }, [segments, hasTimestamps, currentTime])
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: scroll whenever another segment becomes active (the ref then points at it)
     useEffect(() => {
         if (autoScroll && activeSegmentRef.current) {
             activeSegmentRef.current.scrollIntoView({ block: 'nearest' })

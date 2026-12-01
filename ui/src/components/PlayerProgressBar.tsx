@@ -1,4 +1,4 @@
-import React, { type FC, useEffect, useMemo, useRef, useState } from 'react'
+import React, { type FC, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCastRemote } from '../hooks/useCastRemote'
 import { usePlaybackLogger } from '../hooks/usePlaybackLogger'
@@ -143,7 +143,8 @@ export const PlayerProgressBar: FC<PlayerProgressBarProps> = ({ className, curre
 
     const rafRef = React.useRef<number | null>(null)
 
-    const handleMouseMove = (e: MouseEvent) => {
+    // Effect events: the document listeners always see the latest drag state.
+    const handleMouseMove = useEffectEvent((e: MouseEvent) => {
         if (!isDragging || !wrapper.current) return
 
         if (rafRef.current) {
@@ -157,9 +158,9 @@ export const PlayerProgressBar: FC<PlayerProgressBarProps> = ({ className, curre
             const percentage = Math.max(0, Math.min(100, (localX / offset.width) * 100))
             setDragPercentage(percentage)
         })
-    }
+    })
 
-    const handleMouseUp = () => {
+    const handleMouseUp = useEffectEvent(() => {
         if (isDragging && dragPercentage !== null && metadata) {
             if (cast.isCasting) {
                 const newTime = Math.floor((dragPercentage / 100) * (metadata.duration || 0))
@@ -186,7 +187,7 @@ export const PlayerProgressBar: FC<PlayerProgressBarProps> = ({ className, curre
         }
         setIsDragging(false)
         setDragPercentage(null)
-    }
+    })
 
     useEffect(() => {
         if (isDragging) {
@@ -201,7 +202,7 @@ export const PlayerProgressBar: FC<PlayerProgressBarProps> = ({ className, curre
                 }
             }
         }
-    }, [isDragging, dragPercentage, currentPodcastEpisode, metadata])
+    }, [isDragging])
 
     const displayPercentage = Math.max(
         0,

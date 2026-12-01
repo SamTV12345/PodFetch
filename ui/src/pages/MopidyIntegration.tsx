@@ -8,6 +8,7 @@ import { CustomInput } from '../components/CustomInput'
 import { LoadingSkeletonSpan } from '../components/ui/LoadingSkeletonSpan'
 import { ADMIN_ROLE } from '../models/constants'
 import { $api } from '../utils/http'
+import { placeholderKeys } from '../utils/placeholderKeys'
 import { useSnackbar } from '../utils/toast'
 
 export const MopidyIntegration = () => {
@@ -116,8 +117,8 @@ export const MopidyIntegration = () => {
                         </tr>
                     </thead>
                     <tbody>
-                        {Array.from({ length: 3 }).map((_, index) => (
-                            <tr key={index}>
+                        {placeholderKeys(3).map((key) => (
+                            <tr key={key}>
                                 <td className="px-2 py-4 ui-text">
                                     <LoadingSkeletonSpan height="20px" loading />
                                 </td>

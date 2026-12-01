@@ -22,13 +22,15 @@ import { PodcastInfoModal } from '../components/PodcastInfoModal'
 import { PodcastSettingsModal } from '../components/PodcastSettingsModal'
 import { SafeHtml } from '../components/SafeHtml'
 import { Switcher } from '../components/Switcher'
+import { useRequiredParam } from '../hooks/useRequiredParam'
 import { ADMIN_ROLE } from '../models/constants'
 import useAudioPlayer from '../store/AudioPlayerSlice'
 import { $api } from '../utils/http'
 
 export const PodcastDetailPage = () => {
     const setCurrentPodcast = useAudioPlayer((state) => state.setCurrentPodcast)
-    const params = useParams()
+    const id = useRequiredParam('id')
+    const { podcastid } = useParams()
     const [lineClamp, setLineClamp] = useState(true)
     const { t } = useTranslation()
     const [infoModalOpen, setInfoModalOpen] = useState(false)
@@ -48,12 +50,7 @@ export const PodcastDetailPage = () => {
         },
     })
 
-    const currentDetailedPodcastId = useMemo(() => {
-        if (params?.id) {
-            return params.id
-        }
-        return ''
-    }, [params])
+    const currentDetailedPodcastId = id
 
     const currentPodcast = $api.useQuery('get', '/api/v1/podcasts/{id}', {
         params: {
@@ -86,26 +83,6 @@ export const PodcastDetailPage = () => {
         }
     }
 
-    useEffect(() => {
-        if (params.podcastid) {
-            const element = document.getElementById(`episode_${params.podcastid}`)
-
-            if (element) {
-                element.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' })
-            }
-        }
-    }, [onlyUnplayed])
-
-    useEffect(() => {
-        if (currentPodcast.data?.summary) {
-            const summary = document.getElementById('summary')!
-
-            summary.querySelectorAll('a').forEach((a) => {
-                a.setAttribute('target', '_blank')
-            })
-        }
-    }, [currentPodcast.data?.summary])
-
     const isOverflown = (element: string) => {
         const foundElement = document.getElementById(element)
 
@@ -119,15 +96,15 @@ export const PodcastDetailPage = () => {
         return false
     }
 
+    // A link to an episode (`podcasts/:id/episodes/:podcastid`) scrolls to it once its page is loaded.
+    const linkedEpisodeLoaded = episodes.some((episode) => episode.podcastEpisode.id === podcastid)
     useEffect(() => {
-        if (params.podcastid) {
-            const element = document.getElementById(`episode_${params.podcastid}`)
-
-            if (element) {
-                element.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' })
-            }
+        if (podcastid && linkedEpisodeLoaded) {
+            document
+                .getElementById(`episode_${podcastid}`)
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' })
         }
-    }, [params])
+    }, [podcastid, linkedEpisodeLoaded])
 
     return (
         <Fragment key={'detail'}>
@@ -186,7 +163,7 @@ export const PodcastDetailPage = () => {
                                     refreshPodcastEpisodes.mutate({
                                         params: {
                                             path: {
-                                                id: params.id!,
+                                                id: id,
                                             },
                                         },
                                     })
@@ -214,8 +191,8 @@ export const PodcastDetailPage = () => {
                         <span className="block ui-text-muted">{currentPodcast.data?.author}</span>
 
                         <div className="flex gap-2">
-                            {currentPodcast.data?.keywords?.split(',').map((keyword, index) => (
-                                <Chip key={`keyword${index}`} index={index}>
+                            {[...new Set(currentPodcast.data?.keywords?.split(','))].map((keyword, index) => (
+                                <Chip key={keyword} index={index}>
                                     {keyword}
                                 </Chip>
                             ))}
@@ -274,7 +251,7 @@ export const PodcastDetailPage = () => {
                                     .mutateAsync({
                                         params: {
                                             path: {
-                                                id: params.id!,
+                                                id: id,
                                             },
                                         },
                                     })

@@ -9,7 +9,6 @@ import zh from 'javascript-time-ago/locale/zh'
 import sanitizeHtml, { type IOptions } from 'sanitize-html'
 import type { components } from '../../schema'
 import { OrderCriteria } from '../models/Order'
-import type { AudioPlayerPlay } from '../store/AudioPlayerSlice'
 
 type Filter = components['schemas']['Filter']
 
@@ -46,42 +45,6 @@ export const removeHTML = (html: string) => {
     html = html.split('<a').join('<a target="_blank"')
     return {
         __html: sanitizeHtml(html, defaultOptions),
-    }
-}
-
-export const preparePodcastEpisode = (
-    episode: components['schemas']['PodcastEpisodeDto'],
-    chapters: components['schemas']['PodcastChapterDto'][],
-    response?: components['schemas']['EpisodeDto'],
-): AudioPlayerPlay => {
-    return {
-        podcastEpisode: {
-            ...episode,
-            local_url: episode.local_url,
-            local_image_url: episode.local_image_url,
-        },
-        podcastHistoryItem: {
-            ...response!,
-            position: response === null ? 0 : response?.position ? response.position : 0,
-        },
-        chapters: chapters,
-    }
-}
-
-export const prepareOnlinePodcastEpisode = (
-    episode: components['schemas']['PodcastEpisodeDto'],
-    chapters: components['schemas']['PodcastChapterDto'][],
-    response?: components['schemas']['EpisodeDto'],
-): AudioPlayerPlay => {
-    return {
-        podcastEpisode: {
-            ...episode,
-        },
-        podcastHistoryItem: {
-            ...response!,
-            position: response === null ? 0 : response?.position ? response.position : 0,
-        },
-        chapters: chapters,
     }
 }
 

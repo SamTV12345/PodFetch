@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { type FC, useEffect } from 'react'
 import useOnMount from '../hooks/useOnMount'
 import { usePlaybackLogger } from '../hooks/usePlaybackLogger'
@@ -13,7 +14,7 @@ type HiddenAudioPlayerProps = {
 
 export const HiddenAudioPlayer: FC<HiddenAudioPlayerProps> = ({ setAudioAmplifier }) => {
     const logCurrentPlaybackTime = usePlaybackLogger()
-    const episodeDurationQuery = $api.useMutation('get', '/api/v1/podcasts/episode/{id}')
+    const queryClient = useQueryClient()
     const podcastEpisode = useAudioPlayer((state) => state.loadedPodcastEpisode)
     const currentPodcast = useAudioPlayer((state) => state.currentPodcast)
     const currentPodcastEpisodeIndex = useAudioPlayer((state) => state.currentPodcastEpisodeIndex)
@@ -156,7 +157,14 @@ export const HiddenAudioPlayer: FC<HiddenAudioPlayerProps> = ({ setAudioAmplifie
             navigator.mediaSession.setActionHandler('nexttrack', null)
             navigator.mediaSession.setActionHandler('stop', null)
         }
-    }, [currentPodcastEpisodeIndex, currentPodcast?.name, podcastEpisode, selectedEpisodes, setCurrentPodcastEpisode])
+    }, [
+        currentPodcastEpisodeIndex,
+        currentPodcast?.name,
+        logCurrentPlaybackTime,
+        podcastEpisode,
+        selectedEpisodes,
+        setCurrentPodcastEpisode,
+    ])
 
     useOnMount(() => {
         // Keep default HTMLMediaElement output path as baseline.
@@ -205,14 +213,16 @@ export const HiddenAudioPlayer: FC<HiddenAudioPlayerProps> = ({ setAudioAmplifie
                 if (!currentEpisodeId) {
                     return
                 }
-                episodeDurationQuery
-                    .mutateAsync({
-                        params: { path: { id: currentEpisodeId } },
-                    })
+                queryClient
+                    .fetchQuery(
+                        $api.queryOptions('get', '/api/v1/podcasts/episode/{id}', {
+                            params: { path: { id: currentEpisodeId } },
+                        }),
+                    )
                     .then((response) => {
                         setMetadata({
                             currentTime: el.currentTime,
-                            duration: response.total || normalizeDuration(el.duration),
+                            duration: response?.total || normalizeDuration(el.duration),
                             percentage: 0,
                         })
                     })
@@ -249,6 +259,7 @@ export const HiddenAudioPlayer: FC<HiddenAudioPlayerProps> = ({ setAudioAmplifie
     }, [
         podcastEpisode?.podcastEpisode.episode_id,
         podcastEpisode?.podcastEpisode.total_time,
+        queryClient,
         setCurrentTimeUpdate,
         setMetadata,
     ])

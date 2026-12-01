@@ -42,7 +42,8 @@ if (config) {
     // redirect URI the docs used to recommend), so look at the callback first.
     const oidcCallback = oidcConfig ? readCallback(window.location.search) : { kind: 'none' as const }
 
-    const failOidcLogin = (message: string) => {
+    // Declared with its type so TypeScript knows calls to it never return.
+    const failOidcLogin: (message: string) => never = (message) => {
         console.error('OIDC login failed:', message)
         sessionStorage.removeItem(PKCE_VERIFIER_KEY)
         sessionStorage.removeItem(OIDC_STATE_KEY)
@@ -85,11 +86,11 @@ if (config) {
             if (!resp?.ok) {
                 failOidcLogin(i18n.t('oidc-login-error', { status: `${resp?.status} ${resp?.statusText}` }))
             }
-            const tokenResponse: TokenResponse = await resp!.json()
+            const tokenResponse: TokenResponse = await resp.json()
             if (!tokenResponse.id_token) {
                 failOidcLogin(i18n.t('oidc-login-error', { status: 'no id_token in token response' }))
             }
-            setAuth(tokenResponse.id_token!)
+            setAuth(tokenResponse.id_token)
             // The router was created (with the callback URL) when App was
             // imported, so let it navigate - replaceState alone would leave
             // it on the login route for callbacks on /ui/login.
@@ -132,7 +133,9 @@ if (config) {
             window.location.replace(postUrl)
             throw new Error('No basic auth found')
         }
+        // "user:password" - the password itself may contain colons.
         const basicAuthDecoded = atob(basicAuth)
+        const separator = basicAuthDecoded.indexOf(':')
         queryClient
             .fetchQuery(
                 $api.queryOptions(
@@ -140,8 +143,8 @@ if (config) {
                     '/api/v1/login',
                     {
                         body: {
-                            username: basicAuthDecoded.split(':')[0]!,
-                            password: basicAuthDecoded.split(':')[1]!,
+                            username: basicAuthDecoded.slice(0, separator),
+                            password: basicAuthDecoded.slice(separator + 1),
                         },
                     },
                     { retry: false },

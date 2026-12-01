@@ -7,13 +7,14 @@ import { Toaster as Sonner, type ToasterProps } from 'sonner'
  * sync with PodFetch's own theme switch (utils/theme.ts toggles the
  * class directly; we don't use next-themes).
  */
+const readDocumentTheme = (): 'light' | 'dark' =>
+    typeof document !== 'undefined' && document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+
 function useDocumentTheme(): 'light' | 'dark' {
-    const read = () =>
-        typeof document !== 'undefined' && document.documentElement.classList.contains('dark') ? 'dark' : 'light'
-    const [theme, setTheme] = useState<'light' | 'dark'>(read)
+    const [theme, setTheme] = useState<'light' | 'dark'>(readDocumentTheme)
 
     useEffect(() => {
-        const observer = new MutationObserver(() => setTheme(read()))
+        const observer = new MutationObserver(() => setTheme(readDocumentTheme()))
         observer.observe(document.documentElement, {
             attributes: true,
             attributeFilter: ['class'],

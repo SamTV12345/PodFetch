@@ -10,6 +10,7 @@ import { CustomSelect, type Option } from '../components/CustomSelect'
 import { Heading1 } from '../components/Heading1'
 import { LoadingSkeletonSpan } from '../components/ui/LoadingSkeletonSpan'
 import { $api } from '../utils/http'
+import { placeholderKeys } from '../utils/placeholderKeys'
 
 type TagColor = 'Green' | 'Red' | 'Blue'
 
@@ -254,9 +255,9 @@ export const TagsPage = () => {
 
             <div className="rounded-xl border ui-border overflow-hidden">
                 {tags.isLoading || !tags.data ? (
-                    Array.from({ length: 5 }).map((_, index) => (
+                    placeholderKeys(5).map((key) => (
                         <div
-                            key={index}
+                            key={key}
                             className="grid gap-2 p-3 border-b ui-border-b md:grid-cols-[1fr_auto_auto_auto]"
                         >
                             <LoadingSkeletonSpan height="30px" loading={true} />

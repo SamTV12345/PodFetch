@@ -5,6 +5,7 @@ import { CustomButtonPrimary } from '../components/CustomButtonPrimary'
 import { LoadingSkeletonSpan } from '../components/ui/LoadingSkeletonSpan'
 import { handleAddPodcast } from '../utils/ErrorSnackBarResponses'
 import { $api } from '../utils/http'
+import { placeholderKeys } from '../utils/placeholderKeys'
 
 export const GPodderIntegration = () => {
     const { t } = useTranslation()
@@ -50,8 +51,8 @@ export const GPodderIntegration = () => {
             </thead>
             <tbody className="">
                 {gpodder.isLoading || !gpodder.data
-                    ? Array.from({ length: 5 }).map((_, index) => (
-                          <tr key={index}>
+                    ? placeholderKeys(5).map((key) => (
+                          <tr key={key}>
                               <td className="px-2 py-4 ui-text">
                                   <LoadingSkeletonSpan height="30px" loading={gpodder.isLoading} />
                               </td>
@@ -70,8 +71,8 @@ export const GPodderIntegration = () => {
                       ))
                     : gpodder.data.map((int, index) => {
                           return (
-                              <tr key={index}>
-                                  <td className="px-2 py-4 ui-text">{index}</td>
+                              <tr key={`${int.device}-${int.podcast}`}>
+                                  <td className="px-2 py-4 ui-text">{index + 1}</td>
                                   <td className="px-2 py-4  ui-text">{int.device}</td>
                                   <td className="px-2 py-4  ui-text">{int.podcast}</td>
                                   <td>

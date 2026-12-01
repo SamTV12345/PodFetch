@@ -6,6 +6,7 @@ import { enqueueSnackbar } from '@/utils/toast'
 import type { components } from '../../schema'
 import { removeCachedPodcast } from '../api/podcasts'
 import { $api } from '../utils/http'
+import { placeholderKeys } from '../utils/placeholderKeys'
 import { AddPodcastModal } from './AddPodcastModal'
 import { ConfirmModal } from './ConfirmModal'
 import { CustomButtonPrimary } from './CustomButtonPrimary'
@@ -121,9 +122,9 @@ export const SettingsPodcastDelete: FC = () => {
                 </CustomButtonSecondary>
                 <hr className="col-span-1 lg:col-span-3" />
                 {podcasts.isLoading || !podcasts.data
-                    ? Array.from({ length: 10 }).map((_, index) => {
+                    ? placeholderKeys(10).map((key) => {
                           return (
-                              <Fragment key={index}>
+                              <Fragment key={key}>
                                   <LoadingSkeletonSpan text={''} loading={podcasts.isLoading} height="30px" />
                                   <LoadingSkeletonSpan text={''} loading={podcasts.isLoading} height="30px" />
                               </Fragment>

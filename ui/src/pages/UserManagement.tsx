@@ -39,7 +39,7 @@ export const UserManagementPage: FC<UserManagementPageProps> = () => {
             setValue('username', user.data.username)
             setValue('apiKey', user.data.apiKey)
         }
-    }, [user])
+    }, [user.data, setValue])
 
     const update_settings = (data: components['schemas']['UserCoreUpdateModel']) => {
         if (data.password === '') {
@@ -51,7 +51,7 @@ export const UserManagementPage: FC<UserManagementPageProps> = () => {
                 body: data,
                 params: {
                     path: {
-                        username: data!.username,
+                        username: data.username,
                     },
                 },
             })

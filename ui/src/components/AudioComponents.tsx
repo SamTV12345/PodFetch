@@ -22,7 +22,11 @@ export const AudioComponents = () => {
     // changes - not on every queue update (a new position or download status
     // would otherwise reload it and could re-open the "already played" dialog).
     useEffect(() => {
-        const episode = currentEpisode?.podcastEpisode
+        // Read the episode from the store rather than closing over it, so the
+        // effect depends on the episode id only.
+        const episode = useAudioPlayer
+            .getState()
+            .queue.find((item) => item.podcastEpisode.episode_id === currentEpisodeId)?.podcastEpisode
         if (!episode) {
             return
         }

@@ -29,7 +29,7 @@ export const OpmlAdd: FC<OpmlAddProps> = () => {
         if (podcastsToUpload > 0 && progress.length >= podcastsToUpload) {
             setInProgress(false)
         }
-    }, [progress, podcastsToUpload])
+    }, [progress, podcastsToUpload, setInProgress])
 
     const handleClick = () => {
         fileInputRef.current?.click()
@@ -53,10 +53,11 @@ export const OpmlAdd: FC<OpmlAddProps> = () => {
     }
 
     const uploadOpml = () => {
-        if (files.length === 0) {
+        const file = files[0]
+        if (!file) {
             return
         }
-        const content = files[0]!.content
+        const content = file.content
         const count = (content.match(/xmlUrl\s*=/gi) || []).length
 
         useOpmlImport.getState().setProgress([])
@@ -65,7 +66,7 @@ export const OpmlAdd: FC<OpmlAddProps> = () => {
 
         uploadOpmlMutation.mutate({
             body: {
-                content: files[0]!.content,
+                content,
             },
         })
     }
