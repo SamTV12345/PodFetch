@@ -381,7 +381,8 @@ mod tests {
         let username = user.username.clone();
 
         let feed = "https://example.com/favorite-sync-feed.xml";
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 "Favorite Sync Podcast",
                 "favorite-sync",
@@ -419,7 +420,8 @@ mod tests {
 
         // Removing the favorite in the web UI removes it from the app too.
         let podcast_id = uuid::Uuid::parse_str(&podcast.id).unwrap();
-        crate::services::podcast::service::podcasts()
+        crate::test_support::tests::app_state()
+            .podcasts
             .update_favor_podcast(
                 &crate::test_support::tests::app_state().event_bus,
                 podcast_id,

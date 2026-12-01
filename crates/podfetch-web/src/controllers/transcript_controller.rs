@@ -513,7 +513,8 @@ mod tests {
     /// Creates a podcast + episode pair and returns the episode's uuid.
     fn seed_episode() -> Uuid {
         let slug = unique("transcript-ctrl-podcast");
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &slug,
                 &slug,

@@ -268,7 +268,8 @@ mod tests {
         let podcast_slug = format!("tagged-podcast-{unique}");
         let tag_name = unique_name("Favorites");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &format!("Tagged Podcast {unique}"),
                 &podcast_slug,
@@ -347,7 +348,8 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let podcast_slug = format!("unknown-tag-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &format!("Unknown Tag Podcast {unique}"),
                 &podcast_slug,

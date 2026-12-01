@@ -4,7 +4,6 @@
 
 use crate::server::ChatServerHandle;
 use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
-use podfetch_persistence::db::database;
 use podfetch_transcripts::persistence::TranscriptionJobRepositoryImpl;
 use podfetch_transcripts::worker::{JobListener, run_worker};
 use std::sync::Arc;
@@ -24,6 +23,8 @@ impl JobListener for UiJobListener {
 pub async fn run_transcription_worker(
     ui: ChatServerHandle,
     sources: crate::media::TranscriptSources,
+    database: common_infrastructure::db::Database,
+    transcripts: Arc<crate::services::transcript::service::TranscriptService>,
 ) {
     let Some(config) = ENVIRONMENT_SERVICE.transcription_config.clone() else {
         tracing::info!("Transcription worker not starting: no transcription backend configured");
@@ -31,8 +32,8 @@ pub async fn run_transcription_worker(
     };
     run_worker(
         config,
-        Arc::new(TranscriptionJobRepositoryImpl::new(database())),
-        Arc::new(crate::services::transcript::service::default_service()),
+        Arc::new(TranscriptionJobRepositoryImpl::new(database)),
+        transcripts,
         Arc::new(sources),
         Arc::new(UiJobListener(ui)),
         Arc::new(AtomicBool::new(false)),

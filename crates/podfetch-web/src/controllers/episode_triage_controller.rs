@@ -227,7 +227,8 @@ mod tests {
     }
 
     fn add_podcast(slug: &str) -> podfetch_catalog::persistence::podcast::PodcastEntity {
-        crate::services::podcast::service::podcasts()
+        crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &unique_name("Triage Podcast"),
                 slug,

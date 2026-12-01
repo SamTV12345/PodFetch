@@ -154,7 +154,8 @@ mod tests {
     async fn test_log_watchtime_and_fetch_by_episode_id() {
         let server = handle_test_startup().await;
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 "Watchtime Podcast",
                 "watchtime-podcast",
@@ -265,7 +266,8 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let podcast_slug = format!("watchtime-rewrite-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &format!("Watchtime Rewrite Podcast {unique}"),
                 &podcast_slug,
@@ -344,7 +346,8 @@ mod tests {
         let podcast_slug = format!("watchtime-update-podcast-{unique}");
         let episode_id = format!("watchtime-update-episode-{unique}");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &format!("Watchtime Update Podcast {unique}"),
                 &podcast_slug,
@@ -398,7 +401,8 @@ mod tests {
         let podcast_slug = format!("watchtime-seekback-podcast-{unique}");
         let episode_id = format!("watchtime-seekback-episode-{unique}");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &format!("Watchtime Seekback Podcast {unique}"),
                 &podcast_slug,
@@ -451,7 +455,8 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let podcast_slug = format!("watchtime-host-fallback-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &format!("Watchtime Host Fallback Podcast {unique}"),
                 &podcast_slug,

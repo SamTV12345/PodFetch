@@ -737,7 +737,8 @@ mod tests {
     async fn test_find_all_podcast_episodes_and_get_single_by_id() {
         let server = handle_test_startup().await;
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 "Episode Query Podcast",
                 "episode-query",
@@ -794,7 +795,8 @@ mod tests {
     async fn test_like_podcast_episode_persists_favorite() {
         let server = handle_test_startup().await;
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 "Like Podcast",
                 "like-podcast",
@@ -820,7 +822,8 @@ mod tests {
             .await;
         assert_eq!(response.status_code(), 200);
 
-        let favorite = crate::library::favorite_episodes()
+        let favorite = crate::test_support::tests::app_state()
+            .favorite_podcast_episode_service
             .get_by_user_id_and_episode_id(
                 admin_user_id(),
                 Uuid::parse_str(&inserted_episode.id).unwrap(),
@@ -847,7 +850,8 @@ mod tests {
             .execute(&mut get_connection())
             .unwrap();
         // A subscribed feed the catalog already has is not offered.
-        crate::services::podcast::service::podcasts()
+        crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 "Already Here",
                 "already-here",
@@ -888,7 +892,8 @@ mod tests {
     async fn test_get_timeline_returns_items_without_external_calls() {
         let server = handle_test_startup().await;
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 "Timeline Podcast",
                 "timeline-podcast",
@@ -919,7 +924,8 @@ mod tests {
     async fn test_find_all_chapters_of_episode_returns_empty_when_none_exist() {
         let server = handle_test_startup().await;
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 "Chapter Podcast",
                 "chapter-podcast",
@@ -954,7 +960,8 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let slug = format!("delete-local-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &unique_name("Delete Local Podcast"),
                 &slug,
@@ -999,7 +1006,8 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let slug = format!("invalid-like-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &unique_name("Invalid Like Podcast"),
                 &slug,
@@ -1089,7 +1097,8 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let slug = format!("resync-db-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &unique_name("Resync DB Podcast"),
                 &slug,
@@ -1131,7 +1140,8 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let slug = format!("delete-all-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &unique_name("Delete All Podcast"),
                 &slug,
@@ -1184,7 +1194,8 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let slug = format!("download-all-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &unique_name("Download All Podcast"),
                 &slug,
@@ -1211,7 +1222,8 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let slug = format!("download-range-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &unique_name("Download Range Podcast"),
                 &slug,
@@ -1239,7 +1251,8 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let slug = format!("resync-files-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &unique_name("Resync Files Podcast"),
                 &slug,
@@ -1336,7 +1349,8 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let slug = format!("delete-keeps-fav-{unique}");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &unique_name("Delete Keeps Favorite Podcast"),
                 &slug,
@@ -1369,7 +1383,8 @@ mod tests {
         std::fs::write(&plain_file, b"plain").unwrap();
         mark_episode_downloaded(&fav_episode, &fav_file);
         mark_episode_downloaded(&plain_episode, &plain_file);
-        crate::library::favorite_episodes()
+        crate::test_support::tests::app_state()
+            .favorite_podcast_episode_service
             .set_favorite(
                 admin_user_id(),
                 Uuid::parse_str(&fav_episode.id).unwrap(),
@@ -1424,7 +1439,8 @@ mod tests {
     #[serial]
     async fn test_mark_all_episodes_played_and_unplayed() {
         let server = handle_test_startup().await;
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 "Mark Played Podcast",
                 "mark-played",
@@ -1482,7 +1498,8 @@ mod tests {
         );
 
         // Marking does not count as listening time.
-        let events = crate::listening::listening_events()
+        let events = crate::test_support::tests::app_state()
+            .listening_events
             .get_by_user_and_range(admin_user_id(), None, None)
             .unwrap();
         assert!(events.is_empty());
@@ -1514,7 +1531,8 @@ mod tests {
 
     fn podcast_with_directory(directory: &str) -> String {
         let name = format!("Delete Test {}", Uuid::new_v4().simple());
-        crate::services::podcast::service::podcasts()
+        crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &name,
                 &name,
@@ -1562,7 +1580,8 @@ mod tests {
         let podcast_id = podcast_with_directory(temp_podcast_dir().to_str().unwrap());
         let episode = insert_episode(&podcast_id, "fav-delete-1", "fav-delete-guid-1", "Fav 1");
         insert_episode(&podcast_id, "fav-delete-2", "fav-delete-guid-2", "Fav 2");
-        crate::library::favorite_episodes()
+        crate::test_support::tests::app_state()
+            .favorite_podcast_episode_service
             .set_favorite(admin_user_id(), Uuid::parse_str(&episode.id).unwrap(), true)
             .unwrap();
         assert_eq!(favorite_rows_for_podcast(&podcast_id), 1);

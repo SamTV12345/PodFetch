@@ -3,8 +3,6 @@ use common_infrastructure::error::CustomError;
 use common_infrastructure::rss::PodcastParsed;
 use podfetch_domain::settings::SettingRepository;
 use podfetch_media::naming::{EpisodeNaming, NamingRules, Replacement};
-use podfetch_persistence::adapters::SettingsRepositoryImpl;
-use podfetch_persistence::db::database;
 use std::sync::Arc;
 
 #[derive(Clone)]
@@ -15,10 +13,6 @@ pub struct SettingsService {
 impl SettingsService {
     pub fn new(repository: Arc<dyn SettingRepository<Error = CustomError>>) -> Self {
         Self { repository }
-    }
-
-    pub fn shared() -> Self {
-        Self::new(Arc::new(SettingsRepositoryImpl::new(database())))
     }
 
     pub fn get_settings(&self) -> Result<Option<Setting>, CustomError> {

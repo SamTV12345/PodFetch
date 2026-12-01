@@ -11,7 +11,8 @@ mod tests {
     use uuid::Uuid;
 
     fn podcast(name: &str) -> Uuid {
-        let id = crate::services::podcast::service::podcasts()
+        let id = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 name,
                 &format!("dir-{name}"),
@@ -179,7 +180,8 @@ mod tests {
     ) {
         let feeds = Arc::new(Feeds::default());
         let sync = FeedSync::new(podfetch_persistence::db::database(), feeds.clone());
-        let podcast_id = crate::services::podcast::service::podcasts()
+        let podcast_id = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 "sync",
                 "dir-sync",
@@ -514,7 +516,8 @@ mod tests {
         let (subscriptions, feeds, storage) = subscribe_fixture(0);
         feeds.set(NEW_FEED, rss("", ""));
         // Another feed with the same directory id is in the catalog already.
-        crate::services::podcast::service::podcasts()
+        crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database("old", "42", FEED, "", "podcasts/Mine")
             .unwrap();
 

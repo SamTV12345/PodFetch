@@ -25,7 +25,8 @@ mod tests {
     }
 
     fn podcast(name: &str) -> Uuid {
-        let created = crate::services::podcast::service::podcasts()
+        let created = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 name,
                 &format!("dir-{name}"),
@@ -54,7 +55,8 @@ mod tests {
         let charlie = podcast("Charlie");
         let delta = podcast("Delta");
         for id in [alpha, bravo, charlie, delta] {
-            crate::services::podcast::service::podcasts()
+            crate::test_support::tests::app_state()
+                .podcasts
                 .update_favor_podcast(
                     &crate::test_support::tests::app_state().event_bus,
                     id,
@@ -63,7 +65,8 @@ mod tests {
                 )
                 .unwrap();
         }
-        crate::services::podcast::service::podcasts()
+        crate::test_support::tests::app_state()
+            .podcasts
             .update_favor_podcast(
                 &crate::test_support::tests::app_state().event_bus,
                 bravo,
@@ -72,7 +75,8 @@ mod tests {
             )
             .unwrap();
 
-        let desc = crate::services::podcast::service::podcasts()
+        let desc = crate::test_support::tests::app_state()
+            .podcasts
             .search_podcasts_favored(
                 OrderCriteria::Desc,
                 None,
@@ -96,7 +100,8 @@ mod tests {
         let other = create_user("library_other");
         let alpha = podcast("Alpha");
         let bravo = podcast("Bravo");
-        crate::services::podcast::service::podcasts()
+        crate::test_support::tests::app_state()
+            .podcasts
             .update_favor_podcast(
                 &crate::test_support::tests::app_state().event_bus,
                 alpha,
@@ -104,7 +109,8 @@ mod tests {
                 reader.id.into(),
             )
             .unwrap();
-        crate::services::podcast::service::podcasts()
+        crate::test_support::tests::app_state()
+            .podcasts
             .update_favor_podcast(
                 &crate::test_support::tests::app_state().event_bus,
                 bravo,
@@ -112,7 +118,7 @@ mod tests {
                 other.id.into(),
             )
             .unwrap();
-        let tags = crate::library::tags();
+        let tags = crate::test_support::tests::app_state().tag_service;
         let news = tags
             .create_tag(reader.id.into(), "News".into(), None, "Red".into())
             .unwrap();
@@ -124,7 +130,8 @@ mod tests {
         tags.add_podcast_to_tag(other.id.into(), &foreign.id, alpha)
             .unwrap();
 
-        let all = crate::services::podcast::service::podcasts()
+        let all = crate::test_support::tests::app_state()
+            .podcasts
             .search_podcasts(
                 OrderCriteria::Asc,
                 None,
@@ -142,7 +149,8 @@ mod tests {
         assert_eq!(all[1].tags.len(), 1);
         assert_eq!(all[1].tags[0].name, "News");
 
-        let tagged = crate::services::podcast::service::podcasts()
+        let tagged = crate::test_support::tests::app_state()
+            .podcasts
             .search_podcasts(
                 OrderCriteria::Asc,
                 Some("b".into()),

@@ -10,7 +10,6 @@ use podfetch_catalog::persistence::podcast::DieselPodcastRepository;
 use podfetch_identity::api::Principal;
 use podfetch_library::domain::favorite::FavoriteRepository;
 use podfetch_library::persistence::favorite::DieselFavoriteRepository;
-use podfetch_persistence::db::database;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use utoipa::ToSchema;
@@ -80,12 +79,13 @@ impl DiscoverService {
     /// user is already subscribed to.
     pub async fn for_you(
         http: &reqwest::Client,
+        database: &common_infrastructure::db::Database,
         user: &Principal,
         language: Option<&str>,
         limit: u32,
     ) -> Result<Vec<Feed>, CustomError> {
-        let favorite_repo = DieselFavoriteRepository::new(database());
-        let podcast_repo = DieselPodcastRepository::new(database());
+        let favorite_repo = DieselFavoriteRepository::new(database.clone());
+        let podcast_repo = DieselPodcastRepository::new(database.clone());
 
         let favored = favorite_repo
             .find_favored_by_user_id(user.id.into())

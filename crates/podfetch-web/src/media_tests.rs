@@ -40,7 +40,8 @@ mod tests {
     }
 
     fn podcast(name: &str) -> String {
-        crate::services::podcast::service::podcasts()
+        crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 name,
                 &format!("dir-{name}"),
@@ -282,7 +283,9 @@ mod tests {
         let downloaded = episode_with(&podcast("first"), "first-ep", url);
         let other = episode_with(&podcast("second"), "second-ep", url);
 
-        crate::media::episode_files()
+        crate::test_support::tests::app_state()
+            .media
+            .files
             .record_download(
                 &downloaded,
                 Some("Local".to_string()),
@@ -312,8 +315,14 @@ mod tests {
             e.download_time = Some(chrono::Utc::now().naive_utc());
         });
 
-        crate::media::episode_files().clear_download(&id).unwrap();
-        crate::media::episode_files()
+        crate::test_support::tests::app_state()
+            .media
+            .files
+            .clear_download(&id)
+            .unwrap();
+        crate::test_support::tests::app_state()
+            .media
+            .files
             .set_deleted(&id, true)
             .unwrap();
         let deleted = episode_by_id(&id);
@@ -322,7 +331,9 @@ mod tests {
         assert_eq!(deleted.download_location, None);
         assert_eq!(deleted.download_time, None);
 
-        crate::media::episode_files()
+        crate::test_support::tests::app_state()
+            .media
+            .files
             .set_deleted(&id, false)
             .unwrap();
         assert!(!episode_by_id(&id).deleted);
@@ -383,7 +394,9 @@ mod tests {
         let podcast_id = podcast("auto");
         episode_with(&podcast_id, "wanted", "http://127.0.0.1:9/wanted.mp3");
         let deleted = episode_with(&podcast_id, "deleted", "http://127.0.0.1:9/deleted.mp3");
-        crate::media::episode_files()
+        crate::test_support::tests::app_state()
+            .media
+            .files
             .set_deleted(&deleted, true)
             .unwrap();
 
@@ -613,7 +626,8 @@ mod tests {
         let favorite_path = local_file("c2.mp3");
         downloaded_to(&old, &old_path);
         downloaded_to(&favorite, &favorite_path);
-        crate::library::favorite_episodes()
+        crate::test_support::tests::app_state()
+            .favorite_podcast_episode_service
             .set_favorite(admin().0.into(), Uuid::parse_str(&favorite).unwrap(), true)
             .unwrap();
         // Recorded long ago, downloaded long ago.
@@ -659,7 +673,7 @@ mod tests {
         let downloaded = episode_with(&podcast_id, "s1", "https://example.com/s1.mp3");
         let deleted = episode_with(&podcast_id, "s2", "https://example.com/s2.mp3");
         let old = episode_with(&podcast_id, "s3", "https://example.com/s3.mp3");
-        let files = crate::media::episode_files();
+        let files = crate::test_support::tests::app_state().media.files;
         files
             .record_download(
                 &downloaded,
@@ -708,7 +722,8 @@ mod tests {
 
         for path in ["/sel/s1.mp3", "/sel/s1.jpg"] {
             assert_eq!(
-                crate::episodes::episodes()
+                crate::test_support::tests::app_state()
+                    .episodes
                     .get_podcast_episodes_by_url(path)
                     .unwrap()
                     .map(|e| e.id),
@@ -717,7 +732,8 @@ mod tests {
             );
         }
         assert!(
-            crate::episodes::episodes()
+            crate::test_support::tests::app_state()
+                .episodes
                 .get_podcast_episodes_by_url("/sel/none.mp3")
                 .unwrap()
                 .is_none()
@@ -737,14 +753,20 @@ mod tests {
             .collect();
         // The two newest are deleted.
         for id in &e[3..] {
-            crate::media::episode_files().set_deleted(id, true).unwrap();
+            crate::test_support::tests::app_state()
+                .media
+                .files
+                .set_deleted(id, true)
+                .unwrap();
         }
 
-        let first = crate::episodes::episodes()
+        let first = crate::test_support::tests::app_state()
+            .episodes
             .get_inbox_episodes(&[], None, 2)
             .unwrap();
         assert_eq!(ids(&first), [e[2].clone(), e[1].clone()]);
-        let next = crate::episodes::episodes()
+        let next = crate::test_support::tests::app_state()
+            .episodes
             .get_inbox_episodes(&[], Some(&day(2)), 2)
             .unwrap();
         assert_eq!(ids(&next)[0], e[0]);
@@ -760,7 +782,7 @@ mod tests {
         let newer = episode_dated(&podcast_id, "ar2", &day(2));
         let deleted = episode_dated(&podcast_id, "ar3", &day(3));
         let _pending = episode_dated(&podcast_id, "ar4", &day(4));
-        let files = crate::media::episode_files();
+        let files = crate::test_support::tests::app_state().media.files;
         for id in [&older, &newer, &deleted] {
             files
                 .record_download(id, Some("Local".into()), chrono::Utc::now().naive_utc())
@@ -768,11 +790,13 @@ mod tests {
         }
         files.set_deleted(&deleted, true).unwrap();
 
-        let page = crate::episodes::episodes()
+        let page = crate::test_support::tests::app_state()
+            .episodes
             .get_downloaded_episodes_paginated(None, 2)
             .unwrap();
         assert_eq!(ids(&page), [newer.clone(), older.clone()]);
-        let next = crate::episodes::episodes()
+        let next = crate::test_support::tests::app_state()
+            .episodes
             .get_downloaded_episodes_paginated(Some(&day(2)), 1)
             .unwrap();
         assert_eq!(ids(&next), [older]);
@@ -813,11 +837,12 @@ mod tests {
         let first = episode_with(&podcast_id, "rp1", "https://example.com/rp1.mp3");
         let second = episode_with(&podcast_id, "rp2", "https://example.com/rp2.mp3");
         let without = episode_with(&podcast_id, "rp3", "https://example.com/rp3.mp3");
-        let files = crate::media::episode_files();
+        let files = crate::test_support::tests::app_state().media.files;
         files.set_paths(&first, None, "/rp/1.mp3").unwrap();
         files.set_paths(&second, None, "/rp/2.mp3").unwrap();
 
-        let page = crate::episodes::episodes()
+        let page = crate::test_support::tests::app_state()
+            .episodes
             .get_nth_page_of_podcast_episodes(Uuid::parse_str(&first).unwrap())
             .unwrap();
 
@@ -835,7 +860,7 @@ mod tests {
         let podcast_id = podcast("compose");
         let plain = episode_with(&podcast_id, "co1", "https://example.com/co1.mp3");
         let stored = episode_with(&podcast_id, "co2", "https://example.com/co2.mp3");
-        let files = crate::media::episode_files();
+        let files = crate::test_support::tests::app_state().media.files;
         files
             .set_paths(&stored, Some("/co/2.jpg"), "/co/2.mp3")
             .unwrap();

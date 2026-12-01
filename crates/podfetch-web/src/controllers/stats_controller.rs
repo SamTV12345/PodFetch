@@ -156,7 +156,8 @@ mod tests {
             .clone()
             .unwrap_or_else(|| "user123".to_string());
 
-        let podcast_a = crate::services::podcast::service::podcasts()
+        let podcast_a = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 "Stats Podcast A",
                 "stats-a",
@@ -165,7 +166,8 @@ mod tests {
                 "stats-a",
             )
             .unwrap();
-        let podcast_b = crate::services::podcast::service::podcasts()
+        let podcast_b = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 "Stats Podcast B",
                 "stats-b",
@@ -180,7 +182,8 @@ mod tests {
         let episode_b1 = insert_episode(&podcast_b.id, "stats-ep-b1", "stats-guid-b1", "B1");
         let user_id = admin_user_id();
 
-        crate::listening::listening_events()
+        crate::test_support::tests::app_state()
+            .listening_events
             .create(NewListeningEvent {
                 user_id,
                 device: "webview".to_string(),
@@ -193,7 +196,8 @@ mod tests {
                 listened_at: dt(23, 10, 0, 0),
             })
             .unwrap();
-        crate::listening::listening_events()
+        crate::test_support::tests::app_state()
+            .listening_events
             .create(NewListeningEvent {
                 user_id,
                 device: "webview".to_string(),
@@ -206,7 +210,8 @@ mod tests {
                 listened_at: dt(24, 11, 0, 0),
             })
             .unwrap();
-        crate::listening::listening_events()
+        crate::test_support::tests::app_state()
+            .listening_events
             .create(NewListeningEvent {
                 user_id,
                 device: "webview".to_string(),
@@ -250,7 +255,8 @@ mod tests {
             .clone()
             .unwrap_or_else(|| "user123".to_string());
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 "Stats Date Range",
                 "stats-date-range",
@@ -262,7 +268,8 @@ mod tests {
         let episode = insert_episode(&podcast.id, "stats-ep-range", "stats-guid-range", "Range");
         let user_id = admin_user_id();
 
-        crate::listening::listening_events()
+        crate::test_support::tests::app_state()
+            .listening_events
             .create(NewListeningEvent {
                 user_id,
                 device: "webview".to_string(),
@@ -275,7 +282,8 @@ mod tests {
                 listened_at: dt(24, 10, 0, 0),
             })
             .unwrap();
-        crate::listening::listening_events()
+        crate::test_support::tests::app_state()
+            .listening_events
             .create(NewListeningEvent {
                 user_id,
                 device: "webview".to_string(),
@@ -340,7 +348,8 @@ mod tests {
         for i in 0..3 {
             let unique = Uuid::new_v4().to_string();
             let podcast_slug = format!("stats-top-limit-{i}-{unique}");
-            let podcast = crate::services::podcast::service::podcasts()
+            let podcast = crate::test_support::tests::app_state()
+                .podcasts
                 .add_podcast_to_database(
                     &unique_name("Stats Top Limit Podcast"),
                     &podcast_slug,
@@ -356,7 +365,8 @@ mod tests {
                 "Top Limit Episode",
             );
 
-            crate::listening::listening_events()
+            crate::test_support::tests::app_state()
+                .listening_events
                 .create(NewListeningEvent {
                     user_id,
                     device: "webview".to_string(),
@@ -406,7 +416,8 @@ mod tests {
         let unique = Uuid::new_v4().to_string();
         let podcast_slug = format!("stats-rfc3339-podcast-{unique}");
 
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &unique_name("Stats RFC3339 Podcast"),
                 &podcast_slug,
@@ -423,7 +434,8 @@ mod tests {
         );
         let user_id = admin_user_id();
 
-        crate::listening::listening_events()
+        crate::test_support::tests::app_state()
+            .listening_events
             .create(NewListeningEvent {
                 user_id,
                 device: "webview".to_string(),
@@ -462,7 +474,8 @@ mod tests {
         for i in 0..2 {
             let unique = Uuid::new_v4().to_string();
             let podcast_slug = format!("stats-min-top-limit-{i}-{unique}");
-            let podcast = crate::services::podcast::service::podcasts()
+            let podcast = crate::test_support::tests::app_state()
+                .podcasts
                 .add_podcast_to_database(
                     &unique_name("Stats Min Top Limit Podcast"),
                     &podcast_slug,
@@ -478,7 +491,8 @@ mod tests {
                 "Stats Min Top Limit Episode",
             );
 
-            crate::listening::listening_events()
+            crate::test_support::tests::app_state()
+                .listening_events
                 .create(NewListeningEvent {
                     user_id,
                     device: "webview".to_string(),
@@ -515,7 +529,8 @@ mod tests {
         let podcast_slug = format!("stats-rewrite-podcast-{unique}");
 
         // Store a relative image path so resolve_image_url can prefix it with the server URL.
-        let podcast = crate::services::podcast::service::podcasts()
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
             .add_podcast_to_database(
                 &unique_name("Stats Rewrite Podcast"),
                 &podcast_slug,
@@ -532,7 +547,8 @@ mod tests {
         );
         let user_id = admin_user_id();
 
-        crate::listening::listening_events()
+        crate::test_support::tests::app_state()
+            .listening_events
             .create(NewListeningEvent {
                 user_id,
                 device: "webview".to_string(),

@@ -8,7 +8,6 @@ pub mod feeds;
 pub mod file_access;
 pub mod gpodder;
 pub mod history;
-pub mod library;
 pub mod listening;
 pub mod manifest;
 pub mod media;

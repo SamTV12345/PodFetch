@@ -75,7 +75,11 @@ impl PodcastStorage for MediaPodcastStorage {
         channel: &Channel,
         directory_id_known: bool,
     ) -> Result<String, CustomError> {
-        FileService::create_podcast_directory(channel, directory_id_known)
+        FileService::create_podcast_directory(
+            &self.0.settings.settings,
+            channel,
+            directory_id_known,
+        )
     }
 
     fn store_cover(&self, podcast: &Podcast) -> Result<(), CustomError> {

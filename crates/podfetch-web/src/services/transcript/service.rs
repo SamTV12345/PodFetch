@@ -3,11 +3,6 @@
 //! translated from the web layer's.
 
 use crate::episodes::PodcastEpisodeEntity;
-use common_infrastructure::runtime::ENVIRONMENT_SERVICE;
-use podfetch_persistence::db::database;
-use podfetch_transcripts::persistence::{
-    PodcastEpisodeTranscriptRepositoryImpl, TranscriptionJobRepositoryImpl,
-};
 pub use podfetch_transcripts::service::{
     FeedTranscriptTag, PodcastLanguages, ReparseReport, TranscriptEpisode, TranscriptSearchGroup,
     TranscriptService,
@@ -25,18 +20,6 @@ impl PodcastLanguages for CatalogLanguages {
             .ok()
             .and_then(|podcast| podcast.language)
     }
-}
-
-/// The transcript service for code without injected dependencies.
-pub fn default_service() -> TranscriptService {
-    TranscriptService::new(
-        Arc::new(PodcastEpisodeTranscriptRepositoryImpl::new(database())),
-        Arc::new(TranscriptionJobRepositoryImpl::new(database())),
-        ENVIRONMENT_SERVICE.default_file_handler.clone(),
-        Arc::new(CatalogLanguages(Arc::new(
-            crate::services::podcast::service::podcasts(),
-        ))),
-    )
 }
 
 /// The episode as the transcripts see it.

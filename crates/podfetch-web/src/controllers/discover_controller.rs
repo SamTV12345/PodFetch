@@ -99,8 +99,14 @@ pub async fn get_for_you(
 ) -> Result<Json<Vec<Feed>>, CustomError> {
     let limit = query.limit.unwrap_or(50);
     let language = state.identity.language(requester.id)?;
-    let feeds =
-        DiscoverService::for_you(&state.http, &requester, language.as_deref(), limit).await?;
+    let feeds = DiscoverService::for_you(
+        &state.http,
+        &state.database,
+        &requester,
+        language.as_deref(),
+        limit,
+    )
+    .await?;
     Ok(Json(feeds))
 }
 

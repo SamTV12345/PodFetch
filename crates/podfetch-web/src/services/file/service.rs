@@ -68,10 +68,11 @@ impl FileService {
     /// name. `directory_id_known`: a podcast with the same directory id is
     /// in the catalog, so an existing directory of the same name is its own.
     pub fn create_podcast_directory(
+        settings: &SettingsService,
         channel: &Channel,
         directory_id_known: bool,
     ) -> Result<String, CustomError> {
-        let escaped_title = prepare_podcast_title_to_directory(channel)?;
+        let escaped_title = prepare_podcast_title_to_directory(settings, channel)?;
         let escaped_path = format!("podcasts/{escaped_title}");
 
         if !FileHandleWrapper::path_exists(
@@ -186,8 +187,11 @@ impl FileService {
     }
 }
 
-pub fn prepare_podcast_title_to_directory(channel: &Channel) -> Result<String, CustomError> {
-    let retrieved_settings = required_settings()?;
+pub fn prepare_podcast_title_to_directory(
+    settings: &SettingsService,
+    channel: &Channel,
+) -> Result<String, CustomError> {
+    let retrieved_settings = required_settings(settings)?;
     // The podcast row does not exist yet at this point (this runs during
     // initial insert), so there can be no per-podcast settings override.
     let podcast = RSSFeedParser::parse_rss_feed(channel.clone());
@@ -224,8 +228,8 @@ pub fn naming_rules(
 }
 
 /// The global settings row is created at startup, so a missing one is a bug.
-fn required_settings() -> Result<crate::settings::Setting, CustomError> {
-    SettingsService::shared().get_settings()?.ok_or_else(|| {
+fn required_settings(settings: &SettingsService) -> Result<crate::settings::Setting, CustomError> {
+    settings.get_settings()?.ok_or_else(|| {
         tracing::error!("Global settings are missing");
         CustomErrorInner::Unknown(ErrorSeverity::Error).into()
     })
