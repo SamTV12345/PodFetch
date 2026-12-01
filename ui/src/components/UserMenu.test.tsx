@@ -13,6 +13,16 @@ const openMenu = async () => {
 }
 
 describe('UserMenu', () => {
+    it('shows the signed-in username', async () => {
+        server.use(
+            apiGet('/api/v1/sys/config', aConfig()),
+            apiGet('/api/v1/users/{username}', aUser({ username: 'alice' })),
+        )
+        renderWithProviders(<UserMenu />)
+
+        expect(await screen.findByText('alice')).toBeInTheDocument()
+    })
+
     it('offers administration only to admins', async () => {
         server.use(
             apiGet('/api/v1/sys/config', aConfig()),

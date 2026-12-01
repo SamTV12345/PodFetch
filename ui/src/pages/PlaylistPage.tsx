@@ -1,4 +1,5 @@
-import {useEffect, useState} from "react";
+import {useState} from "react";
+import {useQueryClient} from "@tanstack/react-query";
 import {useTranslation} from "react-i18next";
 import {Plus, Trash2} from "lucide-react";
 import {enqueueSnackbar} from "@/utils/toast";
@@ -6,24 +7,20 @@ import {useNavigate} from "react-router-dom";
 import {CustomButtonPrimary} from "../components/CustomButtonPrimary";
 import {CustomButtonSecondary} from "../components/CustomButtonSecondary";
 import {CreatePlaylistModal} from "../components/CreatePlaylistModal";
-import usePlaylist from "../store/PlaylistSlice";
+import {getKey} from "../api/queryKeys";
 import {$api} from "../utils/http";
 import type {components} from "../../schema";
 
 export const PlaylistPage = () => {
     const {t} = useTranslation()
     const navigate = useNavigate()
-    const playlist = usePlaylist(state => state.playlist)
-    const setPlaylist = usePlaylist(state => state.setPlaylist)
+    const queryClient = useQueryClient()
     const [createPlaylistOpen, setCreatePlaylistOpen] = useState(false)
     const [playlistToEdit, setPlaylistToEdit] = useState<components["schemas"]["PlaylistDto"] | undefined>(undefined)
     const playlistsQuery = $api.useQuery('get', '/api/v1/playlist')
+    const playlist = playlistsQuery.data ?? []
     const playlistDetailQuery = $api.useMutation('get', '/api/v1/playlist/{playlist_id}')
     const deletePlaylistMutation = $api.useMutation('delete', '/api/v1/playlist/{playlist_id}')
-
-    useEffect(() => {
-        setPlaylist(playlistsQuery.data ?? [])
-    }, [playlistsQuery.data, setPlaylist])
 
     return (
         <div>
@@ -111,7 +108,7 @@ export const PlaylistPage = () => {
                                         }
                                     })
                                     enqueueSnackbar(t('invite-deleted'), {variant: "success"})
-                                    setPlaylist(playlist.filter(v => v.id !== item.id))
+                                    await queryClient.invalidateQueries({queryKey: getKey('/api/v1/playlist')})
                                 }}
                             >
                                 <Trash2 size={16} className="mr-1" />

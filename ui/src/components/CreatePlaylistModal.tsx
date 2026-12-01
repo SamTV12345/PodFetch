@@ -8,7 +8,8 @@ import {
 } from "@/components/ui/dialog"
 import { useTranslation } from "react-i18next"
 import { enqueueSnackbar } from "@/utils/toast"
-import usePlaylist from "../store/PlaylistSlice"
+import {useQueryClient} from "@tanstack/react-query"
+import {getKey} from "../api/queryKeys"
 import { PlaylistData } from "./PlaylistData"
 import { PlaylistSearchEpisode } from "./PlaylistSearchEpisode"
 import { PlaylistSubmitViewer } from "./PlaylistSubmitViewer"
@@ -33,8 +34,7 @@ type CreatePlaylistModalProps = {
 
 export const CreatePlaylistModal: FC<CreatePlaylistModalProps> = ({ open, onOpenChange, playlistToEdit }) => {
     const { t } = useTranslation()
-    const playlists = usePlaylist(state => state.playlist)
-    const setPlaylist = usePlaylist(state => state.setPlaylist)
+    const queryClient = useQueryClient()
     const [stage, setStage] = useState<number>(0)
     const wasOpenRef = useRef(false)
     const createPlaylistMutation = $api.useMutation('post', '/api/v1/playlist')
@@ -115,8 +115,10 @@ export const CreatePlaylistModal: FC<CreatePlaylistModalProps> = ({ open, onOpen
                 if (!response?.id) {
                     throw new Error("Playlist update returned empty payload")
                 }
-                const mapped = playlists.map(p => p.id === response.id ? response : p)
-                setPlaylist(mapped)
+                await Promise.all([
+                    queryClient.invalidateQueries({queryKey: getKey('/api/v1/playlist')}),
+                    queryClient.invalidateQueries({queryKey: getKey('/api/v1/playlist/{playlist_id}')}),
+                ])
                 enqueueSnackbar(t('updated-playlist'), { variant: "success" })
             } else {
                 const response = await createPlaylistMutation.mutateAsync({
@@ -128,7 +130,7 @@ export const CreatePlaylistModal: FC<CreatePlaylistModalProps> = ({ open, onOpen
                 if (!response?.id) {
                     throw new Error("Playlist create returned empty payload")
                 }
-                setPlaylist([...playlists, response])
+                await queryClient.invalidateQueries({queryKey: getKey('/api/v1/playlist')})
                 enqueueSnackbar(t('created-playlist'), { variant: "success" })
             }
 

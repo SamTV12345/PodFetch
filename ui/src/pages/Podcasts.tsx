@@ -8,7 +8,7 @@ import {
     TITLE_DESCENDING
 } from '../utils/Utilities'
 import {Order} from '../models/Order'
-import type {Filter} from '../models/Filter'
+import type {components} from "../../schema";
 import {AddPodcastModal} from '../components/AddPodcastModal'
 import {CustomButtonPrimary} from '../components/CustomButtonPrimary'
 import {CustomInput} from '../components/CustomInput'
@@ -20,6 +20,8 @@ import { ArrowUpDown, Plus, RotateCw, Search } from 'lucide-react'
 import {$api} from "../utils/http";
 import {LoadingPodcastCard} from "../components/ui/LoadingPodcastCard";
 import {useQueryClient} from "@tanstack/react-query";
+
+type Filter = components["schemas"]["Filter"]
 
 interface PodcastsProps {
     onlyFavorites?: boolean

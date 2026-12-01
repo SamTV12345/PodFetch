@@ -1,16 +1,21 @@
 import {type FC, useMemo} from 'react'
 import { CustomDropdownMenu, type MenuItem } from './CustomDropdownMenu'
 import { CircleUserRound, Info, LogOut, Settings, Users } from 'lucide-react'
-import useCommon from "../store/CommonSlice";
 import {$api} from "../utils/http";
 import {removeLogin} from "../utils/login";
 
 
 const AccountTrigger = ()=>{
-    const username = useCommon(state => state.loginData)
+    const me = $api.useQuery('get', '/api/v1/users/{username}', {
+        params: {
+            path: {
+                username: 'me'
+            }
+        },
+    })
 
     return <>
-        <span className="hidden md:block ui-text">{username?.username}</span>
+        <span className="hidden md:block ui-text">{me.data?.username}</span>
         <CircleUserRound className="ui-text hover:ui-text-hover" size={20} />
     </>
 }

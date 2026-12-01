@@ -7,10 +7,11 @@ import pl from 'javascript-time-ago/locale/pl'
 import es from 'javascript-time-ago/locale/es'
 import zh from 'javascript-time-ago/locale/zh'
 import i18n from "i18next";
-import type {Filter} from "../models/Filter";
 import {OrderCriteria} from "../models/Order";
 import type {components} from "../../schema";
 import type {AudioPlayerPlay} from "../store/AudioPlayerSlice";
+
+type Filter = components["schemas"]["Filter"]
 
 const defaultOptions: IOptions = {
     allowedTags: ['b', 'i', 'em', 'strong', 'a'],

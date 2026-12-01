@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useSnackbar } from '@/utils/toast'
-import useCommon from '../store/CommonSlice'
 import {formatTime } from '../utils/Utilities'
 import { CreateInviteModal } from './CreateInviteModal'
 import { CustomButtonPrimary } from './CustomButtonPrimary'
@@ -11,6 +11,7 @@ import { ErrorIcon } from '../icons/ErrorIcon'
 import { Link as LinkIcon, Plus, Trash2 } from 'lucide-react'
 import copy from 'copy-text-to-clipboard'
 import {$api} from "../utils/http";
+import type {components} from "../../schema";
 
 export type Invite = {
     id: string,
@@ -54,14 +55,17 @@ const options: Option[] = [
 
 
 export const UserAdminInvites = () => {
-    const invites = useCommon(state => state.invites)
     const { enqueueSnackbar } = useSnackbar()
-    const [error, setError] = useState<boolean>()
+    const queryClient = useQueryClient()
     const [selectedInviteType, setSelectedInviteType] = useState<InviteTypeSelection>(InviteTypeSelection.all)
     const { t } = useTranslation()
-    const setInvites = useCommon(state => state.setInvites)
     const [inviteModalOpen, setInviteModalOpen] = useState(false)
+    const invitesQueryOptions = $api.queryOptions('get', '/api/v1/invites', {}, {retry: false})
     const invitesQuery = $api.useQuery('get', '/api/v1/invites', {}, {retry: false})
+    const invites = useMemo(() => invitesQuery.data ?? [], [invitesQuery.data])
+    const setInvites = (update: (invites: components["schemas"]["Invite"][]) => components["schemas"]["Invite"][]) => {
+        queryClient.setQueryData<components["schemas"]["Invite"][]>(invitesQueryOptions.queryKey, (old) => old ? update(old) : old)
+    }
     const inviteLinkMutation = $api.useMutation('get', '/api/v1/invites/{invite_id}/link')
     const deleteInviteMutation = $api.useMutation('delete', '/api/v1/invites/{invite_id}')
 
@@ -78,22 +82,11 @@ export const UserAdminInvites = () => {
        }
     }, [invites, selectedInviteType])
 
-    useEffect(() => {
-        if (invitesQuery.isError) {
-            setError(true)
-            return
-        }
-        if (invitesQuery.data) {
-            setInvites(invitesQuery.data)
-            setError(false)
-        }
-    }, [invitesQuery.data, invitesQuery.isError, setInvites])
-
-    if (error === undefined) {
+    if (invitesQuery.isPending) {
         return <Loading />
     }
 
-    if (error) {
+    if (invitesQuery.isError) {
         return <div className="w-full md:w-3/4 mx-auto">
             <ErrorIcon text={t('not-admin')} />
         </div>
@@ -101,7 +94,7 @@ export const UserAdminInvites = () => {
 
     return (
         <div>
-            <CreateInviteModal open={inviteModalOpen} onOpenChange={setInviteModalOpen} onCreated={(newInvite) => setInvites([...invites, newInvite])} />
+            <CreateInviteModal open={inviteModalOpen} onOpenChange={setInviteModalOpen} onCreated={(newInvite) => setInvites(current => [...current, newInvite])} />
 
             <CustomSelect options={options} value={selectedInviteType} onChange={v => setSelectedInviteType(v as InviteTypeSelection)} />
 
@@ -195,7 +188,7 @@ export const UserAdminInvites = () => {
                                             }
                                         }).then(() => {
                                             enqueueSnackbar(t('invite-deleted'), { variant: 'success' })
-                                            setInvites(invites.filter(v => v.id !== i.id))
+                                            setInvites(current => current.filter(v => v.id !== i.id))
                                         })
                                     }}>
                                         <Trash2 size={16} className="mr-1" />
