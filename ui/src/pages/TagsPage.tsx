@@ -1,5 +1,6 @@
 import {Heading1} from "../components/Heading1";
 import {useTranslation} from "react-i18next";
+import {getKey} from '../api/queryKeys'
 import {useMemo, useState} from "react";
 import {CustomInput} from "../components/CustomInput";
 import {$api} from "../utils/http";
@@ -193,7 +194,7 @@ export const TagsPage = ()=>{
             onSuccess: () => {
                 setTagsCache((oldTags) => oldTags.filter((existingTag) => String(existingTag.id) !== String(tag.id)))
                 clearTagDraft(tag.id)
-                queryClient.invalidateQueries({queryKey: ['get', '/api/v1/podcasts/search']})
+                queryClient.invalidateQueries({queryKey: getKey('/api/v1/podcasts/search')})
             }
         })
     }

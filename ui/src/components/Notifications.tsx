@@ -5,7 +5,7 @@ import { Bell, BellOff, CheckCircle2, CircleAlert, RotateCw, X } from 'lucide-re
 import { useQueryClient } from "@tanstack/react-query";
 import type { components } from "../../schema";
 import { cn } from "../lib/utils";
-import { formatTime, removeHTML } from '../utils/Utilities'
+import { formatTime, } from '../utils/Utilities'
 import { $api } from "../utils/http";
 import { Skeleton } from "./ui/skeleton";
 import { SafeHtml } from './SafeHtml'

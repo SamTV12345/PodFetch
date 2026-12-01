@@ -85,7 +85,6 @@ export const PlaylistDetailPage = () => {
                 return (
                     <div key={episode.podcastEpisode.id} className="relative">
                         <PodcastDetailItem
-                            onlyUnplayed={false}
                             episode={episode}
                             index={index}
                             currentEpisodes={selectedPlaylist.items}
