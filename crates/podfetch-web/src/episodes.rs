@@ -198,6 +198,15 @@ impl Episodes {
         }
     }
 
+    /// The episodes with their file states, in the given order; one lookup
+    /// in the media library for all of them.
+    pub fn with_files(
+        &self,
+        episodes: Vec<CatalogEpisode>,
+    ) -> Result<Vec<PodcastEpisodeEntity>, CustomError> {
+        self.compose(episodes)
+    }
+
     fn compose(
         &self,
         episodes: Vec<CatalogEpisode>,

@@ -49,7 +49,14 @@ pub async fn rescan_episodes(
     }
     let opts = body.map_or_default(|Json(o)| o);
 
-    let scan_service = EpisodeScanServiceImpl::default_service();
+    let scan_service = EpisodeScanServiceImpl::new(
+        std::sync::Arc::new(
+            podfetch_catalog::persistence::chapter::PodcastEpisodeChapterRepositoryImpl::new(
+                state.database.clone(),
+            ),
+        ),
+        state.episodes.clone(),
+    );
     let chapter_stats =
         settings::rescan_episodes(&scan_service, requester.is_admin()).map_err(map_rescan_error)?;
 

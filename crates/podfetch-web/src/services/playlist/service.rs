@@ -28,15 +28,26 @@ fn parse_episode_id(episode: &str) -> Result<Uuid, CustomError> {
 #[derive(Clone)]
 pub struct PlaylistService {
     repository: Arc<dyn PlaylistRepository<Error = CustomError>>,
+    episodes: Arc<crate::episodes::Episodes>,
 }
 
 impl PlaylistService {
-    pub fn new(repository: Arc<dyn PlaylistRepository<Error = CustomError>>) -> Self {
-        Self { repository }
+    pub fn new(
+        repository: Arc<dyn PlaylistRepository<Error = CustomError>>,
+        episodes: Arc<crate::episodes::Episodes>,
+    ) -> Self {
+        Self {
+            repository,
+            episodes,
+        }
     }
 
+    /// Transitional (step 7): for code without `AppState`.
     pub fn default_service() -> Self {
-        Self::new(Arc::new(PlaylistRepositoryImpl::new(database())))
+        Self::new(
+            Arc::new(PlaylistRepositoryImpl::new(database())),
+            Arc::new(crate::episodes::episodes()),
+        )
     }
 
     fn to_playlist_dto(
@@ -78,7 +89,8 @@ impl PlaylistService {
         items
             .into_iter()
             .filter_map(|item| {
-                let podcast_episode = crate::episodes::episodes()
+                let podcast_episode = self
+                    .episodes
                     .get_podcast_episode_by_internal_id(item.episode)
                     .ok()
                     .flatten()?;

@@ -5,27 +5,24 @@ use crate::settings::{
 use common_infrastructure::error::{CustomError, CustomErrorInner, ErrorSeverity};
 use file_format::FileFormat;
 use podfetch_catalog::domain::chapter::PodcastEpisodeChapterRepository;
-use podfetch_catalog::persistence::chapter::PodcastEpisodeChapterRepositoryImpl;
 use podfetch_media::audio::Chapter;
-use podfetch_persistence::db::database;
 use std::sync::Arc;
 
 #[derive(Clone)]
 pub struct EpisodeScanServiceImpl {
     chapter_repository: Arc<dyn PodcastEpisodeChapterRepository<Error = CustomError>>,
+    episodes: Arc<crate::episodes::Episodes>,
 }
 
 impl EpisodeScanServiceImpl {
     pub fn new(
         chapter_repository: Arc<dyn PodcastEpisodeChapterRepository<Error = CustomError>>,
+        episodes: Arc<crate::episodes::Episodes>,
     ) -> Self {
-        Self { chapter_repository }
-    }
-
-    pub fn default_service() -> Self {
-        Self::new(Arc::new(PodcastEpisodeChapterRepositoryImpl::new(
-            database(),
-        )))
+        Self {
+            chapter_repository,
+            episodes,
+        }
     }
 }
 
@@ -37,7 +34,7 @@ impl EpisodeScanService for EpisodeScanServiceImpl {
         last_id: uuid::Uuid,
         _limit: usize,
     ) -> Result<Vec<EpisodeWithPath>, Self::Error> {
-        let episodes = crate::episodes::episodes().get_nth_page_of_podcast_episodes(last_id)?;
+        let episodes = self.episodes.get_nth_page_of_podcast_episodes(last_id)?;
         Ok(episodes
             .into_iter()
             .filter_map(|e| {
