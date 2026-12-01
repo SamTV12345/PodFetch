@@ -26,19 +26,21 @@ use uuid::Uuid;
 /// prefix has been stripped) to the podcast's current UUID, accepting both the
 /// new UUID form and the legacy integer form.
 ///
-/// - UUID  → confirmed via [`PodcastService::get_podcast`].
-/// - i64   → resolved via [`PodcastService::get_podcast_by_legacy_id`].
-fn resolve_podcast_suffix(suffix: &str) -> Result<Uuid, CustomError> {
+/// - UUID  → confirmed via [`PodcastService::get_podcast`](crate::services::podcast::service::PodcastService::get_podcast).
+/// - i64   → resolved via [`PodcastService::get_podcast_by_legacy_id`](crate::services::podcast::service::PodcastService::get_podcast_by_legacy_id).
+fn resolve_podcast_suffix(
+    podcasts: &crate::services::podcast::service::PodcastService,
+    suffix: &str,
+) -> Result<Uuid, CustomError> {
     match parse_resolved_id(suffix)? {
         ResolvedId::Uuid(uuid) => {
             // Confirm it exists so a bogus-but-well-formed UUID still 404s,
             // matching the pre-change behaviour of `get_podcast`.
-            let _ = crate::services::podcast::service::podcasts().get_podcast(uuid)?;
+            let _ = podcasts.get_podcast(uuid)?;
             Ok(uuid)
         }
         ResolvedId::Legacy(legacy) => {
-            let podcast =
-                crate::services::podcast::service::podcasts().get_podcast_by_legacy_id(legacy)?;
+            let podcast = podcasts.get_podcast_by_legacy_id(legacy)?;
             Uuid::parse_str(&podcast.id)
                 .map_err(|_| CustomError::from(CustomErrorInner::NotFound(Debug)))
         }
@@ -68,11 +70,14 @@ fn resolve_episode_suffix(suffix: &str) -> Result<Uuid, CustomError> {
 /// Resolve a library-item id of the podcast form (`li_pod_{uuid|int}`) to the
 /// podcast's current UUID. Rejects `li_book_…` and anything non-podcast with a
 /// `NotFound` so callers can keep their book branch separate.
-pub fn resolve_podcast_library_item(library_item_id: &str) -> Result<Uuid, CustomError> {
+pub fn resolve_podcast_library_item(
+    podcasts: &crate::services::podcast::service::PodcastService,
+    library_item_id: &str,
+) -> Result<Uuid, CustomError> {
     let suffix = library_item_id
         .strip_prefix("li_pod_")
         .ok_or_else(|| CustomError::from(CustomErrorInner::NotFound(Debug)))?;
-    resolve_podcast_suffix(suffix)
+    resolve_podcast_suffix(podcasts, suffix)
 }
 
 /// Resolve an `ep_{uuid|int}` episode id to the episode's current UUID.
@@ -157,8 +162,17 @@ mod tests {
     fn resolvers_reject_wrong_prefixes_before_any_db_lookup() {
         // The prefix mismatch short-circuits with NotFound *before* touching
         // the DB, so this is safe to assert without a database.
-        assert!(resolve_podcast_library_item("li_book_abc").is_err());
-        assert!(resolve_podcast_library_item("pod_42").is_err());
+        assert!(
+            resolve_podcast_library_item(
+                &crate::services::podcast::service::podcasts(),
+                "li_book_abc"
+            )
+            .is_err()
+        );
+        assert!(
+            resolve_podcast_library_item(&crate::services::podcast::service::podcasts(), "pod_42")
+                .is_err()
+        );
         assert!(resolve_episode("ino_ep_7").is_err());
         assert!(resolve_episode("li_pod_42").is_err());
         assert!(resolve_episode_ino("ep_7").is_err());

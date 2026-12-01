@@ -237,10 +237,12 @@ fn upsert_progress_from_payload(
     // resolve is stored as-sent rather than rejected (matches the lenient
     // batch-update path).
     let library_item_id: String = match kind {
-        LibraryItemKind::Podcast => match resolve_podcast_library_item(library_item_id) {
-            Ok(uuid) => LibraryItemId::Podcast(uuid).as_string(),
-            Err(_) => library_item_id.to_string(),
-        },
+        LibraryItemKind::Podcast => {
+            match resolve_podcast_library_item(&state.podcasts, library_item_id) {
+                Ok(uuid) => LibraryItemId::Podcast(uuid).as_string(),
+                Err(_) => library_item_id.to_string(),
+            }
+        }
         _ => library_item_id.to_string(),
     };
     let library_item_id = library_item_id.as_str();

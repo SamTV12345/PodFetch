@@ -130,6 +130,7 @@ responses(
 tag = "podcast_episodes"
 )]
 pub async fn find_all_podcast_episodes_of_podcast(
+    State(state): State<AppState>,
     Path(id): Path<String>,
     Extension(user): Extension<Principal>,
     Extension(api_key): Extension<FeedApiKey>,
@@ -137,7 +138,7 @@ pub async fn find_all_podcast_episodes_of_podcast(
     headers: HeaderMap,
 ) -> Result<Json<Vec<PodcastEpisodeWithHistory>>, CustomError> {
     let server_url = resolve_server_url_from_headers(&headers);
-    let podcast_uuid = resolve_podcast_uuid(&id)?;
+    let podcast_uuid = resolve_podcast_uuid(&state.podcasts, &id)?;
     let mapped_podcasts = web_get_podcast_episodes_with_history(
         podcast_uuid,
         &user.username,
@@ -277,7 +278,7 @@ pub async fn download_podcast_episodes_of_podcast(
     web_require_privileged::<CustomError>(requester.is_privileged_user())
         .map_err(map_podcast_episode_controller_error)?;
 
-    spawn_single_episode_download(state.media.library.clone(), id);
+    spawn_single_episode_download(state.media.library.clone(), state.podcasts.clone(), id);
 
     Ok(StatusCode::from_u16(200).unwrap())
 }
@@ -287,6 +288,7 @@ pub async fn download_podcast_episodes_of_podcast(
 /// per-episode download endpoint and the inbox "queue for download" action.
 pub(crate) fn spawn_single_episode_download(
     library: std::sync::Arc<podfetch_media::library::MediaLibrary>,
+    podcasts: std::sync::Arc<crate::services::podcast::service::PodcastService>,
     episode_id: String,
 ) {
     tokio::task::spawn_blocking(move || {
@@ -295,8 +297,8 @@ pub(crate) fn spawn_single_episode_download(
             .and_then(|episode| {
                 let episode = episode
                     .ok_or_else(|| -> CustomError { CustomErrorInner::NotFound(Warning).into() })?;
-                let podcast = crate::services::podcast::service::podcasts()
-                    .get_podcast(resolve_podcast_uuid(&episode.podcast_id)?)?;
+                let podcast =
+                    podcasts.get_podcast(resolve_podcast_uuid(&podcasts, &episode.podcast_id)?)?;
                 Ok((episode, podcast))
             });
         let result = found.and_then(|(episode, podcast)| {
@@ -350,12 +352,14 @@ pub struct BatchActionResponse {
 
 /// Resolve a podcast `{id}` path segment (UUID or legacy integer) to the
 /// canonical podcast `Uuid`.
-pub(crate) fn resolve_podcast_uuid(id: &str) -> Result<uuid::Uuid, CustomError> {
+pub(crate) fn resolve_podcast_uuid(
+    podcasts: &crate::services::podcast::service::PodcastService,
+    id: &str,
+) -> Result<uuid::Uuid, CustomError> {
     match parse_resolved_id(id)? {
         ResolvedId::Uuid(uuid) => Ok(uuid),
         ResolvedId::Legacy(legacy) => {
-            let podcast =
-                crate::services::podcast::service::podcasts().get_podcast_by_legacy_id(legacy)?;
+            let podcast = podcasts.get_podcast_by_legacy_id(legacy)?;
             uuid::Uuid::parse_str(&podcast.id)
                 .map_err(|_| CustomErrorInner::NotFound(Warning).into())
         }
@@ -397,11 +401,12 @@ responses(
 tag = "podcast_episodes"
 )]
 pub async fn set_all_podcast_episodes_played(
+    State(state): State<AppState>,
     Extension(requester): Extension<Principal>,
     Path(id): Path<String>,
     Json(request): Json<PodcastEpisodesPlayedRequest>,
 ) -> Result<Json<PodcastEpisodesPlayedResponse>, CustomError> {
-    let podcast_id = resolve_podcast_uuid(&id)?;
+    let podcast_id = resolve_podcast_uuid(&state.podcasts, &id)?;
     let username = requester.username.clone();
     let changed = tokio::task::spawn_blocking(move || {
         WatchtimeService::set_podcast_episodes_played(podcast_id, &username, request.played)
@@ -425,7 +430,7 @@ pub async fn download_all_missing_episodes(
 ) -> Result<StatusCode, CustomError> {
     web_require_privileged::<CustomError>(requester.is_admin())
         .map_err(map_podcast_episode_controller_error)?;
-    let podcast_id = resolve_podcast_uuid(&id)?;
+    let podcast_id = resolve_podcast_uuid(&state.podcasts, &id)?;
 
     let library = state.media.library.clone();
     tokio::task::spawn_blocking(move || {
@@ -460,7 +465,7 @@ pub async fn download_episode_range(
 ) -> Result<StatusCode, CustomError> {
     web_require_privileged::<CustomError>(requester.is_admin())
         .map_err(map_podcast_episode_controller_error)?;
-    let podcast_id = resolve_podcast_uuid(&id)?;
+    let podcast_id = resolve_podcast_uuid(&state.podcasts, &id)?;
 
     let library = state.media.library.clone();
     tokio::task::spawn_blocking(move || {
@@ -490,7 +495,7 @@ pub async fn resync_files_for_podcast(
 ) -> Result<StatusCode, CustomError> {
     web_require_privileged::<CustomError>(requester.is_admin())
         .map_err(map_podcast_episode_controller_error)?;
-    let podcast_id = resolve_podcast_uuid(&id)?;
+    let podcast_id = resolve_podcast_uuid(&state.podcasts, &id)?;
 
     let library = state.media.library.clone();
     tokio::task::spawn_blocking(move || {
@@ -516,7 +521,7 @@ pub async fn resync_db_for_podcast(
 ) -> Result<Json<BatchActionResponse>, CustomError> {
     web_require_privileged::<CustomError>(requester.is_admin())
         .map_err(map_podcast_episode_controller_error)?;
-    let podcast_id = resolve_podcast_uuid(&id)?;
+    let podcast_id = resolve_podcast_uuid(&state.podcasts, &id)?;
 
     let library = state.media.library.clone();
     let affected = tokio::task::spawn_blocking(move || library.resync(&podcast_id.to_string()))
@@ -540,7 +545,7 @@ pub async fn delete_all_downloaded_files(
 ) -> Result<Json<BatchActionResponse>, CustomError> {
     web_require_privileged::<CustomError>(requester.is_admin())
         .map_err(map_podcast_episode_controller_error)?;
-    let podcast_id = resolve_podcast_uuid(&id)?;
+    let podcast_id = resolve_podcast_uuid(&state.podcasts, &id)?;
 
     let library = state.media.library.clone();
     let affected = tokio::task::spawn_blocking(move || {

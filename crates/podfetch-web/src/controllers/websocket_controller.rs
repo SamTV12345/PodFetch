@@ -177,12 +177,14 @@ fn generate_itunes_extension_conditionally(
 
 /// Resolve a podcast `{id}` path segment (UUID or legacy integer) to the
 /// canonical podcast `Uuid`.
-fn resolve_podcast_uuid(id: &str) -> Result<uuid::Uuid, CustomError> {
+fn resolve_podcast_uuid(
+    podcasts: &crate::services::podcast::service::PodcastService,
+    id: &str,
+) -> Result<uuid::Uuid, CustomError> {
     match parse_resolved_id(id)? {
         ResolvedId::Uuid(uuid) => Ok(uuid),
         ResolvedId::Legacy(legacy) => {
-            let podcast =
-                crate::services::podcast::service::podcasts().get_podcast_by_legacy_id(legacy)?;
+            let podcast = podcasts.get_podcast_by_legacy_id(legacy)?;
             uuid::Uuid::parse_str(&podcast.id)
                 .map_err(|_| CustomErrorInner::NotFound(Warning).into())
         }
@@ -216,7 +218,7 @@ pub async fn get_rss_feed_for_podcast(
         }
     }
     let api_key = api_key.and_then(|c| c.api_key);
-    let podcast_uuid = resolve_podcast_uuid(&id)?;
+    let podcast_uuid = resolve_podcast_uuid(&state.podcasts, &id)?;
     let podcast = state.podcasts.get_podcast(podcast_uuid)?;
 
     let downloaded_episodes: Vec<PodcastEpisodeDto> = crate::episodes::episodes()
