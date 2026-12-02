@@ -20,7 +20,7 @@ export const PodcastCard = ({ podcast }: { podcast: PodcastDto }) => {
                 <div className="relative mb-2">
                     <img
                         className={cn(
-                            'rounded-xl transition-shadow group-hover:shadow-[0_4px_32px_rgba(0,0,0,var(--shadow-opacity))]',
+                            'rounded-xl transition-shadow group-hover:shadow-lifted',
                             !podcast.active && 'opacity-20',
                         )}
                         src={podcast.image_url}
@@ -31,8 +31,8 @@ export const PodcastCard = ({ podcast }: { podcast: PodcastDto }) => {
                         className={cn(
                             'absolute top-2 right-2 cursor-pointer',
                             podcast.favorites
-                                ? 'text-rose-700 hover:text-rose-600'
-                                : 'ui-text-muted hover:ui-text-hover',
+                                ? 'text-primary hover:text-primary/80'
+                                : 'text-muted-foreground hover:text-muted-foreground',
                         )}
                         onClick={(event) => {
                             // The button sits inside the link to the podcast.
@@ -44,10 +44,10 @@ export const PodcastCard = ({ podcast }: { podcast: PodcastDto }) => {
                         <Heart size={20} fill="currentColor" aria-hidden="true" />
                     </IconButton>
                 </div>
-                <span className="block font-bold leading-[1.2] mb-2 ui-text transition-colors group-hover:ui-text-hover">
+                <span className="block font-bold leading-[1.2] mb-2 text-foreground transition-colors group-hover:text-muted-foreground">
                     {podcast.name}
                 </span>
-                <span className="block leading-[1.2] text-sm ui-text-muted">{podcast.author}</span>
+                <span className="block leading-[1.2] text-sm text-muted-foreground">{podcast.author}</span>
             </Link>
 
             <div className="mt-2 flex items-center justify-between gap-2">
@@ -55,13 +55,13 @@ export const PodcastCard = ({ podcast }: { podcast: PodcastDto }) => {
                     {podcast.tags.slice(0, MAX_VISIBLE_TAGS).map((tag) => (
                         <span
                             key={tag.id}
-                            className="inline-flex items-center rounded-md ui-input-surface px-2 py-0.5 text-xs ui-text"
+                            className="inline-flex items-center rounded-md bg-field px-2 py-0.5 text-xs text-foreground"
                         >
                             {tag.name}
                         </span>
                     ))}
                     {hiddenTags > 0 && (
-                        <span className="inline-flex items-center rounded-md ui-input-surface px-2 py-0.5 text-xs ui-text-muted">
+                        <span className="inline-flex items-center rounded-md bg-field px-2 py-0.5 text-xs text-muted-foreground">
                             +{hiddenTags}
                         </span>
                     )}

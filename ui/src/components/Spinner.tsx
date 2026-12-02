@@ -8,7 +8,7 @@ export const Spinner: FC<SpinnerProps> = ({ className }) => {
     return (
         <svg
             aria-hidden="true"
-            className={`animate-spin h-8 w-8 text-(--slider-bg-color) ui-fill ${className}`}
+            className={`animate-spin h-8 w-8 text-border fill-foreground ${className}`}
             viewBox="0 0 100 101"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"

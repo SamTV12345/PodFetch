@@ -18,15 +18,15 @@ export const NotificationItem = ({ notification, onDismiss }: NotificationItemPr
         : notification.message
 
     return (
-        <li className="grid grid-cols-[auto_1fr_auto] items-start gap-3 px-4 py-3 border-b ui-border-b last:border-b-0 animate-in fade-in slide-in-from-top-2 duration-150">
-            <Icon size={18} className="mt-0.5 ui-text-accent" aria-hidden="true" />
+        <li className="grid grid-cols-[auto_1fr_auto] items-start gap-3 px-4 py-3 border-b border-b-border last:border-b-0 animate-in fade-in slide-in-from-top-2 duration-150">
+            <Icon size={18} className="mt-0.5 text-foreground" aria-hidden="true" />
             <div className="min-w-0">
-                <SafeHtml as="p" className="text-sm leading-5 ui-text break-words" html={html} />
-                <p className="text-xs ui-text-muted mt-1">{formatTime(notification.createdAt)}</p>
+                <SafeHtml as="p" className="text-sm leading-5 text-foreground break-words" html={html} />
+                <p className="text-xs text-muted-foreground mt-1">{formatTime(notification.createdAt)}</p>
             </div>
             <button
                 type="button"
-                className="grid h-7 w-7 place-items-center rounded-full ui-modal-close hover:ui-modal-close-hover hover:ui-surface-muted transition-colors"
+                className="grid h-7 w-7 place-items-center rounded-full text-subtle-foreground hover:text-foreground hover:bg-accent transition-colors"
                 onClick={onDismiss}
                 aria-label={t('notifications-dismiss')}
                 title={t('notifications-dismiss')}

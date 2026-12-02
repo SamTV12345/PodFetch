@@ -1,61 +1,44 @@
 import { Download } from 'lucide-react'
-import type { FC } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CustomButtonSecondary } from '@/components/CustomButtonSecondary'
-import { $api } from '@/lib/http'
+import { downloadFile } from '@/lib/download'
+import { client } from '@/lib/http'
 
-export const SettingsOPMLExport: FC = () => {
-    const { t } = useTranslation()
-    const exportOpmlMutation = $api.useMutation('get', '/api/v1/settings/opml/{type_of}')
+type ExportType = 'local' | 'online'
 
-    const downloadOPML = (exportType: string) => {
-        exportOpmlMutation
-            .mutateAsync({
-                parseAs: 'text',
-                params: {
-                    path: {
-                        type_of: exportType,
-                    },
-                },
-            })
-            .then((response) => {
-                const blob = new Blob([response], { type: 'text/plain' })
-                const href = URL.createObjectURL(blob)
-
-                // create "a" HTML element with href to file & click
-                const link = document.createElement('a')
-                link.href = href
-                link.setAttribute('download', `podcast_${exportType}.opml`) //or any other extension
-                document.body.appendChild(link)
-                link.click()
-
-                // clean up "a" element & remove ObjectURL
-                document.body.removeChild(link)
-                URL.revokeObjectURL(href)
-            })
+const downloadOpml = async (type: ExportType) => {
+    const { data } = await client.GET('/api/v1/settings/opml/{type_of}', {
+        parseAs: 'text',
+        params: { path: { type_of: type } },
+    })
+    if (data !== undefined) {
+        downloadFile(new Blob([data], { type: 'text/x-opml' }), `podcast_${type}.opml`)
     }
+}
+
+/** The subscriptions as an OPML file, with links to this server or to the original feeds. */
+export const SettingsOPMLExport = () => {
+    const { t } = useTranslation()
+    const exports: { type: ExportType; label: string }[] = [
+        { type: 'local', label: t('export-with-local-urls') },
+        { type: 'online', label: t('export-with-online-urls') },
+    ]
 
     return (
-        <div className="grid grid-cols-1 xs:grid-cols-[auto_1fr] items-center justify-items-start gap-x-20 gap-y-4 xs:gap-y-6 mb-10 ui-text">
-            <span>{t('export-with-local-urls')}</span>
-            <CustomButtonSecondary
-                className="flex items-center"
-                onClick={() => {
-                    downloadOPML('local')
-                }}
-            >
-                <Download size={16} /> {t('download')}
-            </CustomButtonSecondary>
-
-            <span>{t('export-with-online-urls')}</span>
-            <CustomButtonSecondary
-                className="flex items-center"
-                onClick={() => {
-                    downloadOPML('online')
-                }}
-            >
-                <Download size={16} /> {t('download')}
-            </CustomButtonSecondary>
+        <div className="grid grid-cols-1 xs:grid-cols-[auto_1fr] items-center justify-items-start gap-x-20 gap-y-4 xs:gap-y-6 mb-10 text-foreground">
+            {exports.map(({ type, label }) => (
+                <div key={type} className="contents">
+                    <span>{label}</span>
+                    <CustomButtonSecondary
+                        className="flex"
+                        aria-label={`${t('download')}: ${label}`}
+                        onClick={() => void downloadOpml(type).catch(() => {})}
+                    >
+                        <Download size={16} aria-hidden="true" />
+                        {t('download')}
+                    </CustomButtonSecondary>
+                </div>
+            ))}
         </div>
     )
 }

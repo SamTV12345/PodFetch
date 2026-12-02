@@ -45,7 +45,7 @@ export const FormatField = ({
     return (
         <>
             <EpisodeFormatModal heading={t(labelKey)} open={helpOpen} onOpenChange={setHelpOpen}>
-                <ul className="list-disc ui-text">
+                <ul className="list-disc text-foreground">
                     {placeholders.map((placeholder) => (
                         <li key={placeholder}>{`{${placeholder}}`}</li>
                     ))}
@@ -54,12 +54,12 @@ export const FormatField = ({
 
             <div className="flex flex-col gap-2 xs:contents mb-4">
                 <span className="flex items-center gap-1">
-                    <label className="ui-text" htmlFor={id}>
+                    <label className="text-foreground" htmlFor={id}>
                         {t(labelKey)}
                     </label>
                     <IconButton
                         label={t('show-format-help')}
-                        className="ui-icon hover:ui-icon-hover active:scale-95"
+                        className="text-muted-foreground hover:text-foreground active:scale-95"
                         onClick={() => setHelpOpen(true)}
                     >
                         <Info size={16} aria-hidden="true" />
@@ -69,7 +69,7 @@ export const FormatField = ({
             </div>
 
             <div className="flex flex-col gap-2 xs:contents mb-4">
-                <label className="ui-text" htmlFor={`${id}-sample`}>
+                <label className="text-foreground" htmlFor={`${id}-sample`}>
                     {t(sampleKey)}
                 </label>
                 <CustomInput id={`${id}-sample`} value={previewText} readOnly disabled />

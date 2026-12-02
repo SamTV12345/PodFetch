@@ -14,9 +14,9 @@ import {
 const ICON_SIZE = 18
 
 const THEMES: ReadonlyArray<{ icon: ReactNode; translationKey: string; value: ThemePreference }> = [
-    { icon: <Monitor size={ICON_SIZE} />, translationKey: 'system', value: 'system' },
-    { icon: <Sun size={ICON_SIZE} />, translationKey: 'light', value: 'light' },
-    { icon: <Moon size={ICON_SIZE} />, translationKey: 'dark', value: 'dark' },
+    { icon: <Monitor size={ICON_SIZE} aria-hidden="true" />, translationKey: 'system', value: 'system' },
+    { icon: <Sun size={ICON_SIZE} aria-hidden="true" />, translationKey: 'light', value: 'light' },
+    { icon: <Moon size={ICON_SIZE} aria-hidden="true" />, translationKey: 'dark', value: 'dark' },
 ]
 
 /**
@@ -30,12 +30,7 @@ export const ThemeSelector: FC = () => {
     const [theme, setTheme] = useState<ThemePreference>(getStoredThemePreference())
     const { t } = useTranslation()
 
-    /* Persist selection and sync DOM class */
-    useEffect(() => {
-        setThemePreference(theme)
-    }, [theme])
-
-    /* Keep `system` in sync with OS preference changes */
+    // While following the system, follow its changes too.
     useEffect(
         () =>
             onSystemThemeChange(() => {
@@ -54,9 +49,10 @@ export const ThemeSelector: FC = () => {
                 const v = values[0]
                 if (v === 'system' || v === 'light' || v === 'dark') {
                     setTheme(v)
+                    setThemePreference(v)
                 }
             }}
-            className="flex items-center border ui-border p-0.5 rounded-full gap-0"
+            className="flex items-center border border-border p-0.5 rounded-full gap-0"
             aria-label={t('theme')}
         >
             {THEMES.map((entry) => (
@@ -64,7 +60,7 @@ export const ThemeSelector: FC = () => {
                     key={entry.value}
                     value={entry.value}
                     aria-label={t(entry.translationKey)}
-                    className="grid place-items-center w-9 h-9 rounded-full ui-text hover:ui-text-hover data-[pressed]:ui-surface-muted data-[pressed]:ui-text outline-none transition-colors"
+                    className="grid place-items-center w-9 h-9 rounded-full text-foreground hover:text-muted-foreground data-[pressed]:bg-accent data-[pressed]:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
                 >
                     {entry.icon}
                 </Toggle>

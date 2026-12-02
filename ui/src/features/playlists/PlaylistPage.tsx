@@ -41,22 +41,24 @@ export const PlaylistPage = () => {
 
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 className="text-xl font-semibold ui-text">{t('playlists')}</h2>
-                    <div className="text-sm ui-text-muted">{t('playlist-page-description')}</div>
+                    <h2 className="text-xl font-semibold text-foreground">{t('playlists')}</h2>
+                    <div className="text-sm text-muted-foreground">{t('playlist-page-description')}</div>
                 </div>
                 <CustomButtonPrimary className="flex items-center" onClick={openCreate}>
-                    <Plus size={16} className="mr-1" aria-hidden="true" />
+                    <Plus size={16} aria-hidden="true" />
                     {t('add-new')}
                 </CustomButtonPrimary>
             </div>
 
             {playlistsQuery.isLoading && (
-                <div className="rounded-xl border ui-border p-6 ui-text-muted">{t('loading-playlists')}</div>
+                <div className="rounded-xl border border-border p-6 text-muted-foreground">
+                    {t('loading-playlists')}
+                </div>
             )}
 
             {playlistsQuery.isSuccess && playlists.length === 0 && (
-                <div className="rounded-xl border border-dashed ui-border p-8 text-center">
-                    <div className="ui-text-muted">{t('no-playlists-yet')}</div>
+                <div className="rounded-xl border border-dashed border-border p-8 text-center">
+                    <div className="text-muted-foreground">{t('no-playlists-yet')}</div>
                     <CustomButtonSecondary className="mt-4" onClick={openCreate}>
                         {t('create-playlist')}
                     </CustomButtonSecondary>

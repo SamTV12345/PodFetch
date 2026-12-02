@@ -18,7 +18,7 @@ export const PlayerVolumeSlider = () => {
                 onValueChange={(value) => setVolume(Number(value))}
             />
             {/* Fixed width, so nothing shifts when the volume changes. */}
-            <span className="inline-block text-xs ui-text w-16">{volume}%</span>
+            <span className="inline-block text-xs text-foreground w-16">{volume}%</span>
         </div>
     )
 }

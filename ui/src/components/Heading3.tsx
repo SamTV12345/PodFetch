@@ -6,5 +6,5 @@ type Heading3Props = {
 }
 
 export const Heading3: FC<Heading3Props> = ({ children, className = '' }) => {
-    return <h3 className={`font-bold leading-tight! ui-text ${className}`}>{children}</h3>
+    return <h3 className={`font-bold leading-tight! text-foreground ${className}`}>{children}</h3>
 }

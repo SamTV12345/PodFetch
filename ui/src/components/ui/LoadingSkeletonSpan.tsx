@@ -10,7 +10,7 @@ type LoadingSkeletonProps = {
 
 export const LoadingSkeletonSpan: FC<LoadingSkeletonProps> = ({ loading, text, height, width }) => {
     return (
-        <span className="ui-text-muted">
+        <span className="text-muted-foreground">
             {loading === true ? <Skeleton style={{ height: height ?? '100%', width: width ?? '100%' }} /> : text}
         </span>
     )

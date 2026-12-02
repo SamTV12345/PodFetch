@@ -22,11 +22,11 @@ export const ErrorScreen = ({ error, homeHref }: ErrorScreenProps) => {
     const details = error instanceof Error ? error.message : String(error)
 
     return (
-        <div role="alert" className="mx-auto max-w-xl px-6 py-16 ui-text">
+        <div role="alert" className="mx-auto max-w-xl px-6 py-16 text-foreground">
             <h1 className="text-2xl font-semibold mb-3">
                 {t(outdated ? 'error-page-outdated-title' : 'error-page-title')}
             </h1>
-            <p className="ui-text-muted mb-6">
+            <p className="text-muted-foreground mb-6">
                 {t(outdated ? 'error-page-outdated-description' : 'error-page-description')}
             </p>
             <div className="flex flex-wrap gap-3 mb-8">
@@ -38,7 +38,7 @@ export const ErrorScreen = ({ error, homeHref }: ErrorScreenProps) => {
                 )}
             </div>
             {!outdated && (
-                <details className="text-xs ui-text-muted">
+                <details className="text-xs text-muted-foreground">
                     <summary className="cursor-pointer">{t('error-page-details')}</summary>
                     <pre className="mt-2 whitespace-pre-wrap break-words">{details}</pre>
                 </details>

@@ -1,5 +1,5 @@
 import { Plus, Search } from 'lucide-react'
-import { type FC, useMemo, useState } from 'react'
+import { type FC, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CustomButtonSecondary } from '@/components/CustomButtonSecondary'
 import { CustomInput } from '@/components/CustomInput'
@@ -7,7 +7,7 @@ import { Spinner } from '@/components/Spinner'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { $api } from '@/lib/http'
 import type { AddTypes } from './AddTypes'
-import type { AgnosticPodcastDataModel } from './PodcastAddModel'
+import { type DirectoryPodcast, toDirectoryPodcasts } from './directorySearch'
 import { useAddPodcast } from './useAddPodcast'
 
 type ProviderImportComponent = {
@@ -34,28 +34,9 @@ export const ProviderImportComponent: FC<ProviderImportComponent> = ({ selectedS
         { enabled: debouncedSearchText.length > 0 },
     )
 
-    const searchedPodcasts = useMemo((): AgnosticPodcastDataModel[] | undefined => {
-        const v = searchQuery.data
-        if (v && 'resultCount' in v) {
-            return v.results.map((podcast) => ({
-                title: podcast.collectionName ?? '',
-                artist: podcast.artistName ?? '',
-                id: podcast.trackId ?? 0,
-                imageUrl: podcast.artworkUrl600 ?? '',
-            }))
-        }
-        if (v && 'feeds' in v) {
-            return v.feeds.map((podcast) => ({
-                title: podcast.title ?? '',
-                artist: podcast.author ?? '',
-                id: podcast.id ?? 0,
-                imageUrl: podcast.artwork ?? '',
-            }))
-        }
-        return undefined
-    }, [searchQuery.data])
+    const searchedPodcasts = toDirectoryPodcasts(searchQuery.data)
 
-    const addPodcast = (podcast: AgnosticPodcastDataModel) => {
+    const addPodcast = (podcast: DirectoryPodcast) => {
         addFromDirectory(selectedSearchType === 'itunes' ? 'itunes' : 'podindex', podcast.id, podcast.title)
             .then(() => onClose?.())
             .catch(() => {
@@ -69,12 +50,13 @@ export const ProviderImportComponent: FC<ProviderImportComponent> = ({ selectedS
                 <CustomInput
                     type="text"
                     value={searchText}
+                    aria-label={t('search-podcast')}
                     placeholder={t('search-podcast')}
                     className="pl-10 w-full"
                     onChange={(v) => setSearchText(v.target.value)}
                 />
 
-                <Search size={16} className="absolute left-2 top-2.5 ui-input-icon" />
+                <Search size={16} className="absolute left-2 top-2.5 text-muted-foreground" aria-hidden="true" />
             </span>
 
             {searchQuery.isFetching ? (
@@ -88,17 +70,18 @@ export const ProviderImportComponent: FC<ProviderImportComponent> = ({ selectedS
                             return (
                                 <li key={podcast.id} className="flex gap-4 items-center">
                                     <div className="flex-1 flex flex-col gap-1">
-                                        <span className="font-bold leading-tight ui-text">{podcast.title}</span>
-                                        <span className="leading-tight text-sm ui-text-muted">{podcast.artist}</span>
+                                        <span className="font-bold leading-tight text-foreground">{podcast.title}</span>
+                                        <span className="leading-tight text-sm text-muted-foreground">
+                                            {podcast.artist}
+                                        </span>
                                     </div>
                                     <div>
                                         <CustomButtonSecondary
                                             className="flex"
-                                            onClick={() => {
-                                                addPodcast(podcast)
-                                            }}
+                                            aria-label={`${t('add')}: ${podcast.title}`}
+                                            onClick={() => addPodcast(podcast)}
                                         >
-                                            <Plus size={16} />
+                                            <Plus size={16} aria-hidden="true" />
                                         </CustomButtonSecondary>
                                     </div>
                                 </li>

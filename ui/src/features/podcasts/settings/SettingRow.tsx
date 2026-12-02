@@ -13,10 +13,10 @@ type SettingRowProps = {
 /** A label (with optional help) and its control, as one row of the settings grid. */
 export const SettingRow: FC<SettingRowProps> = ({ id, label, help, children }) => (
     <>
-        <label className="col-span-2 ui-text" htmlFor={id}>
-            {label}
+        <span className="col-span-2 text-foreground">
+            <label htmlFor={id}>{label}</label>
             {help && <SettingsInfoIcon headerKey={help.headerKey} textKey={help.textKey} />}
-        </label>
+        </span>
         {children}
     </>
 )

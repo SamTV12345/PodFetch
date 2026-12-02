@@ -50,9 +50,9 @@ export const PlayerProgressBar = ({ className }: { className?: string }) => {
 
     return (
         <div className="flex items-center gap-3">
-            <span className={cn('text-xs text-right ui-text w-12', className)}>{current}</span>
+            <span className={cn('text-xs text-right text-foreground w-12', className)}>{current}</span>
             <div
-                className="grow ui-slider-surface cursor-pointer h-1 touch-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--ring)"
+                className="grow bg-border cursor-pointer h-1 touch-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                 role="slider"
                 tabIndex={0}
                 aria-label={t('playback-position')}
@@ -66,11 +66,11 @@ export const PlayerProgressBar = ({ className }: { className?: string }) => {
                 onPointerCancel={() => setDragPercentage(null)}
                 onKeyDown={onKeyDown}
             >
-                <div className="relative ui-slider-fill h-1" style={{ width: `${percentage}%` }}>
-                    <span className="absolute -right-1 -top-1 ui-slider-fill h-3 w-3 rounded-full cursor-grab active:cursor-grabbing" />
+                <div className="relative bg-primary h-1" style={{ width: `${percentage}%` }}>
+                    <span className="absolute -right-1 -top-1 bg-primary h-3 w-3 rounded-full cursor-grab active:cursor-grabbing" />
                 </div>
             </div>
-            <span className={cn('text-xs ui-text w-12', className)}>{total}</span>
+            <span className={cn('text-xs text-foreground w-12', className)}>{total}</span>
         </div>
     )
 }

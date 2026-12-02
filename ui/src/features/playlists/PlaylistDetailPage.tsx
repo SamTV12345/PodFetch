@@ -35,12 +35,12 @@ export const PlaylistDetailPage = () => {
                 episode={infoEpisode}
             />
 
-            <div className="mb-6 rounded-xl border ui-border p-4">
+            <div className="mb-6 rounded-xl border border-border p-4">
                 <Heading2 className="mb-2">{playlist.name}</Heading2>
-                <div className="text-sm ui-text-muted">{t('item_other', { count: items.length })}</div>
+                <div className="text-sm text-muted-foreground">{t('item_other', { count: items.length })}</div>
                 <div className="mt-4 flex flex-wrap items-center gap-2">
                     <CustomButtonPrimary onClick={() => playList(items, 0)} disabled={items.length === 0}>
-                        <Play size={16} fill="currentColor" className="mr-1" aria-hidden="true" />
+                        <Play size={16} fill="currentColor" aria-hidden="true" />
                         {t('play-all')}
                     </CustomButtonPrimary>
                     <CustomButtonSecondary onClick={() => playList(items, 0, 'start')} disabled={items.length === 0}>
@@ -56,7 +56,7 @@ export const PlaylistDetailPage = () => {
                     <EpisodeRow episode={episode} list={items} index={index} onShowInfo={setInfoEpisode} />
                     <button
                         type="button"
-                        className="absolute right-0 top-0 text-xs ui-text-accent hover:ui-text-accent-hover"
+                        className="absolute right-0 top-0 text-xs text-foreground hover:text-foreground/70"
                         onClick={() => playList(items, index)}
                     >
                         {t('play-from-here')}

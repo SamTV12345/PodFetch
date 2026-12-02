@@ -59,7 +59,7 @@ export const EpisodeRow: FC<EpisodeRowProps> = ({ episode, list, index, onShowIn
                 alt=""
                 className="
                     hidden xs:block col-start-1 col-end-2 row-start-1 row-end-4
-                    self-center rounded-lg w-32 transition-shadow group-hover:shadow-[0_4px_32px_rgba(0,0,0,0.3)]
+                    self-center rounded-lg w-32 transition-shadow group-hover:shadow-lifted
                 "
             />
 
@@ -69,8 +69,8 @@ export const EpisodeRow: FC<EpisodeRowProps> = ({ episode, list, index, onShowIn
                     self-center grid grid-cols-[7rem_1fr_3fr] gap-x-4 items-center
                 "
             >
-                <span className="text-sm ui-text-muted">{formatTime(podcastEpisode.date_of_recording)}</span>
-                <span className="text-sm ui-text-muted">
+                <span className="text-sm text-muted-foreground">{formatTime(podcastEpisode.date_of_recording)}</span>
+                <span className="text-sm text-muted-foreground">
                     {podcastHistoryItem
                         ? t('podcast-episode-played', { percentage: `${Math.round(played * 100)}%` })
                         : t('not-yet-played')}
@@ -80,7 +80,7 @@ export const EpisodeRow: FC<EpisodeRowProps> = ({ episode, list, index, onShowIn
                     <IconButton
                         label={t('download-to-server')}
                         disabled={podcastEpisode.status}
-                        className="ui-icon hover:ui-icon-hover disabled:opacity-100 disabled:cursor-auto"
+                        className="text-muted-foreground hover:text-foreground disabled:opacity-100 disabled:cursor-auto"
                         onClick={() => downloadToServer().catch(ignore)}
                     >
                         <CloudDownload
@@ -91,7 +91,7 @@ export const EpisodeRow: FC<EpisodeRowProps> = ({ episode, list, index, onShowIn
                     </IconButton>
                     <IconButton
                         label={t('mark-as-played')}
-                        className="ui-icon hover:ui-icon-hover active:scale-95"
+                        className="text-muted-foreground hover:text-foreground active:scale-95"
                         onClick={markAsPlayed}
                     >
                         <Check size={20} aria-hidden="true" />
@@ -102,7 +102,7 @@ export const EpisodeRow: FC<EpisodeRowProps> = ({ episode, list, index, onShowIn
                     <IconButton
                         label={t(podcastEpisode.favored ? 'remove-from-favorites' : 'add-to-favorites')}
                         aria-pressed={!!podcastEpisode.favored}
-                        className="ui-text"
+                        className="text-foreground"
                         onClick={() => toggleFavorite().catch(ignore)}
                     >
                         <Heart
@@ -118,8 +118,8 @@ export const EpisodeRow: FC<EpisodeRowProps> = ({ episode, list, index, onShowIn
                 type="button"
                 className="
                     col-start-1 col-end-2 row-start-2 row-end-3 xs:col-start-2 xs:col-end-3
-                    text-left cursor-pointer font-bold leading-tight ui-text transition-color group-hover:ui-text-hover
-                    focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring) rounded-sm
+                    text-left cursor-pointer font-bold leading-tight text-foreground transition-color group-hover:text-muted-foreground
+                    focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring rounded-sm
                 "
                 onClick={showInfo}
             >
@@ -129,7 +129,7 @@ export const EpisodeRow: FC<EpisodeRowProps> = ({ episode, list, index, onShowIn
             <SafeHtml
                 className="
                     line-clamp-3 col-start-1 col-end-3 row-start-3 row-end-4 xs:col-start-2 xs:col-end-3
-                    leading-[1.75] text-sm ui-text transition-color group-hover:ui-text-hover cursor-pointer
+                    leading-[1.75] text-sm text-foreground transition-color group-hover:text-muted-foreground cursor-pointer
                 "
                 onClick={showInfo}
                 html={podcastEpisode.description}
@@ -139,8 +139,8 @@ export const EpisodeRow: FC<EpisodeRowProps> = ({ episode, list, index, onShowIn
                 label={t('play')}
                 className={cn(
                     'col-start-2 col-end-3 row-start-2 row-end-3 xs:col-start-3 xs:col-end-4 xs:row-start-1 xs:row-end-4',
-                    'self-center ui-text hover:ui-text-hover active:scale-90',
-                    finished && 'ui-text-muted',
+                    'self-center text-foreground hover:text-muted-foreground active:scale-90',
+                    finished && 'text-muted-foreground',
                 )}
                 onClick={() => void playList(list, index)}
             >

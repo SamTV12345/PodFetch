@@ -50,7 +50,7 @@ export const Login = () => {
                     <CredentialFields value={credentials} onChange={setCredentials} purpose="sign-in" />
                     <div className="flex items-center">
                         <CustomCheckbox id="remember" name="rememberMe" value={rememberMe} onChange={setRememberMe} />
-                        <label className="ml-2 text-sm ui-text-muted" htmlFor="remember">
+                        <label className="ml-2 text-sm text-muted-foreground" htmlFor="remember">
                             {t('remember-me')}
                         </label>
                     </div>

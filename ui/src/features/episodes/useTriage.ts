@@ -1,0 +1,64 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { client } from '@/lib/http'
+import { getKey } from '@/lib/queryKeys'
+import { enqueueSnackbar } from '@/lib/toast'
+import { type EpisodeWithHistory, removeFromTriageList } from './api'
+
+type TriageStatus = 'queued' | 'dismissed' | 'archived'
+
+const DONE_MESSAGE: Record<TriageStatus, string> = {
+    queued: 'episode-queued',
+    dismissed: 'episode-dismissed',
+    archived: 'episode-archived',
+}
+
+const WAITING_LIST_KEY = getKey('/api/v1/episodes/waiting-list')
+
+/**
+ * Moves an episode out of the inbox or the waiting list: queued (to the
+ * waiting list), archived or dismissed. It leaves the list it was in right
+ * away; the list it goes to loads fresh.
+ */
+export const useTriage = (from: 'inbox' | 'waiting-list') => {
+    const { t } = useTranslation()
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: ({ item, status }: { item: EpisodeWithHistory; status: TriageStatus }) =>
+            client.PUT('/api/v1/episodes/{id}/triage', {
+                params: { path: { id: item.podcastEpisode.id } },
+                body: { status },
+            }),
+        onSuccess: (_data, { item, status }) => {
+            const episodeId = item.podcastEpisode.id
+            if (from === 'inbox') {
+                removeFromTriageList(queryClient, '/api/v1/episodes/inbox', episodeId)
+            } else {
+                queryClient.setQueryData<EpisodeWithHistory[]>(WAITING_LIST_KEY, (list) =>
+                    list?.filter((queued) => queued.podcastEpisode.id !== episodeId),
+                )
+            }
+            if (status === 'queued') {
+                void queryClient.invalidateQueries({ queryKey: WAITING_LIST_KEY })
+            }
+            if (status === 'archived') {
+                void queryClient.invalidateQueries({ queryKey: getKey('/api/v1/episodes/archive') })
+            }
+            enqueueSnackbar(t(DONE_MESSAGE[status]), { variant: 'success' })
+        },
+    })
+}
+
+export const useClearInbox = () => {
+    const { t } = useTranslation()
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: () => client.POST('/api/v1/episodes/inbox/clear'),
+        onSuccess: () => {
+            removeFromTriageList(queryClient, '/api/v1/episodes/inbox', 'all')
+            enqueueSnackbar(t('inbox-cleared'), { variant: 'success' })
+        },
+    })
+}

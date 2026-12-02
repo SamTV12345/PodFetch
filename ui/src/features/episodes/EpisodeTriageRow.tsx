@@ -35,7 +35,7 @@ export const EpisodeTriageRow: FC<EpisodeTriageRowProps> = ({ item, onQueue, onD
     }
 
     return (
-        <div className="flex items-start gap-4 group mb-6 border-b ui-border pb-6 last:border-b-0">
+        <div className="flex items-start gap-4 group mb-6 border-b border-border pb-6 last:border-b-0">
             {/* Thumbnail */}
             <img
                 src={episode.local_image_url}
@@ -46,16 +46,18 @@ export const EpisodeTriageRow: FC<EpisodeTriageRowProps> = ({ item, onQueue, onD
             {/* Main content — `min-w-0` lets long titles/descriptions wrap and
                 truncate instead of forcing the row wider than the viewport. */}
             <div className="flex-1 min-w-0">
-                <span className="block text-xs ui-text-muted mb-1">{formatTime(episode.date_of_recording)}</span>
-                <span className="block font-bold leading-tight ui-text break-words group-hover:ui-text-hover">
+                <span className="block text-xs text-muted-foreground mb-1">
+                    {formatTime(episode.date_of_recording)}
+                </span>
+                <span className="block font-bold leading-tight text-foreground break-words group-hover:text-muted-foreground">
                     {episode.name}
                 </span>
                 <SafeHtml
-                    className="mt-1 line-clamp-2 overflow-hidden text-sm ui-text-muted break-words"
+                    className="mt-1 line-clamp-2 overflow-hidden text-sm text-muted-foreground break-words"
                     html={episode.description}
                 />
                 {history?.total && history.position ? (
-                    <div className="mt-2 max-w-md ui-bg-foreground h-1 rounded-full overflow-hidden">
+                    <div className="mt-2 max-w-md bg-border h-1 rounded-full overflow-hidden">
                         <div className="bg-primary h-1 rounded-full" style={{ width: `${playPercentage}%` }} />
                     </div>
                 ) : null}
@@ -65,7 +67,7 @@ export const EpisodeTriageRow: FC<EpisodeTriageRowProps> = ({ item, onQueue, onD
             <div className="flex items-center gap-3 shrink-0 self-center">
                 <IconButton
                     label={t('play')}
-                    className="cursor-pointer ui-text hover:ui-text-hover active:scale-90"
+                    className="cursor-pointer text-foreground hover:text-muted-foreground active:scale-90"
                     onClick={(e) => {
                         e.stopPropagation()
                         void play()
@@ -76,7 +78,7 @@ export const EpisodeTriageRow: FC<EpisodeTriageRowProps> = ({ item, onQueue, onD
                 {onQueue && (
                     <IconButton
                         label={t('triage-queue')}
-                        className="cursor-pointer ui-icon hover:ui-icon-hover active:scale-90"
+                        className="cursor-pointer text-muted-foreground hover:text-foreground active:scale-90"
                         onClick={(e) => {
                             e.stopPropagation()
                             onQueue()
@@ -88,7 +90,7 @@ export const EpisodeTriageRow: FC<EpisodeTriageRowProps> = ({ item, onQueue, onD
                 {onArchive && (
                     <IconButton
                         label={t('triage-archive')}
-                        className="cursor-pointer ui-icon hover:ui-icon-hover active:scale-90"
+                        className="cursor-pointer text-muted-foreground hover:text-foreground active:scale-90"
                         onClick={(e) => {
                             e.stopPropagation()
                             onArchive()
@@ -100,7 +102,7 @@ export const EpisodeTriageRow: FC<EpisodeTriageRowProps> = ({ item, onQueue, onD
                 {onDismiss && (
                     <IconButton
                         label={t('triage-dismiss')}
-                        className="cursor-pointer ui-icon hover:ui-icon-hover active:scale-90"
+                        className="cursor-pointer text-muted-foreground hover:text-foreground active:scale-90"
                         onClick={(e) => {
                             e.stopPropagation()
                             onDismiss()

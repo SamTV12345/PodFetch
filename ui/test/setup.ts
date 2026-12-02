@@ -29,3 +29,6 @@ afterEach(() => {
 })
 
 afterAll(() => server.close())
+
+// jsdom does not lay out, so it has no scrolling either.
+Element.prototype.scrollIntoView ??= () => {}

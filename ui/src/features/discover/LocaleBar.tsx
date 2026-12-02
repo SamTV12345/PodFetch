@@ -38,9 +38,9 @@ const LocaleForm: FC<{ country: string; language: string }> = (saved) => {
     const dirty = country !== saved.country || language !== saved.language
 
     return (
-        <div className="ui-surface rounded-xl p-4 mt-4 flex flex-wrap items-center gap-3">
-            <span className="text-sm ui-text-muted">{t('discover-locale-hint')}</span>
-            <label className="text-sm ui-text-muted" htmlFor="for-you-country">
+        <div className="bg-background rounded-xl p-4 mt-4 flex flex-wrap items-center gap-3">
+            <span className="text-sm text-muted-foreground">{t('discover-locale-hint')}</span>
+            <label className="text-sm text-muted-foreground" htmlFor="for-you-country">
                 {t('discover-country')}
             </label>
             <CustomSelect
@@ -50,7 +50,7 @@ const LocaleForm: FC<{ country: string; language: string }> = (saved) => {
                 onChange={setCountry}
                 placeholder={t('discover-country')}
             />
-            <label className="text-sm ui-text-muted" htmlFor="for-you-language">
+            <label className="text-sm text-muted-foreground" htmlFor="for-you-language">
                 {t('discover-language')}
             </label>
             <CustomSelect

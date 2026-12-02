@@ -70,8 +70,8 @@ const TranscriptSearchResults = ({ query }: { query: string }) => {
     if (!search.data || search.data.length === 0) {
         return (
             <div className="grid place-items-center py-4">
-                <span className="p-3 ui-text-muted">
-                    {t('no-results-found-for')} "<span className="ui-text">{query}</span>"
+                <span className="p-3 text-muted-foreground">
+                    {t('no-results-found-for')} "<span className="text-foreground">{query}</span>"
                 </span>
             </div>
         )
@@ -84,16 +84,18 @@ const TranscriptSearchResults = ({ query }: { query: string }) => {
                     {/* Thumbnail */}
                     <img
                         alt={group.episode.name}
-                        className="hidden xs:block shrink-0 rounded-lg w-32 h-32 object-cover transition-shadow group-hover:shadow-[0_4px_32px_rgba(0,0,0,0.3)]"
+                        className="hidden xs:block shrink-0 rounded-lg w-32 h-32 object-cover transition-shadow group-hover:shadow-lifted"
                         src={group.episode.image_url}
                     />
 
                     {/* Information */}
                     <div className="flex min-w-0 flex-col gap-2">
-                        <span className="text-sm ui-text-muted">{formatTime(group.episode.date_of_recording)}</span>
+                        <span className="text-sm text-muted-foreground">
+                            {formatTime(group.episode.date_of_recording)}
+                        </span>
                         <button
                             type="button"
-                            className="text-left font-bold leading-tight ui-text cursor-pointer transition-color hover:ui-text-hover break-words [overflow-wrap:anywhere] rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring)"
+                            className="text-left font-bold leading-tight text-foreground cursor-pointer transition-color hover:text-muted-foreground break-words [overflow-wrap:anywhere] rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                             onClick={() => playEpisodeAt(group.episode, group.hits[0]?.startMs)}
                         >
                             {group.episode.name}
@@ -102,18 +104,18 @@ const TranscriptSearchResults = ({ query }: { query: string }) => {
                         {group.hits.slice(0, 3).map((hit) => (
                             <button
                                 type="button"
-                                className="flex items-baseline gap-2 cursor-pointer text-left rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring)"
+                                className="flex items-baseline gap-2 cursor-pointer text-left rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                 key={hit.transcriptId + (hit.startMs ?? '') + hit.snippet}
                                 onClick={() => playEpisodeAt(group.episode, hit.startMs)}
                             >
                                 {hit.startMs != null && (
-                                    <span className="shrink-0 rounded px-1.5 py-0.5 text-xs tabular-nums ui-bg-foreground ui-text-muted">
+                                    <span className="shrink-0 rounded px-1.5 py-0.5 text-xs tabular-nums bg-muted text-muted-foreground">
                                         {formatTimestamp(hit.startMs)}
                                     </span>
                                 )}
                                 <SafeHtml
                                     as="span"
-                                    className="text-sm ui-text break-words [overflow-wrap:anywhere] [&_b]:ui-text-accent"
+                                    className="text-sm text-foreground break-words [overflow-wrap:anywhere] [&_b]:text-foreground"
                                     html={hit.snippet}
                                     sanitize={snippetToSafeHtml}
                                 />
@@ -133,14 +135,24 @@ export const EpisodeSearchPage = () => {
     const debouncedTranscriptQuery = useDebouncedValue(transcriptSearchText.trim(), 500)
 
     const modeButtonClass = (buttonMode: SearchMode) =>
-        `px-4 py-2 text-sm cursor-pointer transition-colors ${mode === buttonMode ? 'ui-bg-accent ui-text-inverse' : 'ui-text hover:ui-text-hover'}`
+        `px-4 py-2 text-sm cursor-pointer transition-colors ${mode === buttonMode ? 'bg-foreground text-background' : 'text-foreground hover:text-muted-foreground'}`
 
     const segmentedControl = (
-        <div className="inline-flex rounded-lg border ui-border mb-6 overflow-hidden">
-            <button className={modeButtonClass('metadata')} onClick={() => setMode('metadata')} type="button">
+        <div className="inline-flex rounded-lg border border-border mb-6 overflow-hidden">
+            <button
+                className={modeButtonClass('metadata')}
+                aria-pressed={mode === 'metadata'}
+                onClick={() => setMode('metadata')}
+                type="button"
+            >
                 {t('search-in-metadata')}
             </button>
-            <button className={modeButtonClass('transcripts')} onClick={() => setMode('transcripts')} type="button">
+            <button
+                className={modeButtonClass('transcripts')}
+                aria-pressed={mode === 'transcripts'}
+                onClick={() => setMode('transcripts')}
+                type="button"
+            >
                 {t('search-in-transcripts')}
             </button>
         </div>
@@ -160,13 +172,14 @@ export const EpisodeSearchPage = () => {
                         <CustomInput
                             className="pl-10 w-full"
                             id="transcript-search-input"
+                            aria-label={t('search-in-transcripts')}
                             onChange={(v) => setTranscriptSearchText(v.target.value)}
                             placeholder={t('search-in-transcripts')}
                             type="text"
                             value={transcriptSearchText}
                         />
 
-                        <Search size={16} className="absolute left-2 ui-input-icon" />
+                        <Search size={16} className="absolute left-2 text-muted-foreground" aria-hidden="true" />
                     </div>
 
                     <TranscriptSearchResults query={debouncedTranscriptQuery} />

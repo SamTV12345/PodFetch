@@ -28,7 +28,7 @@ export const VolumeIcon: FC<VolumeProps> = ({ max, volume }) => {
         <IconButton
             label={t(muted ? 'unmute' : 'mute')}
             aria-pressed={muted}
-            className="ui-text hover:ui-text-hover"
+            className="text-foreground hover:text-muted-foreground"
             onClick={toggleMuted}
         >
             <Icon size={ICON_SIZE} aria-hidden="true" />

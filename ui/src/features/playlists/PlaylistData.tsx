@@ -10,11 +10,11 @@ export const PlaylistData = ({ name, onNameChange }: PlaylistDataProps) => {
     const { t } = useTranslation()
 
     return (
-        <div className="mb-6 rounded-xl border ui-border p-4">
-            <div className="mb-3 text-sm ui-text-muted">{t('playlist-name-description')}</div>
+        <div className="mb-6 rounded-xl border border-border p-4">
+            <div className="mb-3 text-sm text-muted-foreground">{t('playlist-name-description')}</div>
             <div className="grid grid-cols-1 xs:grid-cols-[1fr_auto] items-center gap-2 xs:gap-6">
                 <fieldset className="xs:contents mb-4">
-                    <label className="ml-2 text-sm ui-text-muted" htmlFor="playlist-name">
+                    <label className="ml-2 text-sm text-muted-foreground" htmlFor="playlist-name">
                         {t('playlist-name')}
                     </label>
 
@@ -22,7 +22,7 @@ export const PlaylistData = ({ name, onNameChange }: PlaylistDataProps) => {
                         <div className="flex">
                             <CustomInput
                                 id="playlist-name"
-                                className="ui-border border-2"
+                                className="border-border border-2"
                                 onChange={(e) => onNameChange(e.target.value)}
                                 value={name}
                             />

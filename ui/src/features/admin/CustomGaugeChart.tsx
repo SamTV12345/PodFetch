@@ -1,5 +1,6 @@
 import { type FC, useId, useMemo } from 'react'
 import { Cell, Pie, PieChart, Tooltip } from 'recharts'
+import { formatBytes } from '@/lib/bytes'
 
 interface CustomGaugeChartProps {
     fill?: string | string[]
@@ -9,12 +10,9 @@ interface CustomGaugeChartProps {
     value: number
 }
 
-const GIGABYTE = 1e9
-const TERABYTE = 1e12
-
 function formatLabel(value: number, unit?: 'capacity' | 'percent') {
     if (unit === 'capacity') {
-        return value > TERABYTE ? `${(value / TERABYTE).toFixed(2)} TB` : `${(value / GIGABYTE).toFixed(2)} GB`
+        return formatBytes(value)
     }
     if (unit === 'percent') {
         return `${value.toFixed(2)} %`
@@ -34,7 +32,7 @@ function formatLabel(value: number, unit?: 'capacity' | 'percent') {
  */
 export const CustomGaugeChart: FC<CustomGaugeChartProps> = ({ fill, labels, labelUnit, max, value }) => {
     const gradientId = useId()
-    const sliderBg = 'var(--slider-bg-color)'
+    const sliderBg = 'var(--border)'
     const data = useMemo(
         () => [
             { name: labels?.[0] ?? 'used', value },
@@ -43,7 +41,7 @@ export const CustomGaugeChart: FC<CustomGaugeChartProps> = ({ fill, labels, labe
         [labels, value, max],
     )
 
-    const usedFill = Array.isArray(fill) ? `url(#${gradientId})` : (fill ?? 'var(--accent-color)')
+    const usedFill = Array.isArray(fill) ? `url(#${gradientId})` : (fill ?? 'var(--foreground)')
     const percent = max > 0 ? Math.round((value / max) * 100) : 0
 
     return (
@@ -71,7 +69,7 @@ export const CustomGaugeChart: FC<CustomGaugeChartProps> = ({ fill, labels, labe
                     startAngle={210}
                     endAngle={-30}
                     paddingAngle={0}
-                    stroke="var(--bg-color)"
+                    stroke="var(--background)"
                     cornerRadius={16}
                     isAnimationActive={false}
                 >
@@ -88,7 +86,7 @@ export const CustomGaugeChart: FC<CustomGaugeChartProps> = ({ fill, labels, labe
                         color: 'var(--popover-foreground)',
                         border: '1px solid var(--border)',
                         borderRadius: '0.5rem',
-                        boxShadow: '0 4px 16px rgba(0, 0, 0, var(--shadow-opacity))',
+                        boxShadow: 'var(--shadow-raised)',
                         padding: '0.5rem 0.75rem',
                     }}
                     itemStyle={{
@@ -104,7 +102,7 @@ export const CustomGaugeChart: FC<CustomGaugeChartProps> = ({ fill, labels, labe
                 even where the label overlaps. -z-10 alone (without parent
                 isolation) used to leak the label behind <body>, hence the
                 "Prozent ist verschwunden" report. */}
-            <span className="pointer-events-none flex items-center justify-center absolute inset-0 pl-2 pt-6 text-4xl xs:text-3xl sm:text-4xl md:text-3xl ui-text -z-10">
+            <span className="pointer-events-none flex items-center justify-center absolute inset-0 pl-2 pt-6 text-4xl xs:text-3xl sm:text-4xl md:text-3xl text-foreground -z-10">
                 {percent}%
             </span>
         </div>

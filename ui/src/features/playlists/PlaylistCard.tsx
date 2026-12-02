@@ -14,15 +14,15 @@ export const PlaylistCard = ({ playlist, onEdit, onDelete }: PlaylistCardProps) 
     const { t } = useTranslation()
 
     return (
-        <div className="rounded-xl border ui-border ui-surface p-4 shadow-[0_2px_10px_rgba(0,0,0,0.08)]">
+        <div className="rounded-xl border border-border bg-background p-4 shadow-raised">
             <div className="mb-3">
-                <h3 className="line-clamp-1 text-lg font-semibold ui-text">{playlist.name}</h3>
-                <div className="text-xs ui-text-muted">{t('item_other', { count: playlist.items.length })}</div>
+                <h3 className="line-clamp-1 text-lg font-semibold text-foreground">{playlist.name}</h3>
+                <div className="text-xs text-muted-foreground">{t('item_other', { count: playlist.items.length })}</div>
             </div>
             <div className="flex items-center gap-2">
                 <Link
                     to={playlist.id}
-                    className="ui-bg-accent hover:ui-bg-accent-hover rounded-lg px-3 py-2 text-sm leading-none ui-text-inverse transition"
+                    className="bg-foreground hover:bg-foreground/85 rounded-lg px-3 py-2 text-sm leading-none text-background transition"
                 >
                     {t('open')}
                 </Link>
@@ -31,7 +31,7 @@ export const PlaylistCard = ({ playlist, onEdit, onDelete }: PlaylistCardProps) 
                 </CustomButtonSecondary>
                 <button
                     type="button"
-                    className="ml-auto flex items-center text-sm ui-text-danger hover:ui-text-danger-hover"
+                    className="ml-auto flex items-center text-sm text-destructive hover:text-destructive/80"
                     onClick={onDelete}
                 >
                     <Trash2 size={16} className="mr-1" aria-hidden="true" />

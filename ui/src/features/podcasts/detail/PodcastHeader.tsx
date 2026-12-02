@@ -17,8 +17,8 @@ type Podcast = components['schemas']['PodcastDto']
 
 const FeedLink: FC<{ href: string; label: string }> = ({ href, label }) => (
     <a className="flex gap-4 items-center group" target="_blank" rel="noopener noreferrer" href={href}>
-        <Rss size={20} aria-hidden="true" className="ui-icon group-hover:ui-icon-hover" />
-        <span className="ui-text">{label}</span>
+        <Rss size={20} aria-hidden="true" className="text-muted-foreground group-hover:text-foreground" />
+        <span className="text-foreground">{label}</span>
     </a>
 )
 
@@ -71,20 +71,20 @@ export const PodcastHeader: FC<PodcastHeaderProps> = ({ podcast, onlyUnplayed, o
             >
                 <EditableHeading podcastId={podcast.id} initialText={podcast.name} allowedToEdit={isAdmin} />
                 {isAdmin && (
-                    <>
+                    <span className="inline-flex items-center gap-3 align-middle">
                         {refresh.isPending ? (
                             <Loading className="inline-block h-auto w-auto" />
                         ) : (
                             <IconButton
                                 label={t('refresh-podcast-episodes')}
-                                className="inline cursor-pointer align-middle ui-icon hover:ui-icon-hover"
+                                className="inline cursor-pointer align-middle text-muted-foreground hover:text-foreground"
                                 onClick={() => refresh.mutate(path)}
                             >
                                 <RotateCw size={20} aria-hidden="true" />
                             </IconButton>
                         )}
                         <PodcastSettingsModal podcast={podcast} />
-                    </>
+                    </span>
                 )}
             </div>
 
@@ -95,13 +95,11 @@ export const PodcastHeader: FC<PodcastHeaderProps> = ({ podcast, onlyUnplayed, o
                     self-start flex flex-col items-start gap-2
                 "
             >
-                <span className="block ui-text-muted">{podcast.author}</span>
+                <span className="block text-muted-foreground">{podcast.author}</span>
 
                 <div className="flex gap-2">
-                    {[...new Set(podcast.keywords?.split(','))].map((keyword, index) => (
-                        <Chip key={keyword} index={index}>
-                            {keyword}
-                        </Chip>
+                    {[...new Set(podcast.keywords?.split(','))].map((keyword) => (
+                        <Chip key={keyword}>{keyword}</Chip>
                     ))}
                 </div>
 
@@ -110,7 +108,7 @@ export const PodcastHeader: FC<PodcastHeaderProps> = ({ podcast, onlyUnplayed, o
                     <FeedLink href={podcast.rssfeed} label={t('original-rss-feed')} />
                     <div className="flex gap-4 justify-end items-center">
                         <Switcher id="only-unplayed" checked={onlyUnplayed} onChange={onOnlyUnplayedChange} />
-                        <label className="ui-text" htmlFor="only-unplayed">
+                        <label className="text-foreground" htmlFor="only-unplayed">
                             {t('unplayed')}
                         </label>
                     </div>
@@ -126,7 +124,7 @@ export const PodcastHeader: FC<PodcastHeaderProps> = ({ podcast, onlyUnplayed, o
                     flex gap-3 items-center
                 "
             >
-                <label className="text-xs ui-text-muted" htmlFor="podcast-active">
+                <label className="text-xs text-muted-foreground" htmlFor="podcast-active">
                     {t('active')}
                 </label>
                 <Switcher id="podcast-active" checked={podcast.active} onChange={onToggleActive} />

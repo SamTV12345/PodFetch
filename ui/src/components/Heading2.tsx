@@ -7,7 +7,7 @@ type Heading2Props = {
 
 export const Heading2: FC<Heading2Props> = ({ children, className = '' }) => {
     return (
-        <h2 className={`font-heading font-semibold leading-tight! text-xl xs:text-2xl ui-text ${className}`}>
+        <h2 className={`font-heading font-semibold leading-tight! text-xl xs:text-2xl text-foreground ${className}`}>
             {children}
         </h2>
     )

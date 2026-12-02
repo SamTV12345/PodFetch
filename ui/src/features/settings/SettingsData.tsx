@@ -47,7 +47,7 @@ const SettingsForm = ({ initial }: { initial: Setting }) => {
 
     return (
         <form onSubmit={submit}>
-            <div className="grid grid-cols-1 xs:grid-cols-[1fr_auto] items-center gap-2 xs:gap-6 mb-10 ui-text">
+            <div className="grid grid-cols-1 xs:grid-cols-[1fr_auto] items-center gap-2 xs:gap-6 mb-10 text-foreground">
                 <SwitchSetting
                     id="auto-cleanup"
                     checked={settings.autoCleanup}

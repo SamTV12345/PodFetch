@@ -29,8 +29,8 @@ export const SettingsRescan: FC = () => {
     }
 
     return (
-        <div className="flex flex-col gap-6 ui-text">
-            <p className="ui-text-muted">{t('rescan-audio-files-description')}</p>
+        <div className="flex flex-col gap-6 text-foreground">
+            <p className="text-muted-foreground">{t('rescan-audio-files-description')}</p>
 
             <div className="flex flex-col gap-3">
                 {OPTION_KEYS.map((key) => (
@@ -40,13 +40,13 @@ export const SettingsRescan: FC = () => {
                             value={options[key]}
                             onChange={(checked) => setOption(key, checked === true)}
                         />
-                        <label htmlFor={`rescan-${key}`} className="flex gap-1 cursor-pointer">
+                        <label htmlFor={`rescan-${key}`} className="cursor-pointer">
                             {t(`rescan-option-${key}`)}
-                            <SettingsInfoIcon
-                                headerKey={`rescan-option-${key}`}
-                                textKey={`rescan-option-${key}-explanation`}
-                            />
                         </label>
+                        <SettingsInfoIcon
+                            headerKey={`rescan-option-${key}`}
+                            textKey={`rescan-option-${key}-explanation`}
+                        />
                     </div>
                 ))}
             </div>
@@ -54,10 +54,12 @@ export const SettingsRescan: FC = () => {
             <div>
                 <CustomButtonPrimary
                     loading={rescanEpisodesMutation.isPending}
-                    onClick={async () => {
-                        await rescanEpisodesMutation.mutateAsync({ body: options })
-                        enqueueSnackbar(t('rescan-done'), { variant: 'success' })
-                    }}
+                    onClick={() =>
+                        rescanEpisodesMutation.mutate(
+                            { body: options },
+                            { onSuccess: () => enqueueSnackbar(t('rescan-done'), { variant: 'success' }) },
+                        )
+                    }
                 >
                     {t('rescan-audio-files')}
                 </CustomButtonPrimary>

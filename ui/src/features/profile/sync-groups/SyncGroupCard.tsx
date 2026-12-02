@@ -46,12 +46,12 @@ export const SyncGroupCard = ({
     )
 
     return (
-        <section aria-label={title} className="ui-surface rounded-md p-4 flex flex-col gap-3">
+        <section aria-label={title} className="bg-background rounded-md p-4 flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
                 <h3 className="font-semibold">{title}</h3>
                 <button
                     type="button"
-                    className="text-sm underline ui-text-muted hover:ui-text disabled:opacity-50"
+                    className="text-sm underline text-muted-foreground hover:text-foreground disabled:opacity-50"
                     disabled={disabled}
                     onClick={onDissolve}
                 >
@@ -67,7 +67,7 @@ export const SyncGroupCard = ({
                             type="button"
                             title={t('gpodder-sync-group-remove-device')}
                             aria-label={t('gpodder-sync-group-remove-device')}
-                            className="ui-text-muted hover:ui-text disabled:opacity-50 shrink-0"
+                            className="text-muted-foreground hover:text-foreground disabled:opacity-50 shrink-0"
                             disabled={disabled}
                             onClick={() => onRemoveDevice(device.deviceId)}
                         >

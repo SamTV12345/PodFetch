@@ -38,7 +38,7 @@ const CheckboxOption = ({ id, label, checked, onChange }: CheckboxOptionProps) =
     <div className="flex">
         <CustomCheckbox id={id} value={checked} onChange={onChange} />
         {label && (
-            <label className="ml-2 text-sm ui-text-muted" htmlFor={id}>
+            <label className="ml-2 text-sm text-muted-foreground" htmlFor={id}>
                 {label}
             </label>
         )}
@@ -63,7 +63,7 @@ const NamingForm = ({ initial }: { initial: NameSettings }) => {
         <form onSubmit={submit}>
             <div className="grid grid-cols-1 xs:grid-cols-[1fr_auto] items-center gap-2 xs:gap-6 mb-10">
                 <fieldset className="xs:contents mb-4">
-                    <legend className="self-start mb-2 xs:mb-0 ui-text">{t('rename-podcasts')}</legend>
+                    <legend className="self-start mb-2 xs:mb-0 text-foreground">{t('rename-podcasts')}</legend>
                     <div className="flex flex-col gap-2">
                         <CheckboxOption
                             id="use-existing-filenames"
@@ -81,10 +81,12 @@ const NamingForm = ({ initial }: { initial: NameSettings }) => {
                 </fieldset>
 
                 <div className="flex flex-col gap-2 xs:contents mb-4">
-                    <label className="ui-text flex gap-1" htmlFor="colon-replacement">
-                        {t('colon-replacement')}
+                    <span className="flex items-center gap-1">
+                        <label className="text-foreground" htmlFor="colon-replacement">
+                            {t('colon-replacement')}
+                        </label>
                         <SettingsInfoIcon headerKey="colon-replacement" textKey="colon-replacement-explanation" />
-                    </label>
+                    </span>
                     <CustomSelect
                         id="colon-replacement"
                         options={REPLACEMENT_STRATEGIES}
@@ -115,7 +117,7 @@ const NamingForm = ({ initial }: { initial: NameSettings }) => {
                 />
 
                 <fieldset className="xs:contents mb-4">
-                    <legend className="self-start mb-2 xs:mb-0 ui-text">
+                    <legend className="self-start mb-2 xs:mb-0 text-foreground">
                         {t('use-direct-paths')}
                         <SettingsInfoIcon headerKey="use-direct-paths" textKey="use-direct-paths-explanation" />
                     </legend>

@@ -1,201 +1,133 @@
 import { Upload, X } from 'lucide-react'
-import { type FC, useEffect, useRef, useState } from 'react'
+import { type DragEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CustomButtonPrimary } from '@/components/CustomButtonPrimary'
 import { IconButton } from '@/components/IconButton'
-import { type FileItem, readFile } from '@/lib/files'
 import { $api } from '@/lib/http'
-import type { AddTypes } from './AddTypes'
-import useOpmlImport from './opmlImportSlice'
+import { cn } from '@/lib/utils'
+import useOpmlImport, { countFeeds, isImporting } from './opmlImportSlice'
 
-type DragState = 'none' | 'allowed' | 'invalid'
+type OpmlFile = { name: string; content: string }
 
-type OpmlAddProps = {
-    selectedSearchType: AddTypes
+const readOpml = async (file: File): Promise<OpmlFile> => ({ name: file.name, content: await file.text() })
+
+const DropZone = ({ onFile }: { onFile: (file: File) => void }) => {
+    const { t } = useTranslation()
+    const inputRef = useRef<HTMLInputElement>(null)
+    const [dragging, setDragging] = useState(false)
+
+    const drop = (event: DragEvent) => {
+        event.preventDefault()
+        setDragging(false)
+        const file = event.dataTransfer.files[0]
+        if (file) onFile(file)
+    }
+
+    return (
+        <>
+            <button
+                type="button"
+                className={cn(
+                    'flex flex-col justify-center gap-2 border border-dashed border-border cursor-pointer p-4 text-center rounded-lg h-40 w-full hover:bg-field focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                    dragging && 'bg-accent',
+                )}
+                onDragEnter={() => setDragging(true)}
+                onDragLeave={() => setDragging(false)}
+                onDragOver={(event) => {
+                    event.preventDefault()
+                    event.dataTransfer.dropEffect = 'copy'
+                }}
+                onDrop={drop}
+                onClick={() => inputRef.current?.click()}
+            >
+                <Upload size={32} className="text-subtle-foreground mx-auto" aria-hidden="true" />
+                <span className="text-sm text-muted-foreground">{t('drag-here')}</span>
+            </button>
+            <input
+                ref={inputRef}
+                type="file"
+                accept="application/xml, .opml"
+                hidden
+                data-testid="opml-file-input"
+                onChange={(event) => {
+                    const file = event.target.files?.[0]
+                    if (file) onFile(file)
+                }}
+            />
+        </>
+    )
 }
 
-export const OpmlAdd: FC<OpmlAddProps> = () => {
-    const opmlUploading = useOpmlImport((state) => state.inProgress)
-    const progress = useOpmlImport((state) => state.progress)
-    const setInProgress = useOpmlImport((state) => state.setInProgress)
-    const fileInputRef = useRef<HTMLInputElement>(null)
-    const [dragState, setDragState] = useState<DragState>('none')
-    const [files, setFiles] = useState<FileItem[]>([])
-    const [podcastsToUpload, setPodcastsToUpload] = useState<number>(0)
+const ImportProgress = () => {
     const { t } = useTranslation()
-    const uploadOpmlMutation = $api.useMutation('post', '/api/v1/podcasts/opml')
+    const expected = useOpmlImport((state) => state.expected)
+    const done = useOpmlImport((state) => state.results.length)
+    const errors = useOpmlImport((state) => state.errors)
 
-    useEffect(() => {
-        if (podcastsToUpload > 0 && progress.length >= podcastsToUpload) {
-            setInProgress(false)
-        }
-    }, [progress, podcastsToUpload, setInProgress])
+    return (
+        <div className="pt-4 pb-6 w-full text-sm text-foreground">
+            <span className="block text-center">
+                {t('progress')}: {done}/{expected}
+            </span>
+            <div
+                className="bg-border h-2.5 mt-2 rounded-full w-full"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={expected}
+                aria-valuenow={done}
+                aria-label={t('progress')}
+            >
+                <div
+                    className="bg-primary h-2.5 rounded-full"
+                    style={{ width: `${Math.min((done / Math.max(expected, 1)) * 100, 100)}%` }}
+                />
+            </div>
+            {errors.length > 0 && (
+                <ul className="mt-3 text-destructive list-disc pl-5">
+                    {errors.map((error, index) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: the same error can come for several feeds
+                        <li key={index}>{error}</li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    )
+}
 
-    const handleClick = () => {
-        fileInputRef.current?.click()
-    }
+/** Adds the podcasts of an OPML file (e.g. exported from another podcast app). */
+export const OpmlAdd = () => {
+    const { t } = useTranslation()
+    const [file, setFile] = useState<OpmlFile>()
+    const importing = useOpmlImport(isImporting)
+    const finished = useOpmlImport((state) => state.expected > 0 && !isImporting(state))
+    const upload = $api.useMutation('post', '/api/v1/podcasts/opml')
 
-    const handleInputChanged = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0]
-        if (file) {
-            uploadFiles(file)
-        }
-    }
-
-    const uploadFiles = (files: File) => {
-        const fileList: Promise<FileItem>[] = []
-
-        fileList.push(readFile(files))
-
-        Promise.all(fileList).then((e) => {
-            setFiles(e)
-        })
-    }
-
-    const uploadOpml = () => {
-        const file = files[0]
-        if (!file) {
-            return
-        }
-        const content = file.content
-        const count = (content.match(/xmlUrl\s*=/gi) || []).length
-
-        useOpmlImport.getState().setProgress([])
-        useOpmlImport.getState().setMessages([])
-        setPodcastsToUpload(count)
-
-        uploadOpmlMutation.mutate({
-            body: {
-                content,
-            },
-        })
-    }
-
-    const handleDragOver = (e: React.DragEvent) => {
-        e.preventDefault()
-        e.dataTransfer.dropEffect = 'copy'
-    }
-
-    const handleDropColor = () => {
-        switch (dragState) {
-            case 'none':
-                return ''
-            case 'allowed':
-                return 'ui-surface-muted'
-            case 'invalid':
-                return 'border-solid border-red-500'
-        }
-    }
-
-    const handleDrop = (e: React.DragEvent) => {
-        e.preventDefault()
-
-        const fileList: Promise<FileItem>[] = []
-
-        for (const f of e.dataTransfer.files) {
-            fileList.push(readFile(f))
-        }
-
-        Promise.all(fileList).then((e) => {
-            setFiles(e)
-        })
-
-        setDragState('none')
+    const startImport = () => {
+        if (!file) return
+        useOpmlImport.getState().start(countFeeds(file.content))
+        upload.mutate({ body: { content: file.content } })
     }
 
     return (
         <div className="flex flex-col gap-4 items-end">
-            {
-                /* Default state */
-                files.length === 0 && (
-                    <>
-                        <button
-                            type="button"
-                            className={`flex flex-col justify-center gap-2 border border-dashed ui-border cursor-pointer p-4 text-center rounded-lg h-40 w-full hover:ui-input-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring) ${handleDropColor()}`}
-                            onDragEnter={() => setDragState('allowed')}
-                            onDragLeave={() => setDragState('none')}
-                            onDragOver={handleDragOver}
-                            onDrop={handleDrop}
-                            onClick={handleClick}
+            {!file && <DropZone onFile={(selected) => void readOpml(selected).then(setFile)} />}
+            {file && !importing && !finished && (
+                <div className="leading-[1.75] text-sm text-foreground w-full">
+                    {t('following-file-uploaded')}
+                    <div className="flex items-center gap-3">
+                        <span>{file.name}</span>
+                        <IconButton
+                            label={t('remove')}
+                            className="text-destructive active:scale-90"
+                            onClick={() => setFile(undefined)}
                         >
-                            <Upload size={32} className="ui-icon-muted mx-auto" aria-hidden="true" />
-                            <span className="text-sm ui-text-muted">{t('drag-here')}</span>
-                        </button>
-                        <input
-                            type={'file'}
-                            ref={fileInputRef}
-                            accept="application/xml, .opml"
-                            hidden
-                            onChange={(e) => {
-                                handleInputChanged(e)
-                            }}
-                        />
-                    </>
-                )
-            }
-            {
-                /* File selected */
-                files.length > 0 && !opmlUploading && (
-                    <div className="leading-[1.75] text-sm ui-text w-full">
-                        {t('following-file-uploaded')}
-                        <div className="flex items-center gap-3">
-                            <span>{files[0]?.name}</span>
-                            <IconButton
-                                label={t('remove')}
-                                className="text-red-700 active:scale-90"
-                                onClick={() => setFiles([])}
-                            >
-                                <X size={16} aria-hidden="true" />
-                            </IconButton>
-                        </div>
+                            <X size={16} aria-hidden="true" />
+                        </IconButton>
                     </div>
-                )
-            }
-            {
-                /* Upload in progress */
-                opmlUploading && (
-                    <div className="pt-4 pb-6 w-full">
-                        <span className="block text-center text-sm ui-text">
-                            {t('progress')}: {progress.length}/{podcastsToUpload}
-                        </span>
-
-                        {podcastsToUpload > 0 && progress.length > 0 && (
-                            <div className="ui-slider-surface h-2.5 mt-2  rounded-full w-full">
-                                <div
-                                    className="ui-slider-fill h-2.5 rounded-full"
-                                    style={{ width: `${Math.min((progress.length / podcastsToUpload) * 100, 100)}%` }}
-                                ></div>
-                                {!opmlUploading && (
-                                    <div>
-                                        <svg
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            fill="none"
-                                            viewBox="0 0 24 24"
-                                            strokeWidth={1.5}
-                                            className="w-6 h-6 ui-text"
-                                            aria-hidden="true"
-                                        >
-                                            <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                d="M4.5 12.75l6 6 9-13.5"
-                                            />
-                                        </svg>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                    </div>
-                )
-            }
-
-            <CustomButtonPrimary
-                disabled={files.length === 0}
-                onClick={() => {
-                    setInProgress(true)
-                    uploadOpml()
-                }}
-            >
+                </div>
+            )}
+            {(importing || finished) && <ImportProgress />}
+            <CustomButtonPrimary disabled={!file || importing} onClick={startImport}>
                 {t('upload-opml')}
             </CustomButtonPrimary>
         </div>

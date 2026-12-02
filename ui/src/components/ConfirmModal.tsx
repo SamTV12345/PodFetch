@@ -25,20 +25,20 @@ export const ConfirmModal: FC<ConfirmModalProps> = ({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-lg w-full">
-                <DialogTitle className="font-bold leading-tight! text-xl xs:text-2xl ui-text mb-4">
+                <DialogTitle className="font-bold leading-tight! text-xl xs:text-2xl text-foreground mb-4">
                     {headerText}
                 </DialogTitle>
 
-                <div className="mb-4 ui-text">{bodyText}</div>
+                <div className="mb-4 text-foreground">{bodyText}</div>
                 <div className="flex justify-end gap-3">
                     <CustomButtonSecondary
-                        className="border-transparent shadow-none hover:shadow-none text-base ui-text hover:ui-text-hover"
+                        className="border-transparent shadow-none hover:shadow-none text-base text-foreground hover:text-muted-foreground"
                         onClick={() => onOpenChange(false)}
                     >
                         {rejectText}
                     </CustomButtonSecondary>
                     <CustomButtonPrimary
-                        className="bg-(--danger-fg-color) hover:bg-(--danger-fg-color-hover) hover:shadow-(--danger-fg-color-hover) ui-text"
+                        className="bg-destructive hover:bg-destructive/85 text-destructive-foreground"
                         onClick={onAccept}
                     >
                         {acceptText}

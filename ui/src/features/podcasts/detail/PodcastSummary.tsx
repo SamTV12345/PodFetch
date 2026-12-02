@@ -1,6 +1,7 @@
 import { type FC, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SafeHtml } from '@/components/SafeHtml'
+import { cn } from '@/lib/utils'
 
 /** The podcast's description, cut to three lines with "show more" when it is longer. */
 export const PodcastSummary: FC<{ html: string }> = ({ html }) => {
@@ -21,8 +22,8 @@ export const PodcastSummary: FC<{ html: string }> = ({ html }) => {
     }, [])
 
     return (
-        <div className="relative leading-[1.75] mb-8 text-sm ui-text">
-            <div ref={ref} id="summary" className={expanded ? '' : 'line-clamp-3'}>
+        <div className="relative leading-[1.75] mb-8 text-sm text-foreground">
+            <div ref={ref} id="summary" className={cn('[&_a]:text-primary', !expanded && 'line-clamp-3')}>
                 <SafeHtml html={html} />
             </div>
             {(overflowing || expanded) && (
@@ -30,7 +31,7 @@ export const PodcastSummary: FC<{ html: string }> = ({ html }) => {
                     type="button"
                     aria-expanded={expanded}
                     aria-controls="summary"
-                    className="cursor-pointer underline ui-text-accent hover:ui-text-accent-hover"
+                    className="cursor-pointer underline text-foreground hover:text-foreground/70"
                     onClick={() => setExpanded(!expanded)}
                 >
                     {expanded ? t('show-less') : t('show-more')}

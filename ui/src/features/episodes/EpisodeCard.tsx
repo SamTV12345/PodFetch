@@ -18,7 +18,7 @@ export const EpisodeCard: FC<EpisodeCardProps> = ({ podcast, podcastEpisode, pod
     return (
         <button
             type="button"
-            className="group block w-full cursor-pointer text-left rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--ring)"
+            className="group block w-full cursor-pointer text-left rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
             key={`${podcastEpisode.episode_id}dv`}
             onClick={async (e) => {
                 // Prevent icon click from triggering info modal
@@ -28,7 +28,7 @@ export const EpisodeCard: FC<EpisodeCardProps> = ({ podcast, podcastEpisode, pod
         >
             {/* Thumbnail */}
             <div
-                className="relative aspect-square bg-center bg-cover mb-2 overflow-hidden rounded-xl transition-shadow group-hover:shadow-[0_4px_32px_rgba(0,0,0,0.3)] w-full"
+                className="relative aspect-square bg-center bg-cover mb-2 overflow-hidden rounded-xl transition-shadow group-hover:shadow-lifted w-full"
                 key={podcastEpisode.episode_id}
                 style={{ backgroundImage: `url("${podcastEpisode.local_image_url}")` }}
             >
@@ -50,7 +50,7 @@ export const EpisodeCard: FC<EpisodeCardProps> = ({ podcast, podcastEpisode, pod
                 {
                     /* Progress bar */
                     podcastHistory?.total && podcastHistory.position && (
-                        <div className="absolute bottom-0 inset-x-0 ui-bg-foreground">
+                        <div className="absolute bottom-0 inset-x-0 bg-border">
                             <div className="bg-primary h-1.5" style={{ width: `${playPercentage}%` }}></div>
                         </div>
                     )
@@ -59,10 +59,10 @@ export const EpisodeCard: FC<EpisodeCardProps> = ({ podcast, podcastEpisode, pod
 
             {/* Titles */}
             <div>
-                <span className="block font-bold leading-[1.2] mb-2 text-sm ui-text transition-colors group-hover:ui-text-hover break-normal">
+                <span className="block font-bold leading-[1.2] mb-2 text-sm text-foreground transition-colors group-hover:text-muted-foreground break-normal">
                     {podcastEpisode.name}
                 </span>
-                <span className="block leading-[1.2] text-xs ui-text">{podcast.name}</span>
+                <span className="block leading-[1.2] text-xs text-foreground">{podcast.name}</span>
             </div>
         </button>
     )

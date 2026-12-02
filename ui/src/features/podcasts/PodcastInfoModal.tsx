@@ -4,8 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { Heading2 } from '@/components/Heading2'
 import { IconButton } from '@/components/IconButton'
 import { SafeHtml } from '@/components/SafeHtml'
+import { TabButtons } from '@/components/TabButtons'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { PodcastEpisodeChapterTable } from '@/features/player/PodcastEpisodeChapterTable'
+import { downloadFile } from '@/lib/download'
 import { $api } from '@/lib/http'
 import type { components } from '../../../schema'
 
@@ -30,17 +32,6 @@ export const PodcastInfoModal: FC<PodcastInfoModalProps> = ({ open, onOpenChange
     const { t } = useTranslation()
     const [selectedTab, setSelectedTab] = useState<'description' | 'chapters'>('description')
     const deleteEpisodeDownloadMutation = $api.useMutation('delete', '/api/v1/episodes/{id}/download')
-
-    const download = (url: string, filename: string) => {
-        const element = document.createElement('a')
-        element.setAttribute('href', url)
-        element.setAttribute('download', filename)
-        element.setAttribute('target', '_blank')
-        element.style.display = 'none'
-        document.body.appendChild(element)
-        element.click()
-        document.body.removeChild(element)
-    }
 
     const deleteEpisodeDownloadOnServer = (episodeId: string) => {
         deleteEpisodeDownloadMutation
@@ -76,12 +67,12 @@ export const PodcastInfoModal: FC<PodcastInfoModalProps> = ({ open, onOpenChange
                     <DialogDescription className="sr-only">{t('podcast-episode-details')}</DialogDescription>
                     <IconButton
                         label={t('download-computer')}
-                        className={`inline-block align-middle ${episode ? 'cursor-pointer ui-icon hover:ui-icon-hover' : 'ui-text-disabled'}`}
+                        className={`inline-block align-middle ${episode ? 'cursor-pointer text-muted-foreground hover:text-foreground' : 'text-subtle-foreground'}`}
                         onClick={() => {
                             if (episode) {
                                 const extension = inferExtension(episode.local_url || episode.url)
                                 const downloadUrl = episode.status ? episode.local_url : episode.url
-                                download(downloadUrl, `${episode.name}.${extension}`)
+                                downloadFile(downloadUrl, `${episode.name}.${extension}`)
                             }
                         }}
                     >
@@ -90,37 +81,30 @@ export const PodcastInfoModal: FC<PodcastInfoModalProps> = ({ open, onOpenChange
                     {episode?.status && (
                         <IconButton
                             label={t('delete')}
-                            className="inline-block align-middle ml-2 cursor-pointer ui-text-danger hover:ui-text-danger-hover"
+                            className="inline-block align-middle ml-2 cursor-pointer text-destructive hover:text-destructive/80"
                             onClick={() => deleteEpisodeDownloadOnServer(episode?.episode_id)}
                         >
                             <Trash2 size={20} aria-hidden="true" />
                         </IconButton>
                     )}
                 </div>
-                <div role="tablist" className="flex flex-wrap gap-2 border-b ui-border mb-4 ui-text-muted shrink-0">
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={selectedTab === 'description'}
-                        onClick={() => setSelectedTab('description')}
-                        className={`cursor-pointer inline-block px-2 py-4 ${selectedTab === 'description' ? 'border-b-2 ui-border-accent ui-text-accent' : ''}`}
-                    >
-                        {t('description')}
-                    </button>
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={selectedTab === 'chapters'}
-                        onClick={() => setSelectedTab('chapters')}
-                        className={`cursor-pointer inline-block px-2 py-4 ${selectedTab === 'chapters' ? 'border-b-2 ui-border-accent ui-text-accent' : ''}`}
-                    >
-                        {t('chapters')}
-                    </button>
-                </div>
+                <TabButtons
+                    className="mb-4 shrink-0"
+                    value={selectedTab}
+                    onChange={setSelectedTab}
+                    tabs={[
+                        { value: 'description', label: t('description') },
+                        { value: 'chapters', label: t('chapters') },
+                    ]}
+                />
                 {episode && (
                     <div className="flex-1 min-h-0 overflow-y-auto pr-1">
                         {selectedTab === 'description' ? (
-                            <SafeHtml as="p" className="leading-[1.75] text-sm ui-text" html={episode.description} />
+                            <SafeHtml
+                                as="p"
+                                className="leading-[1.75] text-sm text-foreground"
+                                html={episode.description}
+                            />
                         ) : (
                             <PodcastEpisodeChapterTable podcastEpisode={episode} />
                         )}

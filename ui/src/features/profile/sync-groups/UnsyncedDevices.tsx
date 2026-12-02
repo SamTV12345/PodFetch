@@ -24,13 +24,13 @@ export const UnsyncedDevices = ({ devices, disabled, onCreateGroup }: UnsyncedDe
     return (
         <>
             {devices.length === 0 ? (
-                <p className="text-sm ui-text-muted">{t('gpodder-all-synchronized')}</p>
+                <p className="text-sm text-muted-foreground">{t('gpodder-all-synchronized')}</p>
             ) : (
                 <ul className="flex flex-col gap-2">
                     {devices.map((device) => {
                         const id = `gpodder-select-${device.deviceId}`
                         return (
-                            <li key={device.deviceId} className="ui-surface rounded-md p-3 flex items-center gap-3">
+                            <li key={device.deviceId} className="bg-background rounded-md p-3 flex items-center gap-3">
                                 <CustomCheckbox
                                     id={id}
                                     value={selected.includes(device.deviceId)}
@@ -53,7 +53,7 @@ export const UnsyncedDevices = ({ devices, disabled, onCreateGroup }: UnsyncedDe
                         {t('gpodder-create-group')}
                     </CustomButtonPrimary>
                     {selected.length < 2 && (
-                        <span className="text-xs ui-text-muted">{t('gpodder-create-group-hint')}</span>
+                        <span className="text-xs text-muted-foreground">{t('gpodder-create-group-hint')}</span>
                     )}
                     {selected.length > 0 && (
                         <CustomButtonSecondary onClick={() => setPicked([])}>{t('cancel')}</CustomButtonSecondary>

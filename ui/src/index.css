@@ -43,9 +43,11 @@
 }
 
 /*
-  shadcn design tokens. Mapped onto the project's existing ochre/stone
-  palette so generated shadcn components inherit the PodFetch look out
-  of the box (ochre accent on stone background).
+  The one set of design tokens: shadcn's, plus a few of our own (field,
+  subtle-foreground, success, shadows). Components use only these
+  (bg-background, text-muted-foreground, border-border, shadow-raised, ...);
+  the palette above is only referenced here, so a redesign changes values,
+  not components.
 */
 @theme inline {
   --color-background: var(--background);
@@ -88,27 +90,21 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
+  /* PodFetch additions to the shadcn set */
+  --color-field: var(--field);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-success: var(--success);
+  --shadow-raised: 0 4px 16px rgb(0 0 0 / var(--shadow-opacity));
+  --shadow-lifted: 0 4px 32px rgb(0 0 0 / var(--shadow-opacity));
+  --shadow-overlay: 0 12px 36px rgb(0 0 0 / var(--shadow-opacity));
+  --shadow-sidebar: 4px 0 16px var(--sidebar-shadow-color);
+  --shadow-drawer: 0 -4px 16px var(--drawer-shadow-color);
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/*
-  The default border color has changed to `currentColor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
 @layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentColor);
-  }
   * {
     @apply border-border outline-ring/50;
   }
@@ -116,11 +112,12 @@
     @apply bg-background text-foreground;
   }
   html {
-    @apply font-sans;
+    @apply bg-background font-sans;
   }
   html,
   body,
-  #root {
+  #root,
+  #root > div {
     height: 100%;
   }
   h1,
@@ -132,9 +129,7 @@
 
 :root {
     color-scheme: light;
-    --date-picker-indicator-filter: none;
 
-    /* shadcn tokens (light) */
     --radius: 0.5rem;
     --background: var(--color-paper-100);
     --foreground: var(--color-ink-900);
@@ -142,14 +137,14 @@
     --card-foreground: var(--color-ink-900);
     --popover: var(--color-paper-50);
     --popover-foreground: var(--color-ink-900);
+    /* Ochre is reserved for playback, progress, switches and the primary action. */
     --primary: var(--color-ochre-600);
     --primary-foreground: var(--color-paper-50);
     --secondary: var(--color-paper-200);
     --secondary-foreground: var(--color-ink-900);
     --muted: var(--color-paper-200);
     --muted-foreground: var(--color-ink-600);
-    /* Subtle wash for hovered/focused items; ochre stays reserved for
-       playback, progress and the primary action. */
+    /* Subtle wash for hovered/focused items. */
     --accent: var(--color-paper-300);
     --accent-foreground: var(--color-ink-900);
     --destructive: var(--color-red-800);
@@ -162,61 +157,6 @@
     --chart-3: var(--color-ochre-300);
     --chart-4: var(--color-ink-700);
     --chart-5: var(--color-paper-500);
-
-    --bg-color: var(--color-paper-100);
-    --fg-color: var(--color-ink-900);
-    --fg-color-hover: var(--color-ink-600);
-    --fg-color-disabled: var(--color-ink-500);
-    --fg-icon-color: var(--color-ink-700);
-    --fg-icon-color-hover: var(--color-ink-900);
-
-    --fg-secondary-color: var(--color-ink-600);
-    --fg-secondary-icon-color: var(--color-ink-500);
-
-    /* Legacy accent (active nav, outlined buttons, badges): ink, so ochre
-       stays reserved for playback, progress and switches (--primary). */
-    --accent-color: var(--color-ink-900);
-    --accent-color-hover: var(--color-ink-700);
-
-    --border-color: var(--color-paper-400);
-
-    --input-bg-color: var(--color-paper-50);
-    --input-fg-color: var(--color-ink-700);
-    --input-fg-color-disabled: var(--color-ink-500);
-    --input-icon-color: var(--color-ink-600);
-
-    --select-text-color: var(--color-ink-700);
-    --select-icon-color: var(--color-ink-600);
-
-    --slider-bg-color: var(--color-paper-400);
-    --slider-fg-color: var(--color-ochre-600);
-
-    --modal-close-color: var(--color-ink-500);
-    --modal-close-color-hover: var(--color-ink-700);
-
-    --sidebar-bg-color: var(--color-paper-200);
-    --sidebar-fg-color: var(--color-ink-900);
-
-    --shadow-opacity: 0.12;
-    --shadow-opacity-hover: 0.25;
-    --sidebar-shadow-color: rgba(31, 27, 22, 0.18);
-    --drawer-shadow-color: rgba(31, 27, 22, 0.1);
-
-    --danger-bg-color: var(--color-red-50);
-    --danger-fg-color: var(--color-red-800);
-    --danger-fg-color-hover: var(--color-red-700);
-
-    --success-fg-color: var(--color-green-800);
-    --success-fg-color-hover: var(--color-green-700);
-
-    /* Chips: muted, one ink family instead of a rainbow. */
-    --chip-indigo-color: var(--color-ink-700);
-    --chip-slate-color: var(--color-ink-600);
-    --chip-sky-color: var(--color-ink-700);
-    --chip-orange-color: var(--color-ochre-700);
-    --chip-emerald-color: var(--color-ink-700);
-    --chip-gray-color: var(--color-ink-600);
-    --chip-zinc-color: var(--color-ink-600);
     --sidebar: var(--color-paper-200);
     --sidebar-foreground: var(--color-ink-900);
     --sidebar-primary: var(--color-ink-900);
@@ -225,13 +165,18 @@
     --sidebar-accent-foreground: var(--color-ink-900);
     --sidebar-border: var(--color-paper-400);
     --sidebar-ring: var(--color-ochre-500);
+
+    --field: var(--color-paper-50);
+    --subtle-foreground: var(--color-ink-500);
+    --success: var(--color-green-800);
+    --shadow-opacity: 0.12;
+    --sidebar-shadow-color: rgb(31 27 22 / 0.18);
+    --drawer-shadow-color: rgb(31 27 22 / 0.1);
 }
 
 :root.dark {
     color-scheme: dark;
-    --date-picker-indicator-filter: invert(1) brightness(0.5);
 
-    /* shadcn tokens (dark) */
     --background: var(--color-night-950);
     --foreground: var(--color-night-50);
     --card: var(--color-night-900);
@@ -256,60 +201,6 @@
     --chart-3: var(--color-ochre-500);
     --chart-4: var(--color-night-50);
     --chart-5: var(--color-night-600);
-
-    --bg-color: var(--color-night-950);
-    --fg-color: var(--color-night-50);
-    --fg-color-hover: var(--color-night-500);
-    --fg-color-disabled: var(--color-night-600);
-    --fg-icon-color: var(--color-night-500);
-    --fg-icon-color-hover: var(--color-night-50);
-
-    --fg-secondary-color: var(--color-night-500);
-    --fg-secondary-icon-color: var(--color-night-600);
-
-    --accent-color: var(--color-night-50);
-    --accent-color-hover: var(--color-night-500);
-
-    --border-color: var(--color-night-700);
-
-    --input-bg-color: var(--color-night-800);
-    --input-fg-color: var(--color-night-50);
-    --input-fg-color-disabled: var(--color-night-600);
-    --input-icon-color: var(--color-night-500);
-
-    --select-text-color: var(--color-night-50);
-    --select-icon-color: var(--color-night-500);
-
-    --slider-bg-color: var(--color-night-700);
-    --slider-fg-color: var(--color-ochre-300);
-
-    --modal-action-color: var(--color-night-600);
-    --modal-action-color-hover: var(--color-night-500);
-    --modal-close-color: var(--color-night-500);
-    --modal-close-color-hover: var(--color-night-50);
-
-    --sidebar-bg-color: var(--color-night-900);
-    --sidebar-fg-color: var(--color-night-50);
-
-    --shadow-opacity: 0.6;
-    --shadow-opacity-hover: 0.9;
-    --sidebar-shadow-color: rgba(0, 0, 0, 0.6);
-    --drawer-shadow-color: rgba(0, 0, 0, 0.35);
-
-    --danger-bg-color: color-mix(in oklab, var(--color-red-950) 60%, var(--color-night-950));
-    --danger-fg-color: var(--color-red-400);
-    --danger-fg-color-hover: var(--color-red-300);
-
-    --success-fg-color: var(--color-green-400);
-    --success-fg-color-hover: var(--color-green-300);
-
-    --chip-indigo-color: var(--color-night-50);
-    --chip-slate-color: var(--color-night-500);
-    --chip-sky-color: var(--color-night-50);
-    --chip-orange-color: var(--color-ochre-300);
-    --chip-emerald-color: var(--color-night-50);
-    --chip-gray-color: var(--color-night-500);
-    --chip-zinc-color: var(--color-night-500);
     --sidebar: var(--color-night-900);
     --sidebar-foreground: var(--color-night-50);
     --sidebar-primary: var(--color-ochre-300);
@@ -318,416 +209,74 @@
     --sidebar-accent-foreground: var(--color-night-50);
     --sidebar-border: var(--color-night-800);
     --sidebar-ring: var(--color-ochre-300);
+
+    --field: var(--color-night-800);
+    --subtle-foreground: var(--color-night-600);
+    --success: var(--color-green-400);
+    --shadow-opacity: 0.6;
+    --sidebar-shadow-color: rgb(0 0 0 / 0.6);
+    --drawer-shadow-color: rgb(0 0 0 / 0.35);
 }
 
-html {
-    background-color: var(--bg-color);
-}
-
-.ui-date-input {
-    color-scheme: light;
-}
-
-:root.dark .ui-date-input {
-    color-scheme: dark;
-}
-
-.ui-date-input::-webkit-calendar-picker-indicator {
-    cursor: pointer;
-    opacity: 0.85;
-    color: var(--fg-color);
-}
-
-:root.dark .ui-date-input::-webkit-calendar-picker-indicator {
-    filter: invert(1) brightness(1.25) contrast(1.1);
-    opacity: 1;
-}
-
-:root.dark .ui-date-input::-webkit-calendar-picker-indicator:hover {
-    opacity: 1;
-}
-
-.ui-date-input::-moz-calendar-picker-indicator {
-    cursor: pointer;
-    opacity: 0.9;
-}
-
-:root.dark .ui-date-input::-moz-calendar-picker-indicator {
-    filter: invert(1) brightness(1.25) contrast(1.1);
-    opacity: 1;
-}
-
-/* Global fallback: ensure native date-like picker indicators are visible in dark mode */
-input[type="date"]::-webkit-calendar-picker-indicator,
-input[type="month"]::-webkit-calendar-picker-indicator,
-input[type="datetime-local"]::-webkit-calendar-picker-indicator {
-    filter: var(--date-picker-indicator-filter);
+/* Native date pickers follow the theme (their indicator is not stylable otherwise). */
+@utility date-input {
+    &::-webkit-calendar-picker-indicator {
+        cursor: pointer;
+        opacity: 0.85;
+    }
 }
 
 :root.dark input[type="date"],
 :root.dark input[type="month"],
 :root.dark input[type="datetime-local"] {
-    color-scheme: dark;
-}
-
-/* Icons */
-
-.material-symbols-outlined {
-  font-variation-settings: 'wght' 300;
-}
-
-.filled {
-  font-variation-settings: 'FILL' 1;
-}
-
-/* Header */
-
-.i18n-dropdown {
-    @apply border-0;
-    @apply p-0;
-}
-
-.i18n-dropdown,
-.i18n-dropdown .icon {
-    color: var(--fg-color);
-}
-
-.i18n-dropdown:hover,
-.i18n-dropdown:hover .icon {
-    color: var(--fg-color-hover);
-}
-
-.i18n-dropdown .value,
-.i18n-dropdown .expand-icon {
-    @apply invisible;
-    @apply w-0;
-}
-
-/* biome-ignore lint/correctness/noUnknownFunction: Tailwind's theme() function */
-@media (width >= theme(--breakpoint-xs)) {
-    .i18n-dropdown {
-        @apply pl-6;
-        @apply pr-2;
-        @apply py-2;
-    }
-
-    .i18n-dropdown .value,
-    .i18n-dropdown .expand-icon {
-        @apply visible;
-        @apply w-auto;
+    &::-webkit-calendar-picker-indicator {
+        filter: invert(1) brightness(1.25) contrast(1.1);
+        opacity: 1;
     }
 }
 
-/* Applies horizontal scrolling shadows for smaller screens (https://lea.verou.me/2012/04/background-attachment-local/) */
-.scrollbox-x {
+/* Shadows at the edges show that a box scrolls (https://lea.verou.me/2012/04/background-attachment-local/). */
+@utility scrollbox-x {
     background:
-        /* Shadow covers */
-        linear-gradient(to right, var(--bg-color) 50%, rgba(255,255,255,0)),
-        linear-gradient(to right, rgba(255,255,255,0), var(--bg-color) 50%) 100% 0,
-
-        /* Shadows */
-        radial-gradient(farthest-side at 0 50%, rgba(0,0,0,var(--shadow-opacity)), rgba(0,0,0,0)),
-        radial-gradient(farthest-side at 100% 50%, rgba(0,0,0,var(--shadow-opacity)), rgba(0,0,0,0)) 100% 0;
+        linear-gradient(to right, var(--background) 50%, transparent),
+        linear-gradient(to right, transparent, var(--background) 50%) 100% 0,
+        radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / var(--shadow-opacity)), transparent),
+        radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / var(--shadow-opacity)), transparent) 100% 0;
     background-attachment: local, local, scroll, scroll;
-    background-color: var(--bg-color);
+    background-color: var(--background);
     background-repeat: no-repeat;
     background-size: 40px 100%, 40px 100%, 14px 100%, 14px 100%;
     overflow-x: auto;
     white-space: nowrap;
 }
 
-.scrollbox-y {
-	background:
-		/* Shadow covers */
-		linear-gradient(var(--bg-color) 50%, rgba(255,255,255,0)),
-		linear-gradient(rgba(255,255,255,0), var(--bg-color) 50%) 0 100%,
-
-		/* Shadows */
-		radial-gradient(farthest-side at 50% 0, rgba(0,0,0,var(--shadow-opacity)), rgba(0,0,0,0)),
-		radial-gradient(farthest-side at 50% 100%, rgba(0,0,0,var(--shadow-opacity)), rgba(0,0,0,0)) 0 100%;
+@utility scrollbox-y {
+    background:
+        linear-gradient(var(--background) 50%, transparent),
+        linear-gradient(transparent, var(--background) 50%) 0 100%,
+        radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / var(--shadow-opacity)), transparent),
+        radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / var(--shadow-opacity)), transparent) 0 100%;
     background-attachment: local, local, scroll, scroll;
-	background-color: var(--bg-color);
+    background-color: var(--background);
     background-repeat: no-repeat;
-	background-size: 100% 40px, 100% 40px, 100% 14px, 100% 14px;
+    background-size: 100% 40px, 100% 40px, 100% 14px, 100% 14px;
     overflow-y: auto;
 }
 
-.overlay {
-    width: 100%;
-    height: 100%;
-    position: absolute;
-    top: 0;
-    left: 0;
-}
-
-.overlay[src]{
-    object-fit: fill;
-
-}
-
-.play-button-background:hover > *{
-    @apply visible opacity-100;
-}
-
-.animate-opacity {
-    @apply opacity-0;
-    animation: fadein 0.5s;
-}
-.z-60{
-    z-index: 60;
-}
-
-.line-clamp-3{
-    position: relative;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    overflow: hidden;
-}
-
-.line-clamp-1{
-    position: relative;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 1;
-    overflow: hidden;
-}
-
-#root > div{
-    @apply h-full;
-}
-
-.icon-size {
-    position: absolute;
-    bottom: 10%;
-}
-
-.display-only-mobile{
-    @apply hidden;
-}
-
-@media (pointer: coarse) {
-    .display-only-mobile{
-        @apply block;
-    }
-}
 ::-webkit-scrollbar {
-    @apply w-2.5 h-2.5;
+    width: 0.625rem;
+    height: 0.625rem;
 }
 
-/* Track */
 ::-webkit-scrollbar-track {
-    background-color: var(--input-bg-color);
+    background-color: var(--field);
 }
 
-/* Handle */
 ::-webkit-scrollbar-thumb {
-    background: #888;
+    background-color: var(--subtle-foreground);
     border-radius: 10px;
 }
 
-/* Handle on hover */
 ::-webkit-scrollbar-thumb:hover {
-    background: #555;
-}
-
-#summary a {
-    @apply text-ochre-600;
-}
-
-.home-page-selector .active {
-    @apply border-b-2 border-ochre-600 text-ochre-600;
-}
-
-.settings-selector .active {
-    @apply border-b-2 border-(--accent-color) text-(--accent-color);
-}
-
-@utility ui-sidebar-surface {
-    background-color: var(--sidebar-bg-color);
-    color: var(--sidebar-fg-color);
-}
-
-@utility ui-sidebar-shadow {
-    box-shadow: 4px 0 16px var(--sidebar-shadow-color);
-}
-
-@utility ui-player-drawer-shadow {
-    box-shadow: 0 -4px 16px var(--drawer-shadow-color);
-}
-
-@utility ui-chip-label {
-    @apply block bg-(--bg-color) leading-none p-1.5 rounded-sm text-center text-xs whitespace-nowrap;
-}
-
-@utility ui-chip-text-indigo {
-    color: var(--chip-indigo-color);
-}
-
-@utility ui-chip-text-slate {
-    color: var(--chip-slate-color);
-}
-
-@utility ui-chip-text-sky {
-    color: var(--chip-sky-color);
-}
-
-@utility ui-chip-text-orange {
-    color: var(--chip-orange-color);
-}
-
-@utility ui-chip-text-emerald {
-    color: var(--chip-emerald-color);
-}
-
-@utility ui-chip-text-gray {
-    color: var(--chip-gray-color);
-}
-
-@utility ui-chip-text-zinc {
-    color: var(--chip-zinc-color);
-}
-
-@utility ui-surface {
-    background-color: var(--bg-color);
-}
-
-@utility ui-text {
-    color: var(--fg-color);
-}
-
-@utility ui-text-hover {
-    color: var(--fg-color-hover);
-}
-
-@utility ui-text-muted {
-    color: var(--fg-secondary-color);
-}
-
-@utility ui-border {
-    border-color: var(--border-color);
-}
-
-@utility ui-border-b {
-    border-bottom-color: var(--border-color);
-}
-
-@utility ui-border-r {
-    border-right-color: var(--border-color);
-}
-
-@utility ui-text-accent {
-    color: var(--accent-color);
-}
-
-@utility ui-text-accent-hover {
-    color: var(--accent-color-hover);
-}
-
-@utility ui-icon {
-    color: var(--fg-icon-color);
-}
-
-@utility ui-icon-hover {
-    color: var(--fg-icon-color-hover);
-}
-
-@utility ui-text-danger {
-    color: var(--danger-fg-color);
-}
-
-@utility ui-text-danger-hover {
-    color: var(--danger-fg-color-hover);
-}
-
-@utility ui-input-surface {
-    background-color: var(--input-bg-color);
-}
-
-@utility ui-input-text {
-    color: var(--input-fg-color);
-}
-
-@utility ui-input-icon {
-    color: var(--input-icon-color);
-}
-
-@utility ui-bg-accent {
-    background-color: var(--accent-color);
-}
-
-@utility ui-bg-accent-hover {
-    background-color: var(--accent-color-hover);
-}
-
-@utility ui-bg-foreground {
-    background-color: var(--fg-color);
-}
-
-@utility ui-border-accent {
-    border-color: var(--accent-color);
-}
-
-@utility ui-border-danger {
-    border-color: var(--danger-fg-color);
-}
-
-@utility ui-ring-accent {
-    --tw-ring-color: var(--accent-color);
-}
-
-@utility ui-modal-close {
-    color: var(--modal-close-color);
-}
-
-@utility ui-modal-close-hover {
-    color: var(--modal-close-color-hover);
-}
-
-@utility ui-slider-surface {
-    background-color: var(--slider-bg-color);
-}
-
-@utility ui-slider-fill {
-    background-color: var(--slider-fg-color);
-}
-
-@utility ui-text-inverse {
-    color: var(--bg-color);
-}
-
-@utility ui-border-contrast {
-    border-color: var(--bg-color);
-}
-
-@utility ui-surface-muted {
-    background-color: var(--border-color);
-}
-
-@utility ui-icon-muted {
-    color: var(--fg-secondary-icon-color);
-}
-
-@utility ui-danger-surface {
-    background-color: var(--danger-bg-color);
-}
-
-@utility ui-outline-accent {
-    outline-color: var(--accent-color);
-}
-
-@utility ui-text-disabled {
-    color: var(--fg-color-disabled);
-}
-
-@utility ui-input-text-disabled {
-    color: var(--input-fg-color-disabled);
-}
-
-@utility ui-fill {
-    fill: var(--fg-color);
-}
-
-@utility ui-fill-inverse {
-    fill: var(--bg-color);
+    background-color: var(--muted-foreground);
 }

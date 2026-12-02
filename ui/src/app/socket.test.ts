@@ -71,12 +71,12 @@ describe('server events', () => {
     })
 
     it('counts OPML imports and collects their errors', () => {
-        useOpmlImport.setState({ progress: [], messages: [] })
+        useOpmlImport.getState().start(2)
 
         emit('opmlAdded')
         emit('opmlError', { message: 'bad feed' })
 
-        expect(useOpmlImport.getState()).toMatchObject({ progress: [true, false], messages: ['bad feed'] })
+        expect(useOpmlImport.getState()).toMatchObject({ results: [true, false], errors: ['bad feed'] })
     })
 
     it('ends the active cast session when the server ends it', () => {

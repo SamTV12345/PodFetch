@@ -13,11 +13,11 @@ export const InviteRow = ({ invite, onCopyLink, onDelete }: InviteRowProps) => {
     const { t } = useTranslation()
 
     return (
-        <tr className="border-b ui-border">
+        <tr className="border-b border-border">
             <td className="pr-2 py-4">
                 <button
                     type="button"
-                    className="text-left ui-text hover:ui-text-hover"
+                    className="text-left text-foreground hover:text-muted-foreground"
                     onClick={onCopyLink}
                     title={t('copy-link')}
                 >
@@ -32,7 +32,7 @@ export const InviteRow = ({ invite, onCopyLink, onDelete }: InviteRowProps) => {
             <td className="pl-2 py-4">
                 <button
                     type="button"
-                    className="flex items-center float-right ui-text-danger hover:ui-text-danger-hover"
+                    className="flex items-center float-right text-destructive hover:text-destructive/80"
                     onClick={onDelete}
                 >
                     <Trash2 size={16} className="mr-1" aria-hidden="true" />
