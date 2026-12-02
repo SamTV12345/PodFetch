@@ -33,7 +33,7 @@ export const SettingsEvents = () => {
 
     return (
         <div className="flex flex-col gap-6">
-            <p className="text-sm text-muted-foreground">{t('events-description')}</p>
+            <p className="max-w-prose text-sm text-muted-foreground">{t('events-description')}</p>
 
             <div className="flex flex-wrap gap-3" data-testid="event-stats">
                 {STATUSES.map((s) => (

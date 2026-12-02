@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Outlet } from 'react-router-dom'
+import { Outlet, useMatches } from 'react-router-dom'
 import { Heading1 } from '@/components/Heading1'
 import { HorizontalScroll } from '@/components/HorizontalScroll'
 import { TabNav } from '@/components/TabNav'
@@ -7,6 +7,8 @@ import { getConfigFromHtmlFile } from '@/lib/config'
 
 export const SettingsPage = () => {
     const { t } = useTranslation()
+    // Tables use the full width; forms stay narrow enough to read.
+    const wide = useMatches().some((match) => (match.handle as { wide?: boolean } | undefined)?.wide)
     const mopidyEnabled = getConfigFromHtmlFile()?.mopidyIntegrationEnabled ?? false
     const tabs = [
         { to: 'retention', label: t('data-retention') },
@@ -25,7 +27,7 @@ export const SettingsPage = () => {
             <HorizontalScroll className="mb-10 py-2">
                 <TabNav label={t('settings')} items={tabs} />
             </HorizontalScroll>
-            <div className="max-w-(--breakpoint-md)">
+            <div className={wide ? undefined : 'max-w-(--breakpoint-md)'}>
                 <Outlet />
             </div>
         </div>
