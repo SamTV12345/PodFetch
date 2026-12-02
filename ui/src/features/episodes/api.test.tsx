@@ -11,6 +11,7 @@ import { server } from '../../../test/msw/server'
 import {
     patchEpisode,
     podcastEpisodesKey,
+    refreshEpisodeLists,
     updateCachedEpisode,
     updateEpisode,
     usePodcastEpisodes,
@@ -149,5 +150,23 @@ describe('updateEpisode', () => {
         const queryClient = newClient()
         updateEpisode(queryClient, 'a', patchEpisode({ status: true }))
         expect(getQueuedEpisode(queryClient, 'a')).toBeUndefined()
+    })
+})
+
+describe('refreshEpisodeLists', () => {
+    it('marks the library-wide episode lists stale and leaves the rest alone', async () => {
+        const queryClient = newClient()
+        const timeline = [...getKey('/api/v1/podcasts/timeline'), { params: { query: {} } }]
+        const inbox = [...getKey('/api/v1/episodes/inbox'), INFINITE]
+        const podcasts = getKey('/api/v1/podcasts')
+        for (const key of [timeline, inbox, podcasts]) {
+            queryClient.setQueryData(key, [])
+        }
+
+        await refreshEpisodeLists(queryClient)
+
+        expect(queryClient.getQueryState(timeline)?.isInvalidated).toBe(true)
+        expect(queryClient.getQueryState(inbox)?.isInvalidated).toBe(true)
+        expect(queryClient.getQueryState(podcasts)?.isInvalidated).toBe(false)
     })
 })

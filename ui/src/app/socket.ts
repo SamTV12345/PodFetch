@@ -2,8 +2,7 @@ import { type QueryClient, useQueryClient } from '@tanstack/react-query'
 import { t } from 'i18next'
 import { useEffect } from 'react'
 import type { Socket } from 'socket.io-client'
-import { patchEpisode, updateEpisode } from '@/features/episodes/api'
-import { INBOX_COUNT_KEY } from '@/features/episodes/useTriage'
+import { patchEpisode, refreshEpisodeLists, updateEpisode } from '@/features/episodes/api'
 import useCast from '@/features/player/CastSlice'
 import { addCachedPodcast } from '@/features/podcasts/api'
 import useOpmlImport from '@/features/podcasts/opmlImportSlice'
@@ -26,6 +25,8 @@ export const registerHandlers = (socket: Socket, queryClient: QueryClient) => {
             data.podcast_episode.episode_id,
             patchEpisode({ status, url, local_url, image_url, local_image_url }),
         )
+        // Downloaded episodes show up in the archive and change state elsewhere.
+        void refreshEpisodeLists(queryClient)
     })
 
     socket.on('opmlError', (data) => {
@@ -35,14 +36,15 @@ export const registerHandlers = (socket: Socket, queryClient: QueryClient) => {
     socket.on('refreshedPodcast', (data) => {
         const podcast = data.podcast
         enqueueSnackbar(t('podcast-refreshed', { name: decodeHTMLEntities(podcast.name) }), { variant: 'success' })
+        void refreshEpisodeLists(queryClient)
     })
 
     socket.on('addedEpisodes', (data) => {
         enqueueSnackbar(t('new-podcast-episode-added', { name: decodeHTMLEntities(data.podcast.name) }), {
             variant: 'success',
         })
-        // New episodes land in the inbox.
-        void queryClient.invalidateQueries({ queryKey: INBOX_COUNT_KEY })
+        // New episodes land in the inbox, the timeline and the podcast's list.
+        void refreshEpisodeLists(queryClient)
     })
 
     socket.on('transcriptionStatus', (data: { episode_id: string; status: string; error?: string | null }) => {
@@ -89,6 +91,7 @@ export const registerHandlers = (socket: Socket, queryClient: QueryClient) => {
             data.podcast_episode.episode_id,
             patchEpisode({ ...data.podcast_episode, status: false }),
         )
+        void refreshEpisodeLists(queryClient)
     })
 
     socket.on('opmlAdded', () => {

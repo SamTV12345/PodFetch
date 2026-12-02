@@ -14,7 +14,7 @@ const DONE_MESSAGE: Record<TriageStatus, string> = {
 }
 
 const WAITING_LIST_KEY = getKey('/api/v1/episodes/waiting-list')
-export const INBOX_COUNT_KEY = getKey('/api/v1/episodes/inbox/count')
+const INBOX_COUNT_KEY = getKey('/api/v1/episodes/inbox/count')
 
 /**
  * Moves an episode out of the inbox or the waiting list: queued (to the

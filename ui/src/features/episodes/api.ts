@@ -197,3 +197,21 @@ export const waitForDownload = async (
     }
     return false
 }
+
+/** Lists of episodes across the library that change when episodes arrive, download or go. */
+const LIBRARY_EPISODE_LISTS = [
+    '/api/v1/podcasts/timeline',
+    '/api/v1/episodes/inbox',
+    '/api/v1/episodes/inbox/count',
+    '/api/v1/episodes/archive',
+    '/api/v1/episodes/waiting-list',
+    '/api/v1/podcasts/episode/lastwatched',
+    EPISODES_PATH,
+] as const
+
+/**
+ * Refetches the episode lists that are on screen and marks the rest stale,
+ * e.g. when the server announces new or downloaded episodes.
+ */
+export const refreshEpisodeLists = (queryClient: QueryClient) =>
+    Promise.all(LIBRARY_EPISODE_LISTS.map((path) => queryClient.invalidateQueries({ queryKey: getKey(path) })))
