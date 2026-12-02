@@ -1,7 +1,7 @@
 import { CircleUserRound, Info, LogOut, Settings, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { CustomDropdownMenu, type MenuItem } from '@/components/CustomDropdownMenu'
-import { removeLogin } from '@/features/auth/login'
+import { removeLogin } from '@/features/auth/loginStorage'
 import { useCurrentUser, useIsAdmin } from '@/features/auth/useCurrentUser'
 import { $api } from '@/lib/http'
 

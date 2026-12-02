@@ -5,7 +5,7 @@ import {
     planAuth,
     readBasicCredentials,
 } from '@/features/auth/bootstrap'
-import { setAuth, setLogin } from '@/features/auth/login'
+import { setAuth, setLogin } from '@/features/auth/loginStorage'
 import {
     OIDC_STATE_KEY,
     PKCE_VERIFIER_KEY,
