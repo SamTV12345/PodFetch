@@ -2,7 +2,7 @@ export type ThemePreference = 'system' | 'light' | 'dark'
 
 const themeStorageKey = 'theme'
 const darkQuery =
-    typeof window !== 'undefined' && 'matchMedia' in window
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
         ? window.matchMedia('(prefers-color-scheme: dark)')
         : undefined
 

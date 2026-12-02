@@ -11,7 +11,7 @@ import { enqueueSnackbar } from '@/lib/toast'
 import type { components } from '../../schema'
 
 /** Keeps the caches and stores in step with what the server announces. */
-const registerHandlers = (socket: Socket, queryClient: QueryClient) => {
+export const registerHandlers = (socket: Socket, queryClient: QueryClient) => {
     socket.on('offlineAvailable', (data: { podcast_episode: components['schemas']['PodcastEpisodeDto'] }) => {
         if (!data) {
             return

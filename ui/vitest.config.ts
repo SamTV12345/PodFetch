@@ -19,5 +19,14 @@ export default defineConfig({
         setupFiles: ['./test/setup.ts'],
         // e2e/ contains playwright specs with their own runner (pnpm run e2e).
         exclude: ['e2e/**', 'node_modules/**'],
+        coverage: {
+            provider: 'v8',
+            include: ['src/**'],
+            // Generated shadcn components and translation files are not ours to test.
+            exclude: ['src/components/ui/**', 'src/language/**', '**/*.test.*', 'src/main.tsx', 'src/vite-env.d.ts'],
+            reporter: ['text-summary', 'html'],
+            // A floor, not a goal: CI fails when coverage drops below it. Raise it as tests are added.
+            thresholds: { statements: 55, branches: 42, functions: 48, lines: 55 },
+        },
     },
 })
