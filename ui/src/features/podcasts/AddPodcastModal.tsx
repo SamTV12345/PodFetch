@@ -21,9 +21,7 @@ export const AddPodcastModal: FC<AddPodcastModalProps> = ({ open, onOpenChange }
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-lg w-full">
-                <DialogTitle className="font-bold leading-tight! text-xl xs:text-2xl text-foreground mb-4">
-                    {t('add-podcast')}
-                </DialogTitle>
+                <DialogTitle className="mb-2">{t('add-podcast')}</DialogTitle>
 
                 {configModel.data && (
                     <AddHeader

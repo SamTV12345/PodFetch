@@ -4,9 +4,9 @@ import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CustomButtonPrimary } from '@/components/CustomButtonPrimary'
 import { CustomInput } from '@/components/CustomInput'
-import { Heading1 } from '@/components/Heading1'
-import { Heading2 } from '@/components/Heading2'
 import { Loading } from '@/components/Loading'
+import { PageHeader } from '@/components/PageHeader'
+import { Panel } from '@/components/Panel'
 import { useCurrentUser } from '@/features/auth/useCurrentUser'
 import { $api } from '@/lib/http'
 import { getKey } from '@/lib/queryKeys'
@@ -99,23 +99,15 @@ export const UserManagementPage = () => {
     const user = useCurrentUser().data
 
     return (
-        <div className="md:w-3/6">
-            <Heading1>{t('profile')}</Heading1>
-            <div className="mt-5">{user ? <ProfileForm user={user} /> : <Loading />}</div>
-
-            <div className="mt-12 pt-8 border-t border-border">
-                <Heading2>{t('cast-devices')}</Heading2>
-                <div className="mt-5">
-                    <ProfileCastDevices />
-                </div>
-            </div>
-
-            <div className="mt-12 pt-8 border-t border-border">
-                <Heading2>{t('gpodder-sync-groups')}</Heading2>
-                <div className="mt-5">
-                    <SyncGroupsSection />
-                </div>
-            </div>
+        <div className="flex max-w-3xl flex-col gap-6">
+            <PageHeader title={t('profile')} className="mb-1" />
+            <Panel>{user ? <ProfileForm user={user} /> : <Loading />}</Panel>
+            <Panel title={t('cast-devices')}>
+                <ProfileCastDevices />
+            </Panel>
+            <Panel title={t('gpodder-sync-groups')}>
+                <SyncGroupsSection />
+            </Panel>
         </div>
     )
 }

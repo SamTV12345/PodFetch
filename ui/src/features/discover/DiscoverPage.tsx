@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Heading1 } from '@/components/Heading1'
+import { PageHeader } from '@/components/PageHeader'
 import { LocaleBar } from './LocaleBar'
 import { CategoriesTab, ChartsTab, ForYouTab, TrendingTab } from './tabs'
 
@@ -25,8 +25,8 @@ export const DiscoverPage: FC = () => {
     const { Content } = TABS[tab]
 
     return (
-        <div className="p-4 md:p-8">
-            <Heading1>{t('discover')}</Heading1>
+        <div>
+            <PageHeader title={t('discover')} className="mb-4" />
             <LocaleBar />
 
             <div role="tablist" className="flex gap-2 mt-6 mb-4 border-b border-border">

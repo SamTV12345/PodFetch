@@ -1,6 +1,9 @@
+import { Archive } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Heading1 } from '@/components/Heading1'
+import { EmptyState } from '@/components/EmptyState'
 import { InfiniteScrollSentinel } from '@/components/InfiniteScrollSentinel'
+import { PageHeader } from '@/components/PageHeader'
+import { ListCard } from '@/components/Panel'
 import { useTriageList } from './api'
 import { EpisodeTriageRow } from './EpisodeTriageRow'
 
@@ -11,22 +14,23 @@ export const EpisodesArchivePage = () => {
 
     return (
         <div>
-            <Heading1>{t('episodes-archive')}</Heading1>
-            <p className="text-sm text-muted-foreground mt-1 mb-8">{t('episodes-archive-subtitle')}</p>
+            <PageHeader title={t('episodes-archive')} description={t('episodes-archive-subtitle')} />
 
             {archive.isSuccess && items.length === 0 ? (
-                <p className="text-muted-foreground">{t('episodes-archive-empty')}</p>
+                <EmptyState icon={<Archive size={22} aria-hidden="true" />} title={t('episodes-archive-empty')} />
             ) : (
-                <div>
-                    {items.map((item) => (
-                        <EpisodeTriageRow key={item.podcastEpisode.id} item={item} />
-                    ))}
+                <>
+                    <ListCard>
+                        {items.map((item) => (
+                            <EpisodeTriageRow key={item.podcastEpisode.id} item={item} />
+                        ))}
+                    </ListCard>
                     <InfiniteScrollSentinel
                         className="h-1 w-full"
                         onEnter={() => archive.fetchNextPage()}
                         disabled={!archive.hasNextPage || archive.isFetchingNextPage}
                     />
-                </div>
+                </>
             )}
         </div>
     )

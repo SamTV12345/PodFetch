@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { CustomButtonPrimary } from '@/components/CustomButtonPrimary'
 import { CustomInput } from '@/components/CustomInput'
 import { CustomSelect } from '@/components/CustomSelect'
-import { Heading1 } from '@/components/Heading1'
 import { IconButton } from '@/components/IconButton'
+import { PageHeader } from '@/components/PageHeader'
 import { LoadingPodcastCard } from '@/components/ui/LoadingPodcastCard'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { $api } from '@/lib/http'
@@ -18,7 +18,7 @@ import { ORDER_OPTIONS, Order, orderOptionValue, type PodcastOrder, toPodcastOrd
 const ALL_TAGS = 'all'
 
 const PodcastGrid = ({ children }: { children: React.ReactNode }) => (
-    <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-x-8 gap-y-12">
+    <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-x-4.5 gap-y-8">
         {children}
     </div>
 )
@@ -61,7 +61,7 @@ const FilteredPodcasts = ({ saved, tag, onlyFavorites }: FilteredPodcastsProps) 
 
     return (
         <>
-            <div className="flex flex-col md:flex-row gap-4 mb-10">
+            <div className="flex flex-col md:flex-row gap-3 mb-7">
                 <span className="flex-1 relative">
                     <CustomInput
                         className="pl-10 w-full"
@@ -120,22 +120,25 @@ export const Podcasts = ({ onlyFavorites = false }: { onlyFavorites?: boolean })
         <div>
             <AddPodcastModal open={addModalOpen} onOpenChange={setAddModalOpen} />
 
-            <div className="flex flex-col xs:flex-row items-start xs:items-center justify-between gap-4 mb-10">
-                <div className="flex gap-2 items-center">
-                    <Heading1>{t(onlyFavorites ? 'favorites' : 'all-subscriptions')}</Heading1>
-                    <IconButton
-                        label={t('refresh-all-podcasts')}
-                        className="cursor-pointer text-muted-foreground hover:text-foreground"
-                        onClick={() => refreshAll.mutate({})}
-                    >
-                        <RotateCw size={20} aria-hidden="true" />
-                    </IconButton>
-                    <CustomSelect aria-label={t('tag_other')} options={tagOptions} value={tag} onChange={setTag} />
-                </div>
-                <CustomButtonPrimary className="flex items-center" onClick={() => setAddModalOpen(true)}>
-                    <Plus size={16} aria-hidden="true" /> {t('add-new')}
-                </CustomButtonPrimary>
-            </div>
+            <PageHeader
+                title={t(onlyFavorites ? 'favorites' : 'all-subscriptions')}
+                actions={
+                    <>
+                        <CustomSelect aria-label={t('tag_other')} options={tagOptions} value={tag} onChange={setTag} />
+                        <IconButton
+                            label={t('refresh-all-podcasts')}
+                            className="grid h-10 w-10 place-items-center rounded-lg border border-input bg-card text-foreground transition-colors hover:bg-accent"
+                            onClick={() => refreshAll.mutate({})}
+                        >
+                            <RotateCw size={16} aria-hidden="true" />
+                        </IconButton>
+                        <CustomButtonPrimary onClick={() => setAddModalOpen(true)}>
+                            <Plus size={16} aria-hidden="true" />
+                            {t('add-new')}
+                        </CustomButtonPrimary>
+                    </>
+                }
+            />
 
             {saved.data ? (
                 <FilteredPodcasts

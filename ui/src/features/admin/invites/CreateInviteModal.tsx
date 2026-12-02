@@ -31,9 +31,7 @@ export const CreateInviteModal: FC<CreateInviteModalProps> = ({ open, onOpenChan
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-5xl w-full sm:max-w-5xl">
-                <DialogTitle className="font-bold leading-tight! text-xl xs:text-2xl text-foreground mb-4">
-                    {t('add-invite')}
-                </DialogTitle>
+                <DialogTitle className="mb-2">{t('add-invite')}</DialogTitle>
 
                 {/* Role select */}
                 <div className="mb-6">

@@ -25,9 +25,7 @@ export const ConfirmModal: FC<ConfirmModalProps> = ({
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-lg w-full">
-                <DialogTitle className="font-bold leading-tight! text-xl xs:text-2xl text-foreground mb-4">
-                    {headerText}
-                </DialogTitle>
+                <DialogTitle className="mb-2">{headerText}</DialogTitle>
 
                 <div className="mb-4 text-foreground">{bodyText}</div>
                 <div className="flex justify-end gap-3">

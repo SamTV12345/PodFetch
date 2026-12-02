@@ -1,6 +1,10 @@
+import { ListPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Heading1 } from '@/components/Heading1'
+import { Link } from 'react-router-dom'
+import { EmptyState } from '@/components/EmptyState'
 import { Loading } from '@/components/Loading'
+import { PageHeader } from '@/components/PageHeader'
+import { ListCard } from '@/components/Panel'
 import { $api } from '@/lib/http'
 import { EpisodeTriageRow } from './EpisodeTriageRow'
 import { useTriage } from './useTriage'
@@ -12,22 +16,35 @@ export const WaitingListPage = () => {
 
     return (
         <div>
-            <Heading1>{t('waiting-list')}</Heading1>
-            <p className="text-sm text-muted-foreground mt-1 mb-8">{t('waiting-list-subtitle')}</p>
+            <PageHeader title={t('waiting-list')} description={t('waiting-list-subtitle')} />
 
             {waiting.isPending ? (
                 <Loading />
             ) : !waiting.data?.length ? (
-                <p className="text-muted-foreground">{t('waiting-list-empty')}</p>
+                <EmptyState
+                    icon={<ListPlus size={22} aria-hidden="true" />}
+                    title={t('up-next-empty-title')}
+                    description={t('up-next-empty-body')}
+                    action={
+                        <Link
+                            to="/inbox"
+                            className="flex h-10 items-center rounded-lg border border-input px-4 text-sm text-foreground transition-colors hover:bg-accent"
+                        >
+                            {t('open-inbox')}
+                        </Link>
+                    }
+                />
             ) : (
-                waiting.data.map((item) => (
-                    <EpisodeTriageRow
-                        key={item.podcastEpisode.id}
-                        item={item}
-                        onArchive={() => triage.mutate({ item, status: 'archived' })}
-                        onDismiss={() => triage.mutate({ item, status: 'dismissed' })}
-                    />
-                ))
+                <ListCard>
+                    {waiting.data.map((item) => (
+                        <EpisodeTriageRow
+                            key={item.podcastEpisode.id}
+                            item={item}
+                            onArchive={() => triage.mutate({ item, status: 'archived' })}
+                            onDismiss={() => triage.mutate({ item, status: 'dismissed' })}
+                        />
+                    ))}
+                </ListCard>
             )}
         </div>
     )

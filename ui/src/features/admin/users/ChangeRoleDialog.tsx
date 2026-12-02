@@ -22,9 +22,7 @@ const ChangeRoleForm = ({ user, onDone }: { user: User; onDone: () => void }) =>
 
     return (
         <form onSubmit={submit}>
-            <DialogTitle className="font-bold leading-tight! text-xl xs:text-2xl text-foreground mb-4">
-                {t('change-role-user', { name: user.username })}
-            </DialogTitle>
+            <DialogTitle className="mb-2">{t('change-role-user', { name: user.username })}</DialogTitle>
             <div className="mb-6">
                 <label className="block mb-2 text-sm text-foreground" htmlFor="role">
                     {t('role')}

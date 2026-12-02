@@ -18,7 +18,8 @@ test('waiting list page renders its empty state', async ({ page }) => {
     await page.goto('/ui/waiting-list')
 
     await expect(page.getByRole('heading', { name: 'Waiting list' })).toBeVisible()
-    await expect(page.getByText('Nothing queued yet. Pick episodes from your inbox.')).toBeVisible()
+    await expect(page.getByText('Nothing queued yet', { exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Open inbox' })).toBeVisible()
 })
 
 test('rescan settings can re-apply the filename format', async ({ page }) => {

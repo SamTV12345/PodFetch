@@ -1,9 +1,12 @@
+import { Inbox } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConfirmModal } from '@/components/ConfirmModal'
-import { CustomButtonPrimary } from '@/components/CustomButtonPrimary'
-import { Heading1 } from '@/components/Heading1'
+import { CustomButtonSecondary } from '@/components/CustomButtonSecondary'
+import { EmptyState } from '@/components/EmptyState'
 import { InfiniteScrollSentinel } from '@/components/InfiniteScrollSentinel'
+import { PageHeader } from '@/components/PageHeader'
+import { ListCard } from '@/components/Panel'
 import { useTriageList } from './api'
 import { EpisodeTriageRow } from './EpisodeTriageRow'
 import { useClearInbox, useTriage } from './useTriage'
@@ -18,34 +21,38 @@ export const InboxPage = () => {
 
     return (
         <div>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-                <div>
-                    <Heading1>{t('inbox')}</Heading1>
-                    <p className="text-sm text-muted-foreground mt-1">{t('inbox-subtitle')}</p>
-                </div>
-                {items.length > 0 && (
-                    <CustomButtonPrimary onClick={() => setConfirmOpen(true)}>{t('clear-inbox')}</CustomButtonPrimary>
-                )}
-            </div>
+            <PageHeader
+                title={t('inbox')}
+                description={t('inbox-subtitle')}
+                actions={
+                    items.length > 0 && (
+                        <CustomButtonSecondary onClick={() => setConfirmOpen(true)}>
+                            {t('clear-inbox')}
+                        </CustomButtonSecondary>
+                    )
+                }
+            />
 
             {inbox.isSuccess && items.length === 0 ? (
-                <p className="text-muted-foreground">{t('inbox-empty')}</p>
+                <EmptyState icon={<Inbox size={22} aria-hidden="true" />} title={t('inbox-empty')} />
             ) : (
-                <div>
-                    {items.map((item) => (
-                        <EpisodeTriageRow
-                            key={item.podcastEpisode.id}
-                            item={item}
-                            onQueue={() => triage.mutate({ item, status: 'queued' })}
-                            onDismiss={() => triage.mutate({ item, status: 'dismissed' })}
-                        />
-                    ))}
+                <>
+                    <ListCard>
+                        {items.map((item) => (
+                            <EpisodeTriageRow
+                                key={item.podcastEpisode.id}
+                                item={item}
+                                onQueue={() => triage.mutate({ item, status: 'queued' })}
+                                onDismiss={() => triage.mutate({ item, status: 'dismissed' })}
+                            />
+                        ))}
+                    </ListCard>
                     <InfiniteScrollSentinel
                         className="h-1 w-full"
                         onEnter={() => inbox.fetchNextPage()}
                         disabled={!inbox.hasNextPage || inbox.isFetchingNextPage}
                     />
-                </div>
+                </>
             )}
 
             <ConfirmModal

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Heading1 } from '@/components/Heading1'
 import { Heading2 } from '@/components/Heading2'
+import { ListCard } from '@/components/Panel'
 import { LoadingPodcastCard } from '@/components/ui/LoadingPodcastCard'
 import { useCurrentUser } from '@/features/auth/useCurrentUser'
 import { $api } from '@/lib/http'
@@ -125,7 +126,7 @@ const UpNext = () => {
                     </Link>
                 </div>
             ) : (
-                <div>
+                <ListCard>
                     {items.slice(0, UP_NEXT).map((item) => (
                         <EpisodeTriageRow
                             key={item.podcastEpisode.id}
@@ -134,7 +135,7 @@ const UpNext = () => {
                             onDismiss={() => triage.mutate({ item, status: 'dismissed' })}
                         />
                     ))}
-                </div>
+                </ListCard>
             )}
         </section>
     )
