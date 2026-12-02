@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test'
 import {
-    FEED_BASE,
-    WHISPER_BASE,
     audioCurrentTime,
     episodeRow,
+    FEED_BASE,
     openDetailedPlayer,
     playEpisode,
     readSeed,
     searchTranscripts,
+    WHISPER_BASE,
 } from '../helpers'
 
 const seed = readSeed()
@@ -53,13 +53,11 @@ test('transcript tab highlights the active segment and offers auto-scroll', asyn
     await expect(autoScroll).not.toBeChecked()
 
     // Seek into segment 2 and expect exactly that segment to be highlighted.
-    const segment2 = page
-        .locator('li')
-        .filter({ hasText: 'We are talking about the zephyrquark keyword' })
+    const segment2 = page.locator('li').filter({ hasText: 'We are talking about the zephyrquark keyword' })
     await segment2.click()
     await expect(segment2).toHaveClass(/ui-text-accent/)
     await expect(
-        page.locator('li').filter({ hasText: 'Welcome to the transcript smoke test episode.' })
+        page.locator('li').filter({ hasText: 'Welcome to the transcript smoke test episode.' }),
     ).not.toHaveClass(/ui-text-accent/)
 })
 
@@ -109,7 +107,7 @@ test('transcript snippets escape embedded markup instead of executing it', async
 
     await expect(page.locator('b', { hasText: 'xanadu99' })).toBeVisible()
     // The transcript text contains a <script> tag; it must never execute.
-    expect(await page.evaluate(() => (window as any).__xss)).toBeUndefined()
+    expect(await page.evaluate(() => (window as Window & { __xss?: unknown }).__xss)).toBeUndefined()
 })
 
 test('generated rss feed re-exports the transcript tag', async ({ page }) => {
@@ -118,9 +116,7 @@ test('generated rss feed re-exports the transcript tag', async ({ page }) => {
     expect(rss).toContain('xmlns:podcast="https://podcastindex.org/namespace/1.0"')
     expect(rss).toContain('<podcast:transcript')
     expect(rss).toContain('type="text/vtt"')
-    expect(rss).toContain(
-        `/api/v1/podcasts/episodes/${seed.episodeIdsByTitle['Smoke Episode 1']}/transcripts/`
-    )
+    expect(rss).toContain(`/api/v1/podcasts/episodes/${seed.episodeIdsByTitle['Smoke Episode 1']}/transcripts/`)
 })
 
 test('transcribe action enqueues a whisper job and reports its status', async ({ page }) => {
@@ -195,7 +191,7 @@ test('auto-transcribe transcribes new downloads without user interaction', async
     await page.reload()
     await page.locator('svg.lucide-settings').locator('xpath=ancestor::button[1]').click()
     await expect(
-        page.locator('label', { hasText: 'Auto-transcribe' }).locator('xpath=following-sibling::*[1]//input')
+        page.locator('label', { hasText: 'Auto-transcribe' }).locator('xpath=following-sibling::*[1]//input'),
     ).toBeChecked()
     await page.keyboard.press('Escape')
 

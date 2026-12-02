@@ -7,9 +7,7 @@ test('favoriting a podcast lists it on the favorites page', async ({ page }) => 
     await page.goto('/ui/podcasts')
     await expect(page.getByText('Transcript E2E Podcast', { exact: true })).toBeVisible()
 
-    // The sidebar's Favorites entry also uses a heart icon; the card's heart
-    // is the absolutely positioned one on the cover image.
-    await page.locator('svg.lucide-heart.absolute').click()
+    await page.getByRole('button', { name: 'Add to favorites' }).first().click()
 
     await expect(async () => {
         await page.goto('/ui/favorites')
@@ -19,7 +17,7 @@ test('favoriting a podcast lists it on the favorites page', async ({ page }) => 
     }).toPass({ timeout: 15_000 })
 
     // Unfavor again so the favorites page returns to its empty state.
-    await page.locator('svg.lucide-heart.absolute').click()
+    await page.getByRole('button', { name: 'Remove from favorites' }).first().click()
     await expect(async () => {
         await page.goto('/ui/favorites')
         await expect(page.getByText('Transcript E2E Podcast', { exact: true })).not.toBeVisible({
@@ -88,9 +86,8 @@ test('a playlist can be created through the three-step wizard', async ({ page })
     })
     await expect(page.getByText('1 items').first()).toBeVisible()
 
-    // Opening the playlist shows its episode ("Open" exact, to not match the
-    // header's "Open notifications" button).
-    await page.getByRole('button', { name: 'Open', exact: true }).first().click()
+    // Opening the playlist shows its episode.
+    await page.getByRole('link', { name: 'Open', exact: true }).first().click()
     await expect(page.getByText('Smoke Episode 1', { exact: true }).first()).toBeVisible()
 })
 

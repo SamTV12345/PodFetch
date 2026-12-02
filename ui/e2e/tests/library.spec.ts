@@ -1,5 +1,5 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
-import { FEED_BASE, episodeRow } from '../helpers'
+import { type APIRequestContext, expect, type Page, test } from '@playwright/test'
+import { episodeRow, FEED_BASE } from '../helpers'
 
 // Library maintenance flows (issues #2306-#2312): podcast cover from
 // <itunes:image> under the configured cover filename, the download toast,
@@ -35,9 +35,8 @@ test.beforeAll(async ({ playwright }) => {
     await expect
         .poll(
             async () =>
-                (await (await api.get(`/api/v1/podcasts/${podcastId}/episodes?only_unlistened=false`)).json())
-                    .length,
-            { timeout: 30_000 }
+                (await (await api.get(`/api/v1/podcasts/${podcastId}/episodes?only_unlistened=false`)).json()).length,
+            { timeout: 30_000 },
         )
         .toBe(EPISODE_COUNT)
 })
@@ -65,7 +64,7 @@ test('the download button says the download started, then that it finished', asy
     await page.goto(detailPage())
 
     // The oldest episode is outside the initial prefill and not downloaded.
-    await episodeRow(page, 'iTunes Episode 1').locator('svg.lucide-cloud-download').click()
+    await episodeRow(page, 'iTunes Episode 1').getByRole('button', { name: 'Download to server' }).click()
 
     await expect(page.getByText('Download to server started', { exact: true })).toBeVisible()
     await expect(page.getByText('Episode downloaded to server', { exact: true })).toBeVisible({
@@ -74,10 +73,10 @@ test('the download button says the download started, then that it finished', asy
 })
 
 const setUnplayedFilter = async (page: Page, enabled: boolean) => {
-    const toggle = page.locator('div.flex.gap-4.justify-end', { hasText: 'Unplayed' })
-    const input = toggle.locator('input[type="checkbox"]')
+    const input = page.getByRole('switch', { name: 'Unplayed' })
     if ((await input.isChecked()) !== enabled) {
-        await toggle.locator('div.cursor-pointer').first().click()
+        // The switch's track is the label around the visually hidden checkbox.
+        await input.locator('xpath=..').click()
     }
     await expect(input).toBeChecked({ checked: enabled })
 }
@@ -129,16 +128,16 @@ test('clear all dismisses thousands of notifications with one request', async ({
         createdAt: new Date(Date.UTC(2026, 10, 1, 0, 0, index)).toISOString(),
         status: 'unread',
     }))
-    await page.route('**/api/v1/notifications/unread', route => route.fulfill({ json: notifications }))
+    await page.route('**/api/v1/notifications/unread', (route) => route.fulfill({ json: notifications }))
 
     const dismissRequests: string[] = []
-    page.on('request', request => {
+    page.on('request', (request) => {
         const url = new URL(request.url())
         if (url.pathname.startsWith('/api/v1/notifications/dismiss')) {
             dismissRequests.push(url.pathname)
         }
     })
-    await page.route('**/api/v1/notifications/dismiss-all', route => {
+    await page.route('**/api/v1/notifications/dismiss-all', (route) => {
         notifications = []
         return route.fulfill({ status: 200 })
     })

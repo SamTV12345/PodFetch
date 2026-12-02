@@ -1,34 +1,42 @@
+import type { TFunction } from 'i18next'
 import { type FC, type ReactNode, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { TFunction } from 'i18next'
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 export type Option = {
-    label?: string,
-    translationKey?: string,
+    label?: string
+    translationKey?: string
     value: string
 }
 
 type CustomSelectProps = {
-    className?: string,
-    defaultValue?: string,
-    icon?: ReactNode,
-    id?: string,
-    name?: string,
-    onChange?: (v: string) => void,
-    options: Array<Option>,
-    placeholder?: string | TFunction,
-    value: string,
+    className?: string
+    defaultValue?: string
+    icon?: ReactNode
+    id?: string
+    name?: string
+    onChange?: (v: string) => void
+    options: Array<Option>
+    placeholder?: string | TFunction
+    value: string
     disabled?: boolean
+    /** Name for screen readers when no <label htmlFor={id}> points at the select. */
+    'aria-label'?: string
 }
 
-export const CustomSelect: FC<CustomSelectProps> = ({ className = '', defaultValue, icon, id, name, onChange, options, placeholder, value, disabled }) => {
+export const CustomSelect: FC<CustomSelectProps> = ({
+    className = '',
+    defaultValue,
+    icon,
+    id,
+    name,
+    onChange,
+    options,
+    placeholder,
+    value,
+    disabled,
+    'aria-label': ariaLabel,
+}) => {
     const { t } = useTranslation()
 
     // Base UI's `SelectValue` renders the LABEL of the currently selected
@@ -54,13 +62,16 @@ export const CustomSelect: FC<CustomSelectProps> = ({ className = '', defaultVal
         >
             <SelectTrigger
                 id={id}
+                aria-label={ariaLabel}
                 // bg-transparent / dark:bg-transparent override shadcn's
                 // default `dark:bg-input/30` fill, which gave the trigger a
                 // gray wash in dark mode and made it blend into the surface.
                 className={`flex items-center border ui-border bg-transparent dark:bg-transparent pl-6 pr-2 py-2 rounded-full text-sm text-(--select-text-color) ${className}`}
             >
                 {icon && (
-                    <span className="icon align-middle leading-[1.25rem]! -ml-2 mr-1 text-(--select-icon-color)">{icon}</span>
+                    <span className="icon align-middle leading-[1.25rem]! -ml-2 mr-1 text-(--select-icon-color)">
+                        {icon}
+                    </span>
                 )}
                 <span className="value grow">
                     <SelectValue placeholder={placeholder as string} />

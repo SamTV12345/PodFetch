@@ -34,16 +34,18 @@ const b64url = (input) => Buffer.from(input).toString('base64url')
 const idToken = (nonce) => {
     const now = Math.floor(Date.now() / 1000)
     const header = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid: KID }))
-    const payload = b64url(JSON.stringify({
-        iss: ISSUER,
-        sub: 'e2e-subject',
-        aud: CLIENT_ID,
-        iat: now,
-        exp: now + 3600,
-        preferred_username: USERNAME,
-        email: 'oidc-e2e@example.com',
-        ...(nonce ? { nonce } : {}),
-    }))
+    const payload = b64url(
+        JSON.stringify({
+            iss: ISSUER,
+            sub: 'e2e-subject',
+            aud: CLIENT_ID,
+            iat: now,
+            exp: now + 3600,
+            preferred_username: USERNAME,
+            email: 'oidc-e2e@example.com',
+            ...(nonce ? { nonce } : {}),
+        }),
+    )
     const signature = sign('sha256', Buffer.from(`${header}.${payload}`), privateKey).toString('base64url')
     return `${header}.${payload}.${signature}`
 }
@@ -66,11 +68,14 @@ const redirectWithError = (res, redirectUri, error, description, state) => {
     res.end()
 }
 
-const readBody = (req) => new Promise((resolve) => {
-    let data = ''
-    req.on('data', (chunk) => { data += chunk })
-    req.on('end', () => resolve(data))
-})
+const readBody = (req) =>
+    new Promise((resolve) => {
+        let data = ''
+        req.on('data', (chunk) => {
+            data += chunk
+        })
+        req.on('end', () => resolve(data))
+    })
 
 const server = createServer(async (req, res) => {
     const url = new URL(req.url, ISSUER)
@@ -106,10 +111,18 @@ const server = createServer(async (req, res) => {
         const state = p.get('state')
         if (!state || state.length < 8) {
             stats.rejectedAuthorize++
-            return redirectWithError(res, redirectUri, 'invalid_state',
-                'The state is missing or does not have enough characters and is therefore considered too weak.')
+            return redirectWithError(
+                res,
+                redirectUri,
+                'invalid_state',
+                'The state is missing or does not have enough characters and is therefore considered too weak.',
+            )
         }
-        if (p.get('response_type') !== 'code' || p.get('code_challenge_method') !== 'S256' || !p.get('code_challenge')) {
+        if (
+            p.get('response_type') !== 'code' ||
+            p.get('code_challenge_method') !== 'S256' ||
+            !p.get('code_challenge')
+        ) {
             stats.rejectedAuthorize++
             return redirectWithError(res, redirectUri, 'invalid_request', 'PKCE with S256 is required.', state)
         }
@@ -140,7 +153,12 @@ const server = createServer(async (req, res) => {
         }
         if (body.get('grant_type') === 'refresh_token') {
             return body.get('refresh_token')?.startsWith('rt-')
-                ? json(res, 200, { id_token: idToken(), refresh_token: `rt-${randomBytes(8).toString('hex')}`, token_type: 'Bearer', expires_in: 3600 })
+                ? json(res, 200, {
+                      id_token: idToken(),
+                      refresh_token: `rt-${randomBytes(8).toString('hex')}`,
+                      token_type: 'Bearer',
+                      expires_in: 3600,
+                  })
                 : json(res, 400, { error: 'invalid_grant' })
         }
         const entry = codes.get(body.get('code') ?? '')
@@ -151,7 +169,9 @@ const server = createServer(async (req, res) => {
         if (body.get('redirect_uri') !== entry.redirectUri) {
             return json(res, 400, { error: 'invalid_grant', error_description: 'redirect_uri mismatch' })
         }
-        const challenge = createHash('sha256').update(body.get('code_verifier') ?? '').digest('base64url')
+        const challenge = createHash('sha256')
+            .update(body.get('code_verifier') ?? '')
+            .digest('base64url')
         if (challenge !== entry.codeChallenge) {
             return json(res, 400, { error: 'invalid_grant', error_description: 'PKCE verification failed' })
         }

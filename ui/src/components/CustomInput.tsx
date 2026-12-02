@@ -1,19 +1,36 @@
-import {type FC, type InputHTMLAttributes, useEffect, useRef, useState} from 'react'
-import {LoadingSkeletonSpan} from "./ui/LoadingSkeletonSpan";
+import { type FC, type InputHTMLAttributes, useEffect, useRef, useState } from 'react'
+import { LoadingSkeletonSpan } from '@/components/ui/LoadingSkeletonSpan'
 
-
-export const CustomInput: FC<InputHTMLAttributes<HTMLInputElement> &  {
-    loading?: boolean
-}> = ({ autoComplete, onBlur, onCompositionEnd, onCompositionStart, className = '', id, name, onChange, disabled, loading, placeholder, required, type = 'text', value, ...props }) => {
+export const CustomInput: FC<
+    InputHTMLAttributes<HTMLInputElement> & {
+        loading?: boolean
+    }
+> = ({
+    autoComplete,
+    onBlur,
+    onCompositionEnd,
+    onCompositionStart,
+    className = '',
+    id,
+    name,
+    onChange,
+    disabled,
+    loading,
+    placeholder,
+    required,
+    type = 'text',
+    value,
+    ...props
+}) => {
     const [localValue, setLocalValue] = useState(value)
     const localValueRef = useRef(value)
     const isComposing = useRef(false)
     const inputSequence = useRef(0)
-    const pendingExternalValue = useRef<{ value: typeof value, inputSequence: number } | null>(null)
+    const pendingExternalValue = useRef<{ value: typeof value; inputSequence: number } | null>(null)
 
     useEffect(() => {
         if (isComposing.current) {
-            pendingExternalValue.current = {value, inputSequence: inputSequence.current}
+            pendingExternalValue.current = { value, inputSequence: inputSequence.current }
             return
         }
 
@@ -22,17 +39,32 @@ export const CustomInput: FC<InputHTMLAttributes<HTMLInputElement> &  {
     }, [value])
 
     if (loading) {
-        return <LoadingSkeletonSpan height="30px" width="100px" text={""} loading={loading}/>
+        return <LoadingSkeletonSpan height="30px" width="100px" text={''} loading={loading} />
     }
 
     return (
-        <input onBlur={onBlur} autoComplete={autoComplete} disabled={disabled} className={"ui-input-surface" +
-            " px-4 py-2 rounded-lg text-sm ui-input-text placeholder:ui-input-text-disabled " + className} id={id} name={name} placeholder={placeholder} onChange={(e) => {
+        <input
+            onBlur={onBlur}
+            autoComplete={autoComplete}
+            disabled={disabled}
+            className={
+                'ui-input-surface' +
+                ' px-4 py-2 rounded-lg text-sm ui-input-text placeholder:ui-input-text-disabled ' +
+                className
+            }
+            id={id}
+            name={name}
+            placeholder={placeholder}
+            onChange={(e) => {
                 inputSequence.current += 1
                 localValueRef.current = e.target.value
                 setLocalValue(e.target.value)
                 onChange?.(e)
-            }} value={localValue ?? ''} type={type} required={required} {...props}
+            }}
+            value={localValue ?? ''}
+            type={type}
+            required={required}
+            {...props}
             onCompositionStart={(e) => {
                 isComposing.current = true
                 pendingExternalValue.current = null
@@ -59,6 +91,7 @@ export const CustomInput: FC<InputHTMLAttributes<HTMLInputElement> &  {
                         pendingExternalValue.current = null
                     })
                 }
-            }} />
+            }}
+        />
     )
 }

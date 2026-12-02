@@ -81,7 +81,7 @@ let publishedCounter = 0
 // 1x1 PNG served as the iTunes-only channel image of feed3.
 const ITUNES_COVER_PNG = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
-    'base64'
+    'base64',
 )
 
 const feed3Items = Array.from({ length: 7 }, (_, index) => {
@@ -110,7 +110,7 @@ http.createServer((req, res) => {
 
     if (req.method === 'POST' && url.pathname === '/control/publish') {
         let body = ''
-        req.on('data', chunk => (body += chunk))
+        req.on('data', (chunk) => (body += chunk))
         req.on('end', () => {
             const { title } = JSON.parse(body || '{}')
             publishedCounter += 1
@@ -122,7 +122,7 @@ http.createServer((req, res) => {
                     slug,
                     pubDate: new Date().toUTCString(),
                     transcript: false,
-                })
+                }),
             )
             res.writeHead(200, { 'Content-Type': 'application/json' })
             res.end(JSON.stringify({ slug }))
@@ -144,7 +144,7 @@ http.createServer((req, res) => {
     if (url.pathname === '/feed3.xml') {
         return respond(
             feed('iTunes Image Podcast', feed3Items, `    <itunes:image href="${BASE}/itunes-cover.png"/>\n`),
-            'application/rss+xml'
+            'application/rss+xml',
         )
     }
     if (url.pathname === '/itunes-cover.png') {

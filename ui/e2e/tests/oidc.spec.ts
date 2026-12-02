@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from '@playwright/test'
+import { type APIRequestContext, expect, test } from '@playwright/test'
 
 // OIDC login against a strict provider (#2315), see servers/mock-oidc.mjs:
 // state required, PKCE S256, asymmetric endpoints (/authorize,
@@ -45,12 +45,13 @@ test('the server serves the discovered endpoints', async ({ request }) => {
 
 test('logs in with a strict provider and a redirect URI on the login page', async ({ page }) => {
     const authorizeRequests: URL[] = []
-    page.on('request', request => {
+    page.on('request', (request) => {
         const url = new URL(request.url())
         if (url.origin === IDP && url.pathname === '/authorize') authorizeRequests.push(url)
     })
-    const me = page.waitForResponse(response =>
-        response.url().startsWith(`${PODFETCH}/api/v1/users/me`) && response.status() === 200)
+    const me = page.waitForResponse(
+        (response) => response.url().startsWith(`${PODFETCH}/api/v1/users/me`) && response.status() === 200,
+    )
 
     await page.goto(`${PODFETCH}/ui/`)
 
@@ -88,8 +89,9 @@ test('a provider error ends on the login page instead of a redirect loop', async
     expect((await idpStats()).authorize).toBe(1)
 
     // Trying again works.
-    const me = page.waitForResponse(response =>
-        response.url().startsWith(`${PODFETCH}/api/v1/users/me`) && response.status() === 200)
+    const me = page.waitForResponse(
+        (response) => response.url().startsWith(`${PODFETCH}/api/v1/users/me`) && response.status() === 200,
+    )
     await page.getByRole('button', { name: 'OIDC Login' }).click()
     expect((await (await me).json()).username).toBe('oidc-e2e-user')
     await expect(page).toHaveURL(IN_APP)
