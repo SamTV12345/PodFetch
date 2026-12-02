@@ -1,4 +1,5 @@
 import { useCurrentEpisode } from './queue'
+import { useSleepTimerPause } from './sleepTimer'
 import { useMediaElementSync } from './useMediaElementSync'
 import { useMediaSession } from './useMediaSession'
 import { usePlayerControls } from './usePlayerControls'
@@ -16,6 +17,7 @@ export const MediaEngine = () => {
 
     useMediaElementSync()
     usePlayerShortcuts(controls)
+    useSleepTimerPause(controls.pause)
     useMediaSession(controls, {
         title: episode?.name ?? 'PodFetch',
         artist: podcast?.name ?? 'Podcast',

@@ -14,6 +14,7 @@ const DONE_MESSAGE: Record<TriageStatus, string> = {
 }
 
 const WAITING_LIST_KEY = getKey('/api/v1/episodes/waiting-list')
+export const INBOX_COUNT_KEY = getKey('/api/v1/episodes/inbox/count')
 
 /**
  * Moves an episode out of the inbox or the waiting list: queued (to the
@@ -34,6 +35,7 @@ export const useTriage = (from: 'inbox' | 'waiting-list') => {
             const episodeId = item.podcastEpisode.id
             if (from === 'inbox') {
                 removeFromTriageList(queryClient, '/api/v1/episodes/inbox', episodeId)
+                void queryClient.invalidateQueries({ queryKey: INBOX_COUNT_KEY })
             } else {
                 queryClient.setQueryData<EpisodeWithHistory[]>(WAITING_LIST_KEY, (list) =>
                     list?.filter((queued) => queued.podcastEpisode.id !== episodeId),
@@ -58,6 +60,7 @@ export const useClearInbox = () => {
         mutationFn: () => client.POST('/api/v1/episodes/inbox/clear'),
         onSuccess: () => {
             removeFromTriageList(queryClient, '/api/v1/episodes/inbox', 'all')
+            void queryClient.invalidateQueries({ queryKey: INBOX_COUNT_KEY })
             enqueueSnackbar(t('inbox-cleared'), { variant: 'success' })
         },
     })

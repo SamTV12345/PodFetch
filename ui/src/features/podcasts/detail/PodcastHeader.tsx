@@ -6,7 +6,7 @@ import { CustomButtonPrimary } from '@/components/CustomButtonPrimary'
 import { CustomButtonSecondary } from '@/components/CustomButtonSecondary'
 import { Switcher } from '@/components/Switcher'
 import { useIsAdmin } from '@/features/auth/useCurrentUser'
-import { usePodcastEpisodes } from '@/features/episodes/api'
+import { type EpisodeFilter, usePodcastEpisodes } from '@/features/episodes/api'
 import { usePlayback } from '@/features/player/usePlayback'
 import { $api } from '@/lib/http'
 import { enqueueSnackbar } from '@/lib/toast'
@@ -21,7 +21,7 @@ type Podcast = components['schemas']['PodcastDto']
 
 type PodcastHeaderProps = {
     podcast: Podcast
-    onlyUnplayed: boolean
+    filter: EpisodeFilter
 }
 
 /** "Author · keyword · keyword", each once. */
@@ -32,12 +32,12 @@ const metaLine = (podcast: Podcast) =>
         .join(' · ')
 
 /** Cover, name, description and what can be done with the podcast as a whole. */
-export const PodcastHeader: FC<PodcastHeaderProps> = ({ podcast, onlyUnplayed }) => {
+export const PodcastHeader: FC<PodcastHeaderProps> = ({ podcast, filter }) => {
     const { t } = useTranslation()
     const queryClient = useQueryClient()
     const isAdmin = useIsAdmin()
     const { playList } = usePlayback()
-    const episodes = usePodcastEpisodes(podcast.id, onlyUnplayed).data?.pages.flat() ?? []
+    const episodes = usePodcastEpisodes(podcast.id, filter).data?.pages.flat() ?? []
     const refresh = $api.useMutation('post', '/api/v1/podcasts/{id}/refresh')
     const toggleActive = $api.useMutation('put', '/api/v1/podcasts/{id}/active')
     const path = { params: { path: { id: podcast.id } } }

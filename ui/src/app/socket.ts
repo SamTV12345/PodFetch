@@ -3,6 +3,7 @@ import { t } from 'i18next'
 import { useEffect } from 'react'
 import type { Socket } from 'socket.io-client'
 import { patchEpisode, updateEpisode } from '@/features/episodes/api'
+import { INBOX_COUNT_KEY } from '@/features/episodes/useTriage'
 import useCast from '@/features/player/CastSlice'
 import { addCachedPodcast } from '@/features/podcasts/api'
 import useOpmlImport from '@/features/podcasts/opmlImportSlice'
@@ -40,6 +41,8 @@ export const registerHandlers = (socket: Socket, queryClient: QueryClient) => {
         enqueueSnackbar(t('new-podcast-episode-added', { name: decodeHTMLEntities(data.podcast.name) }), {
             variant: 'success',
         })
+        // New episodes land in the inbox.
+        void queryClient.invalidateQueries({ queryKey: INBOX_COUNT_KEY })
     })
 
     socket.on('transcriptionStatus', (data: { episode_id: string; status: string; error?: string | null }) => {

@@ -488,5 +488,12 @@
   "more-actions": "Weitere Aktionen",
   "open-search": "Suche öffnen",
   "playing-from": "Läuft aus {{name}}",
-  "mobile-navigation": "Hauptbereiche"
+  "mobile-navigation": "Hauptbereiche",
+  "inbox-count_one": "{{count}} neue Episode",
+  "inbox-count_other": "{{count}} neue Episoden",
+  "sleep": "Schlaf",
+  "sleep-timer": "Schlaf-Timer",
+  "sleep-timer-running_one": "Schlaf-Timer, noch {{count}} Minute",
+  "sleep-timer-running_other": "Schlaf-Timer, noch {{count}} Minuten",
+  "sleep-timer-off": "Ausschalten"
 }

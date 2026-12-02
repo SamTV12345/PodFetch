@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type PointerEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
+import { chapterMarks, usePlayingChapters } from './chapters'
 import { formatPlaybackTime, pointerPercentage } from './playerTime'
 import { usePlayerControls } from './usePlayerControls'
 
@@ -17,6 +18,7 @@ type PlayerProgressBarProps = {
 export const PlayerProgressBar = ({ layout = 'inline', className }: PlayerProgressBarProps) => {
     const { t } = useTranslation()
     const { position, seekTo } = usePlayerControls()
+    const chapters = usePlayingChapters()
     // Where the thumb is while dragging; the readout follows it, the audio only seeks on release.
     const [dragPercentage, setDragPercentage] = useState<number | null>(null)
     const duration = position?.duration ?? 0
@@ -76,6 +78,15 @@ export const PlayerProgressBar = ({ layout = 'inline', className }: PlayerProgre
                 className="absolute left-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-primary"
                 style={{ width: `${percentage}%` }}
             />
+            {/* Chapters: a small gap in the track where each one starts. */}
+            {chapterMarks(chapters, duration).map((mark) => (
+                <span
+                    key={mark}
+                    aria-hidden="true"
+                    className="absolute top-1/2 h-1.5 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-background"
+                    style={{ left: `${mark}%` }}
+                />
+            ))}
             <span
                 className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-full bg-primary opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 active:cursor-grabbing"
                 style={{ left: `${percentage}%` }}

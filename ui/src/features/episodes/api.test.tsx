@@ -27,7 +27,7 @@ describe('updateCachedEpisode', () => {
         const queryClient = newClient()
         const plainKey = [...getKey('/api/v1/podcasts/{id}/episodes'), { params: { path: { id: 'podcast-1' } } }]
         queryClient.setQueryData(plainKey, [anEpisode({ episode_id: 'a' }), anEpisode({ episode_id: 'b' })])
-        queryClient.setQueryData(podcastEpisodesKey('podcast-1', false), {
+        queryClient.setQueryData(podcastEpisodesKey('podcast-1', 'all'), {
             pages: [[anEpisode({ episode_id: 'a' })], [anEpisode({ episode_id: 'b' })]],
             pageParams: [undefined, '2026-01-01T00:00:00Z'],
         })
@@ -40,7 +40,7 @@ describe('updateCachedEpisode', () => {
             ['b', true],
         ])
         const paged = queryClient.getQueryData<{ pages: ReturnType<typeof anEpisode>[][] }>(
-            podcastEpisodesKey('podcast-1', false),
+            podcastEpisodesKey('podcast-1', 'all'),
         )
         expect(paged?.pages.flat().map((e) => [e.podcastEpisode.episode_id, e.podcastEpisode.status])).toEqual([
             ['a', false],
@@ -109,7 +109,7 @@ describe('usePodcastEpisodes', () => {
         const wrapper = ({ children }: { children: ReactNode }) => (
             <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
         )
-        const { result } = renderHook(() => usePodcastEpisodes('podcast-1', false), { wrapper })
+        const { result } = renderHook(() => usePodcastEpisodes('podcast-1', 'all'), { wrapper })
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true))
         await result.current.fetchNextPage()
@@ -122,14 +122,14 @@ describe('usePodcastEpisodes', () => {
     })
 
     it('keeps its pages apart from a plain query of the same path', () => {
-        expect(podcastEpisodesKey('podcast-1', false).at(-1)).toBe(INFINITE)
+        expect(podcastEpisodesKey('podcast-1', 'all').at(-1)).toBe(INFINITE)
     })
 })
 
 describe('updateEpisode', () => {
     it('changes the episode in every cached list and in the player queue', () => {
         const queryClient = newClient()
-        queryClient.setQueryData(podcastEpisodesKey('podcast-1', false), {
+        queryClient.setQueryData(podcastEpisodesKey('podcast-1', 'all'), {
             pages: [[anEpisode({ episode_id: 'a' })]],
             pageParams: [undefined],
         })
@@ -138,7 +138,7 @@ describe('updateEpisode', () => {
         updateEpisode(queryClient, 'a', patchEpisode({ status: true, local_url: 'http://localhost:3000/a.mp3' }))
 
         const paged = queryClient.getQueryData<{ pages: ReturnType<typeof anEpisode>[][] }>(
-            podcastEpisodesKey('podcast-1', false),
+            podcastEpisodesKey('podcast-1', 'all'),
         )
         expect(paged?.pages[0]?.[0]?.podcastEpisode.status).toBe(true)
         expect(getQueuedEpisode(queryClient, 'a')?.podcastEpisode.local_url).toBe('http://localhost:3000/a.mp3')

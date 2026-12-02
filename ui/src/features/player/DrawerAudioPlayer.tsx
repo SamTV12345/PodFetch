@@ -6,6 +6,7 @@ import { PlayerProgressBar } from './PlayerProgressBar'
 import { PlayerTimeControls, SpeedButton } from './PlayerTimeControls'
 import { PlayerVolumeSlider } from './PlayerVolumeSlider'
 import { useCurrentEpisode } from './queue'
+import { SleepTimerButton } from './SleepTimerButton'
 import { usePlayerControls } from './usePlayerControls'
 import { usePlayingPodcast } from './usePlayingPodcast'
 
@@ -102,6 +103,7 @@ export const DrawerAudioPlayer = () => {
                 </div>
                 <div className="flex flex-1 items-center justify-end gap-1.5">
                     <SpeedButton />
+                    <SleepTimerButton className="hidden lg:flex" />
                     <CastButton />
                     <PlayerVolumeSlider className="hidden w-36 xl:flex" />
                     <button

@@ -196,6 +196,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/episodes/inbox/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_inbox_count"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/episodes/inbox/clear": {
         parameters: {
             query?: never;
@@ -1878,6 +1894,9 @@ export interface components {
              */
             groups: string[][];
         };
+        InboxCountResponse: {
+            count: number;
+        };
         Invite: {
             /** Format: date-time */
             acceptedAt?: string | null;
@@ -2934,6 +2953,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PodcastEpisodeWithHistory"][];
+                };
+            };
+        };
+    };
+    get_inbox_count: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many episodes are in the inbox. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxCountResponse"];
                 };
             };
         };
@@ -4155,6 +4194,8 @@ export interface operations {
             query?: {
                 last_podcast_episode?: string | null;
                 only_unlistened?: boolean | null;
+                /** @description Only episodes whose file is downloaded to the server. */
+                only_downloaded?: boolean | null;
             };
             header?: never;
             path: {
