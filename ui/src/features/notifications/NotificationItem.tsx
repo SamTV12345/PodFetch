@@ -13,8 +13,12 @@ export const NotificationItem = ({ notification, onDismiss }: NotificationItemPr
     const { t } = useTranslation()
     const isDownload = notification.typeOfMessage === 'Download'
     const Icon = isDownload ? CheckCircle2 : Bell
+    // Rendered as HTML, so the episode name is escaped on the way in.
     const html = isDownload
-        ? t('notification.episode-now-available', { episode: notification.message })
+        ? t('notification.episode-now-available', {
+              episode: notification.message,
+              interpolation: { escapeValue: true },
+          })
         : notification.message
 
     return (
