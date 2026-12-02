@@ -1,11 +1,10 @@
 import { Minimize2 } from 'lucide-react'
-import { type FC, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import useCommon from '@/app/CommonSlice'
 import { IconButton } from '@/components/IconButton'
 import { SafeHtml } from '@/components/SafeHtml'
-import type { AudioAmplifier } from './AudioAmplifier'
 import useAudioPlayer from './AudioPlayerSlice'
 import { isVideoUrl } from './audioPlayer'
 import { PlayerProgressBar } from './PlayerProgressBar'
@@ -14,12 +13,7 @@ import { PlayerVolumeSlider } from './PlayerVolumeSlider'
 import { PodcastEpisodeChapterTable } from './PodcastEpisodeChapterTable'
 import { PodcastEpisodeTranscript } from './PodcastEpisodeTranscript'
 
-type DetailedAudioPlayerProps = {
-    audioAmplifier: AudioAmplifier | undefined
-    setAudioAmplifier: (audioAmplifier: AudioAmplifier | undefined) => void
-}
-
-export const DetailedAudioPlayer: FC<DetailedAudioPlayerProps> = ({ audioAmplifier }) => {
+export const DetailedAudioPlayer = () => {
     const setDetailedAudioPlayerOpen = useCommon((state) => state.setDetailedAudioPlayerOpen)
     const selectedTab = useCommon((state) => state.detailedAudioPlayerTab)
     const setDetailedAudioPlayerTab = useCommon((state) => state.setDetailedAudioPlayerTab)
@@ -196,7 +190,7 @@ export const DetailedAudioPlayer: FC<DetailedAudioPlayerProps> = ({ audioAmplifi
 
             {/* Player */}
             <div className="ui-surface px-2 xs:p-4">
-                <PlayerProgressBar className="mb-2" currentPodcastEpisode={currentPodcastEpisode} />
+                <PlayerProgressBar className="mb-2" />
 
                 <div
                     className="
@@ -207,8 +201,8 @@ export const DetailedAudioPlayer: FC<DetailedAudioPlayerProps> = ({ audioAmplifi
             "
                 >
                     <div></div>
-                    <PlayerTimeControls currentPodcastEpisode={currentPodcastEpisode} />
-                    <PlayerVolumeSlider audioAmplifier={audioAmplifier} />
+                    <PlayerTimeControls />
+                    <PlayerVolumeSlider />
                 </div>
             </div>
         </div>,

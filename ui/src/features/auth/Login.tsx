@@ -22,7 +22,7 @@ export const Login = () => {
     const configModel = $api.useQuery('get', '/api/v1/sys/config')
     const loginMutation = $api.useMutation('post', '/api/v1/login')
     const navigate = useNavigate()
-    // An OIDC login that failed before the app was rendered (see main.tsx).
+    // An OIDC login that failed before the app was rendered (see app/bootstrapAuth.ts).
     const [alert, setAlert] = useState<string | undefined>(() => takeLoginError() ?? undefined)
     const { t } = useTranslation()
 

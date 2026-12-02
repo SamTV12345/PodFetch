@@ -1,8 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Activity, useEffect, useState } from 'react'
+import { Activity, useEffect } from 'react'
 import useCommon from '@/app/CommonSlice'
 import { $api } from '@/lib/http'
-import type { AudioAmplifier } from './AudioAmplifier'
 import { AudioPlayer } from './AudioPlayer'
 import useAudioPlayer from './AudioPlayerSlice'
 import { DetailedAudioPlayer } from './DetailedAudioPlayer'
@@ -10,7 +9,6 @@ import { handlePlayofEpisode } from './playback'
 
 export const AudioComponents = () => {
     const detailedAudioPodcastOpen = useCommon((state) => state.detailedAudioPlayerOpen)
-    const [audioAmplifier, setAudioAmplifier] = useState<AudioAmplifier>()
     const currentPodcastEpisodeIndex = useAudioPlayer((state) => state.currentPodcastEpisodeIndex)
     const currentPodcastEpisodes = useAudioPlayer((state) => state.queue)
     const queryClient = useQueryClient()
@@ -63,9 +61,9 @@ export const AudioComponents = () => {
 
     return (
         <>
-            <AudioPlayer audioAmplifier={audioAmplifier} setAudioAmplifier={setAudioAmplifier} />
+            <AudioPlayer />
             <Activity mode={detailedAudioPodcastOpen ? 'visible' : 'hidden'}>
-                <DetailedAudioPlayer audioAmplifier={audioAmplifier} setAudioAmplifier={setAudioAmplifier} />
+                <DetailedAudioPlayer />
             </Activity>
         </>
     )
