@@ -73,12 +73,9 @@ test('the download button says the download started, then that it finished', asy
 })
 
 const setUnplayedFilter = async (page: Page, enabled: boolean) => {
-    const input = page.getByRole('switch', { name: 'Unplayed' })
-    if ((await input.isChecked()) !== enabled) {
-        // The switch's track is the label around the visually hidden checkbox.
-        await input.locator('xpath=..').click()
-    }
-    await expect(input).toBeChecked({ checked: enabled })
+    const button = page.getByRole('button', { name: enabled ? 'Unplayed' : 'All', exact: true })
+    await button.click()
+    await expect(button).toHaveAttribute('aria-pressed', 'true')
 }
 
 test('all episodes can be marked as played and unplayed', async ({ page }) => {
@@ -86,12 +83,14 @@ test('all episodes can be marked as played and unplayed', async ({ page }) => {
     await setUnplayedFilter(page, true)
     await expect(page.locator('div[id^="episode_"]')).toHaveCount(EPISODE_COUNT)
 
-    await page.getByRole('button', { name: 'Mark all as played' }).click()
+    await page.getByRole('button', { name: 'More actions' }).click()
+    await page.getByRole('menuitem', { name: 'Mark all as played' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Mark all as played' }).click()
     await expect(page.getByText(`${EPISODE_COUNT} episodes marked as played`)).toBeVisible()
     await expect(page.locator('div[id^="episode_"]')).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Mark all as unplayed' }).click()
+    await page.getByRole('button', { name: 'More actions' }).click()
+    await page.getByRole('menuitem', { name: 'Mark all as unplayed' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Mark all as unplayed' }).click()
     await expect(page.getByText(`${EPISODE_COUNT} episodes marked as unplayed`)).toBeVisible()
     await expect(page.locator('div[id^="episode_"]')).toHaveCount(EPISODE_COUNT)

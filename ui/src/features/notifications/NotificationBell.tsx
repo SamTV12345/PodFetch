@@ -31,24 +31,22 @@ export const NotificationBell = ({ unreadCount, className, ...buttonProps }: Not
             type="button"
             {...buttonProps}
             className={cn(
-                'relative grid h-10 w-10 place-items-center rounded-full border border-border bg-background text-foreground transition-all',
-                'hover:text-foreground hover:ring-4 hover:ring-foreground/5',
-                'focus-visible:outline-none focus-visible:ring-2 ring-foreground',
-                hasUnread && 'text-foreground border-foreground',
+                'relative grid h-10 w-10 place-items-center rounded-lg text-foreground transition-colors hover:bg-accent',
+                'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                 className,
             )}
             aria-label={t('notifications-open')}
             title={t('notifications-open')}
         >
-            <Bell size={20} className={cn(hasUnread && 'fill-current')} aria-hidden="true" />
+            <Bell size={18} aria-hidden="true" />
             {hasUnread && pingKey > 0 && (
                 <span
                     key={pingKey}
-                    className="pointer-events-none absolute inset-0 rounded-full border-2 border-foreground animate-ping [animation-iteration-count:1]"
+                    className="pointer-events-none absolute inset-0 rounded-lg border-2 border-primary animate-ping [animation-fill-mode:forwards] [animation-iteration-count:1]"
                 />
             )}
             {hasUnread && (
-                <span className="absolute -right-1 -top-1 grid min-h-5 min-w-5 place-items-center rounded-full px-1 text-[0.625rem] font-semibold text-background bg-foreground">
+                <span className="absolute -right-0.5 -top-0.5 grid min-h-4.5 min-w-4.5 place-items-center rounded-full px-1 text-[0.625rem] font-semibold text-primary-foreground bg-primary">
                     {unreadCount > MAX_BADGE_COUNT ? `${MAX_BADGE_COUNT}+` : unreadCount}
                 </span>
             )}

@@ -53,7 +53,7 @@ describe('PlaylistDetailPage', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Restart' }))
         await waitFor(() => expect(useAudioPlayer.getState().metadata?.currentTime).toBe(0))
 
-        await userEvent.click(screen.getAllByRole('button', { name: 'Play from here' })[1] as HTMLElement)
+        await userEvent.click(screen.getAllByRole('button', { name: /^Play$/ })[1] as HTMLElement)
         await waitFor(() => expect(useAudioPlayer.getState().currentIndex).toBe(1))
         expect(useAudioPlayer.getState().metadata?.currentTime).toBe(300)
     })

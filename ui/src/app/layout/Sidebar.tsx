@@ -1,24 +1,9 @@
-import {
-    Archive,
-    BarChart2,
-    Compass,
-    Heart,
-    Home,
-    Inbox,
-    ListChecks,
-    Menu as MenuIcon,
-    Mic,
-    Podcast,
-    Search,
-    Sparkles,
-    Tag,
-    X,
-} from 'lucide-react'
+import { Menu as MenuIcon, Mic, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import useCommon from '../CommonSlice'
-import { SidebarItem } from './SidebarItem'
-
-const ICON_SIZE = 18
+import { LanguageDropdown } from './I18nDropdown'
+import { SidebarGroup, SidebarItem } from './SidebarItem'
+import { ThemeSelector } from './ThemeSelector'
 
 export const Sidebar = () => {
     const sidebarCollapsed = useCommon((state) => state.sidebarCollapsed)
@@ -27,7 +12,7 @@ export const Sidebar = () => {
 
     return (
         <aside
-            className={`fixed md:static bg-sidebar text-sidebar-foreground h-full px-6 py-8 transition-[left] w-72 z-20 ${sidebarCollapsed ? '-left-72' : 'left-0 shadow-sidebar md:shadow-none'}`}
+            className={`fixed md:sticky top-0 flex flex-col gap-6 bg-sidebar text-sidebar-foreground h-dvh overflow-y-auto border-r border-sidebar-border px-3.5 py-5 transition-[left] w-62 z-20 ${sidebarCollapsed ? '-left-62' : 'left-0 shadow-sidebar md:shadow-none'}`}
             id="primary-navigation"
         >
             {/* Burger menu */}
@@ -36,58 +21,48 @@ export const Sidebar = () => {
                 aria-label={t(sidebarCollapsed ? 'open-menu' : 'close-menu')}
                 aria-expanded={!sidebarCollapsed}
                 aria-controls="primary-navigation"
-                className="flex md:hidden items-center justify-center fixed left-0 top-0 bg-foreground hover:opacity-90 cursor-pointer text-background h-16 w-16 rounded-br-lg shadow-raised hover:shadow-lifted transition-all z-10"
+                className="flex md:hidden items-center justify-center fixed left-4 top-3.5 z-30 h-10 w-10 rounded-lg border border-input bg-card text-foreground hover:bg-accent transition-colors"
                 onClick={() => {
                     setSidebarCollapsed(!sidebarCollapsed)
                 }}
             >
-                {sidebarCollapsed ? <MenuIcon size={32} aria-hidden="true" /> : <X size={32} aria-hidden="true" />}
+                {sidebarCollapsed ? <MenuIcon size={20} aria-hidden="true" /> : <X size={20} aria-hidden="true" />}
             </button>
 
-            <span className="flex item-center gap-2 mb-10 px-4 py-3 opacity-0 md:opacity-100 transition-opacity">
-                <Mic className="text-foreground" size={22} aria-hidden="true" />
-                <span className="font-bold">Podfetch</span>
+            <span className="flex items-center gap-2.5 px-2 py-1 pl-14 md:pl-2">
+                <span className="grid h-7 w-7 place-items-center rounded-md bg-foreground text-background">
+                    <Mic size={16} strokeWidth={2.2} aria-hidden="true" />
+                </span>
+                <span className="font-heading text-lg font-semibold">PodFetch</span>
             </span>
 
-            <nav aria-label={t('sidebar-navigation')}>
-                <ul className="flex flex-col gap-2">
-                    <SidebarItem icon={<Home size={ICON_SIZE} />} path="./home" translationKey="homepage" />
-                    <SidebarItem
-                        icon={<Podcast size={ICON_SIZE} />}
-                        path="podcasts"
-                        translationKey="all-subscriptions"
-                    />
-                    <SidebarItem icon={<Compass size={ICON_SIZE} />} path="discover" translationKey="discover" />
-                    <SidebarItem icon={<Heart size={ICON_SIZE} />} path="favorites" translationKey="favorites" />
-                    <SidebarItem icon={<Sparkles size={ICON_SIZE} />} path="timeline" translationKey="timeline" />
-                    <SidebarItem
-                        icon={<Inbox size={ICON_SIZE} />}
-                        path="inbox"
-                        translationKey="inbox"
-                        spaceBefore={true}
-                    />
-                    <SidebarItem
-                        icon={<ListChecks size={ICON_SIZE} />}
-                        path="waiting-list"
-                        translationKey="waiting-list"
-                    />
-                    <SidebarItem
-                        icon={<Archive size={ICON_SIZE} />}
-                        path="episodes"
-                        translationKey="episodes-archive"
-                    />
-                    <SidebarItem icon={<BarChart2 size={ICON_SIZE} />} path="stats" translationKey="stats-title" />
-                    <SidebarItem icon={<Tag size={ICON_SIZE} />} path="tags" translationKey="tag_other" />
-
-                    {/* Touch devices have no Ctrl+F for the search dialog. */}
-                    <SidebarItem
-                        className="hidden pointer-coarse:block"
-                        icon={<Search size={ICON_SIZE} />}
-                        path="/podcasts/search"
-                        translationKey="search-episodes"
-                    />
-                </ul>
+            <nav aria-label={t('sidebar-navigation')} className="flex flex-col gap-5.5">
+                <SidebarGroup label={t('nav-listen')}>
+                    <SidebarItem path="home/view" translationKey="homepage" />
+                    <SidebarItem path="inbox" translationKey="inbox" />
+                    <SidebarItem path="timeline" translationKey="timeline" />
+                    <SidebarItem path="waiting-list" translationKey="waiting-list" />
+                </SidebarGroup>
+                <SidebarGroup label={t('nav-library')}>
+                    <SidebarItem path="podcasts" translationKey="all-subscriptions" />
+                    <SidebarItem path="favorites" translationKey="favorites" />
+                    <SidebarItem path="home/playlist" translationKey="playlists" />
+                    <SidebarItem path="episodes" translationKey="episodes-archive" />
+                    <SidebarItem path="tags" translationKey="tag_other" />
+                </SidebarGroup>
+                <SidebarGroup label={t('nav-explore')}>
+                    <SidebarItem path="discover" translationKey="discover" />
+                    <SidebarItem path="stats" translationKey="stats-title" />
+                </SidebarGroup>
             </nav>
+
+            <div className="mt-auto flex flex-col gap-3 px-2.5 pt-4">
+                <span className="text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+                    {t('preferences')}
+                </span>
+                <LanguageDropdown />
+                <ThemeSelector />
+            </div>
         </aside>
     )
 }

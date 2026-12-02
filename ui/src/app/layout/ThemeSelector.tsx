@@ -11,7 +11,7 @@ import {
     type ThemePreference,
 } from '@/lib/theme'
 
-const ICON_SIZE = 18
+const ICON_SIZE = 16
 
 const THEMES: ReadonlyArray<{ icon: ReactNode; translationKey: string; value: ThemePreference }> = [
     { icon: <Monitor size={ICON_SIZE} aria-hidden="true" />, translationKey: 'system', value: 'system' },
@@ -52,7 +52,7 @@ export const ThemeSelector: FC = () => {
                     setThemePreference(v)
                 }
             }}
-            className="flex items-center border border-border p-0.5 rounded-full gap-0"
+            className="flex items-center rounded-lg border border-border bg-muted p-[3px] gap-0"
             aria-label={t('theme')}
         >
             {THEMES.map((entry) => (
@@ -60,7 +60,7 @@ export const ThemeSelector: FC = () => {
                     key={entry.value}
                     value={entry.value}
                     aria-label={t(entry.translationKey)}
-                    className="grid place-items-center w-9 h-9 rounded-full text-foreground hover:text-muted-foreground data-[pressed]:bg-accent data-[pressed]:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
+                    className="grid h-8 flex-1 place-items-center rounded-md text-muted-foreground hover:text-foreground data-[pressed]:bg-card data-[pressed]:text-foreground data-[pressed]:shadow-raised outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
                 >
                     {entry.icon}
                 </Toggle>

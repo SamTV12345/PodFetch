@@ -86,9 +86,9 @@ export const PodcastSettingsModal: FC<{ podcast: components['schemas']['PodcastD
                         type="button"
                         aria-label={t('podcast-settings')}
                         title={t('podcast-settings')}
-                        className="inline cursor-pointer align-middle text-muted-foreground hover:text-foreground"
+                        className="grid h-10 w-10 place-items-center rounded-lg border border-input bg-card text-foreground transition-colors hover:bg-accent"
                     >
-                        <Settings size={20} aria-hidden="true" />
+                        <Settings size={16} aria-hidden="true" />
                     </button>
                 }
             />

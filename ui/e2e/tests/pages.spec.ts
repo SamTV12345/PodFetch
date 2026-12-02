@@ -9,8 +9,9 @@ import { expect, test } from '@playwright/test'
 test('home dashboard renders its episode rails', async ({ page }) => {
     await page.goto('/ui/home/view')
 
-    await expect(page.getByRole('heading', { name: 'Recently listened' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening)/ })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Latest episodes' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Waiting list' })).toBeVisible()
 })
 
 test('waiting list page renders its empty state', async ({ page }) => {

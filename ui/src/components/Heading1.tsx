@@ -1,14 +1,9 @@
-import type { FC } from 'react'
+import type { ComponentProps } from 'react'
+import { cn } from '@/lib/utils'
 
-type Heading1Props = {
-    children: string
-    className?: string
-}
-
-export const Heading1: FC<Heading1Props> = ({ children, className = '' }) => {
-    return (
-        <h1 className={`font-heading font-semibold leading-none! text-3xl xs:text-4xl text-foreground ${className}`}>
-            {children}
-        </h1>
-    )
-}
+export const Heading1 = ({ className, ...props }: ComponentProps<'h1'>) => (
+    <h1
+        className={cn('font-heading font-bold leading-tight tracking-[-0.02em] text-3xl text-foreground', className)}
+        {...props}
+    />
+)

@@ -49,20 +49,20 @@ export const PlaylistDetailPage = () => {
                 </div>
             </div>
 
-            <Heading2 className="mb-8">{t('available-episodes')}</Heading2>
-            {items.map((episode, index) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: an episode can be in a playlist twice
-                <div key={`${episode.podcastEpisode.id}-${index}`} className="relative">
-                    <EpisodeRow episode={episode} list={items} index={index} onShowInfo={setInfoEpisode} />
-                    <button
-                        type="button"
-                        className="absolute right-0 top-0 text-xs text-foreground hover:text-foreground/70"
-                        onClick={() => playList(items, index)}
-                    >
-                        {t('play-from-here')}
-                    </button>
-                </div>
-            ))}
+            <Heading2 className="mb-3">{t('episodes')}</Heading2>
+            <div className="overflow-hidden rounded-xl border border-border bg-card">
+                {items.map((episode, index) => (
+                    <EpisodeRow
+                        // biome-ignore lint/suspicious/noArrayIndexKey: an episode can be in a playlist twice
+                        key={`${episode.podcastEpisode.id}-${index}`}
+                        episode={episode}
+                        list={items}
+                        index={index}
+                        onShowInfo={setInfoEpisode}
+                        showCover
+                    />
+                ))}
+            </div>
         </div>
     )
 }

@@ -6,7 +6,7 @@ export const MainContentPanel: FC<PropsWithChildren> = ({ children }) => {
     const sidebarCollapsed = useCommon((state) => state.sidebarCollapsed)
 
     return (
-        <div className="flex flex-col px-4 xs:px-8 overflow-y-auto pb-28">
+        <div className="flex min-w-0 flex-col overflow-y-auto pb-28">
             {/* Scrim for sidebar */}
             <div
                 aria-hidden="true"

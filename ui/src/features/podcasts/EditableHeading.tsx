@@ -43,7 +43,7 @@ export const EditableHeading = ({ initialText, allowedToEdit = false, podcastId 
     }
 
     return (
-        <h1 className="inline align-middle mr-2 font-bold leading-none! text-3xl xs:text-4xl text-foreground">
+        <h1 className="font-heading text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-foreground sm:text-4xl">
             {allowedToEdit ? (
                 <input
                     // A new name from elsewhere resets the field.

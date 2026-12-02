@@ -17,11 +17,11 @@ export const Root = () => {
 
     return (
         <PlayerProvider>
-            <div className="grid grid-cols-[1fr] md:grid-cols-[18rem_1fr] grid-rows-[1fr_auto]">
+            <div className="grid h-dvh grid-cols-[1fr] md:grid-cols-[15.5rem_1fr] grid-rows-[1fr_auto]">
                 <Sidebar />
                 <MainContentPanel>
                     <Header />
-                    <div className="grid grid-rows-[1fr_auto] pb-8">
+                    <div className="grid w-full max-w-[70rem] grid-rows-[1fr_auto] px-4 py-8 xs:px-8">
                         {/* For pages that suspend while their data loads (useSuspenseQuery). */}
                         <Suspense fallback={<Loading />}>
                             <Outlet />
