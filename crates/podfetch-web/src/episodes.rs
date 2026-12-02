@@ -342,6 +342,22 @@ impl Episodes {
         self.compose(page)
     }
 
+    /// How many episodes the inbox holds: not triaged and not deleted by
+    /// the user (the same rules as `get_inbox_episodes`).
+    pub fn count_inbox_episodes(&self, exclude_episode_ids: &[Uuid]) -> Result<usize, CustomError> {
+        let deleted: HashSet<String> = self
+            .files
+            .select(&FileSelection::DeletedByUser)?
+            .into_iter()
+            .collect();
+        Ok(self
+            .catalog
+            .get_inbox_episode_ids(exclude_episode_ids)?
+            .iter()
+            .filter(|id| !deleted.contains(*id))
+            .count())
+    }
+
     /// Archive listing: every downloaded, non-deleted episode, newest first.
     pub fn get_downloaded_episodes_paginated(
         &self,
@@ -381,13 +397,6 @@ impl Episodes {
             .and_then(|episode| self.compose_one(episode))
     }
 
-    /// One page (75) of a podcast's episodes with the user's latest action
-    /// and favorite mark. API composition: episodes from the catalog,
-    /// actions from listening, favorites from the library.
-    ///
-    /// With `only_unlistened`, heard episodes are skipped; the catalog is
-    /// read in further pages until the page is full, so no exclusion list
-    /// of every heard episode has to be sent to the database.
     /// The catalog ids of the podcast's episodes that some user marked as
     /// favorite.
     pub fn liked_episodes_of_podcast(
@@ -425,25 +434,34 @@ impl Episodes {
         Ok(file.file_episode_path.or(file.download_location))
     }
 
+    /// One page (75) of a podcast's episodes with the user's latest action
+    /// and favorite mark. API composition: episodes from the catalog,
+    /// actions from listening, favorites from the library, files from the
+    /// media library.
+    ///
+    /// With `only_unlistened`, heard episodes are skipped; with
+    /// `only_downloaded`, episodes without a downloaded file. The catalog is
+    /// read in further pages until the page is full, so no exclusion list
+    /// has to be sent to the database.
     pub fn get_podcast_episodes_of_podcast(
         &self,
         podcast_id: Uuid,
         last_id: Option<String>,
         only_unlistened: Option<bool>,
+        only_downloaded: Option<bool>,
         user: &Principal,
     ) -> PodcastEpisodeWithFavorited {
         const PAGE: i64 = 75;
         let only_unlistened = only_unlistened.unwrap_or(false);
+        let only_downloaded = only_downloaded.unwrap_or(false);
+        let filtered = only_unlistened || only_downloaded;
         let listener = podfetch_listening::domain::episode::Listener::new(
             user.id.as_uuid(),
             user.username.clone(),
         );
         let actions = &self.actions;
         let mut cursor = last_id;
-        let mut page: Vec<(
-            podfetch_catalog::domain::podcast_episode::PodcastEpisode,
-            Option<Episode>,
-        )> = Vec::new();
+        let mut page: Vec<(PodcastEpisodeEntity, Option<Episode>)> = Vec::new();
         loop {
             let batch = self
                 .catalog
@@ -458,9 +476,12 @@ impl Episodes {
                 .into_iter()
                 .filter_map(|action| Some((action.guid.clone()?, action)))
                 .collect();
-            for episode in batch {
+            for episode in self.compose(batch)? {
                 let action = latest.remove(&episode.guid);
                 if only_unlistened && action.as_ref().is_some_and(Episode::counts_as_heard) {
+                    continue;
+                }
+                if only_downloaded && !episode.is_downloaded() {
                     continue;
                 }
                 page.push((episode, action));
@@ -468,16 +489,15 @@ impl Episodes {
                     break;
                 }
             }
-            if exhausted || page.len() as i64 == PAGE || !only_unlistened {
+            if exhausted || page.len() as i64 == PAGE || !filtered {
                 break;
             }
         }
 
-        let episode_ids: Vec<Uuid> = page.iter().map(|(episode, _)| episode.id).collect();
+        let episode_ids: Vec<Uuid> = page.iter().map(|(episode, _)| episode.uuid()).collect();
         let mut favorites = self.favorites.favorites_of(user.id.into(), &episode_ids)?;
         let (episodes, actions): (Vec<_>, Vec<_>) = page.into_iter().unzip();
-        Ok(self
-            .compose(episodes)?
+        Ok(episodes
             .into_iter()
             .zip(actions)
             .map(|(episode, action)| {

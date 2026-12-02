@@ -83,6 +83,12 @@ impl EpisodeTriageService {
             .collect())
     }
 
+    /// How many episodes are in the user's inbox.
+    pub fn count_inbox(&self, user: &Principal) -> Result<usize, CustomError> {
+        let triaged = self.repository.list_triaged_episode_ids(user.id.into())?;
+        self.episodes.count_inbox_episodes(&triaged)
+    }
+
     /// Waiting list: episodes the user picked (`queued`), newest first. Includes
     /// not-yet-finished downloads so the user sees what they selected.
     pub fn get_waiting_list(

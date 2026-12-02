@@ -153,7 +153,13 @@ pub async fn find_all_podcast_episodes_of_podcast(
         |podcast_id, last_episode, only_unlistened, _username| {
             state
                 .episodes
-                .get_podcast_episodes_of_podcast(podcast_id, last_episode, only_unlistened, &user)
+                .get_podcast_episodes_of_podcast(
+                    podcast_id,
+                    last_episode,
+                    only_unlistened,
+                    last_podcast_episode.only_downloaded,
+                    &user,
+                )
                 .map(|episodes| {
                     episodes
                         .into_iter()

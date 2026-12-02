@@ -140,6 +140,13 @@ pub trait PodcastEpisodeRepository: Send + Sync {
         limit: i64,
     ) -> Result<Vec<PodcastEpisode>, Self::Error>;
 
+    /// The ids of every episode whose id is **not** in `exclude_episode_ids`:
+    /// the whole inbox, for counting it. Only the ids are read.
+    fn get_inbox_episode_ids(
+        &self,
+        exclude_episode_ids: &[Uuid],
+    ) -> Result<Vec<String>, Self::Error>;
+
     // Get top K episodes per podcast (latest K per podcast)
     fn get_episodes_by_podcast_to_k(&self, top_k: i64) -> Result<Vec<PodcastEpisode>, Self::Error>;
 
