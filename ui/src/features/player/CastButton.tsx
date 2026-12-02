@@ -54,11 +54,11 @@ export const CastButton = () => {
                         aria-label={label}
                         title={label}
                         className={cn(
-                            'cursor-pointer text-foreground hover:text-muted-foreground',
-                            cast.isCasting && 'text-foreground',
+                            'grid h-8 w-8 place-items-center rounded-md text-foreground transition-colors hover:bg-accent',
+                            cast.isCasting && 'text-primary',
                         )}
                     >
-                        <Cast size={22} fill={cast.isCasting ? 'currentColor' : 'transparent'} aria-hidden="true" />
+                        <Cast size={16} fill={cast.isCasting ? 'currentColor' : 'transparent'} aria-hidden="true" />
                     </button>
                 }
             />

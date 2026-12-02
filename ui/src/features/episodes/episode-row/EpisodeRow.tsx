@@ -1,9 +1,11 @@
-import { Check, CloudDownload, Heart, Play } from 'lucide-react'
+import { Check, CloudDownload, Heart, Pause, Play } from 'lucide-react'
 import { type FC, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconButton } from '@/components/IconButton'
 import { PLAYED_THRESHOLD, playedFraction } from '@/features/player/playback'
+import { useCurrentEpisodeId } from '@/features/player/queue'
 import { usePlayback } from '@/features/player/usePlayback'
+import { usePlayerControls } from '@/features/player/usePlayerControls'
 import { getConfigFromHtmlFile } from '@/lib/config'
 import { formatTime } from '@/lib/time'
 import { cn } from '@/lib/utils'
@@ -41,7 +43,10 @@ export const EpisodeRow: FC<EpisodeRowProps> = ({
     const { t } = useTranslation()
     const { downloadToServer, markAsPlayed, toggleFavorite } = useEpisodeActions(episode)
     const { playList } = usePlayback()
+    const controls = usePlayerControls()
     const { podcastEpisode, podcastHistoryItem } = episode
+    const isCurrent = useCurrentEpisodeId() === podcastEpisode.episode_id
+    const isPlaying = isCurrent && controls.isPlaying
     const played = playedFraction(podcastEpisode, podcastHistoryItem)
     const finished = podcastEpisode.total_time > 0 && played >= PLAYED_THRESHOLD
     const minutes = Math.round(podcastEpisode.total_time / 60)
@@ -59,18 +64,25 @@ export const EpisodeRow: FC<EpisodeRowProps> = ({
             id={`episode_${podcastEpisode.id}`}
             className={cn(
                 'flex items-center gap-4 border-b border-border px-4 py-3.5 transition-colors last:border-b-0 hover:bg-accent/40 sm:px-4.5',
-                highlighted && 'bg-primary/10',
+                (highlighted || isCurrent) && 'bg-primary/10 hover:bg-primary/10',
             )}
         >
             <IconButton
-                label={t('play')}
+                label={t(isPlaying ? 'pause' : 'play')}
                 className={cn(
-                    'grid h-11 w-11 flex-none place-items-center rounded-full border border-input bg-card text-foreground transition-colors hover:border-primary hover:text-primary active:scale-95',
-                    finished && 'text-muted-foreground',
+                    'grid h-11 w-11 flex-none place-items-center rounded-full border transition-colors active:scale-95',
+                    isPlaying
+                        ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'
+                        : 'border-input bg-card text-foreground hover:border-primary hover:text-primary',
+                    finished && !isPlaying && 'text-muted-foreground',
                 )}
-                onClick={() => void playList(list, index)}
+                onClick={() => (isCurrent ? controls.togglePlay() : void playList(list, index))}
             >
-                <Play size={16} fill="currentColor" className="translate-x-px" aria-hidden="true" />
+                {isPlaying ? (
+                    <Pause size={16} fill="currentColor" aria-hidden="true" />
+                ) : (
+                    <Play size={16} fill="currentColor" className="translate-x-px" aria-hidden="true" />
+                )}
             </IconButton>
 
             {showCover && (

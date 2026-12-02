@@ -23,9 +23,7 @@ export const playEpisode = async (page: Page, title: string) => {
 
 /** Opens the detailed player through the maximize overlay of the bottom bar. */
 export const openDetailedPlayer = async (page: Page) => {
-    const maximize = page.locator('svg.lucide-maximize-2')
-    await maximize.waitFor({ state: 'visible' })
-    await maximize.locator('..').click({ force: true })
+    await page.getByTestId('audio-player-bar').getByRole('button', { name: 'Open player' }).last().click()
 }
 
 export const audioCurrentTime = (page: Page) =>

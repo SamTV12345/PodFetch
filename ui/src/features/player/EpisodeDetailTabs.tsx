@@ -27,13 +27,14 @@ export const EpisodeDetailTabs = ({ episode }: EpisodeDetailTabsProps) => {
     return (
         <div>
             <TabButtons
-                className="mb-6"
+                variant="pill"
+                className="mb-5"
                 value={tab}
                 onChange={setTab}
                 tabs={tabs.map((name) => ({ value: name, label: t(name) }))}
             />
 
-            <div className="overflow-y-auto overflow-x-hidden max-h-11/12 pr-2">
+            <div className="pr-2">
                 {tab === 'video' && (
                     <div className="space-y-4 mb-4">
                         <div className="w-full max-w-[960px] aspect-video rounded-xl bg-black/40 border border-border overflow-hidden">
@@ -44,7 +45,7 @@ export const EpisodeDetailTabs = ({ episode }: EpisodeDetailTabsProps) => {
                 )}
                 {tab === 'description' && (
                     <SafeHtml
-                        className="text-sm md:text-base leading-7 text-foreground max-w-full break-words [overflow-wrap:anywhere] [word-break:break-word] [&_a]:text-foreground [&_a:hover]:text-foreground [&_p]:mb-4 [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_li]:mb-1"
+                        className="text-[0.9375rem] leading-7 text-foreground max-w-prose break-words [overflow-wrap:anywhere] [word-break:break-word] [&_a]:text-foreground [&_a:hover]:text-foreground [&_p]:mb-4 [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_li]:mb-1"
                         html={episode.description}
                     />
                 )}

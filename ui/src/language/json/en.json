@@ -491,5 +491,7 @@
   "downloaded": "Downloaded",
   "podcast-auto-update": "Auto-update",
   "more-actions": "More actions",
-  "open-search": "Open search"
+  "open-search": "Open search",
+  "playing-from": "Playing from {{name}}",
+  "mobile-navigation": "Main sections"
 }
