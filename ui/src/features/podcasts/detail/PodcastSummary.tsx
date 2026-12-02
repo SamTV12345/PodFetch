@@ -22,7 +22,7 @@ export const PodcastSummary: FC<{ html: string }> = ({ html }) => {
     }, [])
 
     return (
-        <div className="relative leading-[1.75] mb-8 text-sm text-foreground">
+        <div className="relative max-w-155 text-[0.9375rem] leading-relaxed text-muted-foreground">
             <div ref={ref} id="summary" className={cn('[&_a]:text-primary', !expanded && 'line-clamp-3')}>
                 <SafeHtml html={html} />
             </div>

@@ -5,7 +5,6 @@ import { useRequiredParam } from '@/hooks/useRequiredParam'
 import { $api } from '@/lib/http'
 import { PodcastEpisodeList } from './PodcastEpisodeList'
 import { PodcastHeader } from './PodcastHeader'
-import { PodcastSummary } from './PodcastSummary'
 
 /** `podcasts/:id/episodes` (and `…/episodes/:podcastid` to jump to one episode). */
 export const PodcastDetailPage = () => {
@@ -19,10 +18,14 @@ export const PodcastDetailPage = () => {
     }
 
     return (
-        <div className="max-w-4xl">
-            <PodcastHeader podcast={podcast.data} onlyUnplayed={onlyUnplayed} onOnlyUnplayedChange={setOnlyUnplayed} />
-            {podcast.data.summary && <PodcastSummary html={podcast.data.summary} />}
-            <PodcastEpisodeList podcast={podcast.data} onlyUnplayed={onlyUnplayed} linkedEpisodeId={linkedEpisodeId} />
+        <div>
+            <PodcastHeader podcast={podcast.data} onlyUnplayed={onlyUnplayed} />
+            <PodcastEpisodeList
+                podcast={podcast.data}
+                onlyUnplayed={onlyUnplayed}
+                onOnlyUnplayedChange={setOnlyUnplayed}
+                linkedEpisodeId={linkedEpisodeId}
+            />
         </div>
     )
 }

@@ -1,6 +1,5 @@
 import type { ComponentType } from 'react'
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom'
-import { HomePageSelector } from './HomePageSelector'
 import { Root } from './Root'
 import { RouteError } from './RouteError'
 
@@ -47,7 +46,6 @@ export const routes: RouteObject[] = [
                     { index: true, element: <Navigate to="home" replace /> },
                     {
                         path: 'home',
-                        element: <HomePageSelector />,
                         children: [
                             { index: true, element: <Navigate to="view" replace /> },
                             {

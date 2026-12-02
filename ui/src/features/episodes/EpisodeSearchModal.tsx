@@ -1,15 +1,17 @@
-import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import useCommon from '@/app/CommonSlice'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useKeyDown } from '@/hooks/useKeyDown'
 import { EpisodeSearch } from './EpisodeSearch'
 
 export const EpisodeSearchModal = () => {
-    const [open, setOpen] = useState<boolean>(false)
+    const open = useCommon((state) => state.searchOpen)
+    const setOpen = useCommon((state) => state.setSearchOpen)
     const navigate = useNavigate()
 
     // The dialog focuses the search field when it opens and gives focus back when it closes.
-    useKeyDown(['f'], () => setOpen((wasOpen) => !wasOpen), { ctrl: true, whileFocused: true })
+    useKeyDown(['f'], () => setOpen(!useCommon.getState().searchOpen), { ctrl: true, whileFocused: true })
+    useKeyDown(['/'], () => setOpen(true))
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>

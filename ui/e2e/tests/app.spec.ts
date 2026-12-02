@@ -66,7 +66,12 @@ test('playing an episode drives the bottom player bar', async ({ page }) => {
     await page.waitForTimeout(700)
     expect(await audioCurrentTime(page)).toBeCloseTo(paused, 1)
 
-    await page.locator('svg.lucide-play').locator('..').filter({ visible: true }).click()
+    await page
+        .getByTestId('audio-player-bar')
+        .locator('svg.lucide-play')
+        .locator('..')
+        .filter({ visible: true })
+        .click()
     await expect.poll(() => audioCurrentTime(page)).toBeGreaterThan(paused)
 })
 

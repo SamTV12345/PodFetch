@@ -46,14 +46,9 @@ export const UserMenu = () => {
             label={t('account-menu', { name: user?.username ?? '' })}
             menuItems={menuItems}
             trigger={
-                <>
-                    <span className="hidden md:block text-foreground">{user?.username}</span>
-                    <CircleUserRound
-                        className="text-foreground hover:text-muted-foreground"
-                        size={20}
-                        aria-hidden="true"
-                    />
-                </>
+                <span className="grid h-10 w-10 place-items-center rounded-full bg-border text-sm font-semibold text-foreground uppercase transition-colors hover:bg-input">
+                    {user?.username.charAt(0) ?? <CircleUserRound size={20} aria-hidden="true" />}
+                </span>
             }
         />
     )

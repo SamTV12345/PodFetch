@@ -1,16 +1,13 @@
 import { Notifications } from '@/features/notifications/Notifications'
-import { LanguageDropdown } from './I18nDropdown'
-import { ThemeSelector } from './ThemeSelector'
+import { SearchField } from './SearchField'
 import { UserMenu } from './UserMenu'
 
-export const Header = () => {
-    return (
-        <div className="flex items-center justify-end gap-8 mb-8 py-6">
-            <LanguageDropdown />
-            <ThemeSelector />
+export const Header = () => (
+    <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-border bg-background py-3.5 pl-20 pr-4 md:px-8">
+        <SearchField />
+        <div className="ml-auto flex flex-none items-center gap-3">
             <Notifications />
-            <div className="hidden xs:block border-r border-r-border h-full w-1"></div>
             <UserMenu />
         </div>
-    )
-}
+    </header>
+)

@@ -13,14 +13,15 @@ const openMenu = async () => {
 }
 
 describe('UserMenu', () => {
-    it('shows the signed-in username', async () => {
+    it('shows the signed-in user as an avatar named after them', async () => {
         server.use(
             apiGet('/api/v1/sys/config', aConfig()),
             apiGet('/api/v1/users/{username}', aUser({ username: 'alice' })),
         )
         renderWithProviders(<UserMenu />)
 
-        expect(await screen.findByText('alice')).toBeInTheDocument()
+        const trigger = await screen.findByRole('button', { name: /alice/ })
+        expect(trigger).toHaveTextContent('a')
     })
 
     it('offers administration only to admins', async () => {

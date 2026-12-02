@@ -1,7 +1,9 @@
 import { CirclePlay } from 'lucide-react'
-import { type FC, useMemo } from 'react'
+import type { FC } from 'react'
+import { useTranslation } from 'react-i18next'
 import { usePlayback } from '@/features/player/usePlayback'
 import type { components } from '../../../schema'
+import { listenedFraction } from './progress'
 
 type EpisodeCardProps = {
     podcast: components['schemas']['PodcastDto']
@@ -9,61 +11,44 @@ type EpisodeCardProps = {
     podcastHistory?: components['schemas']['EpisodeDto'] | null
 }
 
+/** Cover, title and podcast of an episode; plays it on click. */
 export const EpisodeCard: FC<EpisodeCardProps> = ({ podcast, podcastEpisode, podcastHistory }) => {
+    const { t } = useTranslation()
     const { playEpisode } = usePlayback()
-    const playPercentage = useMemo(() => {
-        return podcastHistory?.total ? ((podcastHistory.position ?? 0) * 100) / podcastHistory.total : 0
-    }, [podcastHistory])
+    const percent = listenedFraction(podcastHistory) * 100
+    const minutes = Math.round(podcastEpisode.total_time / 60)
 
     return (
         <button
             type="button"
-            className="group block w-full cursor-pointer text-left rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-            key={`${podcastEpisode.episode_id}dv`}
-            onClick={async (e) => {
-                // Prevent icon click from triggering info modal
+            className="group flex w-full cursor-pointer flex-col gap-2 text-left rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            onClick={(e) => {
                 e.stopPropagation()
-                await playEpisode({ podcastEpisode, podcastHistoryItem: podcastHistory })
+                void playEpisode({ podcastEpisode, podcastHistoryItem: podcastHistory })
             }}
         >
-            {/* Thumbnail */}
-            <div
-                className="relative aspect-square bg-center bg-cover mb-2 overflow-hidden rounded-xl transition-shadow group-hover:shadow-lifted w-full"
-                key={podcastEpisode.episode_id}
-                style={{ backgroundImage: `url("${podcastEpisode.local_image_url}")` }}
-            >
-                <div className="absolute inset-0 grid place-items-center bg-[rgba(0,0,0,0.5)] opacity-0 group-hover:opacity-100 transition-opacity">
-                    {/* Lucide's CirclePlay is stroke-only by default; passing
-                        fill='currentColor' filled BOTH the circle and the play
-                        triangle white, so the icon collapsed to a featureless
-                        white blob on the dark scrim. Without `fill` we get the
-                        outlined play-in-circle shape, with `strokeWidth=1.5`
-                        for slightly bolder lines at this 72px size. */}
+            <span className="relative block aspect-square w-full overflow-hidden rounded-xl bg-muted">
+                <img src={podcastEpisode.local_image_url} alt="" className="h-full w-full object-cover" />
+                <span className="absolute inset-0 grid place-items-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
                     <CirclePlay
-                        size={72}
+                        size={56}
                         strokeWidth={1.5}
                         className="text-white group-active:scale-90"
-                        key={`${podcastEpisode.episode_id}icon`}
+                        aria-hidden="true"
                     />
-                </div>
-
-                {
-                    /* Progress bar */
-                    podcastHistory?.total && podcastHistory.position && (
-                        <div className="absolute bottom-0 inset-x-0 bg-border">
-                            <div className="bg-primary h-1.5" style={{ width: `${playPercentage}%` }}></div>
-                        </div>
-                    )
-                }
-            </div>
-
-            {/* Titles */}
-            <div>
-                <span className="block font-bold leading-[1.2] mb-2 text-sm text-foreground transition-colors group-hover:text-muted-foreground break-normal">
-                    {podcastEpisode.name}
                 </span>
-                <span className="block leading-[1.2] text-xs text-foreground">{podcast.name}</span>
-            </div>
+                {percent > 0 && (
+                    <span className="absolute inset-x-0 bottom-0 bg-border">
+                        <span className="block h-1 bg-primary" style={{ width: `${percent}%` }} />
+                    </span>
+                )}
+            </span>
+            <span className="line-clamp-2 text-sm font-semibold leading-snug text-foreground">
+                {podcastEpisode.name}
+            </span>
+            <span className="truncate text-xs text-muted-foreground">
+                {minutes > 0 ? `${podcast.name} · ${t('minutes-short', { count: minutes })}` : podcast.name}
+            </span>
         </button>
     )
 }

@@ -48,6 +48,7 @@ export const TranscriptButton: FC<{ episodeId: string }> = ({ episodeId }) => {
             {...(state === 'failed' && generated?.error ? { title: generated.error } : {})}
             data-testid="transcribe-episode"
             className={cn(
+                'grid h-9 w-9 place-items-center rounded-lg hover:bg-accent',
                 state === 'none' && 'text-muted-foreground hover:text-foreground',
                 state === 'pending' && 'text-muted-foreground animate-pulse cursor-auto',
                 state === 'done' && 'text-foreground cursor-auto',
@@ -61,7 +62,7 @@ export const TranscriptButton: FC<{ episodeId: string }> = ({ episodeId }) => {
                 }
             }}
         >
-            <Captions size={20} aria-hidden="true" />
+            <Captions size={18} aria-hidden="true" />
         </IconButton>
     )
 }

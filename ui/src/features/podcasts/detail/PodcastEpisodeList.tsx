@@ -1,11 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { CheckCheck, RotateCcw } from 'lucide-react'
+import { CheckCheck, Ellipsis, RotateCcw } from 'lucide-react'
 import { type FC, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConfirmModal } from '@/components/ConfirmModal'
-import { CustomButtonSecondary } from '@/components/CustomButtonSecondary'
+import { CustomDropdownMenu } from '@/components/CustomDropdownMenu'
 import { Heading2 } from '@/components/Heading2'
 import { InfiniteScrollSentinel } from '@/components/InfiniteScrollSentinel'
+import { SegmentedControl } from '@/components/SegmentedControl'
 import { usePodcastEpisodes } from '@/features/episodes/api'
 import { EpisodeRow } from '@/features/episodes/episode-row/EpisodeRow'
 import { $api } from '@/lib/http'
@@ -19,12 +20,18 @@ type Episode = components['schemas']['PodcastEpisodeDto']
 type PodcastEpisodeListProps = {
     podcast: components['schemas']['PodcastDto']
     onlyUnplayed: boolean
+    onOnlyUnplayedChange: (onlyUnplayed: boolean) => void
     /** An episode to scroll to once it is loaded (deep link). */
     linkedEpisodeId?: string
 }
 
 /** The podcast's episodes, loaded page by page, with "mark all as (un)played". */
-export const PodcastEpisodeList: FC<PodcastEpisodeListProps> = ({ podcast, onlyUnplayed, linkedEpisodeId }) => {
+export const PodcastEpisodeList: FC<PodcastEpisodeListProps> = ({
+    podcast,
+    onlyUnplayed,
+    onOnlyUnplayedChange,
+    linkedEpisodeId,
+}) => {
     const { t } = useTranslation()
     const queryClient = useQueryClient()
     const [infoEpisode, setInfoEpisode] = useState<Episode>()
@@ -54,24 +61,38 @@ export const PodcastEpisodeList: FC<PodcastEpisodeListProps> = ({ podcast, onlyU
                 episode={infoEpisode}
             />
 
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
-                <Heading2>{t('available-episodes')}</Heading2>
-                <div className="flex flex-wrap gap-2">
-                    <CustomButtonSecondary
-                        className="flex items-center gap-2 text-sm"
-                        disabled={setAllPlayed.isPending}
-                        onClick={() => setMarkAllAs('played')}
-                    >
-                        <CheckCheck size={16} aria-hidden="true" /> {t('mark-all-played')}
-                    </CustomButtonSecondary>
-                    <CustomButtonSecondary
-                        className="flex items-center gap-2 text-sm"
-                        disabled={setAllPlayed.isPending}
-                        onClick={() => setMarkAllAs('unplayed')}
-                    >
-                        <RotateCcw size={16} aria-hidden="true" /> {t('mark-all-unplayed')}
-                    </CustomButtonSecondary>
-                </div>
+            <div className="mb-3 flex flex-wrap items-center gap-3">
+                <Heading2>{t('episodes')}</Heading2>
+                <div className="grow" />
+                <SegmentedControl
+                    label={t('filter-episodes')}
+                    value={onlyUnplayed ? 'unplayed' : 'all'}
+                    onChange={(value) => onOnlyUnplayedChange(value === 'unplayed')}
+                    options={[
+                        { value: 'all', label: t('all') },
+                        { value: 'unplayed', label: t('unplayed') },
+                    ]}
+                />
+                <CustomDropdownMenu
+                    label={t('more-actions')}
+                    menuItems={[
+                        {
+                            icon: <CheckCheck size={16} aria-hidden="true" />,
+                            translationKey: 'mark-all-played',
+                            onClick: () => setMarkAllAs('played'),
+                        },
+                        {
+                            icon: <RotateCcw size={16} aria-hidden="true" />,
+                            translationKey: 'mark-all-unplayed',
+                            onClick: () => setMarkAllAs('unplayed'),
+                        },
+                    ]}
+                    trigger={
+                        <span className="grid h-10 w-10 place-items-center rounded-lg border border-input bg-card text-foreground transition-colors hover:bg-accent">
+                            <Ellipsis size={16} aria-hidden="true" />
+                        </span>
+                    }
+                />
             </div>
 
             <ConfirmModal
@@ -88,16 +109,18 @@ export const PodcastEpisodeList: FC<PodcastEpisodeListProps> = ({ podcast, onlyU
                 }
             />
 
-            {episodes.map((episode, index) => (
-                <EpisodeRow
-                    key={episode.podcastEpisode.id}
-                    episode={episode}
-                    list={episodes}
-                    index={index}
-                    onShowInfo={setInfoEpisode}
-                    highlighted={episode.podcastEpisode.id === linkedEpisodeId}
-                />
-            ))}
+            <div className="overflow-hidden rounded-xl border border-border bg-card">
+                {episodes.map((episode, index) => (
+                    <EpisodeRow
+                        key={episode.podcastEpisode.id}
+                        episode={episode}
+                        list={episodes}
+                        index={index}
+                        onShowInfo={setInfoEpisode}
+                        highlighted={episode.podcastEpisode.id === linkedEpisodeId}
+                    />
+                ))}
+            </div>
             <InfiniteScrollSentinel
                 className="h-1 w-full"
                 rootMargin="800px"

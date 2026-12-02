@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CustomButtonPrimary } from '@/components/CustomButtonPrimary'
 import { CustomButtonSecondary } from '@/components/CustomButtonSecondary'
+import { Heading1 } from '@/components/Heading1'
 import { $api } from '@/lib/http'
 import type { components } from '../../../schema'
 import { PlaylistCard } from './PlaylistCard'
@@ -41,8 +42,8 @@ export const PlaylistPage = () => {
 
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 className="text-xl font-semibold text-foreground">{t('playlists')}</h2>
-                    <div className="text-sm text-muted-foreground">{t('playlist-page-description')}</div>
+                    <Heading1>{t('playlists')}</Heading1>
+                    <div className="mt-1 text-sm text-muted-foreground">{t('playlist-page-description')}</div>
                 </div>
                 <CustomButtonPrimary className="flex items-center" onClick={openCreate}>
                     <Plus size={16} aria-hidden="true" />

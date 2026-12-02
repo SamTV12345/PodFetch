@@ -1,38 +1,43 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { RotateCw, Rss } from 'lucide-react'
+import { Play, RotateCw } from 'lucide-react'
 import type { FC } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Chip } from '@/components/Chip'
-import { IconButton } from '@/components/IconButton'
-import { Loading } from '@/components/Loading'
+import { CustomButtonPrimary } from '@/components/CustomButtonPrimary'
+import { CustomButtonSecondary } from '@/components/CustomButtonSecondary'
 import { Switcher } from '@/components/Switcher'
 import { useIsAdmin } from '@/features/auth/useCurrentUser'
+import { usePodcastEpisodes } from '@/features/episodes/api'
+import { usePlayback } from '@/features/player/usePlayback'
 import { $api } from '@/lib/http'
+import { enqueueSnackbar } from '@/lib/toast'
+import { cn } from '@/lib/utils'
 import type { components } from '../../../../schema'
 import { updateCachedPodcast } from '../api'
 import { EditableHeading } from '../EditableHeading'
 import { PodcastSettingsModal } from '../settings/PodcastSettingsModal'
+import { PodcastSummary } from './PodcastSummary'
 
 type Podcast = components['schemas']['PodcastDto']
-
-const FeedLink: FC<{ href: string; label: string }> = ({ href, label }) => (
-    <a className="flex gap-4 items-center group" target="_blank" rel="noopener noreferrer" href={href}>
-        <Rss size={20} aria-hidden="true" className="text-muted-foreground group-hover:text-foreground" />
-        <span className="text-foreground">{label}</span>
-    </a>
-)
 
 type PodcastHeaderProps = {
     podcast: Podcast
     onlyUnplayed: boolean
-    onOnlyUnplayedChange: (onlyUnplayed: boolean) => void
 }
 
-/** Cover, name, author, keywords, feed links, the active switch and the admin actions. */
-export const PodcastHeader: FC<PodcastHeaderProps> = ({ podcast, onlyUnplayed, onOnlyUnplayedChange }) => {
+/** "Author · keyword · keyword", each once. */
+const metaLine = (podcast: Podcast) =>
+    [podcast.author, ...new Set(podcast.keywords?.split(',').map((keyword) => keyword.trim()))]
+        .filter(Boolean)
+        .slice(0, 4)
+        .join(' · ')
+
+/** Cover, name, description and what can be done with the podcast as a whole. */
+export const PodcastHeader: FC<PodcastHeaderProps> = ({ podcast, onlyUnplayed }) => {
     const { t } = useTranslation()
     const queryClient = useQueryClient()
     const isAdmin = useIsAdmin()
+    const { playList } = usePlayback()
+    const episodes = usePodcastEpisodes(podcast.id, onlyUnplayed).data?.pages.flat() ?? []
     const refresh = $api.useMutation('post', '/api/v1/podcasts/{id}/refresh')
     const toggleActive = $api.useMutation('put', '/api/v1/podcasts/{id}/active')
     const path = { params: { path: { id: podcast.id } } }
@@ -42,93 +47,67 @@ export const PodcastHeader: FC<PodcastHeaderProps> = ({ podcast, onlyUnplayed, o
         updateCachedPodcast(queryClient, podcast.id, (cached) => ({ ...cached, active: !cached.active }))
     }
 
+    const copyFeed = async () => {
+        await navigator.clipboard.writeText(podcast.podfetch_feed)
+        enqueueSnackbar(t('rss-link-copied'), { variant: 'success' })
+    }
+
     return (
-        <div
-            className="
-                flex flex-col
-                xs:grid xs:grid-cols-[auto_1fr_auto] xs:grid-rows-[auto_auto_auto]
-                gap-x-4 gap-y-2 lg:gap-x-8 lg:gap-y-1 items-center mb-8
-            "
-        >
+        <section className="mb-7 flex flex-wrap items-end gap-7">
             <img
-                className="
-                    order-4
-                    xs:col-start-1 xs:col-end-2 row-start-3 row-end-4
-                    lg:col-start-1 lg:col-end-2 lg:row-start-2 lg:row-end-4
-                    w-full xs:w-24 md:w-32 lg:w-40 rounded-xl
-                "
+                className="h-32 w-32 flex-none rounded-xl bg-muted object-cover sm:h-42 sm:w-42"
                 src={podcast.image_url}
                 alt=""
             />
 
-            <div
-                className="
-                    order-2
-                    col-start-1 col-end-4 row-start-2 row-end-3
-                    sm:col-start-1 sm:col-end-3 lg:col-start-2 lg:col-end-3
-                    self-start xs:self-end
-                "
-            >
+            <div className="flex min-w-70 flex-1 flex-col gap-2.5">
+                <span className="text-[0.8125rem] text-muted-foreground">
+                    {metaLine(podcast) && `${metaLine(podcast)} · `}
+                    <a
+                        className="underline underline-offset-2 hover:text-foreground"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        href={podcast.rssfeed}
+                    >
+                        {t('original-rss-feed')}
+                    </a>
+                </span>
                 <EditableHeading podcastId={podcast.id} initialText={podcast.name} allowedToEdit={isAdmin} />
-                {isAdmin && (
-                    <span className="inline-flex items-center gap-3 align-middle">
-                        {refresh.isPending ? (
-                            <Loading className="inline-block h-auto w-auto" />
-                        ) : (
-                            <IconButton
-                                label={t('refresh-podcast-episodes')}
-                                className="inline cursor-pointer align-middle text-muted-foreground hover:text-foreground"
-                                onClick={() => refresh.mutate(path)}
-                            >
-                                <RotateCw size={20} aria-hidden="true" />
-                            </IconButton>
-                        )}
-                        <PodcastSettingsModal podcast={podcast} />
+                {podcast.summary && <PodcastSummary html={podcast.summary} />}
+
+                <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
+                    <CustomButtonPrimary disabled={episodes.length === 0} onClick={() => void playList(episodes, 0)}>
+                        <Play size={14} fill="currentColor" aria-hidden="true" />
+                        {t('play-latest')}
+                    </CustomButtonPrimary>
+                    <CustomButtonSecondary onClick={() => void copyFeed().catch(() => {})}>
+                        {t('copy-rss-link')}
+                    </CustomButtonSecondary>
+                    <span className="flex h-10 items-center gap-2 px-3 text-sm text-foreground">
+                        <Switcher id="podcast-active" checked={podcast.active} onChange={onToggleActive} />
+                        <label htmlFor="podcast-active">{t('podcast-auto-update')}</label>
                     </span>
-                )}
-            </div>
-
-            <div
-                className="
-                    order-3
-                    col-start-2 col-end-4 row-start-3 row-end-4 sm:col-start-2 sm:col-end-3
-                    self-start flex flex-col items-start gap-2
-                "
-            >
-                <span className="block text-muted-foreground">{podcast.author}</span>
-
-                <div className="flex gap-2">
-                    {[...new Set(podcast.keywords?.split(','))].map((keyword) => (
-                        <Chip key={keyword}>{keyword}</Chip>
-                    ))}
-                </div>
-
-                <div className="grid grid-cols-2 md:grid-cols-3 items-center">
-                    <FeedLink href={podcast.podfetch_feed} label="PodFetch" />
-                    <FeedLink href={podcast.rssfeed} label={t('original-rss-feed')} />
-                    <div className="flex gap-4 justify-end items-center">
-                        <Switcher id="only-unplayed" checked={onlyUnplayed} onChange={onOnlyUnplayedChange} />
-                        <label className="text-foreground" htmlFor="only-unplayed">
-                            {t('unplayed')}
-                        </label>
-                    </div>
+                    {isAdmin && (
+                        <>
+                            <button
+                                type="button"
+                                aria-label={t('refresh-podcast-episodes')}
+                                title={t('refresh-podcast-episodes')}
+                                disabled={refresh.isPending}
+                                onClick={() => refresh.mutate(path)}
+                                className="grid h-10 w-10 place-items-center rounded-lg border border-input bg-card text-foreground transition-colors hover:bg-accent disabled:opacity-60"
+                            >
+                                <RotateCw
+                                    size={16}
+                                    className={cn(refresh.isPending && 'animate-spin')}
+                                    aria-hidden="true"
+                                />
+                            </button>
+                            <PodcastSettingsModal podcast={podcast} />
+                        </>
+                    )}
                 </div>
             </div>
-
-            <div
-                className="
-                    order-1
-                    col-start-1 col-end-4 row-start-1 row-end-2
-                    sm:col-start-3 sm:col-end-4 sm:row-start-2 sm:row-end-3
-                    justify-self-end self-end sm:self-start
-                    flex gap-3 items-center
-                "
-            >
-                <label className="text-xs text-muted-foreground" htmlFor="podcast-active">
-                    {t('active')}
-                </label>
-                <Switcher id="podcast-active" checked={podcast.active} onChange={onToggleActive} />
-            </div>
-        </div>
+        </section>
     )
 }
