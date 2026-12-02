@@ -500,5 +500,6 @@
   "sleep-timer": "Sleep timer",
   "sleep-timer-running_one": "Sleep timer, {{count}} minute left",
   "sleep-timer-running_other": "Sleep timer, {{count}} minutes left",
-  "sleep-timer-off": "Turn off"
+  "sleep-timer-off": "Turn off",
+  "UNKNOWN_ERROR": "An unknown error occurred."
 }
