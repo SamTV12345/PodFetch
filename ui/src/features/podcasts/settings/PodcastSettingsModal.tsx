@@ -1,6 +1,7 @@
 import { Settings } from 'lucide-react'
 import { type FC, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CustomButtonSecondary } from '@/components/CustomButtonSecondary'
 import { Loading } from '@/components/Loading'
 import {
     Dialog,
@@ -43,15 +44,7 @@ const PodcastSettingsPanel: FC<{ podcastId: string }> = ({ podcastId }) => {
     const [tab, setTab] = useState<Tab>('settings')
     const { settings, save, isSaving } = usePodcastSettings(podcastId)
 
-    const cancel = (
-        <DialogClose
-            render={
-                <button type="button" className="text-foreground">
-                    {t('cancel')}
-                </button>
-            }
-        />
-    )
+    const cancel = <DialogClose render={<CustomButtonSecondary>{t('cancel')}</CustomButtonSecondary>} />
 
     return (
         <>
