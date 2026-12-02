@@ -6,6 +6,8 @@
 <a href="https://repocloud.io/details/PodFetch/"><img src="https://dnk92k33or340.cloudfront.net/deploy-20px.png" alt="Deploy on RepoCloud" height="20"></a>
 <a href="https://railway.com/deploy/podfetch-template"><img src="https://railway.com/button.svg" alt="Deploy on Railway" height="20"></a>
 
+[![Try PodFetch on GO!](https://go.panelalpha.com/button/github.com/SamTV12345/PodFetch.svg?style=split)](https://go.panelalpha.com/repo/github.com/SamTV12345/PodFetch)
+
 Podfetch is a self-hosted podcast manager.
 It is a web app that lets you download podcasts and listen to them online.
 It is written in Rust and uses React for the frontend.
