@@ -1,36 +1,33 @@
-import { useEffect } from 'react'
+import { Suspense } from 'react'
 import { Outlet } from 'react-router-dom'
-import App from '@/App'
+import { Loading } from '@/components/Loading'
 import { useCurrentUser } from '@/features/auth/useCurrentUser'
 import { EpisodeSearchModal } from '@/features/episodes/EpisodeSearchModal'
 import { AudioComponents } from '@/features/player/AudioComponents'
 import { Header } from './layout/Header'
 import { MainContentPanel } from './layout/MainContentPanel'
 import { Sidebar } from './layout/Sidebar'
-import { connectSocket } from './socket'
+import { useServerEvents } from './socket'
 
 export const Root = () => {
     const user = useCurrentUser()
 
-    useEffect(() => {
-        if (user.data) {
-            connectSocket(user.data.apiKey || '')
-        }
-    }, [user.data])
+    useServerEvents(user.data ? (user.data.apiKey ?? '') : undefined)
 
     return (
-        <App>
-            <div className="grid grid-cols-[1fr] md:grid-cols-[18rem_1fr] grid-rows-[1fr_auto]">
-                <Sidebar />
-                <MainContentPanel>
-                    <Header />
-                    <div className="grid grid-rows-[1fr_auto] pb-8">
+        <div className="grid grid-cols-[1fr] md:grid-cols-[18rem_1fr] grid-rows-[1fr_auto]">
+            <Sidebar />
+            <MainContentPanel>
+                <Header />
+                <div className="grid grid-rows-[1fr_auto] pb-8">
+                    {/* For pages that suspend while their data loads (useSuspenseQuery). */}
+                    <Suspense fallback={<Loading />}>
                         <Outlet />
-                    </div>
-                </MainContentPanel>
-                <AudioComponents />
-                <EpisodeSearchModal />
-            </div>
-        </App>
+                    </Suspense>
+                </div>
+            </MainContentPanel>
+            <AudioComponents />
+            <EpisodeSearchModal />
+        </div>
     )
 }

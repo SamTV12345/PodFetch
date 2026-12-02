@@ -299,11 +299,7 @@ impl AuthFilter {
         };
         let username = verify_token(token, jwk, &oidc.client_id)?;
 
-        let user = match user_auth_service.find_by_username(&username) {
-            Ok(user) => user,
-            // The user is authenticated by the provider, so onboard them.
-            Err(_) => user_auth_service.create_user(username, "user".to_owned(), None, false)?,
-        };
+        let user = find_or_create_user(user_auth_service, &username)?;
         // The UI needs an api key to open its socket.io connection.
         user_auth_service.ensure_api_key(user)
     }
@@ -321,12 +317,23 @@ impl AuthFilter {
 
         match user_auth_service.find_by_username(username) {
             Ok(user) => Ok(user),
-            Err(_) if reverse_proxy_config.auto_sign_up => {
-                user_auth_service.create_user(username.to_owned(), "user".to_owned(), None, false)
-            }
+            Err(_) if reverse_proxy_config.auto_sign_up => find_or_create_user(user_auth_service, username),
             Err(_) => Err(forbidden()),
         }
     }
+}
+
+/// Signs up a user the identity provider (or reverse proxy) vouches for. A
+/// fresh login sends several requests at once; when another one created the
+/// user first, the insert fails on the unique username and the user is read
+/// back instead.
+fn find_or_create_user(user_auth_service: &UserAuthService, username: &str) -> Result<User, CustomError> {
+    if let Ok(user) = user_auth_service.find_by_username(username) {
+        return Ok(user);
+    }
+    user_auth_service
+        .create_user(username.to_owned(), "user".to_owned(), None, false)
+        .or_else(|error| user_auth_service.find_by_username(username).map_err(|_| error))
 }
 
 #[cfg(test)]
