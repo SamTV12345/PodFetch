@@ -2,13 +2,14 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useEffectEvent } from 'react'
 import { $api } from '@/lib/http'
 import useAudioPlayer from './AudioPlayerSlice'
+import { applyVolume, resumeAmplifier } from './amplifier'
 import { getAudioPlayer } from './audioPlayer'
 import { knownDuration } from './playerTime'
 import { usePlaybackLogger } from './usePlaybackLogger'
 
 /**
  * Mirrors the media element into the player store: playing or paused, time
- * and duration, volume. Saves the position when an episode plays to the end.
+ * and duration, volume (amplified above 100 %, see amplifier.ts). Saves the position when an episode plays to the end.
  */
 export const useMediaElementSync = () => {
     const queryClient = useQueryClient()
@@ -19,7 +20,7 @@ export const useMediaElementSync = () => {
     useEffect(() => {
         const media = getAudioPlayer()
         if (media) {
-            media.volume = Math.min(1, Math.max(0, volume / 100))
+            applyVolume(media, volume)
         }
     }, [volume])
 
@@ -60,6 +61,7 @@ export const useMediaElementSync = () => {
         }
         const { setPlaying, setCurrentTimeUpdate } = useAudioPlayer.getState()
         const listeners: Record<string, () => void> = {
+            play: () => resumeAmplifier(media),
             playing: () => setPlaying(true),
             pause: () => setPlaying(false),
             timeupdate: () =>

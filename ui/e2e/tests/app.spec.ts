@@ -74,6 +74,44 @@ test('playing an episode drives the bottom player bar', async ({ page }) => {
     await expect.poll(() => audioCurrentTime(page)).toBeGreaterThan(paused)
 })
 
+test('volume above 100 % amplifies through WebAudio and keeps playing', async ({ page }) => {
+    // Track the audio contexts the page creates.
+    await page.addInitScript(() => {
+        const Native = window.AudioContext
+        const contexts: AudioContext[] = []
+        Object.assign(window, { __audioContexts: contexts })
+        window.AudioContext = class extends Native {
+            constructor(options?: AudioContextOptions) {
+                super(options)
+                contexts.push(this)
+            }
+        }
+    })
+    const contextStates = () =>
+        page.evaluate(() =>
+            ((window as unknown as { __audioContexts: AudioContext[] }).__audioContexts ?? []).map((c) => c.state),
+        )
+
+    await page.goto(detailPage)
+    await playEpisode(page, 'Smoke Episode 1')
+    await expect(page.getByTestId('audio-player-bar').getByText('100%')).toBeVisible()
+    // Up to 100 % the element plays on its own.
+    expect(await contextStates()).toEqual([])
+
+    // ArrowUp raises the volume by 5 %: 100 % -> 200 %.
+    await page.locator('body').click({ position: { x: 5, y: 5 } })
+    for (let i = 0; i < 20; i++) {
+        await page.keyboard.press('ArrowUp')
+    }
+    await expect(page.getByTestId('audio-player-bar').getByText('200%')).toBeVisible()
+    await expect.poll(contextStates).toEqual(['running'])
+
+    // Still audible: the element plays on at full volume behind the gain.
+    expect(await page.locator('#audio-player').evaluate((media: HTMLMediaElement) => media.volume)).toBe(1)
+    const t1 = await audioCurrentTime(page)
+    await expect.poll(() => audioCurrentTime(page)).toBeGreaterThan(t1)
+})
+
 test('detailed player shows description and chapters tabs', async ({ page }) => {
     await page.goto(detailPage)
     await playEpisode(page, 'Smoke Episode 1')
