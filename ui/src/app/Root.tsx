@@ -4,6 +4,7 @@ import { Loading } from '@/components/Loading'
 import { useCurrentUser } from '@/features/auth/useCurrentUser'
 import { EpisodeSearchModal } from '@/features/episodes/EpisodeSearchModal'
 import { AudioComponents } from '@/features/player/AudioComponents'
+import { PlayerProvider } from '@/features/player/PlayerProvider'
 import { Header } from './layout/Header'
 import { MainContentPanel } from './layout/MainContentPanel'
 import { Sidebar } from './layout/Sidebar'
@@ -15,19 +16,21 @@ export const Root = () => {
     useServerEvents(user.data ? (user.data.apiKey ?? '') : undefined)
 
     return (
-        <div className="grid grid-cols-[1fr] md:grid-cols-[18rem_1fr] grid-rows-[1fr_auto]">
-            <Sidebar />
-            <MainContentPanel>
-                <Header />
-                <div className="grid grid-rows-[1fr_auto] pb-8">
-                    {/* For pages that suspend while their data loads (useSuspenseQuery). */}
-                    <Suspense fallback={<Loading />}>
-                        <Outlet />
-                    </Suspense>
-                </div>
-            </MainContentPanel>
-            <AudioComponents />
-            <EpisodeSearchModal />
-        </div>
+        <PlayerProvider>
+            <div className="grid grid-cols-[1fr] md:grid-cols-[18rem_1fr] grid-rows-[1fr_auto]">
+                <Sidebar />
+                <MainContentPanel>
+                    <Header />
+                    <div className="grid grid-rows-[1fr_auto] pb-8">
+                        {/* For pages that suspend while their data loads (useSuspenseQuery). */}
+                        <Suspense fallback={<Loading />}>
+                            <Outlet />
+                        </Suspense>
+                    </div>
+                </MainContentPanel>
+                <AudioComponents />
+                <EpisodeSearchModal />
+            </div>
+        </PlayerProvider>
     )
 }

@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Heading2 } from '@/components/Heading2'
 import { LoadingPodcastCard } from '@/components/ui/LoadingPodcastCard'
-import { PodcastEpisodeAlreadyPlayed } from '@/features/player/PodcastEpisodeAlreadyPlayed'
 import { $api } from '@/lib/http'
 import { placeholderKeys } from '@/lib/placeholderKeys'
 import { EpisodeCard } from './EpisodeCard'
@@ -22,7 +21,6 @@ export const Homepage = () => {
 
     return (
         <>
-            <PodcastEpisodeAlreadyPlayed />
             <div className="mb-8">
                 <Heading2 className="mb-2">{t('last-listened')}</Heading2>
 

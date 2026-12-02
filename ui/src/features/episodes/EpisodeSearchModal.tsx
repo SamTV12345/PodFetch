@@ -8,31 +8,11 @@ export const EpisodeSearchModal = () => {
     const [open, setOpen] = useState<boolean>(false)
     const navigate = useNavigate()
 
-    useKeyDown(
-        ['f'],
-        () => {
-            setOpen((prev) => {
-                const next = !prev
-                if (!next) {
-                    document.getElementById('search-input')?.blur()
-                } else {
-                    setTimeout(() => document.getElementById('search-input')?.focus(), 0)
-                }
-                return next
-            })
-        },
-        { ctrl: true, whileFocused: true },
-    )
-
-    const handleOpenChange = (nextOpen: boolean) => {
-        setOpen(nextOpen)
-        if (!nextOpen) {
-            document.getElementById('search-input')?.blur()
-        }
-    }
+    // The dialog focuses the search field when it opens and gives focus back when it closes.
+    useKeyDown(['f'], () => setOpen((wasOpen) => !wasOpen), { ctrl: true, whileFocused: true })
 
     return (
-        <Dialog open={open} onOpenChange={handleOpenChange}>
+        <Dialog open={open} onOpenChange={setOpen}>
             <DialogContent aria-label="Episode search" className="max-w-4xl w-full p-4 sm:max-w-4xl">
                 <DialogTitle className="sr-only">Episode search</DialogTitle>
                 {/*

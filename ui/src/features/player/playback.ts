@@ -1,13 +1,8 @@
-import useCommon from '@/app/CommonSlice'
 import type { components } from '../../../schema'
-import type { AudioPlayerPlay } from './AudioPlayerSlice'
-import useAudioPlayer from './AudioPlayerSlice'
-import { startAudioPlayer } from './audioPlayer'
+import type { QueuedEpisode } from './queue'
 
 type Episode = components['schemas']['PodcastEpisodeDto']
-type Chapter = components['schemas']['PodcastChapterDto']
 type History = components['schemas']['EpisodeDto']
-type EpisodeWithHistory = components['schemas']['PodcastEpisodeWithHistory']
 
 /** From this share on, an episode counts as listened to. */
 export const PLAYED_THRESHOLD = 0.95
@@ -20,51 +15,31 @@ export const playedFraction = (episode: Episode, history?: History | null): numb
     return Math.min(1, history.position / episode.total_time)
 }
 
-/** The episode as the player loads it: with its listening position and chapters. */
-export const toPlayable = (episode: Episode, chapters: Chapter[], history?: History | null): AudioPlayerPlay => ({
-    podcastEpisode: episode,
-    podcastHistoryItem: history ? { ...history, position: history.position ?? 0 } : undefined,
-    chapters,
-})
+export const isFinished = (item: QueuedEpisode) =>
+    item.podcastEpisode.total_time > 0 &&
+    playedFraction(item.podcastEpisode, item.podcastHistoryItem) >= PLAYED_THRESHOLD
+
+export type StartAt =
+    /** Where it was left; a finished episode asks before starting over. */
+    | 'resume'
+    /** Where it was left; a finished episode starts over without asking (next/previous). */
+    | 'resume-or-restart'
+    | 'start'
+    | { seconds: number }
 
 /**
- * Prepares an episode for playback. An episode that was already listened to
- * opens the "play again?" dialog instead and returns nothing.
+ * Where playback starts, or `'ask'` when a finished episode should only play
+ * again after the user confirmed it.
  */
-export const handlePlayofEpisode = (
-    episode: Episode,
-    chapters: Chapter[],
-    history?: History | null,
-): AudioPlayerPlay | undefined => {
-    if (history && episode.total_time > 0 && playedFraction(episode, history) >= PLAYED_THRESHOLD) {
-        useCommon.getState().setPodcastEpisodeAlreadyPlayed({ podcastEpisode: episode, podcastHistoryItem: history })
-        useCommon.getState().setPodcastAlreadyPlayed(true)
-        return undefined
+export const startPosition = (item: QueuedEpisode, at: StartAt): number | 'ask' => {
+    if (typeof at === 'object') {
+        return at.seconds
     }
-    return toPlayable(episode, chapters, history)
-}
-
-/**
- * Plays `queue[index]` and makes `queue` what plays next. An episode that was
- * listened to (nearly) to the end starts over, any other where it was left -
- * unless `fromStart` asks to start at the beginning anyway.
- */
-export const playFromList = async (queue: EpisodeWithHistory[], index: number, { fromStart = false } = {}) => {
-    const item = queue[index]
-    if (!item) {
-        return
+    if (at === 'start') {
+        return 0
     }
-    const { setQueue, setCurrentPodcastEpisode, setMetadata } = useAudioPlayer.getState()
-    const duration = item.podcastEpisode.total_time
-    const finished = playedFraction(item.podcastEpisode, item.podcastHistoryItem) >= PLAYED_THRESHOLD
-    const startPosition = fromStart || finished ? 0 : (item.podcastHistoryItem?.position ?? 0)
-
-    setQueue(queue)
-    setCurrentPodcastEpisode(index)
-    setMetadata({
-        currentTime: startPosition,
-        duration,
-        percentage: duration > 0 ? (startPosition / duration) * 100 : 0,
-    })
-    await startAudioPlayer(item.podcastEpisode.local_url, startPosition)
+    if (isFinished(item)) {
+        return at === 'resume' ? 'ask' : 0
+    }
+    return item.podcastHistoryItem?.position ?? 0
 }

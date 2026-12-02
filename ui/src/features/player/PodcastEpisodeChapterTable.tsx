@@ -4,8 +4,7 @@ import { type FC, useMemo } from 'react'
 import { IconButton } from '@/components/IconButton'
 import { $api } from '@/lib/http'
 import type { components } from '../../../schema'
-import useAudioPlayer from './AudioPlayerSlice'
-import { startAudioPlayer } from './audioPlayer'
+import { usePlayback } from './usePlayback'
 
 type PodcastEpisodeChapterTableProps = {
     podcastEpisode: components['schemas']['PodcastEpisodeDto']
@@ -13,16 +12,8 @@ type PodcastEpisodeChapterTableProps = {
 }
 
 export const PodcastEpisodeChapterTable: FC<PodcastEpisodeChapterTableProps> = ({ podcastEpisode, className }) => {
-    const setSelectedEpisodes = useAudioPlayer((state) => state.setQueue)
-    const setCurrentEpisodeIndex = useAudioPlayer((state) => state.setCurrentPodcastEpisode)
+    const { playEpisode } = usePlayback()
     const chapters = $api.useQuery('get', '/api/v1/podcasts/episodes/{id}/chapters', {
-        params: {
-            path: {
-                id: podcastEpisode.id,
-            },
-        },
-    })
-    const _currentPodcast = $api.useQuery('get', '/api/v1/podcasts/reverse/episode/{id}', {
         params: {
             path: {
                 id: podcastEpisode.id,
@@ -75,14 +66,10 @@ export const PodcastEpisodeChapterTable: FC<PodcastEpisodeChapterTableProps> = (
                                     className="cursor-pointer ui-text hover:ui-text-hover active:scale-90"
                                     onClick={async (e) => {
                                         e.stopPropagation()
-                                        setSelectedEpisodes([
-                                            {
-                                                podcastEpisode,
-                                                podcastHistoryItem: null,
-                                            },
-                                        ])
-                                        setCurrentEpisodeIndex(0)
-                                        await startAudioPlayer(podcastEpisode.local_url, chapter.startTime ?? 0)
+                                        await playEpisode(
+                                            { podcastEpisode, podcastHistoryItem: null },
+                                            { seconds: chapter.startTime ?? 0 },
+                                        )
                                     }}
                                 >
                                     <CirclePlay size={32} strokeWidth={1.5} aria-hidden="true" />

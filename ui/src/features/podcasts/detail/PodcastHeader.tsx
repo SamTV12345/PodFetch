@@ -7,7 +7,6 @@ import { IconButton } from '@/components/IconButton'
 import { Loading } from '@/components/Loading'
 import { Switcher } from '@/components/Switcher'
 import { useIsAdmin } from '@/features/auth/useCurrentUser'
-import useAudioPlayer from '@/features/player/AudioPlayerSlice'
 import { $api } from '@/lib/http'
 import type { components } from '../../../../schema'
 import { updateCachedPodcast } from '../api'
@@ -34,14 +33,12 @@ export const PodcastHeader: FC<PodcastHeaderProps> = ({ podcast, onlyUnplayed, o
     const { t } = useTranslation()
     const queryClient = useQueryClient()
     const isAdmin = useIsAdmin()
-    const setCurrentPodcast = useAudioPlayer((state) => state.setCurrentPodcast)
     const refresh = $api.useMutation('post', '/api/v1/podcasts/{id}/refresh')
     const toggleActive = $api.useMutation('put', '/api/v1/podcasts/{id}/active')
     const path = { params: { path: { id: podcast.id } } }
 
     const onToggleActive = async () => {
         await toggleActive.mutateAsync(path)
-        setCurrentPodcast({ ...podcast, active: !podcast.active })
         updateCachedPodcast(queryClient, podcast.id, (cached) => ({ ...cached, active: !cached.active }))
     }
 

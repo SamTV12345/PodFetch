@@ -6,9 +6,8 @@ import { Heading1 } from '@/components/Heading1'
 import { EmptyResultIcon } from '@/components/icons/EmptyResultIcon'
 import { SafeHtml } from '@/components/SafeHtml'
 import { Spinner } from '@/components/Spinner'
-import useAudioPlayer from '@/features/player/AudioPlayerSlice'
-import { startAudioPlayer } from '@/features/player/audioPlayer'
 import { formatTimestamp } from '@/features/player/PodcastEpisodeTranscript'
+import { usePlayback } from '@/features/player/usePlayback'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { $api } from '@/lib/http'
 import { formatTime } from '@/lib/time'
@@ -31,8 +30,7 @@ const snippetToSafeHtml = (snippet: string) => {
 
 const TranscriptSearchResults = ({ query }: { query: string }) => {
     const { t } = useTranslation()
-    const setSelectedEpisodes = useAudioPlayer((state) => state.setQueue)
-    const setCurrentEpisodeIndex = useAudioPlayer((state) => state.setCurrentPodcastEpisode)
+    const { playEpisode } = usePlayback()
 
     const search = $api.useQuery(
         'get',
@@ -50,16 +48,8 @@ const TranscriptSearchResults = ({ query }: { query: string }) => {
         },
     )
 
-    const playEpisodeAt = async (episode: components['schemas']['PodcastEpisodeDto'], startMs?: number | null) => {
-        setSelectedEpisodes([
-            {
-                podcastEpisode: episode,
-                podcastHistoryItem: null,
-            },
-        ])
-        setCurrentEpisodeIndex(0)
-        await startAudioPlayer(episode.local_url, (startMs ?? 0) / 1000)
-    }
+    const playEpisodeAt = (episode: components['schemas']['PodcastEpisodeDto'], startMs?: number | null) =>
+        playEpisode({ podcastEpisode: episode, podcastHistoryItem: null }, { seconds: (startMs ?? 0) / 1000 })
 
     if (query.length === 0) {
         return (

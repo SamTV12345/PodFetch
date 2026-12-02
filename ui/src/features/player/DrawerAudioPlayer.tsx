@@ -1,20 +1,14 @@
-import { $api } from '@/lib/http'
-import useAudioPlayer from './AudioPlayerSlice'
 import { CastButton } from './CastButton'
 import { PlayerEpisodeInfo } from './PlayerEpisodeInfo'
 import { PlayerProgressBar } from './PlayerProgressBar'
 import { PlayerTimeControls } from './PlayerTimeControls'
 import { PlayerVolumeSlider } from './PlayerVolumeSlider'
+import { useCurrentEpisode } from './queue'
+import { usePlayingPodcast } from './usePlayingPodcast'
 
 export const DrawerAudioPlayer = () => {
-    const podcastEpisode = useAudioPlayer((state) => state.loadedPodcastEpisode)
-    const podcast = $api.useQuery('get', '/api/v1/podcasts/{id}', {
-        params: {
-            path: {
-                id: podcastEpisode?.podcastEpisode.podcast_id ?? '',
-            },
-        },
-    })
+    const episode = useCurrentEpisode()?.podcastEpisode
+    const podcast = usePlayingPodcast()
 
     return (
         <div
@@ -29,10 +23,7 @@ export const DrawerAudioPlayer = () => {
             ui-surface ui-player-drawer-shadow
         "
         >
-            {podcast.data && (
-                <PlayerEpisodeInfo podcast={podcast.data} podcastEpisode={podcastEpisode?.podcastEpisode} />
-            )}
-
+            {podcast && <PlayerEpisodeInfo podcast={podcast} podcastEpisode={episode} />}
             <div className="flex flex-col gap-2 w-full">
                 <PlayerTimeControls />
                 <PlayerProgressBar />
