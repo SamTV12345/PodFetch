@@ -38,3 +38,6 @@ jobs:
       - name: Build project
         working-directory: ui
         run: pnpm run build
+      - name: Check bundle size
+        working-directory: ui
+        run: pnpm run size

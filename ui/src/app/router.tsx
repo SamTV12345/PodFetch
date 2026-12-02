@@ -1,20 +1,5 @@
 import type { ComponentType } from 'react'
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom'
-import { UserAdminInvites } from '@/features/admin/invites/UserAdminInvites'
-import { UserAdminUsers } from '@/features/admin/UserAdminUsers'
-import { AcceptInvite } from '@/features/auth/AcceptInvite'
-import { Login } from '@/features/auth/Login'
-import { PlaylistPage } from '@/features/playlists/PlaylistPage'
-import { GPodderIntegration } from '@/features/profile/GPodderIntegration'
-import { MopidyIntegration } from '@/features/profile/MopidyIntegration'
-import { UserManagementPage } from '@/features/profile/ProfilePage'
-import { SettingsData } from '@/features/settings/SettingsData'
-import { SettingsEvents } from '@/features/settings/SettingsEvents'
-import { SettingsNaming } from '@/features/settings/SettingsNaming'
-import { SettingsOPMLExport } from '@/features/settings/SettingsOPMLExport'
-import { SettingsPodcastDelete } from '@/features/settings/SettingsPodcastDelete'
-import { SettingsRescan } from '@/features/settings/SettingsRescan'
-import { TagsPage } from '@/features/tags/TagsPage'
 import { HomePageSelector } from './HomePageSelector'
 import { Root } from './Root'
 import { RouteError } from './RouteError'
@@ -75,7 +60,13 @@ export const routes: RouteObject[] = [
                             {
                                 path: 'playlist',
                                 children: [
-                                    { index: true, element: <PlaylistPage /> },
+                                    {
+                                        index: true,
+                                        lazy: page(
+                                            () => import('@/features/playlists/PlaylistPage'),
+                                            (module) => module.PlaylistPage,
+                                        ),
+                                    },
                                     {
                                         path: ':id',
                                         lazy: page(
@@ -158,14 +149,62 @@ export const routes: RouteObject[] = [
                         ),
                         children: [
                             { index: true, element: <Navigate to="retention" replace /> },
-                            { path: 'retention', element: <SettingsData /> },
-                            { path: 'opml', element: <SettingsOPMLExport /> },
-                            { path: 'naming', element: <SettingsNaming /> },
-                            { path: 'podcasts', element: <SettingsPodcastDelete /> },
-                            { path: 'rescan', element: <SettingsRescan /> },
-                            { path: 'gpodder', element: <GPodderIntegration /> },
-                            { path: 'mopidy', element: <MopidyIntegration /> },
-                            { path: 'events', element: <SettingsEvents /> },
+                            {
+                                path: 'retention',
+                                lazy: page(
+                                    () => import('@/features/settings/SettingsData'),
+                                    (module) => module.SettingsData,
+                                ),
+                            },
+                            {
+                                path: 'opml',
+                                lazy: page(
+                                    () => import('@/features/settings/SettingsOPMLExport'),
+                                    (module) => module.SettingsOPMLExport,
+                                ),
+                            },
+                            {
+                                path: 'naming',
+                                lazy: page(
+                                    () => import('@/features/settings/SettingsNaming'),
+                                    (module) => module.SettingsNaming,
+                                ),
+                            },
+                            {
+                                path: 'podcasts',
+                                lazy: page(
+                                    () => import('@/features/settings/SettingsPodcastDelete'),
+                                    (module) => module.SettingsPodcastDelete,
+                                ),
+                            },
+                            {
+                                path: 'rescan',
+                                lazy: page(
+                                    () => import('@/features/settings/SettingsRescan'),
+                                    (module) => module.SettingsRescan,
+                                ),
+                            },
+                            {
+                                path: 'gpodder',
+                                lazy: page(
+                                    () => import('@/features/profile/GPodderIntegration'),
+                                    (module) => module.GPodderIntegration,
+                                ),
+                            },
+                            {
+                                path: 'mopidy',
+                                lazy: page(
+                                    () => import('@/features/profile/MopidyIntegration'),
+                                    (module) => module.MopidyIntegration,
+                                ),
+                            },
+                            {
+                                path: 'events',
+                                lazy: page(
+                                    () => import('@/features/settings/SettingsEvents'),
+                                    (module) => module.SettingsEvents,
+                                ),
+                            },
                         ],
                     },
                     {
@@ -176,18 +215,56 @@ export const routes: RouteObject[] = [
                         ),
                         children: [
                             { index: true, element: <Navigate to="users" replace /> },
-                            { path: 'users', element: <UserAdminUsers /> },
-                            { path: 'invites', element: <UserAdminInvites /> },
+                            {
+                                path: 'users',
+                                lazy: page(
+                                    () => import('@/features/admin/UserAdminUsers'),
+                                    (module) => module.UserAdminUsers,
+                                ),
+                            },
+                            {
+                                path: 'invites',
+                                lazy: page(
+                                    () => import('@/features/admin/invites/UserAdminInvites'),
+                                    (module) => module.UserAdminInvites,
+                                ),
+                            },
                         ],
                     },
-                    { path: 'profile', element: <UserManagementPage /> },
-                    { path: 'tags', element: <TagsPage /> },
+                    {
+                        path: 'profile',
+                        lazy: page(
+                            () => import('@/features/profile/ProfilePage'),
+                            (module) => module.UserManagementPage,
+                        ),
+                    },
+                    {
+                        path: 'tags',
+                        lazy: page(
+                            () => import('@/features/tags/TagsPage'),
+                            (module) => module.TagsPage,
+                        ),
+                    },
                 ],
             },
         ],
     },
-    { path: '/login', element: <Login />, errorElement: <RouteError /> },
-    { path: '/invite/:id', element: <AcceptInvite />, errorElement: <RouteError /> },
+    {
+        path: '/login',
+        lazy: page(
+            () => import('@/features/auth/Login'),
+            (module) => module.Login,
+        ),
+        errorElement: <RouteError />,
+    },
+    {
+        path: '/invite/:id',
+        lazy: page(
+            () => import('@/features/auth/AcceptInvite'),
+            (module) => module.AcceptInvite,
+        ),
+        errorElement: <RouteError />,
+    },
 ]
 
 export const router = createBrowserRouter(routes, { basename: import.meta.env.BASE_URL })

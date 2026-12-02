@@ -12,3 +12,11 @@ describe('sanitizedHtml', () => {
         expect(sanitizedHtml('<img src=x onerror="alert(1)"><script>alert(1)</script><abbr>x</abbr>').__html).toBe('x')
     })
 })
+
+describe('sanitizedHtml links', () => {
+    it('drops javascript: links but keeps the text', () => {
+        expect(sanitizedHtml('<a href="javascript:alert(1)">click</a>').__html).toBe(
+            '<a target="_blank" rel="noopener noreferrer">click</a>',
+        )
+    })
+})

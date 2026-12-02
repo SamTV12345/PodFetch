@@ -1,26 +1,32 @@
 import i18n from 'i18next'
-import TimeAgo from 'javascript-time-ago'
-import de from 'javascript-time-ago/locale/de'
-import en from 'javascript-time-ago/locale/en'
-import es from 'javascript-time-ago/locale/es'
-import fr from 'javascript-time-ago/locale/fr'
-import pl from 'javascript-time-ago/locale/pl'
-import zh from 'javascript-time-ago/locale/zh'
 
-TimeAgo.addDefaultLocale(en)
-for (const locale of [de, es, fr, pl, zh]) {
-    TimeAgo.addLocale(locale)
+const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
+    ['year', 365 * 24 * 3600],
+    ['month', 30 * 24 * 3600],
+    ['week', 7 * 24 * 3600],
+    ['day', 24 * 3600],
+    ['hour', 3600],
+    ['minute', 60],
+    ['second', 1],
+]
+
+const formatters = new Map<string, Intl.RelativeTimeFormat>()
+const formatterFor = (language: string) => {
+    let formatter = formatters.get(language)
+    if (!formatter) {
+        formatter = new Intl.RelativeTimeFormat(language, { numeric: 'auto' })
+        formatters.set(language, formatter)
+    }
+    return formatter
 }
 
-let timeAgo = new TimeAgo('en-US')
-i18n.on('languageChanged', (language) => {
-    timeAgo = new TimeAgo(language)
-})
-
-/** "3 days ago", in the UI language; empty for a missing or invalid date. */
-export const formatTime = (isoDate: string | null | undefined): string => {
-    if (!isoDate || Number.isNaN(Date.parse(isoDate))) {
+/** "3 days ago", "yesterday", "in 2 hours" in the UI language; empty for a missing or invalid date. */
+export const formatTime = (isoDate: string | null | undefined, now = Date.now()): string => {
+    const time = isoDate ? Date.parse(isoDate) : Number.NaN
+    if (Number.isNaN(time)) {
         return ''
     }
-    return timeAgo.format(new Date(isoDate))
+    const seconds = (time - now) / 1000
+    const [unit, size] = UNITS.find(([, unitSeconds]) => Math.abs(seconds) >= unitSeconds) ?? ['second', 1]
+    return formatterFor(i18n.language || 'en').format(Math.round(seconds / size), unit)
 }

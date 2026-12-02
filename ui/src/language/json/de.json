@@ -455,5 +455,7 @@
   "error-page-outdated-description": "Eine neue Version ist verfügbar. Lade die Seite neu, um weiterzumachen.",
   "error-page-details": "Details",
   "reload-page": "Seite neu laden",
-  "back-to-start": "Zur Startseite"
+  "back-to-start": "Zur Startseite",
+  "invite-not-found": "Diese Einladung gibt es nicht oder sie ist abgelaufen.",
+  "api-key-regenerate": "Neuen API-Schlüssel erzeugen"
 }

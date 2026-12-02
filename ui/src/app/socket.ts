@@ -1,7 +1,7 @@
 import { type QueryClient, useQueryClient } from '@tanstack/react-query'
 import { t } from 'i18next'
 import { useEffect } from 'react'
-import io, { type Socket } from 'socket.io-client'
+import type { Socket } from 'socket.io-client'
 import { patchEpisode, updateEpisode } from '@/features/episodes/api'
 import useCast from '@/features/player/CastSlice'
 import { addCachedPodcast } from '@/features/podcasts/api'
@@ -138,10 +138,17 @@ export const useServerEvents = (apiKey: string | undefined) => {
         if (apiKey === undefined) {
             return
         }
-        const socket = io('/main', { query: { apiKey } })
-        registerHandlers(socket, queryClient)
+        let socket: Socket | undefined
+        let disposed = false
+        // socket.io is only needed once signed in: keep it out of the first load.
+        void import('socket.io-client').then(({ io }) => {
+            if (disposed) return
+            socket = io('/main', { query: { apiKey } })
+            registerHandlers(socket, queryClient)
+        })
         return () => {
-            socket.disconnect()
+            disposed = true
+            socket?.disconnect()
         }
     }, [apiKey, queryClient])
 }

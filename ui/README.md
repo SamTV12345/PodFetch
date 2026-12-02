@@ -16,12 +16,15 @@ pnpm typecheck    # TypeScript for the app and for the build/test configs
 pnpm test         # unit and component tests (Vitest)
 pnpm test:coverage  # the same with coverage; CI fails below the floor in vitest.config.ts
 pnpm e2e          # end-to-end tests (Playwright)
+pnpm size         # after a build: JavaScript loaded before the first page, against its budget
 ```
 
 Formatting is Biome's job (4 spaces, single quotes, no semicolons); run
 `pnpm format` before committing, CI runs `pnpm lint` and fails on any finding.
 Production builds run the React Compiler, so components don't need manual
-`useMemo`/`useCallback` for performance.
+`useMemo`/`useCallback` for performance. Pages, translations other than
+English and socket.io load on demand; `pnpm size` (also in CI) keeps the first
+load within its budget.
 
 ### Project structure
 

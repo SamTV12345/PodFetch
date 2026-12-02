@@ -460,5 +460,7 @@
   "error-page-outdated-description": "A new version is available. Reload the page to continue.",
   "error-page-details": "Details",
   "reload-page": "Reload page",
-  "back-to-start": "Back to start"
+  "back-to-start": "Back to start",
+  "invite-not-found": "This invite does not exist or has expired.",
+  "api-key-regenerate": "Generate a new API key"
 }
