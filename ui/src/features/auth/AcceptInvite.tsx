@@ -62,8 +62,8 @@ export const AcceptInvite = () => {
             <dl className="grid xs:grid-cols-2 gap-5 mb-10">
                 {details.map(([term, description]) => (
                     <div key={term}>
-                        <dt className="font-medium text-sm ui-text">{term}</dt>
-                        <dd className="text-sm ui-text-muted">{description}</dd>
+                        <dt className="font-medium text-sm text-foreground">{term}</dt>
+                        <dd className="text-sm text-muted-foreground">{description}</dd>
                     </div>
                 ))}
             </dl>

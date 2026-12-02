@@ -121,7 +121,7 @@ export const ErrorIcon: FC<ErrorIconProps> = ({ text }) => {
                 />
             </svg>
 
-            <div className="icon-size p-2 rounded-1.8 inline-block whitespace-nowrap text-center align-baseline font-bold uppercase leading-none text-blue-600 text-2xl">
+            <div className="absolute bottom-[10%] p-2 rounded-md inline-block whitespace-nowrap text-center align-baseline font-bold uppercase leading-none text-muted-foreground text-2xl">
                 {text}
             </div>
         </div>

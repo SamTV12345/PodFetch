@@ -41,9 +41,9 @@ export const PodcastEpisodeChapterTable: FC<PodcastEpisodeChapterTableProps> = (
 
     return (
         <div className={className}>
-            <table className="text-left text-sm ui-text w-full">
+            <table className="text-left text-sm text-foreground w-full">
                 <thead>
-                    <tr className="border-b ui-border">
+                    <tr className="border-b border-border">
                         <th scope="col" className="pr-2 py-3">
                             {t('title')}
                         </th>
@@ -57,13 +57,13 @@ export const PodcastEpisodeChapterTable: FC<PodcastEpisodeChapterTableProps> = (
                 </thead>
                 <tbody>
                     {chapters.data?.map((chapter, index) => (
-                        <tr className="border-b ui-border" key={chapter.id}>
+                        <tr className="border-b border-border" key={chapter.id}>
                             <td className="pr-2 py-4 break-words">{chapter.title}</td>
                             <td className="pr-2 py-4 hidden sm:table-cell">{timeslotDisplay[index]}</td>
                             <td className="pr-2 py-4">
                                 <IconButton
                                     label={t('play-chapter')}
-                                    className="cursor-pointer ui-text hover:ui-text-hover active:scale-90"
+                                    className="cursor-pointer text-foreground hover:text-muted-foreground active:scale-90"
                                     onClick={async (e) => {
                                         e.stopPropagation()
                                         await playEpisode(

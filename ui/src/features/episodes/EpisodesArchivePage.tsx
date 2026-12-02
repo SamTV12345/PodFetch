@@ -13,10 +13,10 @@ export const EpisodesArchivePage = () => {
     return (
         <div>
             <Heading1>{t('episodes-archive')}</Heading1>
-            <p className="text-sm ui-text-muted mt-1 mb-8">{t('episodes-archive-subtitle')}</p>
+            <p className="text-sm text-muted-foreground mt-1 mb-8">{t('episodes-archive-subtitle')}</p>
 
             {archive.isSuccess && items.length === 0 ? (
-                <p className="ui-text-muted">{t('episodes-archive-empty')}</p>
+                <p className="text-muted-foreground">{t('episodes-archive-empty')}</p>
             ) : (
                 <div>
                     {items.map((item) => (

@@ -38,7 +38,7 @@ export const TrendingTab: FC = () => {
     return (
         <section>
             <div className="flex items-center gap-3 mb-4">
-                <label className="text-sm ui-text-muted" htmlFor="trending-category">
+                <label className="text-sm text-muted-foreground" htmlFor="trending-category">
                     {t('discover-category')}
                 </label>
                 <CustomSelect
@@ -77,7 +77,7 @@ export const ChartsTab: FC = () => {
     return (
         <section>
             <div className="flex flex-wrap items-center gap-3 mb-4">
-                <label className="text-sm ui-text-muted" htmlFor="chart-country">
+                <label className="text-sm text-muted-foreground" htmlFor="chart-country">
                     {t('discover-country')}
                 </label>
                 <CustomSelect
@@ -87,7 +87,7 @@ export const ChartsTab: FC = () => {
                     onChange={setCountry}
                     placeholder={t('discover-country')}
                 />
-                <label className="text-sm ui-text-muted" htmlFor="chart-genre">
+                <label className="text-sm text-muted-foreground" htmlFor="chart-genre">
                     {t('discover-genre')}
                 </label>
                 <CustomSelect
@@ -116,7 +116,7 @@ export const ChartsTab: FC = () => {
                     ))}
                 </TileGrid>
             ) : (
-                <p className="ui-text-muted">{t('discover-charts-country-hint')}</p>
+                <p className="text-muted-foreground">{t('discover-charts-country-hint')}</p>
             )}
         </section>
     )
@@ -131,7 +131,7 @@ export const CategoriesTab: FC = () => {
                 <button
                     type="button"
                     key={c.podindexId}
-                    className="ui-surface rounded-xl py-4 text-left px-4 hover:ui-bg-accent-subtle"
+                    className="bg-background rounded-xl py-4 text-left px-4 hover:bg-accent"
                     onClick={() => navigate(`/discover/trending?${CATEGORY_PARAM}=${c.podindexId}`)}
                 >
                     {c.name}

@@ -48,7 +48,7 @@ export const PodcastSettingsForm: FC<PodcastSettingsFormProps> = ({ settings, on
                     />
                 </SettingRow>
 
-                <span className="ui-text">{t('auto-cleanup')}</span>
+                <span className="text-foreground">{t('auto-cleanup')}</span>
                 <CustomButtonSecondary onClick={() => runCleanup.mutate({})}>{t('run-cleanup')}</CustomButtonSecondary>
                 <Switcher
                     checked={draft.autoCleanup}

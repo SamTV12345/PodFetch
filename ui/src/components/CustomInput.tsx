@@ -48,8 +48,8 @@ export const CustomInput: FC<
             autoComplete={autoComplete}
             disabled={disabled}
             className={
-                'ui-input-surface' +
-                ' px-4 py-2 rounded-lg text-sm ui-input-text placeholder:ui-input-text-disabled ' +
+                'bg-field' +
+                ' px-4 py-2 rounded-lg text-sm text-foreground placeholder:text-subtle-foreground ' +
                 className
             }
             id={id}

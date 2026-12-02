@@ -29,7 +29,7 @@ export const DiscoverPage: FC = () => {
             <Heading1>{t('discover')}</Heading1>
             <LocaleBar />
 
-            <div role="tablist" className="flex gap-2 mt-6 mb-4 border-b ui-border">
+            <div role="tablist" className="flex gap-2 mt-6 mb-4 border-b border-border">
                 {(Object.keys(TABS) as Tab[]).map((key) => (
                     <button
                         key={key}
@@ -39,8 +39,8 @@ export const DiscoverPage: FC = () => {
                         onClick={() => navigate(`/discover/${key}`)}
                         className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
                             tab === key
-                                ? 'ui-text border-(--fg-color)'
-                                : 'ui-text-muted border-transparent hover:ui-text'
+                                ? 'text-foreground border-foreground'
+                                : 'text-muted-foreground border-transparent hover:text-foreground'
                         }`}
                     >
                         {t(TABS[key].labelKey)}

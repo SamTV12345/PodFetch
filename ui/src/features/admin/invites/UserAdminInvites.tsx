@@ -57,9 +57,9 @@ export const UserAdminInvites = () => {
 
             {/* The table scrolls inside the viewport minus padding (and the sidebar from md on). */}
             <div className="scrollbox-x w-[calc(100vw-2rem)] xs:w-[calc(100vw-4rem)] md:w-[calc(100vw-18rem-4rem)]">
-                <table className="text-left text-sm ui-text w-full">
+                <table className="text-left text-sm text-foreground w-full">
                     <thead>
-                        <tr className="border-b ui-border">
+                        <tr className="border-b border-border">
                             <th scope="col" className="pr-2 py-3">
                                 ID
                             </th>

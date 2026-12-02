@@ -23,7 +23,10 @@ const ControlButton = ({ label, onClick, disabled, className, children }: Contro
         title={label}
         disabled={disabled}
         onClick={onClick}
-        className={cn('cursor-pointer ui-text hover:ui-text-hover active:scale-90 disabled:opacity-10', className)}
+        className={cn(
+            'cursor-pointer text-foreground hover:text-muted-foreground active:scale-90 disabled:opacity-10',
+            className,
+        )}
     >
         {children}
     </button>
@@ -74,13 +77,13 @@ export const PlayerTimeControls = () => {
                 type="button"
                 aria-label={t(controls.isPlaying ? 'pause' : 'play')}
                 title={t(controls.isPlaying ? 'pause' : 'play')}
-                className="flex items-center justify-center ui-bg-foreground hover:bg-(--fg-color-hover) cursor-pointer h-10 w-10 lg:h-12 lg:w-12 rounded-full active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring)"
+                className="flex items-center justify-center bg-foreground hover:bg-(--fg-color-hover) cursor-pointer h-10 w-10 lg:h-12 lg:w-12 rounded-full active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 onClick={controls.togglePlay}
             >
                 {controls.isPlaying ? (
-                    <Pause size={22} fill="currentColor" className="ui-text-inverse" aria-hidden="true" />
+                    <Pause size={22} fill="currentColor" className="text-background" aria-hidden="true" />
                 ) : (
-                    <Play size={22} fill="currentColor" className="ui-text-inverse ml-0.5" aria-hidden="true" />
+                    <Play size={22} fill="currentColor" className="text-background ml-0.5" aria-hidden="true" />
                 )}
             </button>
 

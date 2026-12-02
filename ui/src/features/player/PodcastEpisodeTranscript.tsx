@@ -71,13 +71,13 @@ export const PodcastEpisodeTranscript: FC<PodcastEpisodeTranscriptProps> = ({ po
     }
 
     if (transcript.isError || segments.length === 0) {
-        return <p className={`ui-text-muted ${className ?? ''}`}>{t('no-transcript-available')}</p>
+        return <p className={`text-muted-foreground ${className ?? ''}`}>{t('no-transcript-available')}</p>
     }
 
     return (
         <div className={className}>
             {hasTimestamps && (
-                <label className="flex items-center gap-2 mb-4 text-sm ui-text-muted cursor-pointer select-none">
+                <label className="flex items-center gap-2 mb-4 text-sm text-muted-foreground cursor-pointer select-none">
                     <input
                         type="checkbox"
                         checked={autoScroll}
@@ -93,7 +93,7 @@ export const PodcastEpisodeTranscript: FC<PodcastEpisodeTranscriptProps> = ({ po
                     const content = (
                         <>
                             {segment.startMs != null && (
-                                <span className="shrink-0 tabular-nums ui-text-muted w-12 text-right">
+                                <span className="shrink-0 tabular-nums text-muted-foreground w-12 text-right">
                                     {formatTimestamp(segment.startMs)}
                                 </span>
                             )}
@@ -107,12 +107,12 @@ export const PodcastEpisodeTranscript: FC<PodcastEpisodeTranscriptProps> = ({ po
                         <li
                             key={segment.idx}
                             ref={isActive ? activeSegmentRef : undefined}
-                            className={isActive ? 'ui-text-accent' : 'ui-text'}
+                            className={isActive ? 'text-foreground' : 'text-foreground'}
                         >
                             {segment.startMs != null ? (
                                 <button
                                     type="button"
-                                    className="flex gap-3 w-full text-left cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring)"
+                                    className="flex gap-3 w-full text-left cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                     onClick={async () => {
                                         if (segment.startMs == null) {
                                             return

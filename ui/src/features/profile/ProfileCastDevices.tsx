@@ -48,15 +48,15 @@ export const ProfileCastDevices: FC = () => {
     const agentSnippet = `podfetch --agent --remote https://your.podfetch.example --api-key ${apiKey}`
 
     return (
-        <div className="flex flex-col gap-6 ui-text">
+        <div className="flex flex-col gap-6 text-foreground">
             <div>
-                <p className="text-sm ui-text-muted mb-3">{t('cast-section-description')}</p>
+                <p className="text-sm text-muted-foreground mb-3">{t('cast-section-description')}</p>
             </div>
 
             {devicesQuery.isLoading ? (
-                <div className="text-sm ui-text-muted">{t('loading')}</div>
+                <div className="text-sm text-muted-foreground">{t('loading')}</div>
             ) : devices.length === 0 ? (
-                <div className="ui-surface rounded-md p-4 text-sm ui-text-muted">
+                <div className="bg-background rounded-md p-4 text-sm text-muted-foreground">
                     {t('cast-no-devices-empty-state')}
                 </div>
             ) : (
@@ -64,24 +64,24 @@ export const ProfileCastDevices: FC = () => {
                     {devices.map((device) => (
                         <li
                             key={device.chromecast_uuid}
-                            className="ui-surface rounded-md p-3 grid grid-cols-[auto_1fr_auto] items-center gap-3"
+                            className="bg-background rounded-md p-3 grid grid-cols-[auto_1fr_auto] items-center gap-3"
                         >
                             <Cast size={22} />
                             <div className="flex flex-col">
                                 <span className="font-medium">{device.name}</span>
-                                <span className="text-xs ui-text-muted">
+                                <span className="text-xs text-muted-foreground">
                                     {device.ip ? `${device.ip} · ` : ''}
                                     {device.last_seen_at
                                         ? `${t('cast-last-seen')}: ${formatLastSeen(device.last_seen_at)}`
                                         : ''}
                                 </span>
                                 {device.agent_id && (
-                                    <span className="text-xs ui-text-muted mt-1">
+                                    <span className="text-xs text-muted-foreground mt-1">
                                         {t('cast-agent-id')}: <code>{device.agent_id}</code>
                                     </span>
                                 )}
                             </div>
-                            <Chip index={device.kind === 'chromecast_shared' ? 0 : 4}>
+                            <Chip tone={device.kind === 'chromecast_shared' ? 'accent' : 'default'}>
                                 {device.kind === 'chromecast_shared' ? t('cast-kind-shared') : t('cast-kind-personal')}
                             </Chip>
                         </li>
@@ -99,22 +99,26 @@ export const ProfileCastDevices: FC = () => {
                         >
                             {t('cast-discover')}
                         </CustomButtonPrimary>
-                        <span className="text-xs ui-text-muted flex-1 min-w-0">{t('cast-discover-informational')}</span>
+                        <span className="text-xs text-muted-foreground flex-1 min-w-0">
+                            {t('cast-discover-informational')}
+                        </span>
                     </div>
                     {discovered !== null && (
-                        <div className="ui-surface rounded-md p-3">
+                        <div className="bg-background rounded-md p-3">
                             <h3 className="text-sm font-semibold mb-2">{t('cast-discovered-results')}</h3>
                             {discovered.length === 0 ? (
-                                <p className="text-sm ui-text-muted">{t('cast-discover-empty')}</p>
+                                <p className="text-sm text-muted-foreground">{t('cast-discover-empty')}</p>
                             ) : (
                                 <ul className="flex flex-col gap-1 text-sm">
                                     {discovered.map((d) => (
                                         <li key={d.uuid} className="grid grid-cols-[1fr_auto] gap-2">
                                             <span>
                                                 {d.friendly_name}
-                                                {d.model ? <span className="ui-text-muted"> · {d.model}</span> : null}
+                                                {d.model ? (
+                                                    <span className="text-muted-foreground"> · {d.model}</span>
+                                                ) : null}
                                             </span>
-                                            <span className="ui-text-muted text-xs">
+                                            <span className="text-muted-foreground text-xs">
                                                 {d.ip ? `${d.ip}:${d.port}` : `:${d.port}`}
                                             </span>
                                         </li>
@@ -129,18 +133,18 @@ export const ProfileCastDevices: FC = () => {
             <div className="flex flex-col gap-2">
                 <button
                     type="button"
-                    className="text-left text-sm underline ui-text hover:ui-text-hover w-fit"
+                    className="text-left text-sm underline text-foreground hover:text-muted-foreground w-fit"
                     onClick={() => setShowAgentInfo((prev) => !prev)}
                 >
                     {showAgentInfo ? t('cast-how-to-run-agent-hide') : t('cast-how-to-run-agent')}
                 </button>
                 {showAgentInfo && (
-                    <div className="ui-surface rounded-md p-3 text-sm flex flex-col gap-2">
+                    <div className="bg-background rounded-md p-3 text-sm flex flex-col gap-2">
                         <p>{t('cast-how-to-run-agent-description')}</p>
-                        <pre className="ui-surface-2 p-2 rounded-md overflow-x-auto text-xs">
+                        <pre className="bg-muted p-2 rounded-md overflow-x-auto text-xs">
                             <code>{agentSnippet}</code>
                         </pre>
-                        <p className="text-xs ui-text-muted">{t('cast-how-to-run-agent-api-key-here')}</p>
+                        <p className="text-xs text-muted-foreground">{t('cast-how-to-run-agent-api-key-here')}</p>
                     </div>
                 )}
             </div>

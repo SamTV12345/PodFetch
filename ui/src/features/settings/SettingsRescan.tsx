@@ -29,8 +29,8 @@ export const SettingsRescan: FC = () => {
     }
 
     return (
-        <div className="flex flex-col gap-6 ui-text">
-            <p className="ui-text-muted">{t('rescan-audio-files-description')}</p>
+        <div className="flex flex-col gap-6 text-foreground">
+            <p className="text-muted-foreground">{t('rescan-audio-files-description')}</p>
 
             <div className="flex flex-col gap-3">
                 {OPTION_KEYS.map((key) => (

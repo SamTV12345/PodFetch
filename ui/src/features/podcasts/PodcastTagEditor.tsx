@@ -33,13 +33,13 @@ const TagEditorContent = ({ podcast }: PodcastTagEditorProps) => {
     return (
         <>
             <div className="mb-3 flex items-center justify-between">
-                <h3 className="font-semibold ui-text">{t('tag_other')}</h3>
-                <span className="text-xs ui-text-muted">{podcast.tags.length}</span>
+                <h3 className="font-semibold text-foreground">{t('tag_other')}</h3>
+                <span className="text-xs text-muted-foreground">{podcast.tags.length}</span>
             </div>
 
             <div className="max-h-48 overflow-y-auto pr-1">
                 {tags.length === 0 ? (
-                    <p className="text-sm ui-text-muted">{t('no')}</p>
+                    <p className="text-sm text-muted-foreground">{t('no')}</p>
                 ) : (
                     <div className="flex flex-col gap-1">
                         {tags.map((tag) => {
@@ -48,14 +48,14 @@ const TagEditorContent = ({ podcast }: PodcastTagEditorProps) => {
                                 <label
                                     key={tag.id}
                                     htmlFor={id}
-                                    className="grid grid-cols-[auto_1fr] items-center gap-3 rounded-md px-2 py-1 hover:ui-input-surface cursor-pointer"
+                                    className="grid grid-cols-[auto_1fr] items-center gap-3 rounded-md px-2 py-1 hover:bg-field cursor-pointer"
                                 >
                                     <CustomCheckbox
                                         id={id}
                                         value={assignedIds.has(tag.id)}
                                         onChange={(checked) => toggleTag.mutate({ tag, assigned: checked === true })}
                                     />
-                                    <span className="text-sm ui-text">{tag.name}</span>
+                                    <span className="text-sm text-foreground">{tag.name}</span>
                                 </label>
                             )
                         })}
@@ -72,12 +72,12 @@ const TagEditorContent = ({ podcast }: PodcastTagEditorProps) => {
                     onChange={(event) => setNewTag(event.target.value)}
                 />
                 <button
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-md ui-bg-accent hover:ui-bg-accent-hover disabled:opacity-50"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-foreground hover:bg-foreground/85 disabled:opacity-50"
                     type="submit"
                     disabled={!canCreate}
                     aria-label={t('tag-add-placeholder')}
                 >
-                    <Plus size={16} className="ui-text-inverse" aria-hidden="true" />
+                    <Plus size={16} className="text-background" aria-hidden="true" />
                 </button>
             </form>
         </>
@@ -92,7 +92,7 @@ export const PodcastTagEditor = ({ podcast }: PodcastTagEditorProps) => {
             <PopoverTrigger
                 render={
                     <button
-                        className="inline-flex shrink-0 items-center gap-1 rounded-md border ui-border px-2 py-1 text-xs ui-text hover:ui-input-surface hover:ui-text-hover"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-foreground hover:bg-field hover:text-muted-foreground"
                         type="button"
                     >
                         <TagIcon size={14} aria-hidden="true" />

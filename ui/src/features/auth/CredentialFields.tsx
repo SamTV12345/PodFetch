@@ -16,7 +16,7 @@ export const CredentialFields = ({ value, onChange, purpose }: CredentialFieldsP
     return (
         <>
             <div className="flex flex-col gap-2">
-                <label className="text-sm ui-text" htmlFor="username">
+                <label className="text-sm text-foreground" htmlFor="username">
                     {t('username')}
                 </label>
                 <CustomInput
@@ -31,7 +31,7 @@ export const CredentialFields = ({ value, onChange, purpose }: CredentialFieldsP
                 />
             </div>
             <div className="flex flex-col gap-2">
-                <label className="text-sm ui-text" htmlFor="password">
+                <label className="text-sm text-foreground" htmlFor="password">
                     {t('password')}
                 </label>
                 <CustomInput

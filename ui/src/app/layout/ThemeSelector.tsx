@@ -56,7 +56,7 @@ export const ThemeSelector: FC = () => {
                     setTheme(v)
                 }
             }}
-            className="flex items-center border ui-border p-0.5 rounded-full gap-0"
+            className="flex items-center border border-border p-0.5 rounded-full gap-0"
             aria-label={t('theme')}
         >
             {THEMES.map((entry) => (
@@ -64,7 +64,7 @@ export const ThemeSelector: FC = () => {
                     key={entry.value}
                     value={entry.value}
                     aria-label={t(entry.translationKey)}
-                    className="grid place-items-center w-9 h-9 rounded-full ui-text hover:ui-text-hover data-[pressed]:ui-surface-muted data-[pressed]:ui-text outline-none transition-colors"
+                    className="grid place-items-center w-9 h-9 rounded-full text-foreground hover:text-muted-foreground data-[pressed]:bg-accent data-[pressed]:text-foreground outline-none transition-colors"
                 >
                     {entry.icon}
                 </Toggle>

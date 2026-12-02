@@ -29,16 +29,16 @@ export const PlayerEpisodeInfo: FC<PlayerEpisodeInfoProps> = ({ podcastEpisode, 
                         setDetailedAudioPlayerOpen(true)
                     }}
                 >
-                    <Maximize2 size={20} className="ui-text-inverse" aria-hidden="true" />
+                    <Maximize2 size={20} className="text-background" aria-hidden="true" />
                 </button>
             </div>
 
             {/* Titles */}
             <div className="text-center xs:text-left">
-                <span className="line-clamp-3 md:line-clamp-2 font-bold leading-tight text-sm ui-text">
+                <span className="line-clamp-3 md:line-clamp-2 font-bold leading-tight text-sm text-foreground">
                     {podcastEpisode?.name}
                 </span>
-                <span className="hidden md:inline text-xs ui-text">{podcast?.name}</span>
+                <span className="hidden md:inline text-xs text-foreground">{podcast?.name}</span>
             </div>
         </div>
     )

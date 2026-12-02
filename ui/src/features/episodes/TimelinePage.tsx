@@ -42,7 +42,7 @@ export const Timeline = () => {
 
                 <div className="flex flex-row gap-5">
                     <div className="flex items-center gap-3">
-                        <span className="text-xs ui-text-muted">{t('onlyFavored')}</span>
+                        <span className="text-xs text-muted-foreground">{t('onlyFavored')}</span>
 
                         <Switcher
                             loading={filter.isLoading}
@@ -56,12 +56,12 @@ export const Timeline = () => {
                         />
                     </div>
                     <div className="flex items-center gap-3">
-                        <span className="text-xs ui-text-muted">{t('not-yet-played')}</span>
+                        <span className="text-xs text-muted-foreground">{t('not-yet-played')}</span>
 
                         <Switcher checked={notListened} onChange={() => setNotListened(!notListened)} />
                     </div>
                     <div className="flex items-center gap-3">
-                        <span className="text-xs ui-text-muted">{t('onlyFavoredEpisodes')}</span>
+                        <span className="text-xs text-muted-foreground">{t('onlyFavoredEpisodes')}</span>
 
                         <Switcher checked={notFavored} onChange={() => setFavored(!notFavored)} />
                     </div>
@@ -85,9 +85,9 @@ export const Timeline = () => {
                                 formatTime(items[index - 1]?.podcast_episode.date_of_recording ?? '') ? (
                                 <>
                                     {/* Date */}
-                                    <span className="col-span-full ui-surface -mb-4 -ml-6 py-2">
-                                        <span className="inline-block ui-bg-accent mr-4 outline outline-2 outline-offset-2 ui-outline-accent h-2 w-2 rounded-full"></span>
-                                        <span className="text-xs ui-text-accent">
+                                    <span className="col-span-full bg-background -mb-4 -ml-6 py-2">
+                                        <span className="inline-block bg-foreground mr-4 outline outline-2 outline-offset-2 outline-foreground h-2 w-2 rounded-full"></span>
+                                        <span className="text-xs text-foreground">
                                             {formatTime(e.podcast_episode.date_of_recording)}
                                         </span>
                                     </span>
@@ -97,7 +97,7 @@ export const Timeline = () => {
                                 directional offset use their static position
                                 as the anchor, which is fragile inside a CSS
                                 grid. */}
-                                    <div className="absolute inset-y-0 left-[0.1875rem] w-px -z-10 bg-(--accent-color)"></div>
+                                    <div className="absolute inset-y-0 left-[0.1875rem] w-px -z-10 bg-foreground"></div>
                                 </>
                             ) : (
                                 ''

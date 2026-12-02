@@ -45,18 +45,20 @@ export const PlaylistSearchEpisode = ({ items, setItems }: PlaylistSearchEpisode
                 showBlankState={false}
             />
 
-            <div className="mt-4 rounded-xl border ui-border">
-                <div className="flex items-center justify-between border-b ui-border px-4 py-3">
+            <div className="mt-4 rounded-xl border border-border">
+                <div className="flex items-center justify-between border-b border-border px-4 py-3">
                     <span className="font-medium">{t('playlists')}</span>
-                    <span className="text-xs ui-text-muted">{t('item_other', { count: items.length })}</span>
+                    <span className="text-xs text-muted-foreground">{t('item_other', { count: items.length })}</span>
                 </div>
                 <div className="max-h-[18rem] overflow-y-auto">
-                    {!items.length && <div className="p-4 text-sm ui-text-muted">{t('playlist-search-help')}</div>}
+                    {!items.length && (
+                        <div className="p-4 text-sm text-muted-foreground">{t('playlist-search-help')}</div>
+                    )}
                     {items.map((item, index) => (
                         // biome-ignore lint/a11y/noNoninteractiveElementInteractions lint/a11y/noStaticElementInteractions: drag-and-drop is a mouse shortcut for the move up/down buttons
                         <div
                             key={item.podcastEpisode.id}
-                            className="grid grid-cols-[2rem_1fr_auto] items-center gap-2 border-b ui-border px-3 py-2"
+                            className="grid grid-cols-[2rem_1fr_auto] items-center gap-2 border-b border-border px-3 py-2"
                             draggable
                             onDragStart={(event: DragEvent<HTMLDivElement>) => {
                                 event.dataTransfer.setData('text/plain', index.toString())
@@ -73,14 +75,14 @@ export const PlaylistSearchEpisode = ({ items, setItems }: PlaylistSearchEpisode
                                 moveItem(dragIndex, index)
                             }}
                         >
-                            <span className="text-xs ui-text-muted">{index + 1}</span>
+                            <span className="text-xs text-muted-foreground">{index + 1}</span>
                             <div className="min-w-0">
                                 <div className="line-clamp-1 text-sm font-medium">{item.podcastEpisode.name}</div>
                             </div>
                             <div className="flex items-center gap-1 self-center">
                                 <button
                                     type="button"
-                                    className="h-7 w-7 grid place-items-center ui-icon-muted hover:ui-text"
+                                    className="h-7 w-7 grid place-items-center text-subtle-foreground hover:text-foreground"
                                     onClick={(e) => {
                                         e.preventDefault()
                                         moveItem(index, index - 1)
@@ -93,7 +95,7 @@ export const PlaylistSearchEpisode = ({ items, setItems }: PlaylistSearchEpisode
                                 </button>
                                 <button
                                     type="button"
-                                    className="h-7 w-7 grid place-items-center ui-icon-muted hover:ui-text"
+                                    className="h-7 w-7 grid place-items-center text-subtle-foreground hover:text-foreground"
                                     onClick={(e) => {
                                         e.preventDefault()
                                         moveItem(index, index + 1)
@@ -106,7 +108,7 @@ export const PlaylistSearchEpisode = ({ items, setItems }: PlaylistSearchEpisode
                                 </button>
                                 <button
                                     type="button"
-                                    className="h-7 w-7 grid place-items-center ui-text-danger hover:ui-text-danger-hover"
+                                    className="h-7 w-7 grid place-items-center text-destructive hover:text-destructive/80"
                                     onClick={(e) => {
                                         e.preventDefault()
                                         setItems(items.filter((_, i) => i !== index))

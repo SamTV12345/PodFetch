@@ -118,7 +118,7 @@ export const Podcasts: FC<PodcastsProps> = ({ onlyFavorites }) => {
 
                     <IconButton
                         label={t('refresh-all-podcasts')}
-                        className="cursor-pointer ui-icon hover:ui-icon-hover"
+                        className="cursor-pointer text-muted-foreground hover:text-foreground"
                         onClick={() => {
                             refreshAllPodcasts.mutate({})
                         }}
@@ -165,7 +165,7 @@ export const Podcasts: FC<PodcastsProps> = ({ onlyFavorites }) => {
                         value={filters?.data?.title || ''}
                     />
 
-                    <Search size={16} className="absolute left-2 top-2.5 ui-input-icon" />
+                    <Search size={16} className="absolute left-2 top-2.5 text-muted-foreground" />
                 </span>
 
                 <CustomSelect

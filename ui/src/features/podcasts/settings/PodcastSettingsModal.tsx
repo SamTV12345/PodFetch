@@ -29,8 +29,8 @@ const TabButton: FC<{ selected: boolean; onSelect: () => void; children: string 
         onClick={onSelect}
         className={`px-4 py-2 -mb-px border-b-2 transition-colors cursor-pointer ${
             selected
-                ? 'border-(--accent-color) text-(--accent-color)'
-                : 'border-transparent ui-text hover:text-(--accent-color-hover)'
+                ? 'border-foreground text-foreground'
+                : 'border-transparent text-foreground hover:text-foreground/70'
         }`}
     >
         {children}
@@ -46,7 +46,7 @@ const PodcastSettingsPanel: FC<{ podcastId: string }> = ({ podcastId }) => {
     const cancel = (
         <DialogClose
             render={
-                <button type="button" className="ui-text">
+                <button type="button" className="text-foreground">
                     {t('cancel')}
                 </button>
             }
@@ -55,7 +55,7 @@ const PodcastSettingsPanel: FC<{ podcastId: string }> = ({ podcastId }) => {
 
     return (
         <>
-            <div className="flex gap-2 mb-5 border-b ui-border" role="tablist">
+            <div className="flex gap-2 mb-5 border-b border-border" role="tablist">
                 <TabButton selected={tab === 'settings'} onSelect={() => setTab('settings')}>
                     {t('settings')}
                 </TabButton>
@@ -93,7 +93,7 @@ export const PodcastSettingsModal: FC<{ podcast: components['schemas']['PodcastD
                         type="button"
                         aria-label={t('podcast-settings')}
                         title={t('podcast-settings')}
-                        className="inline cursor-pointer align-middle ui-icon hover:ui-icon-hover"
+                        className="inline cursor-pointer align-middle text-muted-foreground hover:text-foreground"
                     >
                         <Settings size={20} aria-hidden="true" />
                     </button>
@@ -101,9 +101,9 @@ export const PodcastSettingsModal: FC<{ podcast: components['schemas']['PodcastD
             />
 
             <DialogContent className="max-w-2xl sm:max-w-2xl">
-                <DialogTitle className="ui-text-accent text-2xl">{t('settings')}</DialogTitle>
-                <DialogDescription className="ui-text">{t('settings-configure')}</DialogDescription>
-                <hr className="mb-5 mt-1 ui-border" />
+                <DialogTitle className="text-foreground text-2xl">{t('settings')}</DialogTitle>
+                <DialogDescription className="text-foreground">{t('settings-configure')}</DialogDescription>
+                <hr className="mb-5 mt-1 border-border" />
                 <PodcastSettingsPanel podcastId={podcast.id} />
             </DialogContent>
         </Dialog>

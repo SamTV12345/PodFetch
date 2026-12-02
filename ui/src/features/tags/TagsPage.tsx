@@ -9,7 +9,7 @@ import { NewTagForm } from './NewTagForm'
 import { TagRow } from './TagRow'
 
 const SkeletonRow = () => (
-    <div className="grid gap-2 p-3 border-b ui-border-b md:grid-cols-[1fr_auto_auto_auto]">
+    <div className="grid gap-2 p-3 border-b border-b-border md:grid-cols-[1fr_auto_auto_auto]">
         {placeholderKeys(4).map((key) => (
             <LoadingSkeletonSpan key={key} height="30px" loading />
         ))}
@@ -40,13 +40,13 @@ export const TagsPage = () => {
                 <NewTagForm tags={tags} />
             </div>
 
-            <div className="rounded-xl border ui-border overflow-hidden">
+            <div className="rounded-xl border border-border overflow-hidden">
                 {!tagsQuery.data ? (
                     placeholderKeys(5).map((key) => <SkeletonRow key={key} />)
                 ) : tags.length === 0 ? (
-                    <div className="p-4 text-sm ui-text-muted">{t('no-tags-created')}</div>
+                    <div className="p-4 text-sm text-muted-foreground">{t('no-tags-created')}</div>
                 ) : shown.length === 0 ? (
-                    <div className="p-4 text-sm ui-text-muted">
+                    <div className="p-4 text-sm text-muted-foreground">
                         {t('no-results-found-for')} "{search}"
                     </div>
                 ) : (

@@ -99,85 +99,91 @@ export const StatisticsPage = () => {
             <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                 <div>
                     <Heading1>{t('stats-title')}</Heading1>
-                    <p className="mt-2 text-sm ui-text-muted">{t('stats-subtitle')}</p>
+                    <p className="mt-2 text-sm text-muted-foreground">{t('stats-subtitle')}</p>
                 </div>
 
                 <div className="grid grid-cols-1 xs:grid-cols-2 gap-3">
-                    <label className="flex flex-col gap-1 text-xs ui-text-muted">
+                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
                         {t('stats-from')}
                         <input
                             type="date"
                             value={from}
                             onChange={(event) => setFrom(event.target.value)}
-                            className="ui-date-input rounded-lg border ui-border ui-surface px-3 py-2 text-sm ui-text focus:outline-none focus:ring-2 focus:ui-ring-accent"
+                            className="date-input rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-foreground"
                         />
                     </label>
-                    <label className="flex flex-col gap-1 text-xs ui-text-muted">
+                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
                         {t('stats-to')}
                         <input
                             type="date"
                             value={to}
                             onChange={(event) => setTo(event.target.value)}
-                            className="ui-date-input rounded-lg border ui-border ui-surface px-3 py-2 text-sm ui-text focus:outline-none focus:ring-2 focus:ui-ring-accent"
+                            className="date-input rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-foreground"
                         />
                     </label>
                 </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-10">
-                <div className="rounded-xl border ui-border p-4 ui-surface">
-                    <p className="text-xs ui-text-muted">{t('stats-listened-podcasts')}</p>
-                    <p className="mt-2 text-3xl font-semibold ui-text">{statsQuery.data?.listenedPodcasts ?? 0}</p>
+                <div className="rounded-xl border border-border p-4 bg-background">
+                    <p className="text-xs text-muted-foreground">{t('stats-listened-podcasts')}</p>
+                    <p className="mt-2 text-3xl font-semibold text-foreground">
+                        {statsQuery.data?.listenedPodcasts ?? 0}
+                    </p>
                 </div>
-                <div className="rounded-xl border ui-border p-4 ui-surface">
-                    <p className="text-xs ui-text-muted">{t('stats-listened-episodes')}</p>
-                    <p className="mt-2 text-3xl font-semibold ui-text">{statsQuery.data?.listenedEpisodes ?? 0}</p>
+                <div className="rounded-xl border border-border p-4 bg-background">
+                    <p className="text-xs text-muted-foreground">{t('stats-listened-episodes')}</p>
+                    <p className="mt-2 text-3xl font-semibold text-foreground">
+                        {statsQuery.data?.listenedEpisodes ?? 0}
+                    </p>
                 </div>
-                <div className="rounded-xl border ui-border p-4 ui-surface">
-                    <p className="text-xs ui-text-muted">{t('stats-total-listening-time')}</p>
-                    <p className="mt-2 text-3xl font-semibold ui-text">
+                <div className="rounded-xl border border-border p-4 bg-background">
+                    <p className="text-xs text-muted-foreground">{t('stats-total-listening-time')}</p>
+                    <p className="mt-2 text-3xl font-semibold text-foreground">
                         {formatDuration(statsQuery.data?.totalListenedSeconds ?? 0)}
                     </p>
                 </div>
-                <div className="rounded-xl border ui-border p-4 ui-surface">
-                    <p className="text-xs ui-text-muted">{t('stats-active-days')}</p>
-                    <p className="mt-2 text-3xl font-semibold ui-text">
+                <div className="rounded-xl border border-border p-4 bg-background">
+                    <p className="text-xs text-muted-foreground">{t('stats-active-days')}</p>
+                    <p className="mt-2 text-3xl font-semibold text-foreground">
                         {(statsQuery.data?.activeWeekdays ?? []).filter((day) => day.listenedSeconds > 0).length}
                     </p>
                 </div>
             </div>
 
             {statsQuery.isError && (
-                <div className="mb-6 rounded-lg border ui-border-danger ui-danger-surface px-4 py-3 text-sm ui-text-danger">
+                <div className="mb-6 rounded-lg border border-destructive bg-destructive/10 px-4 py-3 text-sm text-destructive">
                     {t('error-occured')}
                 </div>
             )}
 
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-                <div className="rounded-xl border ui-border p-5 ui-surface">
-                    <h2 className="mb-4 text-lg font-semibold ui-text">{t('stats-top-podcasts')}</h2>
-                    {statsQuery.isLoading && <p className="text-sm ui-text-muted">{t('loading')}</p>}
+                <div className="rounded-xl border border-border p-5 bg-background">
+                    <h2 className="mb-4 text-lg font-semibold text-foreground">{t('stats-top-podcasts')}</h2>
+                    {statsQuery.isLoading && <p className="text-sm text-muted-foreground">{t('loading')}</p>}
                     {!statsQuery.isLoading && (statsQuery.data?.topPodcasts?.length ?? 0) === 0 && (
-                        <p className="text-sm ui-text-muted">{t('stats-no-data')}</p>
+                        <p className="text-sm text-muted-foreground">{t('stats-no-data')}</p>
                     )}
                     <div className="flex flex-col gap-3">
                         {statsQuery.data?.topPodcasts?.map((podcast) => (
                             <div
                                 key={podcast.podcastId}
-                                className="flex items-center gap-3 rounded-lg border ui-border p-3"
+                                className="flex items-center gap-3 rounded-lg border border-border p-3"
                             >
                                 <img
                                     src={podcast.imageUrl}
                                     alt={podcast.podcastName}
-                                    className="h-12 w-12 rounded-md object-cover ui-input-surface"
+                                    className="h-12 w-12 rounded-md object-cover bg-field"
                                 />
                                 <div className="min-w-0 flex-1">
-                                    <p className="line-clamp-1 text-sm font-medium ui-text">{podcast.podcastName}</p>
-                                    <p className="text-xs ui-text-muted">
+                                    <p className="line-clamp-1 text-sm font-medium text-foreground">
+                                        {podcast.podcastName}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
                                         {t('stats-listened-episodes')}: {podcast.listenedEpisodes}
                                     </p>
                                 </div>
-                                <p className="text-xs font-medium ui-text-accent">
+                                <p className="text-xs font-medium text-foreground">
                                     {formatDuration(podcast.listenedSeconds)}
                                 </p>
                             </div>
@@ -185,19 +191,19 @@ export const StatisticsPage = () => {
                     </div>
                 </div>
 
-                <div className="rounded-xl border ui-border p-5 ui-surface">
-                    <h2 className="mb-4 text-lg font-semibold ui-text">{t('stats-weekday-activity')}</h2>
-                    {statsQuery.isLoading && <p className="text-sm ui-text-muted">{t('loading')}</p>}
+                <div className="rounded-xl border border-border p-5 bg-background">
+                    <h2 className="mb-4 text-lg font-semibold text-foreground">{t('stats-weekday-activity')}</h2>
+                    {statsQuery.isLoading && <p className="text-sm text-muted-foreground">{t('loading')}</p>}
                     {!statsQuery.isLoading && (statsQuery.data?.activeWeekdays?.length ?? 0) === 0 && (
-                        <p className="text-sm ui-text-muted">{t('stats-no-data')}</p>
+                        <p className="text-sm text-muted-foreground">{t('stats-no-data')}</p>
                     )}
                     <div className="flex flex-col gap-3">
                         {statsQuery.data?.activeWeekdays?.map((weekday) => (
                             <div key={weekday.dayIndex} className="grid grid-cols-[88px_1fr_auto] items-center gap-3">
-                                <span className="text-xs ui-text-muted">
+                                <span className="text-xs text-muted-foreground">
                                     {weekdayMap[weekday.weekday as keyof typeof weekdayMap] ?? weekday.weekday}
                                 </span>
-                                <div className="h-2 rounded-full ui-input-surface overflow-hidden">
+                                <div className="h-2 rounded-full bg-field overflow-hidden">
                                     <div
                                         className="h-full rounded-full bg-primary"
                                         style={{
@@ -205,7 +211,9 @@ export const StatisticsPage = () => {
                                         }}
                                     />
                                 </div>
-                                <span className="text-xs ui-text">{formatDuration(weekday.listenedSeconds)}</span>
+                                <span className="text-xs text-foreground">
+                                    {formatDuration(weekday.listenedSeconds)}
+                                </span>
                             </div>
                         ))}
                     </div>

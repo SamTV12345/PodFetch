@@ -22,15 +22,12 @@ export const CustomDropdownMenu: FC<CustomDropdownMenuProps> = ({ menuItems, tri
         <DropdownMenu>
             <DropdownMenuTrigger className="flex items-center">{trigger}</DropdownMenuTrigger>
 
-            <DropdownMenuContent
-                align="end"
-                className="!w-auto min-w-max py-3 rounded-lg shadow-[0_4px_16px_rgba(0,0,0,var(--shadow-opacity))]"
-            >
+            <DropdownMenuContent align="end" className="!w-auto min-w-max py-3 rounded-lg shadow-raised">
                 {menuItems.map((menuItem) => (
                     <DropdownMenuItem
                         key={menuItem.translationKey}
                         onClick={menuItem.onClick}
-                        className="flex items-center gap-2 cursor-pointer px-6 py-2 text-sm ui-text hover:ui-text-hover"
+                        className="flex items-center gap-2 cursor-pointer px-6 py-2 text-sm text-foreground hover:text-muted-foreground"
                     >
                         {menuItem.path ? (
                             <NavLink className="flex items-center gap-2 w-full" to={menuItem.path}>

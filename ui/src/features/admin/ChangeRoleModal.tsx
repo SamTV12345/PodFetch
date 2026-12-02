@@ -66,13 +66,13 @@ export const ChangeRoleModal: FC<ChangeRoleModalProps> = ({ open, onOpenChange, 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-lg w-full">
-                <DialogTitle className="font-bold leading-tight! text-xl xs:text-2xl ui-text mb-4">
+                <DialogTitle className="font-bold leading-tight! text-xl xs:text-2xl text-foreground mb-4">
                     {t('change-role-user', { name: user?.username })}
                 </DialogTitle>
 
                 {/* Role select */}
                 <div className="mb-6">
-                    <label className="block mb-2 text-sm ui-text" htmlFor="role">
+                    <label className="block mb-2 text-sm text-foreground" htmlFor="role">
                         {t('role')}
                     </label>
                     <CustomSelect
@@ -89,7 +89,7 @@ export const ChangeRoleModal: FC<ChangeRoleModalProps> = ({ open, onOpenChange, 
 
                 {/* Explicit content toggle */}
                 <div className="flex items-center gap-4 mb-6">
-                    <label className="text-sm ui-text" htmlFor="allow-explicit-content">
+                    <label className="text-sm text-foreground" htmlFor="allow-explicit-content">
                         {t('allow-explicit-content')}
                     </label>
                     <Switcher

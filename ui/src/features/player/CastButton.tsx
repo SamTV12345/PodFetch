@@ -14,10 +14,10 @@ const DeviceList = ({ onPick }: { onPick: (device: CastDevice) => void }) => {
     const devices = devicesQuery.data ?? []
 
     if (devicesQuery.isLoading) {
-        return <div className="text-sm ui-text-muted px-2 py-1">{t('loading')}</div>
+        return <div className="text-sm text-muted-foreground px-2 py-1">{t('loading')}</div>
     }
     if (devices.length === 0) {
-        return <div className="text-sm ui-text-muted px-2 py-2">{t('cast-no-devices-visible')}</div>
+        return <div className="text-sm text-muted-foreground px-2 py-2">{t('cast-no-devices-visible')}</div>
     }
     return (
         <ul className="flex flex-col">
@@ -25,12 +25,12 @@ const DeviceList = ({ onPick }: { onPick: (device: CastDevice) => void }) => {
                 <li key={device.chromecast_uuid}>
                     <button
                         type="button"
-                        className="flex items-center gap-2 w-full text-left px-2 py-2 rounded-md text-sm ui-text hover:ui-text-hover hover:bg-(--surface-hover)"
+                        className="flex items-center gap-2 w-full text-left px-2 py-2 rounded-md text-sm text-foreground hover:text-muted-foreground hover:bg-accent"
                         onClick={() => onPick(device)}
                     >
                         <Cast size={18} aria-hidden="true" />
                         <span className="grow truncate">{device.name}</span>
-                        <span className="text-xs ui-text-muted">{t(deviceKindKey(device))}</span>
+                        <span className="text-xs text-muted-foreground">{t(deviceKindKey(device))}</span>
                     </button>
                 </li>
             ))}
@@ -53,7 +53,10 @@ export const CastButton = () => {
                         type="button"
                         aria-label={label}
                         title={label}
-                        className={cn('cursor-pointer ui-text hover:ui-text-hover', cast.isCasting && 'ui-text-accent')}
+                        className={cn(
+                            'cursor-pointer text-foreground hover:text-muted-foreground',
+                            cast.isCasting && 'text-foreground',
+                        )}
                     >
                         <Cast size={22} fill={cast.isCasting ? 'currentColor' : 'transparent'} aria-hidden="true" />
                     </button>
@@ -63,10 +66,10 @@ export const CastButton = () => {
             <PopoverContent sideOffset={6} align="end" className="min-w-[16rem] p-3">
                 {cast.isCasting ? (
                     <div className="flex flex-col gap-3">
-                        <div className="text-sm ui-text">{castingOn}</div>
+                        <div className="text-sm text-foreground">{castingOn}</div>
                         <button
                             type="button"
-                            className="ui-bg-accent hover:ui-bg-accent-hover px-3 py-2 rounded-md text-sm ui-text-inverse"
+                            className="bg-foreground hover:bg-foreground/85 px-3 py-2 rounded-md text-sm text-background"
                             onClick={() => void cast.stop()}
                         >
                             {t('stop-casting')}

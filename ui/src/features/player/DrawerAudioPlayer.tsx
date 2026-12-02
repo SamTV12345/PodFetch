@@ -20,7 +20,7 @@ export const DrawerAudioPlayer = () => {
             justify-items-center sm:justify-items-stretch
             gap-2 sm:gap-4 lg:gap-10
             p-4 lg:pr-8
-            ui-surface ui-player-drawer-shadow
+            bg-background shadow-drawer
         "
         >
             {podcast && <PlayerEpisodeInfo podcast={podcast} podcastEpisode={episode} />}

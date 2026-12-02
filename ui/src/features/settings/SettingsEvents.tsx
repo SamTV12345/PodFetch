@@ -14,12 +14,13 @@ type DeliveryStatus = 'pending' | 'processing' | 'done' | 'failed' | 'dead'
 const STATUSES: DeliveryStatus[] = ['dead', 'failed', 'pending', 'processing', 'done']
 
 /** Chip colour per status: dead red, failed slate, done green. */
-const STATUS_CHIP: Record<DeliveryStatus, number> = {
-    dead: 3,
-    failed: 1,
-    pending: 2,
-    processing: 0,
-    done: 4,
+/** Statuses that need attention stand out. */
+const STATUS_TONE: Record<DeliveryStatus, 'default' | 'accent'> = {
+    dead: 'accent',
+    failed: 'accent',
+    pending: 'default',
+    processing: 'default',
+    done: 'default',
 }
 
 const ALL = 'all'
@@ -65,7 +66,7 @@ export const SettingsEvents = () => {
 
     return (
         <div className="flex flex-col gap-6">
-            <p className="text-sm ui-text-muted">{t('events-description')}</p>
+            <p className="text-sm text-muted-foreground">{t('events-description')}</p>
 
             <div className="flex flex-wrap gap-3" data-testid="event-stats">
                 {STATUSES.map((s) => (
@@ -73,10 +74,10 @@ export const SettingsEvents = () => {
                         key={s}
                         type="button"
                         onClick={() => setStatus(s)}
-                        className={`flex items-center gap-2 rounded-lg border ui-border px-3 py-2 text-sm ${status === s ? 'ui-border-accent' : ''}`}
+                        className={`flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm ${status === s ? 'border-foreground' : ''}`}
                     >
-                        <Chip index={STATUS_CHIP[s]}>{t(`events-status-${s}`)}</Chip>
-                        <span className="ui-text font-medium tabular-nums">
+                        <Chip tone={STATUS_TONE[s]}>{t(`events-status-${s}`)}</Chip>
+                        <span className="text-foreground font-medium tabular-nums">
                             {stats.isLoading ? '–' : (stats.data?.[s] ?? 0)}
                         </span>
                     </button>
@@ -84,7 +85,7 @@ export const SettingsEvents = () => {
             </div>
 
             <div className="flex items-center gap-3">
-                <label htmlFor="event-status" className="text-sm ui-text">
+                <label htmlFor="event-status" className="text-sm text-foreground">
                     {t('events-filter')}
                 </label>
                 <CustomSelect id="event-status" options={statusOptions} value={status} onChange={setStatus} />
@@ -97,18 +98,18 @@ export const SettingsEvents = () => {
                     ))}
                 </div>
             ) : rows.length === 0 ? (
-                <div className="text-sm ui-text-muted">{t('events-none')}</div>
+                <div className="text-sm text-muted-foreground">{t('events-none')}</div>
             ) : (
                 <div className="overflow-x-auto">
                     <table className="text-left text-sm w-full" data-testid="event-deliveries">
                         <thead>
-                            <tr className="border-b ui-border">
-                                <th className="px-2 py-3 ui-text">{t('events-occurred')}</th>
-                                <th className="px-2 py-3 ui-text">{t('events-type')}</th>
-                                <th className="px-2 py-3 ui-text">{t('events-handler')}</th>
-                                <th className="px-2 py-3 ui-text">{t('events-status')}</th>
-                                <th className="px-2 py-3 ui-text">{t('events-attempts')}</th>
-                                <th className="px-2 py-3 ui-text">{t('actions')}</th>
+                            <tr className="border-b border-border">
+                                <th className="px-2 py-3 text-foreground">{t('events-occurred')}</th>
+                                <th className="px-2 py-3 text-foreground">{t('events-type')}</th>
+                                <th className="px-2 py-3 text-foreground">{t('events-handler')}</th>
+                                <th className="px-2 py-3 text-foreground">{t('events-status')}</th>
+                                <th className="px-2 py-3 text-foreground">{t('events-attempts')}</th>
+                                <th className="px-2 py-3 text-foreground">{t('actions')}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -116,45 +117,48 @@ export const SettingsEvents = () => {
                                 const rowStatus = row.status as DeliveryStatus
                                 const canRetry = rowStatus === 'failed' || rowStatus === 'dead'
                                 return (
-                                    <tr key={`${row.eventSeq}-${row.handler}`} className="border-b ui-border align-top">
-                                        <td className="px-2 py-3 ui-text whitespace-nowrap">
+                                    <tr
+                                        key={`${row.eventSeq}-${row.handler}`}
+                                        className="border-b border-border align-top"
+                                    >
+                                        <td className="px-2 py-3 text-foreground whitespace-nowrap">
                                             {formatDate(row.occurredAt, i18n.language)}
                                         </td>
-                                        <td className="px-2 py-3 ui-text">
+                                        <td className="px-2 py-3 text-foreground">
                                             <details>
                                                 <summary className="cursor-pointer">
                                                     {row.eventType}{' '}
-                                                    <span className="ui-text-muted">v{row.eventVersion}</span>
+                                                    <span className="text-muted-foreground">v{row.eventVersion}</span>
                                                 </summary>
-                                                <pre className="mt-2 max-w-md overflow-x-auto rounded-sm p-2 text-xs ui-surface-muted">
+                                                <pre className="mt-2 max-w-md overflow-x-auto rounded-sm p-2 text-xs bg-accent">
                                                     {JSON.stringify(row.payload, null, 2)}
                                                 </pre>
                                             </details>
                                         </td>
-                                        <td className="px-2 py-3 ui-text">{row.handler}</td>
+                                        <td className="px-2 py-3 text-foreground">{row.handler}</td>
                                         <td className="px-2 py-3">
-                                            <Chip index={STATUS_CHIP[rowStatus] ?? 5}>
+                                            <Chip tone={STATUS_TONE[rowStatus] ?? 'default'}>
                                                 {t(`events-status-${rowStatus}`)}
                                             </Chip>
                                             {row.lastError && (
-                                                <div className="mt-1 max-w-xs text-xs ui-text-muted break-words">
+                                                <div className="mt-1 max-w-xs text-xs text-muted-foreground break-words">
                                                     {row.lastError}
                                                 </div>
                                             )}
                                             {rowStatus === 'failed' && (
-                                                <div className="mt-1 text-xs ui-text-muted">
+                                                <div className="mt-1 text-xs text-muted-foreground">
                                                     {t('events-next-attempt', {
                                                         time: formatDate(row.nextAttemptAt, i18n.language),
                                                     })}
                                                 </div>
                                             )}
                                         </td>
-                                        <td className="px-2 py-3 ui-text tabular-nums">{row.attempts}</td>
+                                        <td className="px-2 py-3 text-foreground tabular-nums">{row.attempts}</td>
                                         <td className="px-2 py-3">
                                             {canRetry && (
                                                 <button
                                                     type="button"
-                                                    className="ui-text-accent hover:underline disabled:opacity-50"
+                                                    className="text-foreground hover:underline disabled:opacity-50"
                                                     onClick={() => onRetry(row.eventSeq, row.handler)}
                                                     disabled={retry.isPending}
                                                 >

@@ -24,12 +24,12 @@ export const DetailedAudioPlayer = () => {
             role="dialog"
             aria-modal="true"
             aria-label={t('player')}
-            className="grid grid-rows-[1fr_auto] fixed inset-0 ui-surface md:h-full overflow-x-hidden overflow-y-auto z-30"
+            className="grid grid-rows-[1fr_auto] fixed inset-0 bg-background md:h-full overflow-x-hidden overflow-y-auto z-30"
             onClick={(event) => event.stopPropagation()}
         >
             <IconButton
                 label={t('minimize-player')}
-                className="absolute top-2 left-2 cursor-pointer ui-text hover:ui-text-hover"
+                className="absolute top-2 left-2 cursor-pointer text-foreground hover:text-muted-foreground"
                 onClick={() => setDetailedAudioPlayerOpen(false)}
             >
                 <Minimize2 size={28} aria-hidden="true" />
@@ -42,17 +42,17 @@ export const DetailedAudioPlayer = () => {
                         style={{ backgroundImage: `url("${episode?.local_image_url}")` }}
                     />
                     <div className="text-center xs:text-left">
-                        <span className="block font-bold leading-tight mb-2 text-xl lg:text-2xl ui-text">
+                        <span className="block font-bold leading-tight mb-2 text-xl lg:text-2xl text-foreground">
                             {episode?.name}
                         </span>
-                        <span className="block lg:text-lg ui-text">{podcast?.name}</span>
+                        <span className="block lg:text-lg text-foreground">{podcast?.name}</span>
                     </div>
                 </div>
 
                 {episode && <EpisodeDetailTabs key={episode.episode_id} episode={episode} />}
             </div>
 
-            <div className="ui-surface px-2 xs:p-4">
+            <div className="bg-background px-2 xs:p-4">
                 <PlayerProgressBar className="mb-2" />
                 <div className="grid grid-col-1 xs:grid-cols-[0_1fr_12rem] md:grid-cols-[12rem_1fr_12rem] justify-items-center px-3 xs:px-4 md:px-10">
                     <div />

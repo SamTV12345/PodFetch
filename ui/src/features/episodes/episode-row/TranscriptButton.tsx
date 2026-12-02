@@ -48,10 +48,10 @@ export const TranscriptButton: FC<{ episodeId: string }> = ({ episodeId }) => {
             {...(state === 'failed' && generated?.error ? { title: generated.error } : {})}
             data-testid="transcribe-episode"
             className={cn(
-                state === 'none' && 'ui-icon hover:ui-icon-hover',
-                state === 'pending' && 'ui-icon animate-pulse cursor-auto',
-                state === 'done' && 'ui-text-accent cursor-auto',
-                state === 'failed' && 'text-red-500',
+                state === 'none' && 'text-muted-foreground hover:text-foreground',
+                state === 'pending' && 'text-muted-foreground animate-pulse cursor-auto',
+                state === 'done' && 'text-foreground cursor-auto',
+                state === 'failed' && 'text-destructive',
             )}
             onClick={() => {
                 if (canRequest) {

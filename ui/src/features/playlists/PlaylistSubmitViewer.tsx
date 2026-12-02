@@ -9,11 +9,13 @@ export const PlaylistSubmitViewer = ({ playlistName, episodeCount }: PlaylistSub
     const { t } = useTranslation()
 
     return (
-        <div className="mt-4 rounded-xl border ui-border p-4">
-            <div className="text-xs ui-text-muted">{t('playlist-name')}</div>
-            <div className="mt-1 text-base ui-text font-medium">{playlistName.length > 0 ? playlistName : '—'}</div>
-            <div className="mt-4 text-xs ui-text-muted">{t('available-episodes')}</div>
-            <div className="mt-1 text-base ui-text font-medium">{episodeCount}</div>
+        <div className="mt-4 rounded-xl border border-border p-4">
+            <div className="text-xs text-muted-foreground">{t('playlist-name')}</div>
+            <div className="mt-1 text-base text-foreground font-medium">
+                {playlistName.length > 0 ? playlistName : '—'}
+            </div>
+            <div className="mt-4 text-xs text-muted-foreground">{t('available-episodes')}</div>
+            <div className="mt-1 text-base text-foreground font-medium">{episodeCount}</div>
         </div>
     )
 }

@@ -81,9 +81,9 @@ export const OpmlAdd: FC<OpmlAddProps> = () => {
             case 'none':
                 return ''
             case 'allowed':
-                return 'ui-surface-muted'
+                return 'bg-accent'
             case 'invalid':
-                return 'border-solid border-red-500'
+                return 'border-solid border-destructive'
         }
     }
 
@@ -111,15 +111,15 @@ export const OpmlAdd: FC<OpmlAddProps> = () => {
                     <>
                         <button
                             type="button"
-                            className={`flex flex-col justify-center gap-2 border border-dashed ui-border cursor-pointer p-4 text-center rounded-lg h-40 w-full hover:ui-input-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring) ${handleDropColor()}`}
+                            className={`flex flex-col justify-center gap-2 border border-dashed border-border cursor-pointer p-4 text-center rounded-lg h-40 w-full hover:bg-field focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${handleDropColor()}`}
                             onDragEnter={() => setDragState('allowed')}
                             onDragLeave={() => setDragState('none')}
                             onDragOver={handleDragOver}
                             onDrop={handleDrop}
                             onClick={handleClick}
                         >
-                            <Upload size={32} className="ui-icon-muted mx-auto" aria-hidden="true" />
-                            <span className="text-sm ui-text-muted">{t('drag-here')}</span>
+                            <Upload size={32} className="text-subtle-foreground mx-auto" aria-hidden="true" />
+                            <span className="text-sm text-muted-foreground">{t('drag-here')}</span>
                         </button>
                         <input
                             type={'file'}
@@ -136,13 +136,13 @@ export const OpmlAdd: FC<OpmlAddProps> = () => {
             {
                 /* File selected */
                 files.length > 0 && !opmlUploading && (
-                    <div className="leading-[1.75] text-sm ui-text w-full">
+                    <div className="leading-[1.75] text-sm text-foreground w-full">
                         {t('following-file-uploaded')}
                         <div className="flex items-center gap-3">
                             <span>{files[0]?.name}</span>
                             <IconButton
                                 label={t('remove')}
-                                className="text-red-700 active:scale-90"
+                                className="text-destructive active:scale-90"
                                 onClick={() => setFiles([])}
                             >
                                 <X size={16} aria-hidden="true" />
@@ -155,14 +155,14 @@ export const OpmlAdd: FC<OpmlAddProps> = () => {
                 /* Upload in progress */
                 opmlUploading && (
                     <div className="pt-4 pb-6 w-full">
-                        <span className="block text-center text-sm ui-text">
+                        <span className="block text-center text-sm text-foreground">
                             {t('progress')}: {progress.length}/{podcastsToUpload}
                         </span>
 
                         {podcastsToUpload > 0 && progress.length > 0 && (
-                            <div className="ui-slider-surface h-2.5 mt-2  rounded-full w-full">
+                            <div className="bg-border h-2.5 mt-2  rounded-full w-full">
                                 <div
-                                    className="ui-slider-fill h-2.5 rounded-full"
+                                    className="bg-primary h-2.5 rounded-full"
                                     style={{ width: `${Math.min((progress.length / podcastsToUpload) * 100, 100)}%` }}
                                 ></div>
                                 {!opmlUploading && (
@@ -172,7 +172,7 @@ export const OpmlAdd: FC<OpmlAddProps> = () => {
                                             fill="none"
                                             viewBox="0 0 24 24"
                                             strokeWidth={1.5}
-                                            className="w-6 h-6 ui-text"
+                                            className="w-6 h-6 text-foreground"
                                             aria-hidden="true"
                                         >
                                             <path

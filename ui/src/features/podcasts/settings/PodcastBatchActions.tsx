@@ -20,9 +20,9 @@ const ActionRow: FC<{ title: string; explanation: string; children: ReactNode }>
     children,
 }) => (
     <>
-        <div className="ui-text">
+        <div className="text-foreground">
             <div>{title}</div>
-            <div className="text-xs ui-text-muted">{explanation}</div>
+            <div className="text-xs text-muted-foreground">{explanation}</div>
         </div>
         {children}
     </>
@@ -67,7 +67,7 @@ export const PodcastBatchActions: FC<{ podcastId: string }> = ({ podcastId }) =>
                         value={range.from}
                         onChange={(e) => setRange({ ...range, from: atLeastOne(e.target.value) })}
                     />
-                    <span className="ui-text-muted">–</span>
+                    <span className="text-muted-foreground">–</span>
                     <CustomInput
                         type="number"
                         min={1}
@@ -111,7 +111,7 @@ export const PodcastBatchActions: FC<{ podcastId: string }> = ({ podcastId }) =>
 
             <ActionRow title={t('delete-all-downloads')} explanation={t('delete-all-downloads-explanation')}>
                 <CustomButtonSecondary
-                    className="border-(--danger-fg-color)! text-(--danger-fg-color)! hover:border-(--danger-fg-color-hover)! hover:text-(--danger-fg-color-hover)! hover:shadow-[0_2px_16px_var(--danger-fg-color-hover)]!"
+                    className="border-destructive! text-destructive! hover:border-destructive/80! hover:text-destructive/80! hover:shadow-lifted!"
                     onClick={() =>
                         setConfirmation({
                             headerText: t('confirm-delete-all-downloads-header'),

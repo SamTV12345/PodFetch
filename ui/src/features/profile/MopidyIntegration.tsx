@@ -67,14 +67,14 @@ export const MopidyIntegration = () => {
     const servers = serversQuery.data ?? []
 
     return (
-        <div className="flex flex-col gap-6 ui-text">
+        <div className="flex flex-col gap-6 text-foreground">
             {isAdmin && (
                 <div className="flex flex-col gap-3 max-w-md">
-                    <label className="flex flex-col gap-1 text-sm ui-text" htmlFor="mopidy-server-name">
+                    <label className="flex flex-col gap-1 text-sm text-foreground" htmlFor="mopidy-server-name">
                         {t('mopidy-server-name')}
                         <CustomInput id="mopidy-server-name" value={name} onChange={(e) => setName(e.target.value)} />
                     </label>
-                    <label className="flex flex-col gap-1 text-sm ui-text" htmlFor="mopidy-server-url">
+                    <label className="flex flex-col gap-1 text-sm text-foreground" htmlFor="mopidy-server-url">
                         {t('mopidy-server-url')}
                         <CustomInput
                             id="mopidy-server-url"
@@ -83,14 +83,14 @@ export const MopidyIntegration = () => {
                             onChange={(e) => setUrl(e.target.value)}
                         />
                     </label>
-                    <label className="flex items-center gap-2 text-sm ui-text">
+                    <label className="flex items-center gap-2 text-sm text-foreground">
                         <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} />
                         {t('mopidy-server-shared')}
                     </label>
                     <div className="flex gap-2">
                         <button
                             type="button"
-                            className="ui-bg-surface hover:bg-(--surface-hover) px-3 py-2 rounded-md text-sm ui-text"
+                            className="bg-background hover:bg-accent px-3 py-2 rounded-md text-sm text-foreground"
                             onClick={onTest}
                             disabled={!url || testServer.isPending}
                         >
@@ -106,23 +106,23 @@ export const MopidyIntegration = () => {
             {serversQuery.isLoading ? (
                 <table className="text-left text-sm w-full">
                     <thead>
-                        <tr className="border-b ui-border">
-                            <th className="px-2 py-3 ui-text">{t('mopidy-server-name')}</th>
-                            <th className="px-2 py-3 ui-text">{t('mopidy-server-url')}</th>
-                            <th className="px-2 py-3 ui-text">{t('mopidy-server-shared')}</th>
-                            {isAdmin && <th className="px-2 py-3 ui-text">{t('actions')}</th>}
+                        <tr className="border-b border-border">
+                            <th className="px-2 py-3 text-foreground">{t('mopidy-server-name')}</th>
+                            <th className="px-2 py-3 text-foreground">{t('mopidy-server-url')}</th>
+                            <th className="px-2 py-3 text-foreground">{t('mopidy-server-shared')}</th>
+                            {isAdmin && <th className="px-2 py-3 text-foreground">{t('actions')}</th>}
                         </tr>
                     </thead>
                     <tbody>
                         {placeholderKeys(3).map((key) => (
                             <tr key={key}>
-                                <td className="px-2 py-4 ui-text">
+                                <td className="px-2 py-4 text-foreground">
                                     <LoadingSkeletonSpan height="20px" loading />
                                 </td>
-                                <td className="px-2 py-4 ui-text">
+                                <td className="px-2 py-4 text-foreground">
                                     <LoadingSkeletonSpan height="20px" loading />
                                 </td>
-                                <td className="px-2 py-4 ui-text">
+                                <td className="px-2 py-4 text-foreground">
                                     <LoadingSkeletonSpan height="20px" loading />
                                 </td>
                                 {isAdmin && (
@@ -135,24 +135,24 @@ export const MopidyIntegration = () => {
                     </tbody>
                 </table>
             ) : servers.length === 0 ? (
-                <div className="text-sm ui-text-muted">{t('mopidy-no-servers')}</div>
+                <div className="text-sm text-muted-foreground">{t('mopidy-no-servers')}</div>
             ) : (
                 <table className="text-left text-sm w-full">
                     <thead>
-                        <tr className="border-b ui-border">
-                            <th className="px-2 py-3 ui-text">{t('mopidy-server-name')}</th>
-                            <th className="px-2 py-3 ui-text">{t('mopidy-server-url')}</th>
-                            <th className="px-2 py-3 ui-text">{t('mopidy-server-shared')}</th>
-                            {isAdmin && <th className="px-2 py-3 ui-text">{t('actions')}</th>}
+                        <tr className="border-b border-border">
+                            <th className="px-2 py-3 text-foreground">{t('mopidy-server-name')}</th>
+                            <th className="px-2 py-3 text-foreground">{t('mopidy-server-url')}</th>
+                            <th className="px-2 py-3 text-foreground">{t('mopidy-server-shared')}</th>
+                            {isAdmin && <th className="px-2 py-3 text-foreground">{t('actions')}</th>}
                         </tr>
                     </thead>
                     <tbody>
                         {servers.map((server) => (
                             <tr key={server.id}>
-                                <td className="px-2 py-4 ui-text">{server.name}</td>
-                                <td className="px-2 py-4 ui-text">{server.url}</td>
+                                <td className="px-2 py-4 text-foreground">{server.name}</td>
+                                <td className="px-2 py-4 text-foreground">{server.url}</td>
                                 <td className="px-2 py-4">
-                                    <Chip index={server.kind === 'mopidy_shared' ? 0 : 4}>
+                                    <Chip tone={server.kind === 'mopidy_shared' ? 'accent' : 'default'}>
                                         {server.kind === 'mopidy_shared'
                                             ? t('mopidy-kind-shared')
                                             : t('mopidy-kind-personal')}
@@ -162,7 +162,7 @@ export const MopidyIntegration = () => {
                                     <td className="px-2 py-4">
                                         <button
                                             type="button"
-                                            className="ui-text-accent hover:underline disabled:opacity-50"
+                                            className="text-foreground hover:underline disabled:opacity-50"
                                             onClick={() => onDelete(server.id)}
                                             disabled={deleteServer.isPending}
                                         >

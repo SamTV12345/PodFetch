@@ -48,7 +48,7 @@ export const EpisodeSearch: FC<EpisodeSearchProps> = ({
                     value={searchName}
                 />
 
-                <Search size={16} className="absolute left-2 ui-input-icon" />
+                <Search size={16} className="absolute left-2 text-muted-foreground" />
             </div>
 
             {
@@ -60,8 +60,8 @@ export const EpisodeSearch: FC<EpisodeSearchProps> = ({
                 ) : searchResults.length === 0 ? (
                     <div className="grid place-items-center py-4">
                         {searchName ? (
-                            <span className="p-3 ui-text-muted">
-                                {t('no-results-found-for')} "<span className="ui-text">{searchName}</span>"
+                            <span className="p-3 text-muted-foreground">
+                                {t('no-results-found-for')} "<span className="text-foreground">{searchName}</span>"
                             </span>
                         ) : (
                             showBlankState && <EmptyResultIcon />
@@ -76,7 +76,7 @@ export const EpisodeSearch: FC<EpisodeSearchProps> = ({
                             <li key={episode.episode_id}>
                                 <button
                                     type="button"
-                                    className="flex w-full min-w-0 min-h-24 gap-4 cursor-pointer group overflow-hidden text-left rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ring)"
+                                    className="flex w-full min-w-0 min-h-24 gap-4 cursor-pointer group overflow-hidden text-left rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                     onClick={() => {
                                         onClickResult(episode)
                                     }}
@@ -87,22 +87,22 @@ export const EpisodeSearch: FC<EpisodeSearchProps> = ({
                                         className="
                                 hidden xs:block
                                 shrink-0
-                                rounded-lg w-32 transition-shadow group-hover:shadow-[0_4px_32px_rgba(0,0,0,0.3)]
+                                rounded-lg w-32 transition-shadow group-hover:shadow-lifted
                             "
                                         src={episode.image_url}
                                     />
 
                                     {/* Information */}
                                     <div className="flex min-w-0 flex-col gap-2">
-                                        <span className="text-sm ui-text-muted">
+                                        <span className="text-sm text-muted-foreground">
                                             {formatTime(episode.date_of_recording)}
                                         </span>
-                                        <span className="font-bold leading-tight ui-text transition-color group-hover:ui-text-hover break-words [overflow-wrap:anywhere]">
+                                        <span className="font-bold leading-tight text-foreground transition-color group-hover:text-muted-foreground break-words [overflow-wrap:anywhere]">
                                             {episode.name}
                                         </span>
                                         <SafeHtml
                                             as="span"
-                                            className="block leading-[1.75] line-clamp-3 text-sm ui-text break-words [overflow-wrap:anywhere]"
+                                            className="block leading-[1.75] line-clamp-3 text-sm text-foreground break-words [overflow-wrap:anywhere]"
                                             html={episode.description}
                                         />
                                     </div>

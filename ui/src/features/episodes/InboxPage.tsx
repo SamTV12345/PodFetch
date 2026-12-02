@@ -50,7 +50,7 @@ export const InboxPage = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
                 <div>
                     <Heading1>{t('inbox')}</Heading1>
-                    <p className="text-sm ui-text-muted mt-1">{t('inbox-subtitle')}</p>
+                    <p className="text-sm text-muted-foreground mt-1">{t('inbox-subtitle')}</p>
                 </div>
                 {items.length > 0 && (
                     <CustomButtonPrimary onClick={() => setConfirmOpen(true)}>{t('clear-inbox')}</CustomButtonPrimary>
@@ -58,7 +58,7 @@ export const InboxPage = () => {
             </div>
 
             {inbox.isSuccess && items.length === 0 ? (
-                <p className="ui-text-muted">{t('inbox-empty')}</p>
+                <p className="text-muted-foreground">{t('inbox-empty')}</p>
             ) : (
                 <div>
                     {items.map((item) => (

@@ -83,9 +83,9 @@ export const UserAdminUsers = () => {
                 md:w-[calc(100vw-18rem-4rem)] ${/* viewport - sidebar - padding */ ''}
             `}
             >
-                <table className="text-left text-sm ui-text w-full">
+                <table className="text-left text-sm text-foreground w-full">
                     <thead>
-                        <tr className="border-b ui-border">
+                        <tr className="border-b border-border">
                             <th scope="col" className="pr-2 py-3">
                                 {t('username')}
                             </th>
@@ -100,7 +100,7 @@ export const UserAdminUsers = () => {
                     </thead>
                     <tbody>
                         {users.map((v) => (
-                            <tr className="border-b ui-border" key={v.id}>
+                            <tr className="border-b border-border" key={v.id}>
                                 <td className="pr-2 py-4">{v.username}</td>
                                 <td className="flex items-center px-2 py-4">
                                     {t(v.role)}
@@ -121,14 +121,14 @@ export const UserAdminUsers = () => {
                                         }}
                                         title={t('change-role') || ''}
                                     >
-                                        <Pencil size={18} className="ui-text hover:ui-text-hover" />
+                                        <Pencil size={18} className="text-foreground hover:text-muted-foreground" />
                                     </button>
                                 </td>
                                 <td className="px-2 py-4">{formatTime(v.createdAt)}</td>
                                 <td className="pl-2 py-4">
                                     <button
                                         type="button"
-                                        className="flex items-center float-right ui-text-danger hover:ui-text-danger-hover"
+                                        className="flex items-center float-right text-destructive hover:text-destructive/80"
                                         onClick={() => {
                                             deleteUser(v)
                                         }}

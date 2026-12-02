@@ -62,9 +62,9 @@ export const SystemInfoPage: FC = () => {
 
             <div className="grid xs:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-8 md:gap-y-16">
                 {/* CPU */}
-                <div className="p-8 rounded-xl shadow-[0_4px_32px_rgba(0,0,0,calc(var(--shadow-opacity)-0.1))]">
+                <div className="p-8 rounded-xl shadow-lifted">
                     <span className="flex items-center gap-2 mb-2">
-                        <Cpu size={22} className="ui-icon" />
+                        <Cpu size={22} className="text-muted-foreground" />
                         <Heading3>{t('cpu-usage')}</Heading3>
                     </span>
                     {systemInfo.isLoading || !systemInfo.data ? (
@@ -81,9 +81,9 @@ export const SystemInfoPage: FC = () => {
                 </div>
 
                 {/* Memory */}
-                <div className="p-8 rounded-xl shadow-[0_4px_32px_rgba(0,0,0,calc(var(--shadow-opacity)-0.1))]">
+                <div className="p-8 rounded-xl shadow-lifted">
                     <span className="flex items-center gap-2 mb-2">
-                        <MemoryStick size={22} className="ui-icon" />
+                        <MemoryStick size={22} className="text-muted-foreground" />
                         <Heading3>{t('memory-usage')}</Heading3>
                     </span>
                     {systemInfo.isLoading || !systemInfo.data ? (
@@ -100,9 +100,9 @@ export const SystemInfoPage: FC = () => {
                 </div>
 
                 {/* Disk */}
-                <div className="p-8 rounded-xl shadow-[0_4px_32px_rgba(0,0,0,calc(var(--shadow-opacity)-0.1))]">
+                <div className="p-8 rounded-xl shadow-lifted">
                     <span className="flex items-center gap-2 mb-2">
-                        <HardDrive size={22} className="ui-icon" />
+                        <HardDrive size={22} className="text-muted-foreground" />
                         <Heading3>{t('disk-usage')}</Heading3>
                     </span>
                     {systemInfo.isLoading || !systemInfo.data ? (
@@ -123,19 +123,19 @@ export const SystemInfoPage: FC = () => {
                     <Heading3 className="mb-6">{t('hardware')}</Heading3>
 
                     <dl className="grid lg:grid-cols-2 gap-2 lg:gap-6 text-sm">
-                        <dt className="font-medium ui-text">{t('cpu-brand')}</dt>
+                        <dt className="font-medium text-foreground">{t('cpu-brand')}</dt>
                         <LoadingSkeletonDD
                             text={systemInfo.data?.system.cpus.cpus[0]?.brand}
                             loading={systemInfo.isLoading}
                         />
-                        <dt className="font-medium ui-text">{t('cpu-cores')}</dt>
+                        <dt className="font-medium text-foreground">{t('cpu-cores')}</dt>
 
                         <LoadingSkeletonDD
                             text={systemInfo.data?.system.cpus.cpus.length}
                             loading={systemInfo.isLoading}
                         />
 
-                        <dt className="font-medium ui-text">{t('podcast-size')}</dt>
+                        <dt className="font-medium text-foreground">{t('podcast-size')}</dt>
                         <LoadingSkeletonDD loading={systemInfo.isLoading} text={calcedPodcastSize} />
                     </dl>
                 </div>
@@ -145,19 +145,19 @@ export const SystemInfoPage: FC = () => {
                     <Heading3 className="mb-6">{t('system-configuration')}</Heading3>
 
                     <dl className="grid grid-cols-1 xs:grid-cols-[auto_auto] gap-2 xs:gap-6 text-sm">
-                        <dt className="font-medium ui-text">{t('podindex-configured')}</dt>
-                        <dd className="ui-text-muted">
+                        <dt className="font-medium text-foreground">{t('podindex-configured')}</dt>
+                        <dd className="text-muted-foreground">
                             {configModel?.data?.podindexConfigured ? (
-                                <CheckCircle2 size={20} className="text-(--success-fg-color) inline-block" />
+                                <CheckCircle2 size={20} className="text-success inline-block" />
                             ) : (
-                                <Ban size={20} className="ui-text-danger inline-block" />
+                                <Ban size={20} className="text-destructive inline-block" />
                             )}
                         </dd>
 
-                        <dt className="font-medium ui-text">{t('rss-feed')}</dt>
-                        <dd className="ui-text-muted">
+                        <dt className="font-medium text-foreground">{t('rss-feed')}</dt>
+                        <dd className="text-muted-foreground">
                             <a
-                                className="ui-text-accent hover:ui-text-accent-hover"
+                                className="text-foreground hover:text-foreground/70"
                                 href={linkToRSSFeed}
                                 target="_blank"
                                 rel="noopener noreferrer"
@@ -166,35 +166,35 @@ export const SystemInfoPage: FC = () => {
                             </a>
                         </dd>
 
-                        <dt className="font-medium ui-text">{t('version')}</dt>
+                        <dt className="font-medium text-foreground">{t('version')}</dt>
                         <LoadingSkeletonDD
                             text={infoVersion?.data?.version}
                             loading={infoVersion.isLoading}
                         ></LoadingSkeletonDD>
 
-                        <dt className="font-medium ui-text">{t('commit')}</dt>
+                        <dt className="font-medium text-foreground">{t('commit')}</dt>
                         <LoadingSkeletonDD
                             text={infoVersion.data?.commit}
                             loading={infoVersion.isLoading}
                         ></LoadingSkeletonDD>
 
-                        <dt className="font-medium ui-text">{t('ci-build')}</dt>
+                        <dt className="font-medium text-foreground">{t('ci-build')}</dt>
                         <LoadingSkeletonDD
                             text={infoVersion?.data?.ci}
                             loading={infoVersion.isLoading}
                         ></LoadingSkeletonDD>
 
-                        <dt className="font-medium ui-text">{t('build-date')}</dt>
+                        <dt className="font-medium text-foreground">{t('build-date')}</dt>
                         <LoadingSkeletonDD
                             text={infoVersion?.data?.time}
                             loading={infoVersion.isLoading}
                         ></LoadingSkeletonDD>
-                        <dt className="font-medium ui-text">{t('branch')}</dt>
+                        <dt className="font-medium text-foreground">{t('branch')}</dt>
                         <LoadingSkeletonDD
                             text={infoVersion?.data?.ref}
                             loading={infoVersion.isLoading}
                         ></LoadingSkeletonDD>
-                        <dt className="font-medium ui-text">{t('os')}</dt>
+                        <dt className="font-medium text-foreground">{t('os')}</dt>
                         <LoadingSkeletonDD
                             text={infoVersion?.data?.os}
                             loading={infoVersion.isLoading}

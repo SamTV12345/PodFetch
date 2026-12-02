@@ -42,7 +42,7 @@ export const EditableHeading: FC<EditableHeadingProps> = ({ initialText, allowed
                         updateCachedPodcast(queryClient, podcastId, (podcast) => ({ ...podcast, name: text }))
                     })
             }}
-            className="inline align-middle mr-2 font-bold leading-none! text-3xl xs:text-4xl ui-text"
+            className="inline align-middle mr-2 font-bold leading-none! text-3xl xs:text-4xl text-foreground"
             contentEditable={allowedToEdit}
             {...(allowedToEdit ? { role: 'textbox', 'aria-label': t('podcast-name'), tabIndex: 0 } : {})}
             suppressContentEditableWarning={allowedToEdit}

@@ -10,8 +10,8 @@ const AccountTrigger = () => {
 
     return (
         <>
-            <span className="hidden md:block ui-text">{me.data?.username}</span>
-            <CircleUserRound className="ui-text hover:ui-text-hover" size={20} />
+            <span className="hidden md:block text-foreground">{me.data?.username}</span>
+            <CircleUserRound className="text-foreground hover:text-muted-foreground" size={20} />
         </>
     )
 }

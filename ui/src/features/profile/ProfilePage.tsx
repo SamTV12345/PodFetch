@@ -45,7 +45,7 @@ const ProfileForm = ({ user }: { user: User }) => {
     return (
         <form onSubmit={submit}>
             <div className="grid grid-cols-2 gap-5 mb-5">
-                <label className="ml-2 mt-2 text-sm ui-text-muted" htmlFor="username">
+                <label className="ml-2 mt-2 text-sm text-muted-foreground" htmlFor="username">
                     {t('username')}
                 </label>
                 <CustomInput
@@ -55,7 +55,7 @@ const ProfileForm = ({ user }: { user: User }) => {
                     value={profile.username}
                     onChange={(event) => setProfile({ ...profile, username: event.target.value })}
                 />
-                <label className="ml-2 mt-2 text-sm ui-text-muted" htmlFor="password">
+                <label className="ml-2 mt-2 text-sm text-muted-foreground" htmlFor="password">
                     {t('password')}
                 </label>
                 <CustomInput
@@ -67,7 +67,7 @@ const ProfileForm = ({ user }: { user: User }) => {
                     value={profile.password ?? ''}
                     onChange={(event) => setProfile({ ...profile, password: event.target.value })}
                 />
-                <label className="ml-2 mt-2 text-sm ui-text-muted" htmlFor="apiKey">
+                <label className="ml-2 mt-2 text-sm text-muted-foreground" htmlFor="apiKey">
                     {t('api-key')}
                 </label>
                 <div className="block relative">
@@ -77,7 +77,7 @@ const ProfileForm = ({ user }: { user: User }) => {
                         type="button"
                         aria-label={t('api-key-regenerate')}
                         title={t('api-key-regenerate')}
-                        className="absolute right-2 top-1.5 ui-text"
+                        className="absolute right-2 top-1.5 text-foreground"
                         onClick={() => setProfile({ ...profile, apiKey: newApiKey() })}
                     >
                         <RefreshCw size={18} aria-hidden="true" />
@@ -103,14 +103,14 @@ export const UserManagementPage = () => {
             <Heading1>{t('profile')}</Heading1>
             <div className="mt-5">{user ? <ProfileForm user={user} /> : <Loading />}</div>
 
-            <div className="mt-12 pt-8 border-t ui-border">
+            <div className="mt-12 pt-8 border-t border-border">
                 <Heading2>{t('cast-devices')}</Heading2>
                 <div className="mt-5">
                     <ProfileCastDevices />
                 </div>
             </div>
 
-            <div className="mt-12 pt-8 border-t ui-border">
+            <div className="mt-12 pt-8 border-t border-border">
                 <Heading2>{t('gpodder-sync-groups')}</Heading2>
                 <div className="mt-5">
                     <SyncGroupsSection />

@@ -40,7 +40,7 @@ export const TagRow: FC<{ tag: Tag; tags: Tag[] }> = ({ tag, tags }) => {
     }
 
     return (
-        <div className="grid items-center gap-2 p-3 border-b last:border-b-0 ui-border-b md:grid-cols-[1fr_8rem_auto_auto]">
+        <div className="grid items-center gap-2 p-3 border-b last:border-b-0 border-b-border md:grid-cols-[1fr_8rem_auto_auto]">
             <div className="grid grid-cols-[auto_1fr] items-center gap-2">
                 <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${TAG_DOT_CLASS[color]}`} />
                 <CustomInput
@@ -65,7 +65,7 @@ export const TagRow: FC<{ tag: Tag; tags: Tag[] }> = ({ tag, tags }) => {
             </CustomButtonSecondary>
             <button
                 type="button"
-                className="px-3 py-2 rounded-md ui-text-inverse bg-red-700 hover:bg-red-600 disabled:opacity-50"
+                className="px-3 py-2 rounded-md text-destructive-foreground bg-destructive hover:bg-destructive/85 disabled:opacity-50"
                 onClick={onDelete}
                 disabled={remove.isPending}
             >

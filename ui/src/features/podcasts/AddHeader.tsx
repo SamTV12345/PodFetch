@@ -13,12 +13,12 @@ export const AddHeader: FC<AddHeaderProps> = ({ selectedSearchType, setSelectedS
     const { t } = useTranslation()
 
     return (
-        <div role="tablist" className="flex flex-wrap gap-2 border-b ui-border mb-6 ui-text-muted">
+        <div role="tablist" className="flex flex-wrap gap-2 border-b border-border mb-6 text-muted-foreground">
             <button
                 type="button"
                 role="tab"
                 aria-selected={selectedSearchType === 'itunes'}
-                className={`cursor-pointer inline-block px-2 py-4 ${selectedSearchType === 'itunes' ? 'border-b-2 ui-border-accent ui-text-accent' : ''}`}
+                className={`cursor-pointer inline-block px-2 py-4 ${selectedSearchType === 'itunes' ? 'border-b-2 border-foreground text-foreground' : ''}`}
                 onClick={() => setSelectedSearchType(AddTypes.ITUNES)}
             >
                 iTunes
@@ -28,7 +28,7 @@ export const AddHeader: FC<AddHeaderProps> = ({ selectedSearchType, setSelectedS
                     type="button"
                     role="tab"
                     aria-selected={selectedSearchType === 'podindex'}
-                    className={`cursor-pointer inline-block px-2 py-4 ${selectedSearchType === 'podindex' ? 'border-b-2 ui-border-accent ui-text-accent' : ''}`}
+                    className={`cursor-pointer inline-block px-2 py-4 ${selectedSearchType === 'podindex' ? 'border-b-2 border-foreground text-foreground' : ''}`}
                     onClick={() => setSelectedSearchType(AddTypes.PODINDEX)}
                 >
                     PodIndex
@@ -38,7 +38,7 @@ export const AddHeader: FC<AddHeaderProps> = ({ selectedSearchType, setSelectedS
                 type="button"
                 role="tab"
                 aria-selected={selectedSearchType === 'opml'}
-                className={`cursor-pointer inline-block px-2 py-4 ${selectedSearchType === 'opml' ? 'border-b-2 ui-border-accent ui-text-accent' : ''}`}
+                className={`cursor-pointer inline-block px-2 py-4 ${selectedSearchType === 'opml' ? 'border-b-2 border-foreground text-foreground' : ''}`}
                 onClick={() => setSelectedSearchType(AddTypes.OPML)}
             >
                 {t('opml-file')}
@@ -47,7 +47,7 @@ export const AddHeader: FC<AddHeaderProps> = ({ selectedSearchType, setSelectedS
                 type="button"
                 role="tab"
                 aria-selected={selectedSearchType === 'feed'}
-                className={`cursor-pointer inline-block px-2 py-4 ${selectedSearchType === 'feed' ? 'border-b-2 ui-border-accent ui-text-accent' : ''}`}
+                className={`cursor-pointer inline-block px-2 py-4 ${selectedSearchType === 'feed' ? 'border-b-2 border-foreground text-foreground' : ''}`}
                 onClick={() => setSelectedSearchType(AddTypes.FEED)}
             >
                 {t('rss-feed-url')}

@@ -34,12 +34,12 @@ export const WaitingListPage = () => {
     return (
         <div>
             <Heading1>{t('waiting-list')}</Heading1>
-            <p className="text-sm ui-text-muted mt-1 mb-8">{t('waiting-list-subtitle')}</p>
+            <p className="text-sm text-muted-foreground mt-1 mb-8">{t('waiting-list-subtitle')}</p>
 
             {waiting.isLoading ? (
                 <Loading />
             ) : !waiting.data || waiting.data.length === 0 ? (
-                <p className="ui-text-muted">{t('waiting-list-empty')}</p>
+                <p className="text-muted-foreground">{t('waiting-list-empty')}</p>
             ) : (
                 waiting.data.map((item) => (
                     <EpisodeTriageRow

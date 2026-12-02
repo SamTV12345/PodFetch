@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next'
 import { type FC, type ReactNode, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { cn } from '@/lib/utils'
 
 export type Option = {
     label?: string
@@ -11,6 +12,8 @@ export type Option = {
 
 type CustomSelectProps = {
     className?: string
+    /** Classes for the selected value's text, e.g. to hide it on small screens. */
+    valueClassName?: string
     defaultValue?: string
     icon?: ReactNode
     id?: string
@@ -26,6 +29,7 @@ type CustomSelectProps = {
 
 export const CustomSelect: FC<CustomSelectProps> = ({
     className = '',
+    valueClassName = '',
     defaultValue,
     icon,
     id,
@@ -66,24 +70,25 @@ export const CustomSelect: FC<CustomSelectProps> = ({
                 // bg-transparent / dark:bg-transparent override shadcn's
                 // default `dark:bg-input/30` fill, which gave the trigger a
                 // gray wash in dark mode and made it blend into the surface.
-                className={`flex items-center border ui-border bg-transparent dark:bg-transparent pl-6 pr-2 py-2 rounded-full text-sm text-(--select-text-color) ${className}`}
+                className={cn(
+                    'flex items-center border border-border bg-transparent dark:bg-transparent pl-6 pr-2 py-2 rounded-full text-sm text-foreground',
+                    className,
+                )}
             >
                 {icon && (
-                    <span className="icon align-middle leading-[1.25rem]! -ml-2 mr-1 text-(--select-icon-color)">
-                        {icon}
-                    </span>
+                    <span className="align-middle leading-[1.25rem]! -ml-2 mr-1 text-muted-foreground">{icon}</span>
                 )}
-                <span className="value grow">
+                <span className={cn('grow', valueClassName)}>
                     <SelectValue placeholder={placeholder as string} />
                 </span>
             </SelectTrigger>
 
-            <SelectContent className="overflow-hidden ui-surface rounded-lg shadow-[0_4px_16px_rgba(0,0,0,var(--shadow-opacity))]">
+            <SelectContent className="overflow-hidden bg-background rounded-lg shadow-raised">
                 {options.map((option) => (
                     <SelectItem
                         key={option.value}
                         value={option.value}
-                        className="relative pl-6 pr-4 py-1.5 rounded-sm text-sm text-(--select-text-color)"
+                        className="relative pl-6 pr-4 py-1.5 rounded-sm text-sm text-foreground"
                     >
                         {option.translationKey ? t(option.translationKey) : option.label}
                     </SelectItem>

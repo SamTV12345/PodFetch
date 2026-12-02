@@ -27,7 +27,7 @@ export const Sidebar = () => {
 
     return (
         <aside
-            className={`fixed md:static ui-sidebar-surface h-full px-6 py-8 transition-[left] w-72 z-20 ${sidebarCollapsed ? '-left-72' : 'left-0 ui-sidebar-shadow md:shadow-none'}`}
+            className={`fixed md:static bg-sidebar text-sidebar-foreground h-full px-6 py-8 transition-[left] w-72 z-20 ${sidebarCollapsed ? '-left-72' : 'left-0 shadow-sidebar md:shadow-none'}`}
             id="primary-navigation"
             aria-label={t('sidebar-navigation')}
         >
@@ -37,7 +37,7 @@ export const Sidebar = () => {
                 aria-label={t(sidebarCollapsed ? 'open-menu' : 'close-menu')}
                 aria-expanded={!sidebarCollapsed}
                 aria-controls="primary-navigation"
-                className="flex md:hidden items-center justify-center fixed left-0 top-0 ui-bg-foreground hover:opacity-90 cursor-pointer text-(--bg-color) h-16 w-16 rounded-br-lg shadow-[0_4px_16px_rgba(0,0,0,0.2)] hover:shadow-[0_4px_16px_var(--color-ochre-500)] transition-all z-10"
+                className="flex md:hidden items-center justify-center fixed left-0 top-0 bg-foreground hover:opacity-90 cursor-pointer text-background h-16 w-16 rounded-br-lg shadow-raised hover:shadow-lifted transition-all z-10"
                 onClick={() => {
                     setSidebarCollapsed(!sidebarCollapsed)
                 }}
@@ -46,7 +46,7 @@ export const Sidebar = () => {
             </button>
 
             <span className="flex item-center gap-2 mb-10 px-4 py-3 opacity-0 md:opacity-100 transition-opacity">
-                <Mic className="ui-text-accent" size={22} />
+                <Mic className="text-foreground" size={22} />
                 <span className="font-bold">Podfetch</span>
             </span>
 
@@ -62,7 +62,7 @@ export const Sidebar = () => {
                 <SidebarItem icon={<BarChart2 size={ICON_SIZE} />} path="stats" translationKey="stats-title" />
                 <SidebarItem icon={<Tag size={ICON_SIZE} />} path="tags" translationKey="tag_other" />
 
-                <span className="display-only-mobile">
+                <span className="hidden pointer-coarse:block">
                     <SidebarItem
                         icon={<Search size={ICON_SIZE} />}
                         path="/podcasts/search"

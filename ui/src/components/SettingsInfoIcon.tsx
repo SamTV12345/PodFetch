@@ -25,10 +25,10 @@ export const SettingsInfoIcon: FC<SettingsInfoIconProps> = ({ textKey, headerKey
                 }
             />
             <DialogContent className="max-w-2xl">
-                <DialogTitle className="font-bold leading-tight! text-xl xs:text-2xl ui-text mb-4">
+                <DialogTitle className="font-bold leading-tight! text-xl xs:text-2xl text-foreground mb-4">
                     {t(headerKey)}
                 </DialogTitle>
-                <p className="leading-[1.75] text-sm ui-text">{t(textKey)}</p>
+                <p className="leading-[1.75] text-sm text-foreground">{t(textKey)}</p>
             </DialogContent>
         </Dialog>
     )

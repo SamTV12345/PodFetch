@@ -20,7 +20,7 @@ export const DeviceLabel = ({ device }: { device: GPodderDevice }) => {
             <Icon size={20} aria-hidden="true" />
             <div className="flex flex-col min-w-0">
                 <span className="font-medium truncate">{deviceName(device, t)}</span>
-                <span className="text-xs ui-text-muted truncate">
+                <span className="text-xs text-muted-foreground truncate">
                     {isWeb ? t('gpodder-web-device-description') : device.deviceId}
                 </span>
             </div>

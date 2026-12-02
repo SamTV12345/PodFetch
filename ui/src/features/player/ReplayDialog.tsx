@@ -35,7 +35,7 @@ export const ReplayDialog = () => {
         <Dialog open={request !== undefined} onOpenChange={(open) => !open && close()}>
             <DialogContent className="max-w-2xl">
                 <DialogTitle className="sr-only">{t('restart-playing')}</DialogTitle>
-                <div className="ui-text mb-5">
+                <div className="text-foreground mb-5">
                     <Trans
                         t={t}
                         i18nKey="you-already-listened"

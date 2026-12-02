@@ -56,7 +56,7 @@ export const SettingsPodcastDelete: FC = () => {
             {confirmData && <ConfirmModal open={confirmOpen} onOpenChange={setConfirmOpen} {...confirmData} />}
 
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-lg font-semibold ui-text">{t('manage-podcasts')}</h2>
+                <h2 className="text-lg font-semibold text-foreground">{t('manage-podcasts')}</h2>
                 <CustomButtonPrimary className="flex items-center" onClick={() => setAddModalOpen(true)}>
                     <Plus size={16} className="mr-1" />
                     {t('add-podcast')}
@@ -146,7 +146,7 @@ export const SettingsPodcastDelete: FC = () => {
                                       }
                                   }}
                               />
-                              <span className="xs:col-span-2 lg:col-span-2 ui-text">{p.name}</span>
+                              <span className="xs:col-span-2 lg:col-span-2 text-foreground">{p.name}</span>
                           </Fragment>
                       ))}
             </div>

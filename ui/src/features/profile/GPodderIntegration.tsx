@@ -29,19 +29,19 @@ export const GPodderIntegration = () => {
     }
 
     return (
-        <table className="text-left text-sm w-full overflow-y-auto ui-text">
+        <table className="text-left text-sm w-full overflow-y-auto text-foreground">
             <thead>
-                <tr className="border-b ui-border">
-                    <th scope="col" className="pr-2 py-3 ui-text">
+                <tr className="border-b border-border">
+                    <th scope="col" className="pr-2 py-3 text-foreground">
                         #
                     </th>
-                    <th scope="col" className="px-2 py-3 ui-text">
+                    <th scope="col" className="px-2 py-3 text-foreground">
                         {t('device')}
                     </th>
-                    <th scope="col" className="px-2 py-3 ui-text">
+                    <th scope="col" className="px-2 py-3 text-foreground">
                         {t('podcasts')}
                     </th>
-                    <th scope="col" className="px-2 py-3 ui-text">
+                    <th scope="col" className="px-2 py-3 text-foreground">
                         {t('actions')}
                     </th>
                 </tr>
@@ -50,13 +50,13 @@ export const GPodderIntegration = () => {
                 {gpodder.isLoading || !gpodder.data
                     ? placeholderKeys(5).map((key) => (
                           <tr key={key}>
-                              <td className="px-2 py-4 ui-text">
+                              <td className="px-2 py-4 text-foreground">
                                   <LoadingSkeletonSpan height="30px" loading={gpodder.isLoading} />
                               </td>
-                              <td className="px-2 py-4  ui-text">
+                              <td className="px-2 py-4  text-foreground">
                                   <LoadingSkeletonSpan height="30px" loading={gpodder.isLoading} />
                               </td>
-                              <td className="px-2 py-4  ui-text">
+                              <td className="px-2 py-4  text-foreground">
                                   <LoadingSkeletonSpan height="30px" loading={gpodder.isLoading} />
                               </td>
                               <td>
@@ -69,9 +69,9 @@ export const GPodderIntegration = () => {
                     : gpodder.data.map((int, index) => {
                           return (
                               <tr key={`${int.device}-${int.podcast}`}>
-                                  <td className="px-2 py-4 ui-text">{index + 1}</td>
-                                  <td className="px-2 py-4  ui-text">{int.device}</td>
-                                  <td className="px-2 py-4  ui-text">{int.podcast}</td>
+                                  <td className="px-2 py-4 text-foreground">{index + 1}</td>
+                                  <td className="px-2 py-4  text-foreground">{int.device}</td>
+                                  <td className="px-2 py-4  text-foreground">{int.podcast}</td>
                                   <td>
                                       <CustomButtonPrimary onClick={() => addPodcast(int.podcast)}>
                                           {t('add')}

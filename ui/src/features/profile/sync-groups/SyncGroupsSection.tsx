@@ -25,7 +25,7 @@ export const SyncGroupsSection = () => {
     const saveGroups = useSaveSyncGroups()
 
     if (!groupsQuery.data) {
-        return <div className="text-sm ui-text-muted">{t('loading')}</div>
+        return <div className="text-sm text-muted-foreground">{t('loading')}</div>
     }
 
     const data = groupsQuery.data
@@ -34,8 +34,8 @@ export const SyncGroupsSection = () => {
     const save = (next: GroupLayout) => saveGroups.mutate(next)
 
     return (
-        <div className="flex flex-col gap-6 ui-text">
-            <p className="text-sm ui-text-muted">{t('gpodder-sync-groups-description')}</p>
+        <div className="flex flex-col gap-6 text-foreground">
+            <p className="text-sm text-muted-foreground">{t('gpodder-sync-groups-description')}</p>
 
             {data.groups.map((group, index) => (
                 <SyncGroupCard
@@ -60,7 +60,7 @@ export const SyncGroupsSection = () => {
                     onCreateGroup={(deviceIds) => save(createGroup(layout, deviceIds))}
                 />
                 {!devices.some((device) => device.kind !== WEB_DEVICE_KIND) && (
-                    <div className="ui-surface rounded-md p-4 text-sm ui-text-muted">
+                    <div className="bg-background rounded-md p-4 text-sm text-muted-foreground">
                         {t('gpodder-devices-empty-state')}
                     </div>
                 )}

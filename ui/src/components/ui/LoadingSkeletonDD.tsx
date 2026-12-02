@@ -7,5 +7,7 @@ type LoadingSkeletonProps = {
 }
 
 export const LoadingSkeletonDD: FC<LoadingSkeletonProps> = ({ loading, text }) => {
-    return <dd className="ui-text-muted">{loading === true ? <Skeleton style={{ height: '100%' }} /> : text}</dd>
+    return (
+        <dd className="text-muted-foreground">{loading === true ? <Skeleton style={{ height: '100%' }} /> : text}</dd>
+    )
 }

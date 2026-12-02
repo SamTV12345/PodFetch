@@ -45,9 +45,9 @@ export const Switcher: FC<SwitcherProps> = ({
             <div
                 className={
                     /* Container */
-                    'peer relative h-6 w-11 rounded-full ui-surface-muted peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--ring) peer-disabled:opacity-50 ' +
+                    'peer relative h-6 w-11 rounded-full bg-accent peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:opacity-50 ' +
                     /* Switch */
-                    "after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:ui-surface after:content-[''] after:rounded-full after:shadow-[0_2px_4px_rgba(0,0,0,var(--shadow-opacity))] hover:after:shadow-[0_2px_8px_rgba(0,0,0,var(--shadow-opacity-hover))] after:transition-all peer-checked:after:translate-x-full"
+                    "after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:bg-background after:content-[''] after:rounded-full after:shadow-xs hover:after:shadow-sm after:transition-all peer-checked:after:translate-x-full"
                 }
             ></div>
         </label>

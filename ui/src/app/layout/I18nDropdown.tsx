@@ -18,7 +18,9 @@ export const LanguageDropdown = () => {
     /* Responsiveness handled via stylesheet */
     return (
         <CustomSelect
-            className="i18n-dropdown"
+            // Only the icon on small screens.
+            className="border-0 p-0 hover:text-muted-foreground xs:pl-6 xs:pr-2 xs:py-2"
+            valueClassName="sr-only xs:not-sr-only"
             icon={<Languages size={16} aria-hidden="true" />}
             aria-label="Language"
             onChange={(language) => void i18n.changeLanguage(language)}

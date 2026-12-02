@@ -15,12 +15,12 @@ export const CustomCheckbox: FC<CustomCheckboxProps> = ({ className = '', id, na
         <BaseCheckbox.Root
             checked={value}
             onCheckedChange={onChange}
-            className={`align-middle ui-input-surface data-[checked]:bg-primary h-6 w-6 rounded-sm ${className}`}
+            className={`align-middle bg-field data-[checked]:bg-primary h-6 w-6 rounded-sm ${className}`}
             id={id}
             name={name}
         >
             <BaseCheckbox.Indicator>
-                <Check size={18} className="ui-text-inverse" />
+                <Check size={18} className="text-background" />
             </BaseCheckbox.Indicator>
         </BaseCheckbox.Root>
     )

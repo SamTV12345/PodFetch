@@ -37,17 +37,17 @@ export const NotificationList = ({ query, onDismiss }: NotificationListProps) =>
     if (query.isError) {
         return (
             <div className="px-4 py-8 text-center">
-                <CircleAlert size={24} className="ui-text-danger mb-2 inline-block" aria-hidden="true" />
-                <p className="text-sm ui-text">{t('error-occured')}</p>
+                <CircleAlert size={24} className="text-destructive mb-2 inline-block" aria-hidden="true" />
+                <p className="text-sm text-foreground">{t('error-occured')}</p>
             </div>
         )
     }
     if (query.data.length === 0) {
         return (
             <div className="px-4 py-10 text-center">
-                <BellOff size={32} className="ui-icon-muted mb-1 inline-block" aria-hidden="true" />
-                <p className="text-sm ui-text">{t('no-notifications')}</p>
-                <p className="text-xs ui-text-muted mt-1">{t('notifications-empty-description')}</p>
+                <BellOff size={32} className="text-subtle-foreground mb-1 inline-block" aria-hidden="true" />
+                <p className="text-sm text-foreground">{t('no-notifications')}</p>
+                <p className="text-xs text-muted-foreground mt-1">{t('notifications-empty-description')}</p>
             </div>
         )
     }
@@ -65,7 +65,7 @@ export const NotificationList = ({ query, onDismiss }: NotificationListProps) =>
                 ))}
             </ul>
             {hidden > 0 && (
-                <p className="px-4 py-3 text-center text-xs ui-text-muted">
+                <p className="px-4 py-3 text-center text-xs text-muted-foreground">
                     {t('notifications-more', { count: hidden })}
                 </p>
             )}
