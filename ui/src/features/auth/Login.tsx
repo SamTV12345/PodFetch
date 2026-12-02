@@ -7,7 +7,7 @@ import { Loading } from '@/components/Loading'
 import { $api } from '@/lib/http'
 import { AuthAlert, AuthLayout } from './AuthLayout'
 import { CredentialFields, type Credentials } from './CredentialFields'
-import { setAuth, setLogin } from './login'
+import { setAuth, setLogin } from './loginStorage'
 import { OIDCButton } from './OIDCButton'
 import { takeLoginError } from './oidc'
 
