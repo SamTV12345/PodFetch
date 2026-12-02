@@ -17,8 +17,7 @@ built = { workspace = true }
 
 [features]
 default = ["sqlite", "postgresql"]
-postgresql = ["common-infrastructure/postgresql", "podfetch-persistence/postgresql", "podfetch-web/postgresql",
-    "dep:r2d2_postgres", "hyper-tls", "native-tls"]
+postgresql = ["common-infrastructure/postgresql", "podfetch-persistence/postgresql", "podfetch-web/postgresql"]
 sqlite = ["common-infrastructure/sqlite", "podfetch-persistence/sqlite", "podfetch-web/sqlite"]
 
 [dependencies]
@@ -58,21 +57,11 @@ url = "2.5.8"
 # Logging
 tracing = { workspace = true }
 
-# PostgreSQL (optional)
-r2d2_postgres = { workspace = true, optional = true }
-
-[target.'cfg(not(windows))'.dependencies]
-hyper-tls = { workspace = true, optional = true }
-native-tls = { workspace = true, optional = true }
-
 [dev-dependencies]
 serial_test = { workspace = true }
 testcontainers = { workspace = true }
-testcontainers-modules = { workspace = true }
 derive_builder = { workspace = true }
-fake = { workspace = true }
 bollard = { workspace = true }
-axum-test = { workspace = true }
 
 [profile.release]
 debug = "line-tables-only"
@@ -149,7 +138,6 @@ frankenstein = { version = "0.53.0", features = ["client-ureq"] }
 fs_extra = "1.3.0"
 futures = "0.3.32"
 http = "1.3.1"
-hyper-tls = { version = "0.6.0" }
 id3 = "1.17.0"
 indexmap = "2"
 jsonwebtoken = { version = "11.0.0", features = ["rust_crypto"] }
@@ -157,10 +145,8 @@ libsqlite3-sys = { version = "0.40.0", features = ["bundled"] }
 maud = { version = "*", features = ["axum", "axum-core"] }
 mime_guess = "2.0.5"
 mp4ameta = "0.13.0"
-native-tls = { version = "0.2.18" }
 opml = "1.1.6"
 r2d2 = "0.8.10"
-r2d2_postgres = { version = "0.18.2" }
 rand = "0.10.1"
 regex = "1.12.3"
 reqwest = { version = "0.13.4", features = ["stream", "json", "blocking", "rustls", "query", "multipart"] }

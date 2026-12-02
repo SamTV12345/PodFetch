@@ -34,8 +34,10 @@ base64 = { workspace = true }
 regex = { workspace = true }
 fs_extra = { workspace = true }
 rss = { workspace = true }
-serial_test = { workspace = true }
 rust-s3 = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }
 libsqlite3-sys = { workspace = true, optional = true }
+
+[dev-dependencies]
+serial_test = { workspace = true }
