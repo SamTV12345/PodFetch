@@ -8,7 +8,13 @@ import { usePlayerControls } from './usePlayerControls'
  * The playback position as a slider: click or drag to seek, Home and End
  * jump to the start and the end (the arrow keys seek page-wide).
  */
-export const PlayerProgressBar = ({ className }: { className?: string }) => {
+type PlayerProgressBarProps = {
+    /** Times beside the bar (the player bar) or under it (the full player). */
+    layout?: 'inline' | 'stacked'
+    className?: string
+}
+
+export const PlayerProgressBar = ({ layout = 'inline', className }: PlayerProgressBarProps) => {
     const { t } = useTranslation()
     const { position, seekTo } = usePlayerControls()
     // Where the thumb is while dragging; the readout follows it, the audio only seeks on release.
@@ -47,30 +53,53 @@ export const PlayerProgressBar = ({ className }: { className?: string }) => {
 
     const current = formatPlaybackTime(shownTime)
     const total = formatPlaybackTime(duration)
+    const remaining = `−${formatPlaybackTime(duration - (shownTime ?? 0))}`
 
-    return (
-        <div className="flex items-center gap-3">
-            <span className={cn('text-xs text-right text-foreground w-12', className)}>{current}</span>
-            <div
-                className="grow bg-border cursor-pointer h-1 touch-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                role="slider"
-                tabIndex={0}
-                aria-label={t('playback-position')}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(percentage)}
-                aria-valuetext={`${current} / ${total}`}
-                onPointerDown={onPointerDown}
-                onPointerMove={onPointerMove}
-                onPointerUp={onPointerUp}
-                onPointerCancel={() => setDragPercentage(null)}
-                onKeyDown={onKeyDown}
-            >
-                <div className="relative bg-primary h-1" style={{ width: `${percentage}%` }}>
-                    <span className="absolute -right-1 -top-1 bg-primary h-3 w-3 rounded-full cursor-grab active:cursor-grabbing" />
+    const bar = (
+        <div
+            className="group relative h-4 grow cursor-pointer touch-none rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            role="slider"
+            tabIndex={0}
+            aria-label={t('playback-position')}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(percentage)}
+            aria-valuetext={`${current} / ${total}`}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={() => setDragPercentage(null)}
+            onKeyDown={onKeyDown}
+        >
+            <span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-border" />
+            <span
+                className="absolute left-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-primary"
+                style={{ width: `${percentage}%` }}
+            />
+            <span
+                className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-full bg-primary opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 active:cursor-grabbing"
+                style={{ left: `${percentage}%` }}
+            />
+        </div>
+    )
+
+    if (layout === 'stacked') {
+        return (
+            <div className={cn('flex flex-col gap-1', className)}>
+                {bar}
+                <div className="flex justify-between text-xs tabular-nums text-muted-foreground">
+                    <span>{current}</span>
+                    <span>{remaining}</span>
                 </div>
             </div>
-            <span className={cn('text-xs text-foreground w-12', className)}>{total}</span>
+        )
+    }
+
+    return (
+        <div className={cn('flex items-center gap-2.5 text-xs tabular-nums text-muted-foreground', className)}>
+            <span className="w-12 text-right">{current}</span>
+            {bar}
+            <span className="w-12">{remaining}</span>
         </div>
     )
 }

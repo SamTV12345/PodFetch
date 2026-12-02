@@ -58,20 +58,14 @@ test('playing an episode drives the bottom player bar', async ({ page }) => {
     const t1 = await audioCurrentTime(page)
     await expect.poll(() => audioCurrentTime(page)).toBeGreaterThan(t1)
 
-    // Pause stops the clock, play resumes it. The play/pause control is a
-    // span wrapping the icon, and it exists twice (bottom bar + the hidden
-    // detailed player portal), so filter for the visible one.
-    await page.locator('svg.lucide-pause').locator('..').filter({ visible: true }).click()
+    // Pause stops the clock, play resumes it (the bar's own button; the
+    // episode row has one too).
+    await page.getByTestId('audio-player-bar').getByRole('button', { name: 'Pause', exact: true }).click()
     const paused = await audioCurrentTime(page)
     await page.waitForTimeout(700)
     expect(await audioCurrentTime(page)).toBeCloseTo(paused, 1)
 
-    await page
-        .getByTestId('audio-player-bar')
-        .locator('svg.lucide-play')
-        .locator('..')
-        .filter({ visible: true })
-        .click()
+    await page.getByTestId('audio-player-bar').getByRole('button', { name: 'Play', exact: true }).click()
     await expect.poll(() => audioCurrentTime(page)).toBeGreaterThan(paused)
 })
 

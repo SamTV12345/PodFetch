@@ -7,6 +7,7 @@ import { AudioComponents } from '@/features/player/AudioComponents'
 import { PlayerProvider } from '@/features/player/PlayerProvider'
 import { Header } from './layout/Header'
 import { MainContentPanel } from './layout/MainContentPanel'
+import { MobileNav } from './layout/MobileNav'
 import { Sidebar } from './layout/Sidebar'
 import { useServerEvents } from './socket'
 
@@ -28,6 +29,7 @@ export const Root = () => {
                         </Suspense>
                     </div>
                 </MainContentPanel>
+                <MobileNav />
                 <AudioComponents />
                 <EpisodeSearchModal />
             </div>

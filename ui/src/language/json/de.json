@@ -486,5 +486,7 @@
   "downloaded": "Heruntergeladen",
   "podcast-auto-update": "Auto-Update",
   "more-actions": "Weitere Aktionen",
-  "open-search": "Suche öffnen"
+  "open-search": "Suche öffnen",
+  "playing-from": "Läuft aus {{name}}",
+  "mobile-navigation": "Hauptbereiche"
 }

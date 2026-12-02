@@ -1,15 +1,16 @@
 import { Slider } from '@/components/ui/slider'
+import { cn } from '@/lib/utils'
 import useAudioPlayer from './AudioPlayerSlice'
 import { MAX_VOLUME } from './usePlayerShortcuts'
 import { VolumeIcon } from './VolumeIcon'
 
 /** The volume in percent. The media engine applies it to the element (see useMediaElementSync). */
-export const PlayerVolumeSlider = () => {
+export const PlayerVolumeSlider = ({ className }: { className?: string }) => {
     const volume = useAudioPlayer((state) => state.volume)
     const setVolume = useAudioPlayer((state) => state.setVolume)
 
     return (
-        <div className="flex items-center gap-2 w-40 sm:w-full sm:px-0">
+        <div className={cn('flex items-center gap-2', className)}>
             <VolumeIcon max={MAX_VOLUME} volume={volume} />
             <Slider
                 className="cursor-pointer w-full"
@@ -18,7 +19,7 @@ export const PlayerVolumeSlider = () => {
                 onValueChange={(value) => setVolume(Number(value))}
             />
             {/* Fixed width, so nothing shifts when the volume changes. */}
-            <span className="inline-block text-xs text-foreground w-16">{volume}%</span>
+            <span className="inline-block w-10 text-xs tabular-nums text-muted-foreground">{volume}%</span>
         </div>
     )
 }
