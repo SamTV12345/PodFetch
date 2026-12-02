@@ -30,11 +30,12 @@ export const SettingsOPMLExport = () => {
                 <div key={type} className="contents">
                     <span>{label}</span>
                     <CustomButtonSecondary
-                        className="flex items-center"
+                        className="flex"
                         aria-label={`${t('download')}: ${label}`}
                         onClick={() => void downloadOpml(type).catch(() => {})}
                     >
-                        <Download size={16} aria-hidden="true" /> {t('download')}
+                        <Download size={16} aria-hidden="true" />
+                        {t('download')}
                     </CustomButtonSecondary>
                 </div>
             ))}

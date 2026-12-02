@@ -40,7 +40,7 @@ export const PlaylistDetailPage = () => {
                 <div className="text-sm text-muted-foreground">{t('item_other', { count: items.length })}</div>
                 <div className="mt-4 flex flex-wrap items-center gap-2">
                     <CustomButtonPrimary onClick={() => playList(items, 0)} disabled={items.length === 0}>
-                        <Play size={16} fill="currentColor" className="mr-1" aria-hidden="true" />
+                        <Play size={16} fill="currentColor" aria-hidden="true" />
                         {t('play-all')}
                     </CustomButtonPrimary>
                     <CustomButtonSecondary onClick={() => playList(items, 0, 'start')} disabled={items.length === 0}>

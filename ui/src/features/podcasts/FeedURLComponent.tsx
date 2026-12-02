@@ -25,7 +25,7 @@ export const FeedURLComponent = () => {
                 placeholder={t('rss-feed-url')}
                 value={feedUrl}
                 onChange={(event) => setFeedUrl(event.target.value)}
-                className="bg-field w-full px-4 py-2 rounded-lg text-sm text-foreground placeholder:text-subtle-foreground"
+                className="bg-field border border-input w-full px-4 py-2 rounded-lg text-sm text-foreground placeholder:text-subtle-foreground"
             />
             <CustomButtonPrimary disabled={!isFeedUrl(feedUrl)} type="submit">
                 {t('add')}

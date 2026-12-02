@@ -62,7 +62,7 @@ export const PodcastBatchActions: FC<{ podcastId: string }> = ({ podcastId }) =>
                     <CustomInput
                         type="number"
                         min={1}
-                        className="w-16"
+                        className="w-24 pl-3 pr-1 tabular-nums"
                         aria-label={t('download-range-from')}
                         value={range.from}
                         onChange={(e) => setRange({ ...range, from: atLeastOne(e.target.value) })}
@@ -71,7 +71,7 @@ export const PodcastBatchActions: FC<{ podcastId: string }> = ({ podcastId }) =>
                     <CustomInput
                         type="number"
                         min={1}
-                        className="w-16"
+                        className="w-24 pl-3 pr-1 tabular-nums"
                         aria-label={t('download-range-to')}
                         value={range.to}
                         onChange={(e) => setRange({ ...range, to: atLeastOne(e.target.value) })}

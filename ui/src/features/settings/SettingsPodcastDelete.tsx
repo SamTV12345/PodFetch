@@ -80,7 +80,7 @@ export const SettingsPodcastDelete = () => {
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-lg font-semibold text-foreground">{t('manage-podcasts')}</h2>
                 <CustomButtonPrimary className="flex items-center" onClick={() => setAddModalOpen(true)}>
-                    <Plus size={16} className="mr-1" aria-hidden="true" />
+                    <Plus size={16} aria-hidden="true" />
                     {t('add-podcast')}
                 </CustomButtonPrimary>
             </div>

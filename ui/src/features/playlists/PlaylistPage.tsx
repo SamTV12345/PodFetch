@@ -45,7 +45,7 @@ export const PlaylistPage = () => {
                     <div className="text-sm text-muted-foreground">{t('playlist-page-description')}</div>
                 </div>
                 <CustomButtonPrimary className="flex items-center" onClick={openCreate}>
-                    <Plus size={16} className="mr-1" aria-hidden="true" />
+                    <Plus size={16} aria-hidden="true" />
                     {t('add-new')}
                 </CustomButtonPrimary>
             </div>

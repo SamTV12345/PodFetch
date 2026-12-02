@@ -25,7 +25,7 @@ export const CustomCheckbox = ({
         onCheckedChange={onChange}
         aria-label={ariaLabel}
         className={cn(
-            'align-middle bg-field data-[checked]:bg-primary h-6 w-6 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+            'align-middle bg-field border border-input data-[checked]:bg-primary data-[checked]:border-primary h-6 w-6 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
             className,
         )}
         id={id}

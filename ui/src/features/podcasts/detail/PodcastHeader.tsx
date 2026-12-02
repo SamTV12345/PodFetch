@@ -71,7 +71,7 @@ export const PodcastHeader: FC<PodcastHeaderProps> = ({ podcast, onlyUnplayed, o
             >
                 <EditableHeading podcastId={podcast.id} initialText={podcast.name} allowedToEdit={isAdmin} />
                 {isAdmin && (
-                    <>
+                    <span className="inline-flex items-center gap-3 align-middle">
                         {refresh.isPending ? (
                             <Loading className="inline-block h-auto w-auto" />
                         ) : (
@@ -84,7 +84,7 @@ export const PodcastHeader: FC<PodcastHeaderProps> = ({ podcast, onlyUnplayed, o
                             </IconButton>
                         )}
                         <PodcastSettingsModal podcast={podcast} />
-                    </>
+                    </span>
                 )}
             </div>
 

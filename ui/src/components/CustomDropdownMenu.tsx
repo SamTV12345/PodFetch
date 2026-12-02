@@ -21,7 +21,7 @@ export const CustomDropdownMenu = ({ menuItems, trigger, label }: CustomDropdown
 
     return (
         <DropdownMenu>
-            <DropdownMenuTrigger className="flex items-center" aria-label={label}>
+            <DropdownMenuTrigger className="flex items-center gap-2" aria-label={label}>
                 {trigger}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="!w-auto min-w-max py-3 rounded-lg shadow-raised">
