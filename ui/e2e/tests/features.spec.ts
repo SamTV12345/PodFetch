@@ -32,12 +32,11 @@ test('timeline shows the downloaded fixture episodes', async ({ page }) => {
     // "Only favorite podcasts" is on by default; the fixture podcast is not
     // favored, so widen the filter first. The switch is a skeleton until the
     // filter has loaded, so wait for it before clicking.
-    const onlyFavored = page
-        .getByText('Only favorite podcasts', { exact: true })
-        .locator('xpath=following-sibling::*[1]')
-    await expect(onlyFavored.locator('input[type="checkbox"]')).toBeChecked()
-    await onlyFavored.click()
-    await expect(onlyFavored.locator('input[type="checkbox"]')).not.toBeChecked()
+    const onlyFavored = page.getByRole('switch', { name: 'Only favorite podcasts' })
+    await expect(onlyFavored).toBeChecked()
+    // The switch's track is the label around the visually hidden checkbox.
+    await onlyFavored.locator('xpath=..').click()
+    await expect(onlyFavored).not.toBeChecked()
 
     await expect(page.getByText('Smoke Episode 1', { exact: true }).first()).toBeVisible()
 })

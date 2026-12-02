@@ -2,8 +2,8 @@ import { Search } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CustomInput } from '@/components/CustomInput'
-import { Heading1 } from '@/components/Heading1'
 import { EmptyResultIcon } from '@/components/icons/EmptyResultIcon'
+import { PageHeader } from '@/components/PageHeader'
 import { SafeHtml } from '@/components/SafeHtml'
 import { Spinner } from '@/components/Spinner'
 import { formatTimestamp } from '@/features/player/PodcastEpisodeTranscript'
@@ -160,7 +160,7 @@ export const EpisodeSearchPage = () => {
 
     return (
         <>
-            <Heading1 className="mb-10">{t('search-episodes')}</Heading1>
+            <PageHeader title={t('search-episodes')} />
 
             {segmentedControl}
 

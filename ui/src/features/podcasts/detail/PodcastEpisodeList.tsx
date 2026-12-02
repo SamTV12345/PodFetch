@@ -7,7 +7,7 @@ import { CustomDropdownMenu } from '@/components/CustomDropdownMenu'
 import { Heading2 } from '@/components/Heading2'
 import { InfiniteScrollSentinel } from '@/components/InfiniteScrollSentinel'
 import { SegmentedControl } from '@/components/SegmentedControl'
-import { usePodcastEpisodes } from '@/features/episodes/api'
+import { type EpisodeFilter, usePodcastEpisodes } from '@/features/episodes/api'
 import { EpisodeRow } from '@/features/episodes/episode-row/EpisodeRow'
 import { $api } from '@/lib/http'
 import { getKey } from '@/lib/queryKeys'
@@ -19,8 +19,8 @@ type Episode = components['schemas']['PodcastEpisodeDto']
 
 type PodcastEpisodeListProps = {
     podcast: components['schemas']['PodcastDto']
-    onlyUnplayed: boolean
-    onOnlyUnplayedChange: (onlyUnplayed: boolean) => void
+    filter: EpisodeFilter
+    onFilterChange: (filter: EpisodeFilter) => void
     /** An episode to scroll to once it is loaded (deep link). */
     linkedEpisodeId?: string
 }
@@ -28,8 +28,8 @@ type PodcastEpisodeListProps = {
 /** The podcast's episodes, loaded page by page, with "mark all as (un)played". */
 export const PodcastEpisodeList: FC<PodcastEpisodeListProps> = ({
     podcast,
-    onlyUnplayed,
-    onOnlyUnplayedChange,
+    filter,
+    onFilterChange,
     linkedEpisodeId,
 }) => {
     const { t } = useTranslation()
@@ -38,7 +38,7 @@ export const PodcastEpisodeList: FC<PodcastEpisodeListProps> = ({
     const [markAllAs, setMarkAllAs] = useState<'played' | 'unplayed'>()
     const setAllPlayed = $api.useMutation('put', '/api/v1/podcasts/{id}/episodes/played')
 
-    const episodesQuery = usePodcastEpisodes(podcast.id, onlyUnplayed)
+    const episodesQuery = usePodcastEpisodes(podcast.id, filter)
     const episodes = episodesQuery.data?.pages.flat() ?? []
 
     const markAll = async (played: boolean) => {
@@ -66,11 +66,12 @@ export const PodcastEpisodeList: FC<PodcastEpisodeListProps> = ({
                 <div className="grow" />
                 <SegmentedControl
                     label={t('filter-episodes')}
-                    value={onlyUnplayed ? 'unplayed' : 'all'}
-                    onChange={(value) => onOnlyUnplayedChange(value === 'unplayed')}
+                    value={filter}
+                    onChange={onFilterChange}
                     options={[
                         { value: 'all', label: t('all') },
                         { value: 'unplayed', label: t('unplayed') },
+                        { value: 'downloaded', label: t('downloaded') },
                     ]}
                 />
                 <CustomDropdownMenu

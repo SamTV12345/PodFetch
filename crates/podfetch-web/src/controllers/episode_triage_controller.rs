@@ -44,6 +44,11 @@ pub struct TriageStatusPut {
 }
 
 #[derive(Debug, Serialize, ToSchema)]
+pub struct InboxCountResponse {
+    pub count: usize,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
 pub struct ClearInboxResponse {
     pub dismissed: usize,
 }
@@ -72,6 +77,20 @@ pub async fn get_inbox(
         &server_url,
     )?;
     Ok(Json(items))
+}
+
+#[utoipa::path(
+    get,
+    path = "/episodes/inbox/count",
+    responses((status = 200, description = "How many episodes are in the inbox.", body = InboxCountResponse)),
+    tag = "podcast_episodes"
+)]
+pub async fn get_inbox_count(
+    State(state): State<AppState>,
+    Extension(requester): Extension<Principal>,
+) -> Result<Json<InboxCountResponse>, CustomError> {
+    let count = state.episode_triage_service.count_inbox(&requester)?;
+    Ok(Json(InboxCountResponse { count }))
 }
 
 #[utoipa::path(
@@ -186,6 +205,7 @@ pub async fn clear_inbox(
 pub fn get_episode_triage_router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(get_inbox))
+        .routes(routes!(get_inbox_count))
         .routes(routes!(get_waiting_list))
         .routes(routes!(get_archive))
         .routes(routes!(clear_inbox))
@@ -331,6 +351,74 @@ mod tests {
         assert!(
             !in_inbox(&dismissed),
             "an episode the user dismissed must not be in the inbox"
+        );
+    }
+
+    #[tokio::test]
+    async fn test_inbox_count_counts_untriaged_episodes() {
+        // Other tests share the database, so only a lower bound is checked:
+        // a fresh user has triaged nothing, so both new episodes count.
+        let server = handle_test_startup().await;
+        let unique = Uuid::new_v4();
+        let podcast = add_podcast(&format!("count-podcast-{unique}"));
+        insert_episode(
+            &podcast.id,
+            &format!("count-ep-1-{unique}"),
+            &format!("count-guid-1-{unique}"),
+        );
+        insert_episode(
+            &podcast.id,
+            &format!("count-ep-2-{unique}"),
+            &format!("count-guid-2-{unique}"),
+        );
+
+        let count = app_state()
+            .episode_triage_service
+            .count_inbox(&Principal::from(&non_admin_user()))
+            .unwrap();
+        assert!(count >= 2, "both new episodes are in a fresh user's inbox");
+
+        let response = server.test_server.get("/api/v1/episodes/inbox/count").await;
+        assert_eq!(response.status_code(), 200);
+        assert!(response.json::<Value>()["count"].is_u64());
+    }
+
+    #[tokio::test]
+    async fn test_episode_list_can_show_only_downloaded_episodes() {
+        let server = handle_test_startup().await;
+        let unique = Uuid::new_v4();
+        let podcast = add_podcast(&format!("downloaded-filter-{unique}"));
+        let downloaded = insert_episode(
+            &podcast.id,
+            &format!("filter-downloaded-{unique}"),
+            &format!("filter-downloaded-guid-{unique}"),
+        );
+        mark_downloaded(&downloaded);
+        let pending = insert_episode(
+            &podcast.id,
+            &format!("filter-pending-{unique}"),
+            &format!("filter-pending-guid-{unique}"),
+        );
+
+        let all = server
+            .test_server
+            .get(&format!("/api/v1/podcasts/{}/episodes", podcast.id))
+            .await
+            .json::<Value>();
+        assert!(contains_episode(&all, &downloaded) && contains_episode(&all, &pending));
+
+        let only_downloaded = server
+            .test_server
+            .get(&format!(
+                "/api/v1/podcasts/{}/episodes?only_downloaded=true",
+                podcast.id
+            ))
+            .await
+            .json::<Value>();
+        assert!(contains_episode(&only_downloaded, &downloaded));
+        assert!(
+            !contains_episode(&only_downloaded, &pending),
+            "an episode without a downloaded file is left out"
         );
     }
 

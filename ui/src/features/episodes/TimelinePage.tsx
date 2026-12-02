@@ -1,8 +1,8 @@
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Heading1 } from '@/components/Heading1'
 import { InfiniteScrollSentinel } from '@/components/InfiniteScrollSentinel'
 import { Loading } from '@/components/Loading'
+import { PageHeader } from '@/components/PageHeader'
 import { Switcher } from '@/components/Switcher'
 import { type SavedFilter, useRememberFilter, useSavedFilter } from '@/features/podcasts/savedFilter'
 import { formatTime } from '@/lib/time'
@@ -35,17 +35,15 @@ const TimelineContent = ({ saved }: { saved: SavedFilter }) => {
 
     return (
         <div>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10">
-                <Heading1>{t('timeline')}</Heading1>
-                <div className="flex flex-row gap-5">
-                    {toggles.map((toggle) => (
-                        <div key={toggle.label} className="flex items-center gap-3">
-                            <span className="text-xs text-muted-foreground">{toggle.label}</span>
-                            <Switcher aria-label={toggle.label} checked={toggle.checked} onChange={toggle.onChange} />
-                        </div>
-                    ))}
-                </div>
-            </div>
+            <PageHeader
+                title={t('timeline')}
+                actions={toggles.map((toggle) => (
+                    <span key={toggle.label} className="flex h-10 items-center gap-2 px-1 text-sm text-foreground">
+                        <Switcher aria-label={toggle.label} checked={toggle.checked} onChange={toggle.onChange} />
+                        <span aria-hidden="true">{toggle.label}</span>
+                    </span>
+                ))}
+            />
 
             <div
                 // `isolate` + `z-0` give the grid its own stacking context so
@@ -53,7 +51,7 @@ const TimelineContent = ({ saved }: { saved: SavedFilter }) => {
                 // but doesn't fall behind <body>'s background (which made it
                 // disappear entirely). `border-color` is bumped from the
                 // muted token to the accent so the timeline rail is visible.
-                className="relative isolate z-0 grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-x-8 gap-y-12 pl-6"
+                className="relative isolate z-0 grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-x-4.5 gap-y-10 pl-6"
             >
                 {items.map((e, index) => (
                     <Fragment key={e.podcast_episode.episode_id}>
@@ -65,8 +63,8 @@ const TimelineContent = ({ saved }: { saved: SavedFilter }) => {
                                 <>
                                     {/* Date */}
                                     <span className="col-span-full bg-background -mb-4 -ml-6 py-2">
-                                        <span className="inline-block bg-foreground mr-4 outline outline-2 outline-offset-2 outline-foreground h-2 w-2 rounded-full"></span>
-                                        <span className="text-xs text-foreground">
+                                        <span className="inline-block bg-primary mr-4 outline-2 outline-offset-2 outline-primary h-2 w-2 rounded-full"></span>
+                                        <span className="text-xs font-semibold text-foreground">
                                             {formatTime(e.podcast_episode.date_of_recording)}
                                         </span>
                                     </span>
@@ -76,7 +74,7 @@ const TimelineContent = ({ saved }: { saved: SavedFilter }) => {
                                 directional offset use their static position
                                 as the anchor, which is fragile inside a CSS
                                 grid. */}
-                                    <div className="absolute inset-y-0 left-[0.1875rem] w-px -z-10 bg-foreground"></div>
+                                    <div className="absolute inset-y-0 left-[0.1875rem] w-px -z-10 bg-border"></div>
                                 </>
                             ) : (
                                 ''

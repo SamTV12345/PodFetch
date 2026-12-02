@@ -9,7 +9,7 @@ export const UserAdminPage = () => {
 
     return (
         <>
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-6 xs:mb-10">
+            <div className="mb-7 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
                 <Heading1>{t('administration')}</Heading1>
                 <TabNav
                     label={t('administration')}

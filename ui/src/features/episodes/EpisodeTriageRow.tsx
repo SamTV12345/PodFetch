@@ -1,11 +1,12 @@
-import { Archive, CirclePlay, ListPlus, X } from 'lucide-react'
-import { type FC, useMemo } from 'react'
+import { Archive, ListPlus, Play, X } from 'lucide-react'
+import type { FC, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconButton } from '@/components/IconButton'
 import { SafeHtml } from '@/components/SafeHtml'
 import { usePlayback } from '@/features/player/usePlayback'
 import { formatTime } from '@/lib/time'
 import type { components } from '../../../schema'
+import { listenedFraction } from './progress'
 
 type EpisodeTriageRowProps = {
     item: components['schemas']['PodcastEpisodeWithHistory']
@@ -17,99 +18,77 @@ type EpisodeTriageRowProps = {
     onArchive?: () => void
 }
 
-const ICON_SIZE = 20
+const Action = ({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) => (
+    <IconButton
+        label={label}
+        className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground active:scale-95"
+        onClick={(event) => {
+            event.stopPropagation()
+            onClick()
+        }}
+    >
+        {children}
+    </IconButton>
+)
 
+/** One episode in the inbox, the waiting list or the archive. Use it inside a ListCard. */
 export const EpisodeTriageRow: FC<EpisodeTriageRowProps> = ({ item, onQueue, onDismiss, onArchive }) => {
     const { t } = useTranslation()
     const episode = item.podcastEpisode
-    const history = item.podcastHistoryItem
+    const percent = listenedFraction(item.podcastHistoryItem) * 100
+    const minutes = Math.round(episode.total_time / 60)
     const { playEpisode } = usePlayback()
 
-    const playPercentage = useMemo(() => {
-        return history?.total ? ((history.position ?? 0) * 100) / history.total : 0
-    }, [history])
-
-    const play = async () => {
-        // Finished episodes start over right away: triage is about listening, not asking.
-        await playEpisode(item, 'resume-or-restart')
-    }
-
     return (
-        <div className="flex items-start gap-4 group mb-6 border-b border-border pb-6 last:border-b-0">
-            {/* Thumbnail */}
+        <div className="flex items-center gap-4 border-b border-border px-4 py-3.5 transition-colors last:border-b-0 hover:bg-accent/40 sm:px-4.5">
+            <IconButton
+                label={t('play')}
+                className="grid h-11 w-11 flex-none place-items-center rounded-full border border-input bg-card text-foreground transition-colors hover:border-primary hover:text-primary active:scale-95"
+                // Finished episodes start over right away: triage is about listening, not asking.
+                onClick={() => void playEpisode(item, 'resume-or-restart')}
+            >
+                <Play size={16} fill="currentColor" className="translate-x-px" aria-hidden="true" />
+            </IconButton>
             <img
                 src={episode.local_image_url}
-                alt={episode.name}
-                className="hidden xs:block shrink-0 rounded-lg w-16 h-16 object-cover"
+                alt=""
+                className="hidden h-12 w-12 flex-none rounded-lg object-cover sm:block"
             />
 
-            {/* Main content — `min-w-0` lets long titles/descriptions wrap and
-                truncate instead of forcing the row wider than the viewport. */}
-            <div className="flex-1 min-w-0">
-                <span className="block text-xs text-muted-foreground mb-1">
-                    {formatTime(episode.date_of_recording)}
+            {/* `min-w-0` lets long titles truncate instead of widening the row. */}
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="truncate text-sm font-semibold text-foreground">{episode.name}</span>
+                <span className="text-xs text-muted-foreground">
+                    {[
+                        formatTime(episode.date_of_recording),
+                        minutes > 0 ? t('minutes-short', { count: minutes }) : null,
+                    ]
+                        .filter(Boolean)
+                        .join(' · ')}
                 </span>
-                <span className="block font-bold leading-tight text-foreground break-words group-hover:text-muted-foreground">
-                    {episode.name}
-                </span>
-                <SafeHtml
-                    className="mt-1 line-clamp-2 overflow-hidden text-sm text-muted-foreground break-words"
-                    html={episode.description}
-                />
-                {history?.total && history.position ? (
-                    <div className="mt-2 max-w-md bg-border h-1 rounded-full overflow-hidden">
-                        <div className="bg-primary h-1 rounded-full" style={{ width: `${playPercentage}%` }} />
-                    </div>
-                ) : null}
+                <SafeHtml className="line-clamp-1 text-xs text-muted-foreground" html={episode.description} />
+                {percent > 0 && (
+                    <span className="block h-1 w-35 max-w-full rounded-full bg-border">
+                        <span className="block h-1 rounded-full bg-primary" style={{ width: `${percent}%` }} />
+                    </span>
+                )}
             </div>
 
-            {/* Actions */}
-            <div className="flex items-center gap-3 shrink-0 self-center">
-                <IconButton
-                    label={t('play')}
-                    className="cursor-pointer text-foreground hover:text-muted-foreground active:scale-90"
-                    onClick={(e) => {
-                        e.stopPropagation()
-                        void play()
-                    }}
-                >
-                    <CirclePlay size={32} strokeWidth={1.5} aria-hidden="true" />
-                </IconButton>
+            <div className="flex flex-none items-center gap-1">
                 {onQueue && (
-                    <IconButton
-                        label={t('triage-queue')}
-                        className="cursor-pointer text-muted-foreground hover:text-foreground active:scale-90"
-                        onClick={(e) => {
-                            e.stopPropagation()
-                            onQueue()
-                        }}
-                    >
-                        <ListPlus size={ICON_SIZE} aria-hidden="true" />
-                    </IconButton>
+                    <Action label={t('triage-queue')} onClick={onQueue}>
+                        <ListPlus size={18} aria-hidden="true" />
+                    </Action>
                 )}
                 {onArchive && (
-                    <IconButton
-                        label={t('triage-archive')}
-                        className="cursor-pointer text-muted-foreground hover:text-foreground active:scale-90"
-                        onClick={(e) => {
-                            e.stopPropagation()
-                            onArchive()
-                        }}
-                    >
-                        <Archive size={ICON_SIZE} aria-hidden="true" />
-                    </IconButton>
+                    <Action label={t('triage-archive')} onClick={onArchive}>
+                        <Archive size={18} aria-hidden="true" />
+                    </Action>
                 )}
                 {onDismiss && (
-                    <IconButton
-                        label={t('triage-dismiss')}
-                        className="cursor-pointer text-muted-foreground hover:text-foreground active:scale-90"
-                        onClick={(e) => {
-                            e.stopPropagation()
-                            onDismiss()
-                        }}
-                    >
-                        <X size={ICON_SIZE} aria-hidden="true" />
-                    </IconButton>
+                    <Action label={t('triage-dismiss')} onClick={onDismiss}>
+                        <X size={18} aria-hidden="true" />
+                    </Action>
                 )}
             </div>
         </div>

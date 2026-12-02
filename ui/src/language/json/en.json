@@ -493,5 +493,13 @@
   "more-actions": "More actions",
   "open-search": "Open search",
   "playing-from": "Playing from {{name}}",
-  "mobile-navigation": "Main sections"
+  "mobile-navigation": "Main sections",
+  "inbox-count_one": "{{count}} new episode",
+  "inbox-count_other": "{{count}} new episodes",
+  "sleep": "Sleep",
+  "sleep-timer": "Sleep timer",
+  "sleep-timer-running_one": "Sleep timer, {{count}} minute left",
+  "sleep-timer-running_other": "Sleep timer, {{count}} minutes left",
+  "sleep-timer-off": "Turn off",
+  "UNKNOWN_ERROR": "An unknown error occurred."
 }

@@ -17,11 +17,11 @@ export const PodcastCard = ({ podcast }: { podcast: PodcastDto }) => {
     return (
         <div className="group">
             <Link className="block" to={`${podcast.id}/episodes`}>
-                <div className="relative mb-2">
+                <div className="relative mb-2.5 overflow-hidden rounded-xl bg-muted">
                     <img
                         className={cn(
-                            'rounded-xl transition-shadow group-hover:shadow-lifted',
-                            !podcast.active && 'opacity-20',
+                            'aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]',
+                            !podcast.active && 'opacity-30',
                         )}
                         src={podcast.image_url}
                         alt=""
@@ -29,10 +29,10 @@ export const PodcastCard = ({ podcast }: { podcast: PodcastDto }) => {
                     <IconButton
                         label={t(podcast.favorites ? 'remove-from-favorites' : 'add-to-favorites')}
                         className={cn(
-                            'absolute top-2 right-2 cursor-pointer',
+                            'absolute top-2 right-2 grid h-8 w-8 cursor-pointer place-items-center rounded-full bg-card/85 backdrop-blur-sm transition-colors',
                             podcast.favorites
                                 ? 'text-primary hover:text-primary/80'
-                                : 'text-muted-foreground hover:text-muted-foreground',
+                                : 'text-muted-foreground hover:text-foreground',
                         )}
                         onClick={(event) => {
                             // The button sits inside the link to the podcast.
@@ -41,13 +41,13 @@ export const PodcastCard = ({ podcast }: { podcast: PodcastDto }) => {
                         }}
                         aria-pressed={podcast.favorites}
                     >
-                        <Heart size={20} fill="currentColor" aria-hidden="true" />
+                        <Heart size={16} fill={podcast.favorites ? 'currentColor' : 'transparent'} aria-hidden="true" />
                     </IconButton>
                 </div>
-                <span className="block font-bold leading-[1.2] mb-2 text-foreground transition-colors group-hover:text-muted-foreground">
+                <span className="line-clamp-2 text-sm font-semibold leading-snug text-foreground transition-colors group-hover:text-primary">
                     {podcast.name}
                 </span>
-                <span className="block leading-[1.2] text-sm text-muted-foreground">{podcast.author}</span>
+                <span className="mt-0.5 block truncate text-xs text-muted-foreground">{podcast.author}</span>
             </Link>
 
             <div className="mt-2 flex items-center justify-between gap-2">
@@ -55,13 +55,13 @@ export const PodcastCard = ({ podcast }: { podcast: PodcastDto }) => {
                     {podcast.tags.slice(0, MAX_VISIBLE_TAGS).map((tag) => (
                         <span
                             key={tag.id}
-                            className="inline-flex items-center rounded-md bg-field px-2 py-0.5 text-xs text-foreground"
+                            className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-xs text-foreground"
                         >
                             {tag.name}
                         </span>
                     ))}
                     {hiddenTags > 0 && (
-                        <span className="inline-flex items-center rounded-md bg-field px-2 py-0.5 text-xs text-muted-foreground">
+                        <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                             +{hiddenTags}
                         </span>
                     )}

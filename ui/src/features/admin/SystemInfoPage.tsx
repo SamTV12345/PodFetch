@@ -1,8 +1,8 @@
 import { Ban, CheckCircle2, Cpu, HardDrive, type LucideIcon, MemoryStick } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Heading1 } from '@/components/Heading1'
 import { Heading3 } from '@/components/Heading3'
+import { PageHeader } from '@/components/PageHeader'
 import { ChartLoadingSkeleton } from '@/components/ui/ChartLoadingSkeleton'
 import { LoadingSkeletonDD } from '@/components/ui/LoadingSkeletonDD'
 import { formatBytes } from '@/lib/bytes'
@@ -62,7 +62,7 @@ export const SystemInfoPage = () => {
 
     return (
         <>
-            <Heading1 className="mb-10">{t('system-info')}</Heading1>
+            <PageHeader title={t('system-info')} />
 
             <div className="grid xs:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-8 md:gap-y-16">
                 <UsageCard

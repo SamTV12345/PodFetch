@@ -94,8 +94,8 @@ export const PodcastSettingsModal: FC<{ podcast: components['schemas']['PodcastD
             />
 
             <DialogContent className="max-w-3xl sm:max-w-3xl">
-                <DialogTitle className="text-foreground text-2xl">{t('settings')}</DialogTitle>
-                <DialogDescription className="text-foreground">{t('settings-configure')}</DialogDescription>
+                <DialogTitle>{t('settings')}</DialogTitle>
+                <DialogDescription>{t('settings-configure')}</DialogDescription>
                 <hr className="mb-5 mt-1 border-border" />
                 <PodcastSettingsPanel podcastId={podcast.id} />
             </DialogContent>

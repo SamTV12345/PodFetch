@@ -28,7 +28,7 @@ export const UserAdminUsers = () => {
     return (
         <div>
             <ChangeRoleDialog user={userToEdit} onClose={() => setUserToEdit(undefined)} />
-            <HorizontalScroll>
+            <HorizontalScroll className="rounded-xl border border-border bg-card px-4">
                 <table className="text-left text-sm text-foreground w-full">
                     <thead>
                         <tr className="border-b border-border">

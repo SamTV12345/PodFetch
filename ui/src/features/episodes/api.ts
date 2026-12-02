@@ -12,27 +12,31 @@ type EpisodeListCache = EpisodeWithHistory[] | InfiniteData<EpisodeWithHistory[]
 
 const EPISODES_PATH = '/api/v1/podcasts/{id}/episodes'
 
-export const podcastEpisodesKey = (podcastId: string, onlyUnplayed: boolean) =>
-    [
-        ...getKey(EPISODES_PATH),
-        { params: { path: { id: podcastId }, query: { only_unlistened: onlyUnplayed } } },
-        INFINITE,
-    ] as const
+/** Which of a podcast's episodes to list. */
+export type EpisodeFilter = 'all' | 'unplayed' | 'downloaded'
+
+const filterQuery = (filter: EpisodeFilter) => ({
+    only_unlistened: filter === 'unplayed',
+    only_downloaded: filter === 'downloaded',
+})
+
+export const podcastEpisodesKey = (podcastId: string, filter: EpisodeFilter) =>
+    [...getKey(EPISODES_PATH), { params: { path: { id: podcastId }, query: filterQuery(filter) } }, INFINITE] as const
 
 /**
  * The episodes of a podcast, newest first, loaded page by page. The API pages
  * by the recording date of the last episode it returned.
  */
-export const usePodcastEpisodes = (podcastId: string, onlyUnplayed: boolean) =>
+export const usePodcastEpisodes = (podcastId: string, filter: EpisodeFilter) =>
     useInfiniteQuery({
-        queryKey: podcastEpisodesKey(podcastId, onlyUnplayed),
+        queryKey: podcastEpisodesKey(podcastId, filter),
         queryFn: async ({ pageParam, signal }) => {
             const { data, error } = await client.GET(EPISODES_PATH, {
                 signal,
                 params: {
                     path: { id: podcastId },
                     query: {
-                        only_unlistened: onlyUnplayed,
+                        ...filterQuery(filter),
                         ...(pageParam ? { last_podcast_episode: pageParam } : {}),
                     },
                 },
@@ -193,3 +197,21 @@ export const waitForDownload = async (
     }
     return false
 }
+
+/** Lists of episodes across the library that change when episodes arrive, download or go. */
+const LIBRARY_EPISODE_LISTS = [
+    '/api/v1/podcasts/timeline',
+    '/api/v1/episodes/inbox',
+    '/api/v1/episodes/inbox/count',
+    '/api/v1/episodes/archive',
+    '/api/v1/episodes/waiting-list',
+    '/api/v1/podcasts/episode/lastwatched',
+    EPISODES_PATH,
+] as const
+
+/**
+ * Refetches the episode lists that are on screen and marks the rest stale,
+ * e.g. when the server announces new or downloaded episodes.
+ */
+export const refreshEpisodeLists = (queryClient: QueryClient) =>
+    Promise.all(LIBRARY_EPISODE_LISTS.map((path) => queryClient.invalidateQueries({ queryKey: getKey(path) })))

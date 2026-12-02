@@ -3,12 +3,15 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import useCommon from '@/app/CommonSlice'
 import { IconButton } from '@/components/IconButton'
+import useAudioPlayer from './AudioPlayerSlice'
 import { CastButton } from './CastButton'
+import { chapterAt, usePlayingChapters } from './chapters'
 import { EpisodeDetailTabs } from './EpisodeDetailTabs'
 import { PlayerProgressBar } from './PlayerProgressBar'
 import { PlayerTimeControls, SpeedButton } from './PlayerTimeControls'
 import { PlayerVolumeSlider } from './PlayerVolumeSlider'
 import { useCurrentEpisode } from './queue'
+import { SleepTimerButton } from './SleepTimerButton'
 import { usePlayingPodcast } from './usePlayingPodcast'
 
 /** The full-screen player: cover and controls on the left, the episode's details on the right. */
@@ -17,6 +20,8 @@ export const DetailedAudioPlayer = () => {
     const setDetailedAudioPlayerOpen = useCommon((state) => state.setDetailedAudioPlayerOpen)
     const episode = useCurrentEpisode()?.podcastEpisode
     const podcast = usePlayingPodcast()
+    const currentTime = useAudioPlayer((state) => state.metadata?.currentTime ?? 0)
+    const chapter = chapterAt(usePlayingChapters(), currentTime)
 
     return createPortal(
         // biome-ignore lint/a11y/noNoninteractiveElementInteractions lint/a11y/useKeyWithClickEvents: only stops clicks inside the player from reaching the page behind it
@@ -53,13 +58,15 @@ export const DetailedAudioPlayer = () => {
                         <h2 className="font-heading text-2xl font-semibold leading-tight text-foreground sm:text-[1.625rem]">
                             {episode?.name}
                         </h2>
-                        <p className="mt-1.5 text-[0.9375rem] text-muted-foreground">{podcast?.name}</p>
+                        <p className="mt-1.5 text-[0.9375rem] text-muted-foreground">
+                            {[podcast?.name, chapter?.title].filter(Boolean).join(' · ')}
+                        </p>
                     </div>
                     <PlayerProgressBar layout="stacked" />
                     <div className="flex items-center justify-between gap-2">
                         <SpeedButton className="h-9" />
                         <PlayerTimeControls size="large" />
-                        <span className="w-12" />
+                        <SleepTimerButton className="h-9" />
                     </div>
                     <PlayerVolumeSlider className="w-full" />
                 </div>

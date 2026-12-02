@@ -6,6 +6,8 @@ use utoipa::{IntoParams, ToSchema};
 pub struct OptionalId {
     pub last_podcast_episode: Option<String>,
     pub only_unlistened: Option<bool>,
+    /// Only episodes whose file is downloaded to the server.
+    pub only_downloaded: Option<bool>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, ToSchema)]

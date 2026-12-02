@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Outlet, useMatches } from 'react-router-dom'
-import { Heading1 } from '@/components/Heading1'
 import { HorizontalScroll } from '@/components/HorizontalScroll'
+import { PageHeader } from '@/components/PageHeader'
 import { TabNav } from '@/components/TabNav'
 import { getConfigFromHtmlFile } from '@/lib/config'
 
@@ -23,8 +23,8 @@ export const SettingsPage = () => {
 
     return (
         <div>
-            <Heading1 className="mb-10">{t('settings')}</Heading1>
-            <HorizontalScroll className="mb-10 py-2">
+            <PageHeader title={t('settings')} className="mb-4" />
+            <HorizontalScroll className="mb-8 py-2">
                 <TabNav label={t('settings')} items={tabs} />
             </HorizontalScroll>
             <div className={wide ? undefined : 'max-w-(--breakpoint-md)'}>

@@ -56,7 +56,7 @@ export const UserAdminInvites = () => {
                 <Plus size={16} aria-hidden="true" /> {t('add-new')}
             </CustomButtonPrimary>
 
-            <HorizontalScroll>
+            <HorizontalScroll className="rounded-xl border border-border bg-card px-4">
                 <table className="text-left text-sm text-foreground w-full">
                     <thead>
                         <tr className="border-b border-border">

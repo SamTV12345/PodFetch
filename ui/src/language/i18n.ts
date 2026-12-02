@@ -35,6 +35,9 @@ export const i18nReady = i18n
         supportedLngs: SUPPORTED_LANGUAGES,
         load: 'languageOnly',
         fallbackLng: 'en',
+        // React escapes what it renders; escaping here as well showed names
+        // like "Fest & Flauschig" as "Fest &amp; Flauschig".
+        interpolation: { escapeValue: false },
     })
 
 export default i18n

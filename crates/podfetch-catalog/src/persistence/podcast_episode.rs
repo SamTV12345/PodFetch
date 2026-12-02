@@ -535,6 +535,21 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
             .map_err(Into::into)
     }
 
+    fn get_inbox_episode_ids(
+        &self,
+        exclude_episode_ids: &[Uuid],
+    ) -> Result<Vec<String>, Self::Error> {
+        let exclude: Vec<String> = exclude_episode_ids
+            .iter()
+            .map(ToString::to_string)
+            .collect();
+        podcast_episodes::table
+            .select(podcast_episodes::id)
+            .filter(podcast_episodes::id.ne_all(exclude))
+            .load::<String>(&mut self.database.connection()?)
+            .map_err(Into::into)
+    }
+
     fn get_episodes_by_podcast_to_k(&self, top_k: i64) -> Result<Vec<PodcastEpisode>, Self::Error> {
         let (pe1, pe2) = diesel::alias!(podcast_episodes as pe1, podcast_episodes as pe2);
         let mut conn = self.database.connection()?;

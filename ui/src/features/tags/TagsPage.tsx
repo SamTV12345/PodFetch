@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CustomInput } from '@/components/CustomInput'
-import { Heading1 } from '@/components/Heading1'
+import { PageHeader } from '@/components/PageHeader'
 import { LoadingSkeletonSpan } from '@/components/ui/LoadingSkeletonSpan'
 import { $api } from '@/lib/http'
 import { placeholderKeys } from '@/lib/placeholderKeys'
@@ -27,9 +27,9 @@ export const TagsPage = () => {
 
     return (
         <div>
-            <Heading1>{t('tag_other')}</Heading1>
+            <PageHeader title={t('tag_other')} />
 
-            <div className="mt-6 mb-6 grid gap-3 md:grid-cols-[1fr_auto_auto]">
+            <div className="mb-6 grid gap-3 md:grid-cols-[1fr_auto_auto]">
                 <CustomInput
                     className="w-full"
                     aria-label={t('search')}

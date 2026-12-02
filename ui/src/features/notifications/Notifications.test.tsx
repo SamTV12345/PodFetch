@@ -47,6 +47,18 @@ const setup = ({ failDismiss = false } = {}) => {
 }
 
 describe('Notifications', () => {
+    it('shows episode names with special characters as they are', async () => {
+        server.use(
+            http.get(`${API}/api/v1/notifications/unread`, () =>
+                HttpResponse.json([aNotification('1', '2026-01-01T10:00:00Z', 'Fest & Flauschig <live>')]),
+            ),
+        )
+        renderWithProviders(<Notifications />)
+        await userEvent.click(await screen.findByRole('button', { name: 'Open notifications' }))
+        const list = await screen.findByRole('list', { name: 'Notifications' })
+        expect(within(list).getByText(/Fest & Flauschig <live>/)).toBeInTheDocument()
+    })
+
     it('shows the unread count and lists the newest notification first', async () => {
         const { open } = setup()
         expect(await screen.findByText('2')).toBeInTheDocument()

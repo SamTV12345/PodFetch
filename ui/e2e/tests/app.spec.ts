@@ -152,3 +152,27 @@ test('the aggregated rss feed names each item source podcast', async ({ page }) 
     expect(rss).toContain(`<link>`)
     expect(rss).toContain(`ui/podcasts/${seed.podcastId}/episodes`)
 })
+
+test('the episode list can be filtered to downloaded episodes', async ({ page }) => {
+    await page.goto(detailPage)
+    const downloaded = page.getByRole('button', { name: 'Downloaded', exact: true })
+    await downloaded.click()
+    await expect(downloaded).toHaveAttribute('aria-pressed', 'true')
+    // Both fixture episodes are downloaded.
+    await expect(page.locator('div[id^="episode_"]')).toHaveCount(2)
+})
+
+test('the sleep timer can be set and turned off from the full player', async ({ page }) => {
+    await page.goto(detailPage)
+    await playEpisode(page, 'Smoke Episode 1')
+    await openDetailedPlayer(page)
+    const player = page.getByRole('dialog', { name: 'Player' })
+
+    await player.getByRole('button', { name: 'Sleep timer' }).click()
+    await page.getByRole('menuitem', { name: '15 min' }).click()
+    await expect(player.getByRole('button', { name: /^Sleep timer, 1[45] minutes left$/ })).toBeVisible()
+
+    await player.getByRole('button', { name: /^Sleep timer, / }).click()
+    await page.getByRole('menuitem', { name: 'Turn off' }).click()
+    await expect(player.getByRole('button', { name: 'Sleep timer' })).toBeVisible()
+})
