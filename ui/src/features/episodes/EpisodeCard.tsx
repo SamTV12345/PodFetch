@@ -50,7 +50,7 @@ export const EpisodeCard: FC<EpisodeCardProps> = ({ podcast, podcastEpisode, pod
                 {
                     /* Progress bar */
                     podcastHistory?.total && podcastHistory.position && (
-                        <div className="absolute bottom-0 inset-x-0 bg-foreground">
+                        <div className="absolute bottom-0 inset-x-0 bg-border">
                             <div className="bg-primary h-1.5" style={{ width: `${playPercentage}%` }}></div>
                         </div>
                     )

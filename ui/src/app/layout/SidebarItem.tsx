@@ -1,31 +1,38 @@
-import type { FC, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router-dom'
+import { cn } from '@/lib/utils'
 import useCommon from '../CommonSlice'
 
 type SidebarItemProps = {
     path: string
     translationKey: string
     icon: ReactNode
+    /** Starts a new group of links. */
     spaceBefore?: boolean
+    className?: string
 }
 
-export const SidebarItem: FC<SidebarItemProps> = ({ path, translationKey, icon, spaceBefore }) => {
-    const setSidebarCollapsed = useCommon((state) => state.setSidebarCollapsed)
-    const { t } = useTranslation()
+/** The sidebar overlays the page below md; following a link closes it there. */
+const closesSidebar = () => window.matchMedia('(width < 48rem)').matches
 
-    const minimizeOnMobile = () => {
-        if (window.screen.width < 768) {
-            setSidebarCollapsed(true)
-        }
-    }
+export const SidebarItem = ({ path, translationKey, icon, spaceBefore = false, className }: SidebarItemProps) => {
+    const { t } = useTranslation()
+    const setSidebarCollapsed = useCommon((state) => state.setSidebarCollapsed)
 
     return (
-        <li className={spaceBefore ? 'space-before' : ''}>
+        <li className={cn(spaceBefore && 'mt-4', className)}>
             <NavLink
-                className="flex items-center gap-2 px-4 py-3 rounded-lg text-sm transition-colors [&.active]:text-foreground hover:bg-[rgba(192,124,3,0.1)] [&.active]:bg-[rgba(192,124,3,0.1)]"
+                className={({ isActive }) =>
+                    cn(
+                        'flex items-center gap-2 px-4 py-3 rounded-lg text-sm transition-colors hover:bg-primary/10',
+                        isActive && 'bg-primary/10 text-foreground',
+                    )
+                }
                 to={path}
-                onClick={minimizeOnMobile}
+                onClick={() => {
+                    if (closesSidebar()) setSidebarCollapsed(true)
+                }}
             >
                 {icon}
                 <span>{t(translationKey)}</span>

@@ -1,9 +1,9 @@
-import type { FC } from 'react'
+import type { FC, ReactNode } from 'react'
 import { Skeleton } from './skeleton'
 
 type LoadingSkeletonProps = {
     loading?: boolean
-    text: string | undefined | number
+    text: ReactNode
 }
 
 export const LoadingSkeletonDD: FC<LoadingSkeletonProps> = ({ loading, text }) => {

@@ -57,7 +57,7 @@ export const EpisodeTriageRow: FC<EpisodeTriageRowProps> = ({ item, onQueue, onD
                     html={episode.description}
                 />
                 {history?.total && history.position ? (
-                    <div className="mt-2 max-w-md bg-foreground h-1 rounded-full overflow-hidden">
+                    <div className="mt-2 max-w-md bg-border h-1 rounded-full overflow-hidden">
                         <div className="bg-primary h-1 rounded-full" style={{ width: `${playPercentage}%` }} />
                     </div>
                 ) : null}

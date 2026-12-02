@@ -1,52 +1,31 @@
-import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Heading1 } from '@/components/Heading1'
 import { Loading } from '@/components/Loading'
 import { $api } from '@/lib/http'
-import { getKey } from '@/lib/queryKeys'
-import { useSnackbar } from '@/lib/toast'
-import type { components } from '../../../schema'
 import { EpisodeTriageRow } from './EpisodeTriageRow'
-
-type Item = components['schemas']['PodcastEpisodeWithHistory']
-const WAITING_LIST_KEY = getKey('/api/v1/episodes/waiting-list')
+import { useTriage } from './useTriage'
 
 export const WaitingListPage = () => {
     const { t } = useTranslation()
-    const { enqueueSnackbar } = useSnackbar()
-    const queryClient = useQueryClient()
     const waiting = $api.useQuery('get', '/api/v1/episodes/waiting-list')
-    const triageMutation = $api.useMutation('put', '/api/v1/episodes/{id}/triage')
-
-    const triage = async (item: Item, status: 'archived' | 'dismissed') => {
-        await triageMutation.mutateAsync({
-            params: { path: { id: item.podcastEpisode.id } },
-            body: { status },
-        })
-        queryClient.setQueryData(WAITING_LIST_KEY, (old?: Item[]) =>
-            (old ?? []).filter((i) => i.podcastEpisode.id !== item.podcastEpisode.id),
-        )
-        enqueueSnackbar(t(status === 'archived' ? 'episode-archived' : 'episode-dismissed'), {
-            variant: 'success',
-        })
-    }
+    const triage = useTriage('waiting-list')
 
     return (
         <div>
             <Heading1>{t('waiting-list')}</Heading1>
             <p className="text-sm text-muted-foreground mt-1 mb-8">{t('waiting-list-subtitle')}</p>
 
-            {waiting.isLoading ? (
+            {waiting.isPending ? (
                 <Loading />
-            ) : !waiting.data || waiting.data.length === 0 ? (
+            ) : !waiting.data?.length ? (
                 <p className="text-muted-foreground">{t('waiting-list-empty')}</p>
             ) : (
                 waiting.data.map((item) => (
                     <EpisodeTriageRow
                         key={item.podcastEpisode.id}
                         item={item}
-                        onArchive={() => triage(item, 'archived')}
-                        onDismiss={() => triage(item, 'dismissed')}
+                        onArchive={() => triage.mutate({ item, status: 'archived' })}
+                        onDismiss={() => triage.mutate({ item, status: 'dismissed' })}
                     />
                 ))
             )}

@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Heading1 } from '@/components/Heading1'
 import { InfiniteScrollSentinel } from '@/components/InfiniteScrollSentinel'
@@ -8,7 +7,7 @@ import { EpisodeTriageRow } from './EpisodeTriageRow'
 export const EpisodesArchivePage = () => {
     const { t } = useTranslation()
     const archive = useTriageList('/api/v1/episodes/archive')
-    const items = useMemo(() => archive.data?.pages.flat() ?? [], [archive.data])
+    const items = archive.data?.pages.flat() ?? []
 
     return (
         <div>

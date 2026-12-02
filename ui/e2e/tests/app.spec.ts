@@ -36,16 +36,12 @@ test('a podcast can be added through the rss feed dialog', async ({ page }) => {
 test('a podcast can be deleted from the manage-podcasts settings', async ({ page }) => {
     await page.goto('/ui/settings/podcasts')
 
-    const nameCell = page.locator('span', { hasText: 'Second Fixture Podcast' })
-    await expect(nameCell).toBeVisible()
-    // Row layout is [checkbox root][hidden input][name span] — the clickable
-    // checkbox root is two siblings back.
-    await nameCell.locator('xpath=preceding-sibling::*[2]').click()
+    await page.getByRole('checkbox', { name: 'Second Fixture Podcast' }).click()
 
     await page.getByRole('button', { name: 'Delete podcast only' }).click()
     await page.getByRole('button', { name: 'Delete podcast', exact: true }).click()
 
-    await expect(page.locator('span', { hasText: 'Second Fixture Podcast' })).not.toBeVisible()
+    await expect(page.getByRole('checkbox', { name: 'Second Fixture Podcast' })).not.toBeVisible()
 
     // Gone from the podcasts overview too.
     await page.goto('/ui/podcasts')

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CustomButtonPrimary } from '@/components/CustomButtonPrimary'
 import { CustomSelect } from '@/components/CustomSelect'
+import { HorizontalScroll } from '@/components/HorizontalScroll'
 import { ErrorIcon } from '@/components/icons/ErrorIcon'
 import { Loading } from '@/components/Loading'
 import { CreateInviteModal } from './CreateInviteModal'
@@ -55,8 +56,7 @@ export const UserAdminInvites = () => {
                 <Plus size={16} aria-hidden="true" /> {t('add-new')}
             </CustomButtonPrimary>
 
-            {/* The table scrolls inside the viewport minus padding (and the sidebar from md on). */}
-            <div className="scrollbox-x w-[calc(100vw-2rem)] xs:w-[calc(100vw-4rem)] md:w-[calc(100vw-18rem-4rem)]">
+            <HorizontalScroll>
                 <table className="text-left text-sm text-foreground w-full">
                     <thead>
                         <tr className="border-b border-border">
@@ -91,7 +91,7 @@ export const UserAdminInvites = () => {
                         ))}
                     </tbody>
                 </table>
-            </div>
+            </HorizontalScroll>
         </div>
     )
 }

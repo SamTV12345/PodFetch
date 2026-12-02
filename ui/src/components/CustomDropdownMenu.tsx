@@ -1,45 +1,39 @@
-import type { FC, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { NavLink } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-
-type CustomDropdownMenuProps = {
-    menuItems: Array<MenuItem>
-    trigger: ReactNode
-}
 
 export type MenuItem = {
     icon?: ReactNode
     translationKey: string
-    onClick?: () => void
-    path?: string
+} & ({ path: string; onClick?: never } | { onClick: () => void; path?: never })
+
+type CustomDropdownMenuProps = {
+    menuItems: MenuItem[]
+    trigger: ReactNode
+    /** Name of the trigger for screen readers. */
+    label: string
 }
 
-export const CustomDropdownMenu: FC<CustomDropdownMenuProps> = ({ menuItems, trigger }) => {
+export const CustomDropdownMenu = ({ menuItems, trigger, label }: CustomDropdownMenuProps) => {
     const { t } = useTranslation()
+    const navigate = useNavigate()
 
     return (
         <DropdownMenu>
-            <DropdownMenuTrigger className="flex items-center">{trigger}</DropdownMenuTrigger>
-
+            <DropdownMenuTrigger className="flex items-center" aria-label={label}>
+                {trigger}
+            </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="!w-auto min-w-max py-3 rounded-lg shadow-raised">
-                {menuItems.map((menuItem) => (
+                {menuItems.map((item) => (
                     <DropdownMenuItem
-                        key={menuItem.translationKey}
-                        onClick={menuItem.onClick}
+                        key={item.translationKey}
+                        // Menu items act on click and on Enter alike; a link inside would only follow clicks.
+                        onClick={item.path ? () => navigate(item.path) : item.onClick}
                         className="flex items-center gap-2 cursor-pointer px-6 py-2 text-sm text-foreground hover:text-muted-foreground"
                     >
-                        {menuItem.path ? (
-                            <NavLink className="flex items-center gap-2 w-full" to={menuItem.path}>
-                                {menuItem.icon}
-                                <span>{t(menuItem.translationKey)}</span>
-                            </NavLink>
-                        ) : (
-                            <>
-                                {menuItem.icon}
-                                <span>{t(menuItem.translationKey)}</span>
-                            </>
-                        )}
+                        {item.icon}
+                        <span>{t(item.translationKey)}</span>
                     </DropdownMenuItem>
                 ))}
             </DropdownMenuContent>

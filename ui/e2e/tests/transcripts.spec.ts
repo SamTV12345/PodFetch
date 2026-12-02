@@ -55,10 +55,10 @@ test('transcript tab highlights the active segment and offers auto-scroll', asyn
     // Seek into segment 2 and expect exactly that segment to be highlighted.
     const segment2 = page.locator('li').filter({ hasText: 'We are talking about the zephyrquark keyword' })
     await segment2.click()
-    await expect(segment2).toHaveClass(/ui-text-accent/)
+    await expect(segment2).toHaveAttribute('aria-current', 'true')
     await expect(
         page.locator('li').filter({ hasText: 'Welcome to the transcript smoke test episode.' }),
-    ).not.toHaveClass(/ui-text-accent/)
+    ).not.toHaveAttribute('aria-current')
 })
 
 test('player shows a hint when the episode has no transcript', async ({ page }) => {
@@ -179,9 +179,9 @@ test('auto-transcribe transcribes new downloads without user interaction', async
 
     // Enable auto-transcribe in the podcast settings modal...
     await page.locator('svg.lucide-settings').locator('xpath=ancestor::button[1]').click()
-    const toggleRow = page.locator('label', { hasText: 'Auto-transcribe' })
-    await expect(toggleRow).toBeVisible()
-    await toggleRow.locator('xpath=following-sibling::*[1]').click()
+    const toggle = page.getByRole('switch', { name: 'Auto-transcribe' })
+    await expect(toggle).toBeVisible()
+    await toggle.locator('xpath=..').click()
     const saveButton = page.getByRole('button', { name: 'Save' })
     await saveButton.scrollIntoViewIfNeeded()
     await saveButton.click()
@@ -190,9 +190,7 @@ test('auto-transcribe transcribes new downloads without user interaction', async
     // the settings from the API.
     await page.reload()
     await page.locator('svg.lucide-settings').locator('xpath=ancestor::button[1]').click()
-    await expect(
-        page.locator('label', { hasText: 'Auto-transcribe' }).locator('xpath=following-sibling::*[1]//input'),
-    ).toBeChecked()
+    await expect(page.getByRole('switch', { name: 'Auto-transcribe' })).toBeChecked()
     await page.keyboard.press('Escape')
 
     // Publish a new episode; download + transcription must happen on their own.

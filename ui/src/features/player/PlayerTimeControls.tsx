@@ -77,7 +77,7 @@ export const PlayerTimeControls = () => {
                 type="button"
                 aria-label={t(controls.isPlaying ? 'pause' : 'play')}
                 title={t(controls.isPlaying ? 'pause' : 'play')}
-                className="flex items-center justify-center bg-foreground hover:bg-(--fg-color-hover) cursor-pointer h-10 w-10 lg:h-12 lg:w-12 rounded-full active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="flex items-center justify-center bg-foreground hover:bg-foreground/85 cursor-pointer h-10 w-10 lg:h-12 lg:w-12 rounded-full active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 onClick={controls.togglePlay}
             >
                 {controls.isPlaying ? (

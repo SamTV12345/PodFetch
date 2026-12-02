@@ -1,7 +1,3 @@
-import type { components } from '../../../schema'
-
-type Filter = components['schemas']['Filter']
-
 export enum Order {
     ASC = 'ASC',
     DESC = 'DESC',
@@ -12,21 +8,21 @@ export enum OrderCriteria {
     TITLE = 'TITLE',
 }
 
-export type OrderCriteriaSortingType = {
-    sorting: OrderCriteria
-    ascending: boolean
-}
+export type PodcastOrder = { sorting: OrderCriteria; ascending: boolean }
 
-export const TITLE_ASCENDING: OrderCriteriaSortingType = { sorting: OrderCriteria.TITLE, ascending: true }
-export const TITLE_DESCENDING: OrderCriteriaSortingType = { sorting: OrderCriteria.TITLE, ascending: false }
-export const TIME_ASCENDING: OrderCriteriaSortingType = { sorting: OrderCriteria.PUBLISHEDDATE, ascending: true }
-export const TIME_DESCENDING: OrderCriteriaSortingType = { sorting: OrderCriteria.PUBLISHEDDATE, ascending: false }
+export const ORDER_OPTIONS: (PodcastOrder & { value: string; label: string })[] = [
+    { value: 'date-asc', label: '1.1.-31.12', sorting: OrderCriteria.PUBLISHEDDATE, ascending: true },
+    { value: 'date-desc', label: '31.12-1.1', sorting: OrderCriteria.PUBLISHEDDATE, ascending: false },
+    { value: 'title-asc', label: 'A-Z', sorting: OrderCriteria.TITLE, ascending: true },
+    { value: 'title-desc', label: 'Z-A', sorting: OrderCriteria.TITLE, ascending: false },
+]
 
-/** The podcast list filter before the user changed anything. */
-export const getFiltersDefault = (): Filter => ({
-    ascending: true,
-    filter: 'PUBLISHEDDATE',
-    only_favored: false,
-    title: '',
-    user_id: '',
+/** The saved order, or by date (oldest first) when none was saved. */
+export const toPodcastOrder = (filter: { filter?: string | null; ascending: boolean }): PodcastOrder => ({
+    sorting: filter.filter?.toUpperCase() === OrderCriteria.TITLE ? OrderCriteria.TITLE : OrderCriteria.PUBLISHEDDATE,
+    ascending: filter.ascending,
 })
+
+export const orderOptionValue = (order: PodcastOrder) =>
+    ORDER_OPTIONS.find((option) => option.sorting === order.sorting && option.ascending === order.ascending)?.value ??
+    'date-asc'

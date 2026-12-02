@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { type FC, useState } from 'react'
+import type { KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { $api } from '@/lib/http'
 import { updateCachedPodcast } from './api'
@@ -10,47 +10,53 @@ export type EditableHeadingProps = {
     podcastId: string
 }
 
-export const EditableHeading: FC<EditableHeadingProps> = ({ initialText, allowedToEdit, podcastId }) => {
+/** The podcast name; admins rename it in place, saved when the heading loses focus. */
+export const EditableHeading = ({ initialText, allowedToEdit = false, podcastId }: EditableHeadingProps) => {
     const { t } = useTranslation()
-    const [text, setText] = useState<string>(initialText)
-    const updateTitleOfPodcast = $api.useMutation('put', '/api/v1/podcasts/{id}/name')
     const queryClient = useQueryClient()
-    const _queryClient2 = $api.useQuery('get', '/api/v1/podcasts/{id}', {
-        params: {
-            path: {
-                id: podcastId,
-            },
-        },
-    })
+    const rename = $api.useMutation('put', '/api/v1/podcasts/{id}/name')
+
+    const save = (field: HTMLInputElement) => {
+        const name = field.value.trim()
+        if (!name) {
+            // A podcast needs a name: put the old one back.
+            field.value = initialText
+            return
+        }
+        if (name === initialText) {
+            return
+        }
+        rename.mutate(
+            { params: { path: { id: podcastId } }, body: { name } },
+            { onSuccess: () => updateCachedPodcast(queryClient, podcastId, (podcast) => ({ ...podcast, name })) },
+        )
+    }
+
+    const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+        if (event.key === 'Enter') {
+            event.currentTarget.blur()
+        }
+        if (event.key === 'Escape') {
+            event.currentTarget.value = initialText
+            event.currentTarget.blur()
+        }
+    }
 
     return (
-        // biome-ignore lint/a11y/noNoninteractiveElementInteractions: an editable heading (role textbox) for admins; saves on blur
-        <h1
-            onBlur={() => {
-                updateTitleOfPodcast
-                    .mutateAsync({
-                        params: {
-                            path: {
-                                id: podcastId,
-                            },
-                        },
-                        body: {
-                            name: text,
-                        },
-                    })
-                    .then(() => {
-                        updateCachedPodcast(queryClient, podcastId, (podcast) => ({ ...podcast, name: text }))
-                    })
-            }}
-            className="inline align-middle mr-2 font-bold leading-none! text-3xl xs:text-4xl text-foreground"
-            contentEditable={allowedToEdit}
-            {...(allowedToEdit ? { role: 'textbox', 'aria-label': t('podcast-name'), tabIndex: 0 } : {})}
-            suppressContentEditableWarning={allowedToEdit}
-            onInput={(event) => {
-                setText(event.currentTarget.textContent ?? '')
-            }}
-        >
-            {initialText}
+        <h1 className="inline align-middle mr-2 font-bold leading-none! text-3xl xs:text-4xl text-foreground">
+            {allowedToEdit ? (
+                <input
+                    // A new name from elsewhere resets the field.
+                    key={initialText}
+                    defaultValue={initialText}
+                    aria-label={t('podcast-name')}
+                    onBlur={(event) => save(event.currentTarget)}
+                    onKeyDown={onKeyDown}
+                    className="field-sizing-content max-w-full bg-transparent font-bold rounded-sm focus:outline-2 focus:outline-offset-2 focus:outline-ring"
+                />
+            ) : (
+                initialText
+            )}
         </h1>
     )
 }

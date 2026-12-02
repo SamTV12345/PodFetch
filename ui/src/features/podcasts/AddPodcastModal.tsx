@@ -29,7 +29,7 @@ export const AddPodcastModal: FC<AddPodcastModalProps> = ({ open, onOpenChange }
                     <AddHeader
                         selectedSearchType={selectedSearchType}
                         setSelectedSearchType={setSelectedSearchType}
-                        configModel={configModel.data}
+                        podindexConfigured={configModel.data.podindexConfigured}
                     />
                 )}
 
@@ -39,7 +39,7 @@ export const AddPodcastModal: FC<AddPodcastModalProps> = ({ open, onOpenChange }
                         onClose={() => onOpenChange(false)}
                     />
                 )}
-                {selectedSearchType === AddTypes.OPML && <OpmlAdd selectedSearchType={selectedSearchType} />}
+                {selectedSearchType === AddTypes.OPML && <OpmlAdd />}
                 {selectedSearchType === AddTypes.FEED && <FeedURLComponent />}
             </DialogContent>
         </Dialog>

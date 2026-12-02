@@ -457,5 +457,7 @@
   "reload-page": "Seite neu laden",
   "back-to-start": "Zur Startseite",
   "invite-not-found": "Diese Einladung gibt es nicht oder sie ist abgelaufen.",
-  "api-key-regenerate": "Neuen API-Schlüssel erzeugen"
+  "api-key-regenerate": "Neuen API-Schlüssel erzeugen",
+  "account-menu": "Konto {{name}}",
+  "explain-setting": "Über „{{name}}“"
 }

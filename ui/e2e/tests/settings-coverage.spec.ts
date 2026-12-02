@@ -237,19 +237,19 @@ test('per-podcast download-range action queues episodes', async ({ page }) => {
 test('per-podcast episode-numbering toggle persists', async ({ page }) => {
     const dialog = await openPodcastSettings(page)
 
-    // The per-podcast switches have no id; locate by the label's sibling.
-    const numbering = dialog.locator('label', { hasText: 'Episode numbering' }).locator('xpath=following-sibling::*[1]')
-    const before = await numbering.locator('input').isChecked()
+    const numbering = dialog.getByRole('switch', { name: 'Episode numbering' })
+    const before = await numbering.isChecked()
 
-    await numbering.click()
+    // The switch's track is the label around the visually hidden checkbox.
+    await numbering.locator('xpath=..').click()
     await dialog.getByRole('button', { name: 'Save' }).click()
 
     // Reopen and confirm the new value was stored server-side.
     const reopened = await openPodcastSettings(page)
-    const after = reopened.locator('label', { hasText: 'Episode numbering' }).locator('xpath=following-sibling::*[1]')
-    await expect(after.locator('input')).toBeChecked({ checked: !before })
+    const after = reopened.getByRole('switch', { name: 'Episode numbering' })
+    await expect(after).toBeChecked({ checked: !before })
 
     // Restore.
-    await after.click()
+    await after.locator('xpath=..').click()
     await reopened.getByRole('button', { name: 'Save' }).click()
 })

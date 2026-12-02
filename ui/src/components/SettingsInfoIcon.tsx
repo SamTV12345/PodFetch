@@ -18,9 +18,10 @@ export const SettingsInfoIcon: FC<SettingsInfoIconProps> = ({ textKey, headerKey
                 render={
                     <button
                         type="button"
+                        aria-label={t('explain-setting', { name: t(headerKey) })}
                         className={`inline-flex items-center align-middle ml-1 cursor-pointer ${className ?? ''}`}
                     >
-                        <Info size={16} className="active:scale-95" />
+                        <Info size={16} className="active:scale-95" aria-hidden="true" />
                     </button>
                 }
             />

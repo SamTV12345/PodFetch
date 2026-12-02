@@ -3,10 +3,10 @@ import createTanstackQueryClient from 'openapi-react-query'
 import i18n from '@/language/i18n'
 import type { paths } from '../../schema'
 import { getConfigFromHtmlFile } from './config'
-import { APIError } from './errors'
+import { APIError, type ErrorDetails } from './errors'
 import { enqueueSnackbar } from './toast'
 
-const origin = `${window.location.protocol}//${window.location.hostname}:${window.location.port}`
+const { origin } = window.location
 
 /** The API's base URL: the origin, plus the sub directory PodFetch runs under (everything before `/ui/`). */
 export const apiURL = `${origin}${/^(.*?)\/ui(\/|$)/.exec(window.location.pathname)?.[1] ?? ''}`
@@ -14,48 +14,50 @@ export const uiURL = `${origin}/ui`
 
 export const client = createClient<paths>({ baseUrl: apiURL })
 
-export const HEADER_TO_USE: Record<string, string> = {
-    'Content-Type': 'application/json',
+const config = getConfigFromHtmlFile()
+
+/** The stored credential (basic auth string or OIDC id token) as an Authorization header value. */
+const authorization = () => {
+    const auth = localStorage.getItem('auth') || sessionStorage.getItem('auth')
+    if (!auth) return undefined
+    if (config?.basicAuth) return `Basic ${auth}`
+    if (config?.oidcConfigured) return `Bearer ${auth}`
+    return undefined
 }
 
-const configObj = getConfigFromHtmlFile()
-
-function isJsonString(str: string) {
+const parseJson = (text: string): unknown => {
     try {
-        JSON.parse(str)
+        return JSON.parse(text)
     } catch {
-        return false
+        return undefined
     }
-    return true
 }
 
+/**
+ * Authenticates every request. A failed response with a PodFetch error body
+ * shows its translated message and throws an APIError (callers need not toast
+ * it again); any other failure throws a plain Error.
+ */
 const authMiddleware: Middleware = {
-    async onRequest({ request }) {
-        const auth = localStorage.getItem('auth') || sessionStorage.getItem('auth')
-        Object.entries(HEADER_TO_USE).forEach(([key, value]) => {
-            request.headers.set(key, value)
-        })
-        if (auth && configObj?.basicAuth) {
-            request.headers.set('Authorization', `Basic ${auth}`)
-        } else if (auth && configObj?.oidcConfigured) {
-            request.headers.set('Authorization', `Bearer ${auth}`)
+    onRequest({ request }) {
+        request.headers.set('Content-Type', 'application/json')
+        const header = authorization()
+        if (header) {
+            request.headers.set('Authorization', header)
         }
         return request
     },
     async onResponse({ response }) {
-        if (!response.ok) {
-            if (response.body != null) {
-                const textData = await response.text()
-                if (isJsonString(textData)) {
-                    const e = JSON.parse(textData)
-                    enqueueSnackbar(i18n.t(e.errorCode, e.arguments) as string, { variant: 'error' })
-                    throw new APIError(e)
-                } else {
-                    throw new Error(`Request failed: ${textData || response.statusText}`)
-                }
-            }
+        if (response.ok || response.body == null) {
+            return response
         }
-        return response
+        const text = await response.text()
+        const error = parseJson(text) as ErrorDetails | undefined
+        if (error?.errorCode) {
+            enqueueSnackbar(i18n.t(error.errorCode, error.arguments ?? {}), { variant: 'error' })
+            throw new APIError(error)
+        }
+        throw new Error(`Request failed: ${text || response.statusText}`)
     },
 }
 

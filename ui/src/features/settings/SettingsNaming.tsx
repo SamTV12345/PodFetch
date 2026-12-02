@@ -81,10 +81,12 @@ const NamingForm = ({ initial }: { initial: NameSettings }) => {
                 </fieldset>
 
                 <div className="flex flex-col gap-2 xs:contents mb-4">
-                    <label className="text-foreground flex gap-1" htmlFor="colon-replacement">
-                        {t('colon-replacement')}
+                    <span className="flex items-center gap-1">
+                        <label className="text-foreground" htmlFor="colon-replacement">
+                            {t('colon-replacement')}
+                        </label>
                         <SettingsInfoIcon headerKey="colon-replacement" textKey="colon-replacement-explanation" />
-                    </label>
+                    </span>
                     <CustomSelect
                         id="colon-replacement"
                         options={REPLACEMENT_STRATEGIES}

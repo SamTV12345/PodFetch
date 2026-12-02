@@ -38,7 +38,7 @@ export const ConfirmModal: FC<ConfirmModalProps> = ({
                         {rejectText}
                     </CustomButtonSecondary>
                     <CustomButtonPrimary
-                        className="bg-destructive hover:bg-destructive/85  text-foreground"
+                        className="bg-destructive hover:bg-destructive/85 text-destructive-foreground"
                         onClick={onAccept}
                     >
                         {acceptText}

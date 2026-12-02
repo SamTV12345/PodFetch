@@ -1,5 +1,6 @@
 import { type FC, useId, useMemo } from 'react'
 import { Cell, Pie, PieChart, Tooltip } from 'recharts'
+import { formatBytes } from '@/lib/bytes'
 
 interface CustomGaugeChartProps {
     fill?: string | string[]
@@ -9,12 +10,9 @@ interface CustomGaugeChartProps {
     value: number
 }
 
-const GIGABYTE = 1e9
-const TERABYTE = 1e12
-
 function formatLabel(value: number, unit?: 'capacity' | 'percent') {
     if (unit === 'capacity') {
-        return value > TERABYTE ? `${(value / TERABYTE).toFixed(2)} TB` : `${(value / GIGABYTE).toFixed(2)} GB`
+        return formatBytes(value)
     }
     if (unit === 'percent') {
         return `${value.toFixed(2)} %`

@@ -1,70 +1,49 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Heading1 } from '@/components/Heading1'
 import { InfiniteScrollSentinel } from '@/components/InfiniteScrollSentinel'
+import { Loading } from '@/components/Loading'
 import { Switcher } from '@/components/Switcher'
-import { $api } from '@/lib/http'
+import { type SavedFilter, useRememberFilter, useSavedFilter } from '@/features/podcasts/savedFilter'
 import { formatTime } from '@/lib/time'
-import type { components } from '../../../schema'
 import { EpisodeCard } from './EpisodeCard'
 import { useTimeline } from './timeline'
 
-type Filter = components['schemas']['Filter']
-
-export const Timeline = () => {
-    const filter = $api.useQuery('get', '/api/v1/podcasts/filter')
-    const [notListened, setNotListened] = useState(false)
-    const [notFavored, setFavored] = useState(false)
-    const queryClient = useQueryClient()
-    const timeline = useTimeline(
-        {
-            favoredOnly: filter.data?.only_favored ?? false,
-            notListened,
-            favoredEpisodes: notFavored,
-        },
-        {
-            // The timeline request persists `favoredOnly` as the user's choice.
-            // Sent before the saved filter has loaded it would always store
-            // `false` and switch "Only favorite podcasts" off on every visit.
-            enabled: filter.isSuccess,
-        },
-    )
-    const items = useMemo(() => timeline.data?.pages.flatMap((page) => page.data) ?? [], [timeline.data])
-
+/** The timeline once the saved filter is known: it starts from the saved "favorites only". */
+const TimelineContent = ({ saved }: { saved: SavedFilter }) => {
     const { t } = useTranslation()
+    const rememberFilter = useRememberFilter()
+    const [favoredOnly, setFavoredOnly] = useState(saved.only_favored)
+    const [notListened, setNotListened] = useState(false)
+    const [favoredEpisodes, setFavoredEpisodes] = useState(false)
+    // The request saves `favoredOnly` as the user's choice.
+    const timeline = useTimeline({ favoredOnly, notListened, favoredEpisodes })
+    const items = timeline.data?.pages.flatMap((page) => page.data) ?? []
+
+    const toggles = [
+        {
+            label: t('onlyFavored'),
+            checked: favoredOnly,
+            onChange: (checked: boolean) => {
+                setFavoredOnly(checked)
+                rememberFilter({ only_favored: checked })
+            },
+        },
+        { label: t('not-yet-played'), checked: notListened, onChange: setNotListened },
+        { label: t('onlyFavoredEpisodes'), checked: favoredEpisodes, onChange: setFavoredEpisodes },
+    ]
 
     return (
         <div>
-            {/* Title and toggle */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10">
                 <Heading1>{t('timeline')}</Heading1>
-
                 <div className="flex flex-row gap-5">
-                    <div className="flex items-center gap-3">
-                        <span className="text-xs text-muted-foreground">{t('onlyFavored')}</span>
-
-                        <Switcher
-                            loading={filter.isLoading}
-                            checked={filter.data?.only_favored}
-                            onChange={() => {
-                                queryClient.setQueryData(['get', '/api/v1/podcasts/filter'], (oldData: Filter) => ({
-                                    ...oldData,
-                                    only_favored: !oldData.only_favored,
-                                }))
-                            }}
-                        />
-                    </div>
-                    <div className="flex items-center gap-3">
-                        <span className="text-xs text-muted-foreground">{t('not-yet-played')}</span>
-
-                        <Switcher checked={notListened} onChange={() => setNotListened(!notListened)} />
-                    </div>
-                    <div className="flex items-center gap-3">
-                        <span className="text-xs text-muted-foreground">{t('onlyFavoredEpisodes')}</span>
-
-                        <Switcher checked={notFavored} onChange={() => setFavored(!notFavored)} />
-                    </div>
+                    {toggles.map((toggle) => (
+                        <div key={toggle.label} className="flex items-center gap-3">
+                            <span className="text-xs text-muted-foreground">{toggle.label}</span>
+                            <Switcher aria-label={toggle.label} checked={toggle.checked} onChange={toggle.onChange} />
+                        </div>
+                    ))}
                 </div>
             </div>
 
@@ -120,4 +99,9 @@ export const Timeline = () => {
             />
         </div>
     )
+}
+
+export const Timeline = () => {
+    const saved = useSavedFilter()
+    return saved.data ? <TimelineContent saved={saved.data} /> : <Loading />
 }

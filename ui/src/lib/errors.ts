@@ -1,6 +1,6 @@
 import { t } from 'i18next'
 
-type ErrorDetails = {
+export type ErrorDetails = {
     errorCode: string
     arguments?: Record<string, string>
 }

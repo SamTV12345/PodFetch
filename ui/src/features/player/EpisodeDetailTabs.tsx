@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SafeHtml } from '@/components/SafeHtml'
-import { cn } from '@/lib/utils'
+import { TabButtons } from '@/components/TabButtons'
 import type { components } from '../../../schema'
 import { isVideoUrl } from './media'
 import { MediaSlot } from './PlayerProvider'
@@ -26,23 +26,12 @@ export const EpisodeDetailTabs = ({ episode }: EpisodeDetailTabsProps) => {
 
     return (
         <div>
-            <div role="tablist" className="flex flex-wrap gap-2 border-b border-border mb-6 text-muted-foreground">
-                {tabs.map((name) => (
-                    <button
-                        key={name}
-                        type="button"
-                        role="tab"
-                        aria-selected={tab === name}
-                        onClick={() => setTab(name)}
-                        className={cn(
-                            'cursor-pointer inline-block px-2 py-4',
-                            tab === name && 'border-b-2 border-foreground text-foreground',
-                        )}
-                    >
-                        {t(name)}
-                    </button>
-                ))}
-            </div>
+            <TabButtons
+                className="mb-6"
+                value={tab}
+                onChange={setTab}
+                tabs={tabs.map((name) => ({ value: name, label: t(name) }))}
+            />
 
             <div className="overflow-y-auto overflow-x-hidden max-h-11/12 pr-2">
                 {tab === 'video' && (

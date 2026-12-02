@@ -26,7 +26,7 @@ export default defineConfig({
             exclude: ['src/components/ui/**', 'src/language/**', '**/*.test.*', 'src/main.tsx', 'src/vite-env.d.ts'],
             reporter: ['text-summary', 'html'],
             // A floor, not a goal: CI fails when coverage drops below it. Raise it as tests are added.
-            thresholds: { statements: 55, branches: 42, functions: 48, lines: 55 },
+            thresholds: { statements: 70, branches: 58, functions: 63, lines: 70 },
         },
     },
 })

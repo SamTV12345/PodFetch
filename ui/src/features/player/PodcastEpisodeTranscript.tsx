@@ -1,6 +1,7 @@
-import { type FC, useEffect, useMemo, useRef, useState } from 'react'
+import { type FC, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { $api } from '@/lib/http'
+import { cn } from '@/lib/utils'
 import type { components } from '../../../schema'
 import useAudioPlayer from './AudioPlayerSlice'
 import { usePlayback } from './usePlayback'
@@ -15,6 +16,21 @@ export const formatTimestamp = (ms: number) => {
     const minutes = Math.floor(totalSeconds / 60)
     const seconds = totalSeconds % 60
     return `${minutes}:${seconds.toString().padStart(2, '0')}`
+}
+
+type Segment = components['schemas']['TranscriptSegmentDto']
+
+/** The segment being spoken at `currentMs`: the last one that started, unless a later one also covers the time. */
+export const activeSegment = (segments: Segment[], currentMs: number) => {
+    let active: number | undefined
+    for (const segment of segments) {
+        if (segment.startMs != null && segment.startMs <= currentMs) {
+            if (segment.endMs == null || currentMs < segment.endMs || active === undefined) {
+                active = segment.idx
+            }
+        }
+    }
+    return active
 }
 
 export const PodcastEpisodeTranscript: FC<PodcastEpisodeTranscriptProps> = ({ podcastEpisode, className }) => {
@@ -40,24 +56,11 @@ export const PodcastEpisodeTranscript: FC<PodcastEpisodeTranscriptProps> = ({ po
         },
     )
 
-    const segments = useMemo(() => transcript.data?.segments ?? [], [transcript.data])
-    const hasTimestamps = useMemo(() => segments.some((segment) => segment.startMs != null), [segments])
+    const segments = transcript.data?.segments ?? []
+    const hasTimestamps = segments.some((segment) => segment.startMs != null)
 
-    const activeSegmentIdx = useMemo(() => {
-        if (!hasTimestamps || currentTime === undefined) {
-            return undefined
-        }
-        const currentMs = currentTime * 1000
-        let active: number | undefined
-        for (const segment of segments) {
-            if (segment.startMs != null && segment.startMs <= currentMs) {
-                if (segment.endMs == null || currentMs < segment.endMs || active === undefined) {
-                    active = segment.idx
-                }
-            }
-        }
-        return active
-    }, [segments, hasTimestamps, currentTime])
+    const activeSegmentIdx =
+        hasTimestamps && currentTime !== undefined ? activeSegment(segments, currentTime * 1000) : undefined
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: scroll whenever another segment becomes active (the ref then points at it)
     useEffect(() => {
@@ -80,6 +83,7 @@ export const PodcastEpisodeTranscript: FC<PodcastEpisodeTranscriptProps> = ({ po
                 <label className="flex items-center gap-2 mb-4 text-sm text-muted-foreground cursor-pointer select-none">
                     <input
                         type="checkbox"
+                        className="accent-primary"
                         checked={autoScroll}
                         onChange={(event) => setAutoScroll(event.target.checked)}
                     />
@@ -107,7 +111,11 @@ export const PodcastEpisodeTranscript: FC<PodcastEpisodeTranscriptProps> = ({ po
                         <li
                             key={segment.idx}
                             ref={isActive ? activeSegmentRef : undefined}
-                            className={isActive ? 'text-foreground' : 'text-foreground'}
+                            aria-current={isActive || undefined}
+                            className={cn(
+                                'rounded-sm px-1 -mx-1',
+                                isActive ? 'bg-primary/10 text-foreground' : 'text-muted-foreground',
+                            )}
                         >
                             {segment.startMs != null ? (
                                 <button

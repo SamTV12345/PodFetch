@@ -29,7 +29,7 @@ export const PlayerEpisodeInfo: FC<PlayerEpisodeInfoProps> = ({ podcastEpisode, 
                         setDetailedAudioPlayerOpen(true)
                     }}
                 >
-                    <Maximize2 size={20} className="text-background" aria-hidden="true" />
+                    <Maximize2 size={20} className="text-white" aria-hidden="true" />
                 </button>
             </div>
 

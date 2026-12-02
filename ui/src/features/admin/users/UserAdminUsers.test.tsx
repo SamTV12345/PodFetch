@@ -2,9 +2,9 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
 import { describe, expect, it } from 'vitest'
-import { API, apiGet } from '../../../test/api'
-import { server } from '../../../test/msw/server'
-import { renderWithProviders } from '../../../test/render'
+import { API, apiGet } from '../../../../test/api'
+import { server } from '../../../../test/msw/server'
+import { renderWithProviders } from '../../../../test/render'
 import { UserAdminUsers } from './UserAdminUsers'
 
 const users = [
@@ -38,6 +38,29 @@ describe('UserAdminUsers', () => {
         await waitFor(() => expect(screen.queryByRole('cell', { name: 'bob' })).not.toBeInTheDocument())
         expect(deleted).toBe('bob')
         expect(screen.getByRole('cell', { name: 'alice' })).toBeInTheDocument()
+    })
+
+    it('changes a role, and the next opening starts from the saved role', async () => {
+        let body: unknown
+        server.use(
+            apiGet('/api/v1/users', users),
+            http.put(`${API}/api/v1/users/:username/role`, async ({ request }) => {
+                body = await request.json()
+                return new HttpResponse(null, { status: 200 })
+            }),
+        )
+        renderWithProviders(<UserAdminUsers />)
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Change role for user bob' }))
+        const dialog = await screen.findByRole('dialog')
+        await userEvent.click(within(dialog).getByRole('switch'))
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Change role' }))
+
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+        expect(body).toEqual({ role: 'user', explicitConsent: true })
+
+        await userEvent.click(screen.getByRole('button', { name: 'Change role for user bob' }))
+        expect(within(await screen.findByRole('dialog')).getByRole('switch')).toBeChecked()
     })
 
     it('tells non-admins they have no access', async () => {

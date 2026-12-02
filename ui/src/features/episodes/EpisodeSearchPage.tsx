@@ -109,7 +109,7 @@ const TranscriptSearchResults = ({ query }: { query: string }) => {
                                 onClick={() => playEpisodeAt(group.episode, hit.startMs)}
                             >
                                 {hit.startMs != null && (
-                                    <span className="shrink-0 rounded px-1.5 py-0.5 text-xs tabular-nums bg-foreground text-muted-foreground">
+                                    <span className="shrink-0 rounded px-1.5 py-0.5 text-xs tabular-nums bg-muted text-muted-foreground">
                                         {formatTimestamp(hit.startMs)}
                                     </span>
                                 )}
@@ -139,10 +139,20 @@ export const EpisodeSearchPage = () => {
 
     const segmentedControl = (
         <div className="inline-flex rounded-lg border border-border mb-6 overflow-hidden">
-            <button className={modeButtonClass('metadata')} onClick={() => setMode('metadata')} type="button">
+            <button
+                className={modeButtonClass('metadata')}
+                aria-pressed={mode === 'metadata'}
+                onClick={() => setMode('metadata')}
+                type="button"
+            >
                 {t('search-in-metadata')}
             </button>
-            <button className={modeButtonClass('transcripts')} onClick={() => setMode('transcripts')} type="button">
+            <button
+                className={modeButtonClass('transcripts')}
+                aria-pressed={mode === 'transcripts'}
+                onClick={() => setMode('transcripts')}
+                type="button"
+            >
                 {t('search-in-transcripts')}
             </button>
         </div>
@@ -162,13 +172,14 @@ export const EpisodeSearchPage = () => {
                         <CustomInput
                             className="pl-10 w-full"
                             id="transcript-search-input"
+                            aria-label={t('search-in-transcripts')}
                             onChange={(v) => setTranscriptSearchText(v.target.value)}
                             placeholder={t('search-in-transcripts')}
                             type="text"
                             value={transcriptSearchText}
                         />
 
-                        <Search size={16} className="absolute left-2 text-muted-foreground" />
+                        <Search size={16} className="absolute left-2 text-muted-foreground" aria-hidden="true" />
                     </div>
 
                     <TranscriptSearchResults query={debouncedTranscriptQuery} />

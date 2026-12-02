@@ -194,14 +194,14 @@ export const routes: RouteObject[] = [
                             {
                                 path: 'mopidy',
                                 lazy: page(
-                                    () => import('@/features/profile/MopidyIntegration'),
+                                    () => import('@/features/profile/mopidy/MopidyIntegration'),
                                     (module) => module.MopidyIntegration,
                                 ),
                             },
                             {
                                 path: 'events',
                                 lazy: page(
-                                    () => import('@/features/settings/SettingsEvents'),
+                                    () => import('@/features/settings/events/SettingsEvents'),
                                     (module) => module.SettingsEvents,
                                 ),
                             },
@@ -218,7 +218,7 @@ export const routes: RouteObject[] = [
                             {
                                 path: 'users',
                                 lazy: page(
-                                    () => import('@/features/admin/UserAdminUsers'),
+                                    () => import('@/features/admin/users/UserAdminUsers'),
                                     (module) => module.UserAdminUsers,
                                 ),
                             },

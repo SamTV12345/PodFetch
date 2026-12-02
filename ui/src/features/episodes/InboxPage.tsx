@@ -1,49 +1,20 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { CustomButtonPrimary } from '@/components/CustomButtonPrimary'
 import { Heading1 } from '@/components/Heading1'
 import { InfiniteScrollSentinel } from '@/components/InfiniteScrollSentinel'
-import { $api } from '@/lib/http'
-import { getKey } from '@/lib/queryKeys'
-import { useSnackbar } from '@/lib/toast'
-import type { components } from '../../../schema'
-import { removeFromTriageList, useTriageList } from './api'
+import { useTriageList } from './api'
 import { EpisodeTriageRow } from './EpisodeTriageRow'
-
-type Item = components['schemas']['PodcastEpisodeWithHistory']
+import { useClearInbox, useTriage } from './useTriage'
 
 export const InboxPage = () => {
     const { t } = useTranslation()
-    const { enqueueSnackbar } = useSnackbar()
-    const queryClient = useQueryClient()
     const inbox = useTriageList('/api/v1/episodes/inbox')
-    const items = useMemo(() => inbox.data?.pages.flat() ?? [], [inbox.data])
+    const items = inbox.data?.pages.flat() ?? []
+    const triage = useTriage('inbox')
+    const clearInbox = useClearInbox()
     const [confirmOpen, setConfirmOpen] = useState(false)
-    const triageMutation = $api.useMutation('put', '/api/v1/episodes/{id}/triage')
-    const clearMutation = $api.useMutation('post', '/api/v1/episodes/inbox/clear')
-
-    const triage = async (item: Item, status: 'queued' | 'dismissed') => {
-        await triageMutation.mutateAsync({
-            params: { path: { id: item.podcastEpisode.id } },
-            body: { status },
-        })
-        removeFromTriageList(queryClient, '/api/v1/episodes/inbox', item.podcastEpisode.id)
-        if (status === 'queued') {
-            void queryClient.invalidateQueries({ queryKey: getKey('/api/v1/episodes/waiting-list') })
-        }
-        enqueueSnackbar(t(status === 'queued' ? 'episode-queued' : 'episode-dismissed'), {
-            variant: 'success',
-        })
-    }
-
-    const clearInbox = async () => {
-        setConfirmOpen(false)
-        await clearMutation.mutateAsync({})
-        removeFromTriageList(queryClient, '/api/v1/episodes/inbox', 'all')
-        enqueueSnackbar(t('inbox-cleared'), { variant: 'success' })
-    }
 
     return (
         <div>
@@ -65,8 +36,8 @@ export const InboxPage = () => {
                         <EpisodeTriageRow
                             key={item.podcastEpisode.id}
                             item={item}
-                            onQueue={() => triage(item, 'queued')}
-                            onDismiss={() => triage(item, 'dismissed')}
+                            onQueue={() => triage.mutate({ item, status: 'queued' })}
+                            onDismiss={() => triage.mutate({ item, status: 'dismissed' })}
                         />
                     ))}
                     <InfiniteScrollSentinel
@@ -84,7 +55,10 @@ export const InboxPage = () => {
                 bodyText={t('clear-inbox-confirm')}
                 acceptText={t('clear-inbox')}
                 rejectText={t('cancel')}
-                onAccept={clearInbox}
+                onAccept={() => {
+                    setConfirmOpen(false)
+                    clearInbox.mutate()
+                }}
             />
         </div>
     )

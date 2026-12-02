@@ -462,5 +462,7 @@
   "reload-page": "Reload page",
   "back-to-start": "Back to start",
   "invite-not-found": "This invite does not exist or has expired.",
-  "api-key-regenerate": "Generate a new API key"
+  "api-key-regenerate": "Generate a new API key",
+  "account-menu": "Account {{name}}",
+  "explain-setting": "About “{{name}}”"
 }

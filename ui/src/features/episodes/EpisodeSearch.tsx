@@ -42,13 +42,14 @@ export const EpisodeSearch: FC<EpisodeSearchProps> = ({
                 <CustomInput
                     className="pl-10 w-full"
                     id="search-input"
+                    aria-label={t('search-episodes')}
                     onChange={(v) => setSearchName(v.target.value)}
                     placeholder={t('search-episodes')}
                     type="text"
                     value={searchName}
                 />
 
-                <Search size={16} className="absolute left-2 text-muted-foreground" />
+                <Search size={16} className="absolute left-2 text-muted-foreground" aria-hidden="true" />
             </div>
 
             {

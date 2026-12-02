@@ -28,8 +28,7 @@ export const registerHandlers = (socket: Socket, queryClient: QueryClient) => {
     })
 
     socket.on('opmlError', (data) => {
-        useOpmlImport.getState().setProgress([...useOpmlImport.getState().progress, false])
-        useOpmlImport.getState().setMessages([...useOpmlImport.getState().messages, data.message])
+        useOpmlImport.getState().recordFailed(data.message)
     })
 
     socket.on('refreshedPodcast', (data) => {
@@ -90,7 +89,7 @@ export const registerHandlers = (socket: Socket, queryClient: QueryClient) => {
     })
 
     socket.on('opmlAdded', () => {
-        useOpmlImport.getState().setProgress([...useOpmlImport.getState().progress, true])
+        useOpmlImport.getState().recordAdded()
     })
 
     socket.on(

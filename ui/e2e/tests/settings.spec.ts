@@ -59,12 +59,12 @@ test('language can be switched and translates the ui', async ({ page }) => {
     await page.goto('/ui/podcasts/search')
     await expect(page.getByRole('heading', { name: 'Search episodes' })).toBeVisible()
 
-    await page.locator('.i18n-dropdown').click()
+    await page.getByRole('combobox', { name: 'Language' }).click()
     await page.getByRole('option', { name: 'Deutsch' }).click()
     await expect(page.getByRole('heading', { name: 'Episoden suchen' })).toBeVisible()
 
     // And back to English for the rest of the suite.
-    await page.locator('.i18n-dropdown').click()
+    await page.getByRole('combobox', { name: 'Language' }).click()
     await page.getByRole('option', { name: 'English' }).click()
     await expect(page.getByRole('heading', { name: 'Search episodes' })).toBeVisible()
 })

@@ -1,6 +1,6 @@
 import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox'
 import { Check } from 'lucide-react'
-import type { FC } from 'react'
+import { cn } from '@/lib/utils'
 
 type CustomCheckboxProps = {
     className?: string
@@ -8,20 +8,31 @@ type CustomCheckboxProps = {
     name?: string
     onChange?: (checked: boolean) => void
     value?: boolean
+    /** Name for screen readers when no <label htmlFor={id}> points at the checkbox. */
+    'aria-label'?: string
 }
 
-export const CustomCheckbox: FC<CustomCheckboxProps> = ({ className = '', id, name, onChange, value }) => {
-    return (
-        <BaseCheckbox.Root
-            checked={value}
-            onCheckedChange={onChange}
-            className={`align-middle bg-field data-[checked]:bg-primary h-6 w-6 rounded-sm ${className}`}
-            id={id}
-            name={name}
-        >
-            <BaseCheckbox.Indicator>
-                <Check size={18} className="text-background" />
-            </BaseCheckbox.Indicator>
-        </BaseCheckbox.Root>
-    )
-}
+export const CustomCheckbox = ({
+    className,
+    id,
+    name,
+    onChange,
+    value,
+    'aria-label': ariaLabel,
+}: CustomCheckboxProps) => (
+    <BaseCheckbox.Root
+        checked={value}
+        onCheckedChange={onChange}
+        aria-label={ariaLabel}
+        className={cn(
+            'align-middle bg-field data-[checked]:bg-primary h-6 w-6 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+            className,
+        )}
+        id={id}
+        name={name}
+    >
+        <BaseCheckbox.Indicator>
+            <Check size={18} className="text-primary-foreground" aria-hidden="true" />
+        </BaseCheckbox.Indicator>
+    </BaseCheckbox.Root>
+)

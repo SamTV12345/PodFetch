@@ -11,7 +11,7 @@ import { useCurrentUser } from '@/features/auth/useCurrentUser'
 import { $api } from '@/lib/http'
 import { getKey } from '@/lib/queryKeys'
 import type { components } from '../../../schema'
-import { ProfileCastDevices } from './ProfileCastDevices'
+import { ProfileCastDevices } from './cast/ProfileCastDevices'
 import { SyncGroupsSection } from './sync-groups/SyncGroupsSection'
 
 type User = components['schemas']['UserWithApiKey']

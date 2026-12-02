@@ -4,8 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { Heading2 } from '@/components/Heading2'
 import { IconButton } from '@/components/IconButton'
 import { SafeHtml } from '@/components/SafeHtml'
+import { TabButtons } from '@/components/TabButtons'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { PodcastEpisodeChapterTable } from '@/features/player/PodcastEpisodeChapterTable'
+import { downloadFile } from '@/lib/download'
 import { $api } from '@/lib/http'
 import type { components } from '../../../schema'
 
@@ -30,17 +32,6 @@ export const PodcastInfoModal: FC<PodcastInfoModalProps> = ({ open, onOpenChange
     const { t } = useTranslation()
     const [selectedTab, setSelectedTab] = useState<'description' | 'chapters'>('description')
     const deleteEpisodeDownloadMutation = $api.useMutation('delete', '/api/v1/episodes/{id}/download')
-
-    const download = (url: string, filename: string) => {
-        const element = document.createElement('a')
-        element.setAttribute('href', url)
-        element.setAttribute('download', filename)
-        element.setAttribute('target', '_blank')
-        element.style.display = 'none'
-        document.body.appendChild(element)
-        element.click()
-        document.body.removeChild(element)
-    }
 
     const deleteEpisodeDownloadOnServer = (episodeId: string) => {
         deleteEpisodeDownloadMutation
@@ -81,7 +72,7 @@ export const PodcastInfoModal: FC<PodcastInfoModalProps> = ({ open, onOpenChange
                             if (episode) {
                                 const extension = inferExtension(episode.local_url || episode.url)
                                 const downloadUrl = episode.status ? episode.local_url : episode.url
-                                download(downloadUrl, `${episode.name}.${extension}`)
+                                downloadFile(downloadUrl, `${episode.name}.${extension}`)
                             }
                         }}
                     >
@@ -97,29 +88,15 @@ export const PodcastInfoModal: FC<PodcastInfoModalProps> = ({ open, onOpenChange
                         </IconButton>
                     )}
                 </div>
-                <div
-                    role="tablist"
-                    className="flex flex-wrap gap-2 border-b border-border mb-4 text-muted-foreground shrink-0"
-                >
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={selectedTab === 'description'}
-                        onClick={() => setSelectedTab('description')}
-                        className={`cursor-pointer inline-block px-2 py-4 ${selectedTab === 'description' ? 'border-b-2 border-foreground text-foreground' : ''}`}
-                    >
-                        {t('description')}
-                    </button>
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={selectedTab === 'chapters'}
-                        onClick={() => setSelectedTab('chapters')}
-                        className={`cursor-pointer inline-block px-2 py-4 ${selectedTab === 'chapters' ? 'border-b-2 border-foreground text-foreground' : ''}`}
-                    >
-                        {t('chapters')}
-                    </button>
-                </div>
+                <TabButtons
+                    className="mb-4 shrink-0"
+                    value={selectedTab}
+                    onChange={setSelectedTab}
+                    tabs={[
+                        { value: 'description', label: t('description') },
+                        { value: 'chapters', label: t('chapters') },
+                    ]}
+                />
                 {episode && (
                     <div className="flex-1 min-h-0 overflow-y-auto pr-1">
                         {selectedTab === 'description' ? (
