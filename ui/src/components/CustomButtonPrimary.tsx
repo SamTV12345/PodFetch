@@ -20,7 +20,7 @@ export const CustomButtonPrimary = ({
         disabled={disabled || loading}
         aria-busy={loading || undefined}
         className={cn(
-            'inline-flex items-center gap-2 bg-foreground hover:bg-foreground/85 leading-none px-4 py-3 rounded-lg shadow-raised hover:shadow-lifted text-left text-sm text-background transition disabled:opacity-50 disabled:shadow-none disabled:hover:bg-foreground',
+            'inline-flex h-10 items-center gap-2 bg-primary hover:bg-primary/90 px-4 rounded-lg text-left text-sm font-semibold text-primary-foreground transition-colors disabled:opacity-50 disabled:hover:bg-primary',
             className,
         )}
         {...props}

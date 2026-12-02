@@ -22,7 +22,7 @@ export const CustomInput = ({ loading, className, type = 'text', value, ...props
             type={type}
             value={value ?? ''}
             className={cn(
-                'bg-field border border-input px-4 py-2 rounded-lg text-sm text-foreground placeholder:text-subtle-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
+                'h-10 bg-field border border-input px-3 rounded-lg text-sm text-foreground placeholder:text-subtle-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
                 className,
             )}
             {...props}

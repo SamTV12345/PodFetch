@@ -6,7 +6,7 @@ export const OIDCButton = () => {
 
     return (
         <CustomButtonPrimary
-            className="text-center w-full"
+            className="justify-center w-full"
             onClick={() => {
                 window.location.href = '../'
             }}

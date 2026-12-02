@@ -71,7 +71,7 @@ export const CustomSelect: FC<CustomSelectProps> = ({
                 // default `dark:bg-input/30` fill, which gave the trigger a
                 // gray wash in dark mode and made it blend into the surface.
                 className={cn(
-                    'flex items-center border border-border bg-transparent dark:bg-transparent pl-6 pr-2 py-2 rounded-full text-sm text-foreground',
+                    'flex h-10 items-center border border-input bg-card dark:bg-card pl-3 pr-2 rounded-lg text-sm text-foreground',
                     className,
                 )}
             >
