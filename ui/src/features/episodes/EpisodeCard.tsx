@@ -1,7 +1,6 @@
 import { CirclePlay } from 'lucide-react'
 import { type FC, useMemo } from 'react'
-import useAudioPlayer from '@/features/player/AudioPlayerSlice'
-import { startAudioPlayer } from '@/features/player/audioPlayer'
+import { usePlayback } from '@/features/player/usePlayback'
 import type { components } from '../../../schema'
 
 type EpisodeCardProps = {
@@ -11,8 +10,7 @@ type EpisodeCardProps = {
 }
 
 export const EpisodeCard: FC<EpisodeCardProps> = ({ podcast, podcastEpisode, podcastHistory }) => {
-    const setCurrentEpisodeIndex = useAudioPlayer((state) => state.setCurrentPodcastEpisode)
-    const setCurrentEpisodes = useAudioPlayer((state) => state.setQueue)
+    const { playEpisode } = usePlayback()
     const playPercentage = useMemo(() => {
         return podcastHistory?.total ? ((podcastHistory.position ?? 0) * 100) / podcastHistory.total : 0
     }, [podcastHistory])
@@ -25,16 +23,7 @@ export const EpisodeCard: FC<EpisodeCardProps> = ({ podcast, podcastEpisode, pod
             onClick={async (e) => {
                 // Prevent icon click from triggering info modal
                 e.stopPropagation()
-                setCurrentEpisodes([
-                    {
-                        podcastEpisode,
-                        podcastHistoryItem: podcastHistory,
-                    },
-                ])
-                setCurrentEpisodeIndex(0)
-                if (playPercentage < 98 && podcastEpisode.total_time > 0) {
-                    await startAudioPlayer(podcastEpisode.local_url, podcastHistory?.position ?? 0)
-                }
+                await playEpisode({ podcastEpisode, podcastHistoryItem: podcastHistory })
             }}
         >
             {/* Thumbnail */}

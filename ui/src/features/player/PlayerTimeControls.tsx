@@ -3,8 +3,8 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import useAudioPlayer from './AudioPlayerSlice'
-import { getAudioPlayer } from './audioPlayer'
 import { SKIPPED_TIME } from './constants'
+import { useMediaElement } from './PlayerProvider'
 import { nextSpeed } from './playerTime'
 import { usePlayerControls } from './usePlayerControls'
 
@@ -42,15 +42,13 @@ const SkipTimeIcon = ({ forward }: { forward: boolean }) => {
 export const PlayerTimeControls = () => {
     const { t } = useTranslation()
     const controls = usePlayerControls()
+    const media = useMediaElement()
     const speed = useAudioPlayer((state) => state.playBackRate)
     const setPlaybackRate = useAudioPlayer((state) => state.setPlayBackRate)
 
     const changeSpeed = () => {
         const next = nextSpeed(speed)
-        const media = getAudioPlayer()
-        if (media) {
-            media.playbackRate = next
-        }
+        media.playbackRate = next
         setPlaybackRate(next)
     }
 

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { $api } from '@/lib/http'
 import type { components } from '../../../schema'
 import useAudioPlayer from './AudioPlayerSlice'
-import { startAudioPlayer } from './audioPlayer'
+import { usePlayback } from './usePlayback'
 
 type PodcastEpisodeTranscriptProps = {
     podcastEpisode: components['schemas']['PodcastEpisodeDto']
@@ -19,6 +19,7 @@ export const formatTimestamp = (ms: number) => {
 
 export const PodcastEpisodeTranscript: FC<PodcastEpisodeTranscriptProps> = ({ podcastEpisode, className }) => {
     const { t } = useTranslation()
+    const { playEpisode } = usePlayback()
     const [autoScroll, setAutoScroll] = useState(true)
     const currentTime = useAudioPlayer((state) => state.metadata?.currentTime)
     const activeSegmentRef = useRef<HTMLLIElement | null>(null)
@@ -116,7 +117,10 @@ export const PodcastEpisodeTranscript: FC<PodcastEpisodeTranscriptProps> = ({ po
                                         if (segment.startMs == null) {
                                             return
                                         }
-                                        await startAudioPlayer(podcastEpisode.local_url, segment.startMs / 1000)
+                                        await playEpisode(
+                                            { podcastEpisode, podcastHistoryItem: null },
+                                            { seconds: segment.startMs / 1000 },
+                                        )
                                     }}
                                 >
                                     {content}

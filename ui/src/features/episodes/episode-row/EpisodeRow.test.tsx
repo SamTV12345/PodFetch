@@ -41,7 +41,7 @@ describe('EpisodeRow', () => {
         await waitFor(() => expect(logged).toEqual([{ podcastEpisodeId: 'b', time: 300 }]))
 
         await userEvent.click(screen.getByRole('button', { name: 'Play' }))
-        expect(useAudioPlayer.getState().queue).toBe(list)
-        expect(useAudioPlayer.getState().currentPodcastEpisodeIndex).toBe(1)
+        expect(useAudioPlayer.getState().queue).toEqual(['a', 'b'])
+        expect(useAudioPlayer.getState().currentIndex).toBe(1)
     })
 })

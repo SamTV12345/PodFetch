@@ -82,11 +82,6 @@ export default defineConfig(({ command }) => ({
             '@': path.resolve(__dirname, './src'),
         },
     },
-    build: {
-        // Default 500 kB is conservative for an SPA with ~30 routes. Our
-        // entry chunk is ~528 kB / 165 kB gzipped which is healthy.
-        chunkSizeWarningLimit: 700,
-    },
     server: {
         host: '0.0.0.0',
         proxy: {

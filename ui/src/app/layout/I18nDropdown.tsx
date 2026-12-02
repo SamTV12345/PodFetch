@@ -1,11 +1,10 @@
 import { Languages } from 'lucide-react'
-import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { CustomSelect } from '@/components/CustomSelect'
-import i18n from '@/language/i18n'
 
 const languageOptions = [
     { value: 'da', label: 'Dansk' },
-    { value: 'de-DE', label: 'Deutsch' },
+    { value: 'de', label: 'Deutsch' },
     { value: 'en', label: 'English' },
     { value: 'fr', label: 'Français' },
     { value: 'pl', label: 'Polski' },
@@ -14,19 +13,17 @@ const languageOptions = [
 ]
 
 export const LanguageDropdown = () => {
-    const [language, setLanguage] = useState<string>(i18n.language)
+    const { i18n } = useTranslation()
 
     /* Responsiveness handled via stylesheet */
     return (
         <CustomSelect
             className="i18n-dropdown"
-            icon={<Languages size={16} />}
-            onChange={(v) => {
-                setLanguage(v)
-                i18n.changeLanguage(v)
-            }}
+            icon={<Languages size={16} aria-hidden="true" />}
+            aria-label="Language"
+            onChange={(language) => void i18n.changeLanguage(language)}
             options={languageOptions}
-            value={language}
+            value={i18n.resolvedLanguage ?? 'en'}
         />
     )
 }

@@ -2,6 +2,8 @@ allowBuilds:
     "@parcel/watcher": false
     esbuild: true
     msw: false
+# Like pnpm 11's default (and CI): no package versions younger than a day.
+minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
     - js-yaml@4.3.1
 onlyBuiltDependencies:

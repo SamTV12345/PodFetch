@@ -1,5 +1,5 @@
 import { type InfiniteData, type QueryClient, useInfiniteQuery } from '@tanstack/react-query'
-import useAudioPlayer from '@/features/player/AudioPlayerSlice'
+import { queuedEpisodeKey } from '@/features/player/queue'
 import { client } from '@/lib/http'
 import { getKey, INFINITE } from '@/lib/queryKeys'
 import type { components } from '../../../schema'
@@ -126,7 +126,9 @@ export const updateEpisode = (
     update: (episode: EpisodeWithHistory) => EpisodeWithHistory,
 ) => {
     updateCachedEpisode(queryClient, episodeId, update)
-    useAudioPlayer.getState().patchQueuedEpisode(episodeId, update)
+    queryClient.setQueryData<EpisodeWithHistory>(queuedEpisodeKey(episodeId), (queued) =>
+        queued ? update(queued) : queued,
+    )
 }
 
 /** Merges fields of the episode itself (download status, urls, favored, …). */

@@ -31,10 +31,13 @@ jobs:
         run: pnpm run lint
       - name: Test frontend
         working-directory: ui
-        run: pnpm run test
+        run: pnpm run test:coverage
       - name: Run tsc
         working-directory: ui
         run: pnpm run tsc:check
       - name: Build project
         working-directory: ui
         run: pnpm run build
+      - name: Check bundle size
+        working-directory: ui
+        run: pnpm run size

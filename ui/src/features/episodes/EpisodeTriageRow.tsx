@@ -3,8 +3,7 @@ import { type FC, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconButton } from '@/components/IconButton'
 import { SafeHtml } from '@/components/SafeHtml'
-import useAudioPlayer from '@/features/player/AudioPlayerSlice'
-import { startAudioPlayer } from '@/features/player/audioPlayer'
+import { usePlayback } from '@/features/player/usePlayback'
 import { formatTime } from '@/lib/time'
 import type { components } from '../../../schema'
 
@@ -24,18 +23,15 @@ export const EpisodeTriageRow: FC<EpisodeTriageRowProps> = ({ item, onQueue, onD
     const { t } = useTranslation()
     const episode = item.podcastEpisode
     const history = item.podcastHistoryItem
-    const setCurrentEpisodeIndex = useAudioPlayer((state) => state.setCurrentPodcastEpisode)
-    const setCurrentEpisodes = useAudioPlayer((state) => state.setQueue)
+    const { playEpisode } = usePlayback()
 
     const playPercentage = useMemo(() => {
         return history?.total ? ((history.position ?? 0) * 100) / history.total : 0
     }, [history])
 
     const play = async () => {
-        setCurrentEpisodes([{ podcastEpisode: episode, podcastHistoryItem: history }])
-        setCurrentEpisodeIndex(0)
-        const startPosition = playPercentage < 98 ? (history?.position ?? 0) : 0
-        await startAudioPlayer(episode.local_url, startPosition)
+        // Finished episodes start over right away: triage is about listening, not asking.
+        await playEpisode(item, 'resume-or-restart')
     }
 
     return (

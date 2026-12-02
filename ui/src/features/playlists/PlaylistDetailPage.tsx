@@ -6,8 +6,7 @@ import { CustomButtonSecondary } from '@/components/CustomButtonSecondary'
 import { Heading2 } from '@/components/Heading2'
 import type { EpisodeDto } from '@/features/episodes/api'
 import { EpisodeRow } from '@/features/episodes/episode-row/EpisodeRow'
-import { PodcastEpisodeAlreadyPlayed } from '@/features/player/PodcastEpisodeAlreadyPlayed'
-import { playFromList } from '@/features/player/playback'
+import { usePlayback } from '@/features/player/usePlayback'
 import { PodcastInfoModal } from '@/features/podcasts/PodcastInfoModal'
 import { useRequiredParam } from '@/hooks/useRequiredParam'
 import { $api } from '@/lib/http'
@@ -16,6 +15,7 @@ import { $api } from '@/lib/http'
 export const PlaylistDetailPage = () => {
     const { t } = useTranslation()
     const playlistId = useRequiredParam('id')
+    const { playList } = usePlayback()
     const [infoEpisode, setInfoEpisode] = useState<EpisodeDto>()
     const playlist = $api.useQuery('get', '/api/v1/playlist/{playlist_id}', {
         params: { path: { playlist_id: playlistId } },
@@ -34,20 +34,16 @@ export const PlaylistDetailPage = () => {
                 onOpenChange={(open) => !open && setInfoEpisode(undefined)}
                 episode={infoEpisode}
             />
-            <PodcastEpisodeAlreadyPlayed />
 
             <div className="mb-6 rounded-xl border ui-border p-4">
                 <Heading2 className="mb-2">{playlist.name}</Heading2>
                 <div className="text-sm ui-text-muted">{t('item_other', { count: items.length })}</div>
                 <div className="mt-4 flex flex-wrap items-center gap-2">
-                    <CustomButtonPrimary onClick={() => playFromList(items, 0)} disabled={items.length === 0}>
+                    <CustomButtonPrimary onClick={() => playList(items, 0)} disabled={items.length === 0}>
                         <Play size={16} fill="currentColor" className="mr-1" aria-hidden="true" />
                         {t('play-all')}
                     </CustomButtonPrimary>
-                    <CustomButtonSecondary
-                        onClick={() => playFromList(items, 0, { fromStart: true })}
-                        disabled={items.length === 0}
-                    >
+                    <CustomButtonSecondary onClick={() => playList(items, 0, 'start')} disabled={items.length === 0}>
                         {t('restart')}
                     </CustomButtonSecondary>
                 </div>
@@ -61,7 +57,7 @@ export const PlaylistDetailPage = () => {
                     <button
                         type="button"
                         className="absolute right-0 top-0 text-xs ui-text-accent hover:ui-text-accent-hover"
-                        onClick={() => playFromList(items, index)}
+                        onClick={() => playList(items, index)}
                     >
                         {t('play-from-here')}
                     </button>

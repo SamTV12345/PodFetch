@@ -15,7 +15,7 @@ import {
 } from '@/features/auth/oidc'
 import { getConfigFromHtmlFile } from '@/lib/config'
 import { $api } from '@/lib/http'
-import { queryClient } from './socket'
+import { queryClient } from './queryClient'
 
 const BASE_URL = import.meta.env.BASE_URL
 const loginUrl = `${window.location.origin}${BASE_URL}login`

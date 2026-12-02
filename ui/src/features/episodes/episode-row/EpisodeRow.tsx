@@ -1,9 +1,10 @@
 import { Check, CirclePlay, CloudDownload, Heart } from 'lucide-react'
-import type { FC } from 'react'
+import { type FC, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconButton } from '@/components/IconButton'
 import { SafeHtml } from '@/components/SafeHtml'
-import { PLAYED_THRESHOLD, playedFraction, playFromList } from '@/features/player/playback'
+import { PLAYED_THRESHOLD, playedFraction } from '@/features/player/playback'
+import { usePlayback } from '@/features/player/usePlayback'
 import { getConfigFromHtmlFile } from '@/lib/config'
 import { formatTime } from '@/lib/time'
 import { cn } from '@/lib/utils'
@@ -23,19 +24,30 @@ type EpisodeRowProps = {
     list: EpisodeWithHistory[]
     index: number
     onShowInfo?: (episode: EpisodeDto) => void
+    /** The episode a link pointed to: scrolled into view. */
+    highlighted?: boolean
 }
 
 /** One episode in a list: cover, date, progress, actions, title, description and play. */
-export const EpisodeRow: FC<EpisodeRowProps> = ({ episode, list, index, onShowInfo }) => {
+export const EpisodeRow: FC<EpisodeRowProps> = ({ episode, list, index, onShowInfo, highlighted = false }) => {
     const { t } = useTranslation()
     const { downloadToServer, markAsPlayed, toggleFavorite } = useEpisodeActions(episode)
+    const { playList } = usePlayback()
     const { podcastEpisode, podcastHistoryItem } = episode
     const played = playedFraction(podcastEpisode, podcastHistoryItem)
     const finished = podcastEpisode.total_time > 0 && played >= PLAYED_THRESHOLD
     const showInfo = () => onShowInfo?.(podcastEpisode)
+    const rowRef = useRef<HTMLDivElement>(null)
+
+    useEffect(() => {
+        if (highlighted) {
+            rowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }
+    }, [highlighted])
 
     return (
         <div
+            ref={rowRef}
             id={`episode_${podcastEpisode.id}`}
             className="
                 grid grid-cols-[1fr_auto] grid-rows-[auto_auto_auto] xs:grid-cols-[auto_1fr_auto]
@@ -130,7 +142,7 @@ export const EpisodeRow: FC<EpisodeRowProps> = ({ episode, list, index, onShowIn
                     'self-center ui-text hover:ui-text-hover active:scale-90',
                     finished && 'ui-text-muted',
                 )}
-                onClick={() => playFromList(list, index)}
+                onClick={() => void playList(list, index)}
             >
                 <CirclePlay size={48} strokeWidth={1.5} aria-hidden="true" />
             </IconButton>

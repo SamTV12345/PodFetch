@@ -448,5 +448,14 @@
   "nfo-format-tvshow": "Jellyfin-Serie",
   "nfo-format-album": "Musikalbum",
   "color": "Farbe",
-  "playlist-deleted": "Playlist gelöscht"
+  "playlist-deleted": "Playlist gelöscht",
+  "error-page-title": "Etwas ist schiefgelaufen",
+  "error-page-description": "Dieser Teil von PodFetch konnte nicht angezeigt werden. Neu laden hilft meistens; wenn es wieder passiert, melde es bitte mit den Details unten.",
+  "error-page-outdated-title": "PodFetch wurde aktualisiert",
+  "error-page-outdated-description": "Eine neue Version ist verfügbar. Lade die Seite neu, um weiterzumachen.",
+  "error-page-details": "Details",
+  "reload-page": "Seite neu laden",
+  "back-to-start": "Zur Startseite",
+  "invite-not-found": "Diese Einladung gibt es nicht oder sie ist abgelaufen.",
+  "api-key-regenerate": "Neuen API-Schlüssel erzeugen"
 }

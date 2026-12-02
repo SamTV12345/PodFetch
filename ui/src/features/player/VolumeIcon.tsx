@@ -2,7 +2,7 @@ import { Volume, Volume1, Volume2, VolumeX } from 'lucide-react'
 import { type FC, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconButton } from '@/components/IconButton'
-import { getAudioPlayer } from './audioPlayer'
+import { useMediaElement } from './PlayerProvider'
 
 interface VolumeProps {
     max: number
@@ -14,12 +14,11 @@ const ICON_SIZE = 22
 /** Mute toggle whose icon shows the current volume. */
 export const VolumeIcon: FC<VolumeProps> = ({ max, volume }) => {
     const { t } = useTranslation()
+    const media = useMediaElement()
     const [muted, setMuted] = useState(false)
 
     const toggleMuted = () => {
-        const audioPlayer = getAudioPlayer()
-        if (!audioPlayer) return
-        audioPlayer.muted = !muted
+        media.muted = !muted
         setMuted(!muted)
     }
 

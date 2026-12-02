@@ -1,10 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { updateEpisode, withPosition } from '@/features/episodes/api'
 import useAudioPlayer from './AudioPlayerSlice'
-import { getAudioPlayer } from './audioPlayer'
-import { playFromList } from './playback'
+import { useMediaElement } from './PlayerProvider'
 import { clampPosition, knownDuration } from './playerTime'
 import { useCastRemote } from './useCastRemote'
+import { usePlayback } from './usePlayback'
 import { usePlaybackLogger } from './usePlaybackLogger'
 
 export type PlaybackPosition = { currentTime: number; duration: number; percentage: number }
@@ -17,13 +17,15 @@ export const usePlayerControls = () => {
     const cast = useCastRemote()
     const queryClient = useQueryClient()
     const logPosition = usePlaybackLogger()
+    const media = useMediaElement()
+    const { playQueued } = usePlayback()
     const queue = useAudioPlayer((state) => state.queue)
-    const index = useAudioPlayer((state) => state.currentPodcastEpisodeIndex)
+    const index = useAudioPlayer((state) => state.currentIndex)
     const localPosition = useAudioPlayer((state) => state.metadata)
     const localPlaying = useAudioPlayer((state) => state.isPlaying)
     const setCurrentTime = useAudioPlayer((state) => state.setCurrentTimeUpdate)
 
-    const episodeId = index === undefined ? undefined : queue[index]?.podcastEpisode.episode_id
+    const episodeId = index === undefined ? undefined : queue[index]
     const isPlaying = cast.isCasting ? cast.state === 'playing' || cast.state === 'buffering' : localPlaying
     const position: PlaybackPosition | undefined =
         cast.isCasting && cast.durationSecs > 0
@@ -48,9 +50,7 @@ export const usePlayerControls = () => {
             void cast.resume()
             return
         }
-        void getAudioPlayer()
-            ?.play()
-            .catch(() => {})
+        void media.play().catch(() => {})
     }
 
     const pause = () => {
@@ -58,8 +58,7 @@ export const usePlayerControls = () => {
             void cast.pause()
             return
         }
-        const media = getAudioPlayer()
-        if (media && !media.paused) {
+        if (!media.paused) {
             savePosition(media.currentTime)
             media.pause()
         }
@@ -70,17 +69,13 @@ export const usePlayerControls = () => {
             void cast.seek(Math.floor(clampPosition(seconds, cast.durationSecs)))
             return
         }
-        const media = getAudioPlayer()
-        if (!media) {
-            return
-        }
         const target = clampPosition(seconds, knownDuration(media.duration, localPosition?.duration ?? 0))
         media.currentTime = target
         setCurrentTime(target)
         savePosition(target)
     }
 
-    const currentTime = () => (cast.isCasting ? cast.positionSecs : (getAudioPlayer()?.currentTime ?? 0))
+    const currentTime = () => (cast.isCasting ? cast.positionSecs : media.currentTime)
     const hasPrevious = index !== undefined && index > 0
     const hasNext = index !== undefined && index < queue.length - 1
 
@@ -90,7 +85,7 @@ export const usePlayerControls = () => {
         play,
         pause,
         togglePlay: () => {
-            const playing = cast.isCasting ? isPlaying : getAudioPlayer()?.paused === false
+            const playing = cast.isCasting ? isPlaying : !media.paused
             if (playing) {
                 pause()
             } else {
@@ -102,10 +97,10 @@ export const usePlayerControls = () => {
         hasPrevious,
         hasNext,
         playPrevious: () => {
-            if (hasPrevious) void playFromList(queue, index - 1)
+            if (hasPrevious) void playQueued(queue, index - 1, 'resume-or-restart')
         },
         playNext: () => {
-            if (hasNext) void playFromList(queue, index + 1)
+            if (hasNext) void playQueued(queue, index + 1, 'resume-or-restart')
         },
     }
 }

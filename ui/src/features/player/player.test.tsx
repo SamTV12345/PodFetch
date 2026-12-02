@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -10,6 +10,7 @@ import useAudioPlayer from './AudioPlayerSlice'
 import { MediaEngine } from './MediaEngine'
 import { PlayerProgressBar } from './PlayerProgressBar'
 import { PlayerTimeControls } from './PlayerTimeControls'
+import { cacheQueue } from './queue'
 
 const first = anEpisode({ episode_id: 'e1', name: 'First', total_time: 600, local_url: 'http://localhost/e1.mp3' })
 const second = anEpisode({ episode_id: 'e2', name: 'Second', total_time: 900, local_url: 'http://localhost/e2.mp3' })
@@ -46,15 +47,14 @@ const setup = ({ playing = false } = {}) => {
         }),
     )
     useAudioPlayer.setState({
-        queue: [first, second],
-        currentPodcastEpisodeIndex: 0,
-        loadedPodcastEpisode: { ...first, chapters: [] },
+        queue: ['e1', 'e2'],
+        currentIndex: 0,
         metadata: { currentTime: 0, duration: 600, percentage: 0 },
         volume: 100,
         isPlaying: false,
     })
     // The drawer and the detailed player both show controls; the engine exists once.
-    renderWithProviders(
+    const { queryClient } = renderWithProviders(
         <>
             <MediaEngine />
             <PlayerTimeControls />
@@ -62,6 +62,7 @@ const setup = ({ playing = false } = {}) => {
             <PlayerProgressBar />
         </>,
     )
+    act(() => cacheQueue(queryClient, [first, second]))
     const media = document.getElementById('audio-player') as HTMLMediaElement
     fakePlayback(media)
     if (playing) {
@@ -108,7 +109,7 @@ describe('player', () => {
 
         await userEvent.click(screen.getAllByRole('button', { name: 'Next episode' })[0] as HTMLElement)
 
-        expect(useAudioPlayer.getState().currentPodcastEpisodeIndex).toBe(1)
+        expect(useAudioPlayer.getState().currentIndex).toBe(1)
         expect(media.src).toBe('http://localhost/e2.mp3')
     })
 

@@ -3,8 +3,9 @@ import { useEffect, useEffectEvent } from 'react'
 import { $api } from '@/lib/http'
 import useAudioPlayer from './AudioPlayerSlice'
 import { applyVolume, resumeAmplifier } from './amplifier'
-import { getAudioPlayer } from './audioPlayer'
+import { useMediaElement } from './PlayerProvider'
 import { knownDuration } from './playerTime'
+import { useCurrentEpisode } from './queue'
 import { usePlaybackLogger } from './usePlaybackLogger'
 
 /**
@@ -14,15 +15,13 @@ import { usePlaybackLogger } from './usePlaybackLogger'
 export const useMediaElementSync = () => {
     const queryClient = useQueryClient()
     const logPosition = usePlaybackLogger()
-    const episode = useAudioPlayer((state) => state.loadedPodcastEpisode)?.podcastEpisode
+    const media = useMediaElement()
+    const episode = useCurrentEpisode()?.podcastEpisode
     const volume = useAudioPlayer((state) => state.volume)
 
     useEffect(() => {
-        const media = getAudioPlayer()
-        if (media) {
-            applyVolume(media, volume)
-        }
-    }, [volume])
+        applyVolume(media, volume)
+    }, [media, volume])
 
     const publishMetadata = useEffectEvent((media: HTMLMediaElement, duration?: number) => {
         const total = duration ?? knownDuration(media.duration, episode?.total_time ?? 0)
@@ -55,10 +54,6 @@ export const useMediaElementSync = () => {
     })
 
     useEffect(() => {
-        const media = getAudioPlayer()
-        if (!media) {
-            return
-        }
         const { setPlaying, setCurrentTimeUpdate } = useAudioPlayer.getState()
         const listeners: Record<string, () => void> = {
             play: () => resumeAmplifier(media),
@@ -82,14 +77,11 @@ export const useMediaElementSync = () => {
                 media.removeEventListener(event, listener)
             }
         }
-    }, [])
+    }, [media])
 
     // The feed's duration stands in until the element knows the real one.
     const fallbackDuration = episode?.total_time ?? 0
     useEffect(() => {
-        const media = getAudioPlayer()
-        if (media) {
-            publishMetadata(media, knownDuration(media.duration, fallbackDuration))
-        }
-    }, [fallbackDuration])
+        publishMetadata(media, knownDuration(media.duration, fallbackDuration))
+    }, [media, fallbackDuration])
 }

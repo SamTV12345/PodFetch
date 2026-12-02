@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { CheckCheck, RotateCcw } from 'lucide-react'
-import { type FC, useEffect, useState } from 'react'
+import { type FC, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { CustomButtonSecondary } from '@/components/CustomButtonSecondary'
@@ -33,15 +33,6 @@ export const PodcastEpisodeList: FC<PodcastEpisodeListProps> = ({ podcast, onlyU
 
     const episodesQuery = usePodcastEpisodes(podcast.id, onlyUnplayed)
     const episodes = episodesQuery.data?.pages.flat() ?? []
-
-    const linkedEpisodeLoaded = episodes.some((episode) => episode.podcastEpisode.id === linkedEpisodeId)
-    useEffect(() => {
-        if (linkedEpisodeId && linkedEpisodeLoaded) {
-            document
-                .getElementById(`episode_${linkedEpisodeId}`)
-                ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        }
-    }, [linkedEpisodeId, linkedEpisodeLoaded])
 
     const markAll = async (played: boolean) => {
         setMarkAllAs(undefined)
@@ -104,6 +95,7 @@ export const PodcastEpisodeList: FC<PodcastEpisodeListProps> = ({ podcast, onlyU
                     list={episodes}
                     index={index}
                     onShowInfo={setInfoEpisode}
+                    highlighted={episode.podcastEpisode.id === linkedEpisodeId}
                 />
             ))}
             <InfiniteScrollSentinel

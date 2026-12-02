@@ -453,5 +453,14 @@
   "nfo-format-tvshow": "Jellyfin TV show",
   "nfo-format-album": "Music album",
   "color": "Color",
-  "playlist-deleted": "Playlist deleted"
+  "playlist-deleted": "Playlist deleted",
+  "error-page-title": "Something went wrong",
+  "error-page-description": "This part of PodFetch could not be shown. Reloading usually helps; if it keeps happening, please report it with the details below.",
+  "error-page-outdated-title": "PodFetch was updated",
+  "error-page-outdated-description": "A new version is available. Reload the page to continue.",
+  "error-page-details": "Details",
+  "reload-page": "Reload page",
+  "back-to-start": "Back to start",
+  "invite-not-found": "This invite does not exist or has expired.",
+  "api-key-regenerate": "Generate a new API key"
 }

@@ -1,6 +1,7 @@
-import { QueryClient } from '@tanstack/react-query'
+import { type QueryClient, useQueryClient } from '@tanstack/react-query'
 import { t } from 'i18next'
-import io, { type Socket } from 'socket.io-client'
+import { useEffect } from 'react'
+import type { Socket } from 'socket.io-client'
 import { patchEpisode, updateEpisode } from '@/features/episodes/api'
 import useCast from '@/features/player/CastSlice'
 import { addCachedPodcast } from '@/features/podcasts/api'
@@ -9,24 +10,8 @@ import { decodeHTMLEntities } from '@/lib/decodeHtml'
 import { enqueueSnackbar } from '@/lib/toast'
 import type { components } from '../../schema'
 
-const queryClient = new QueryClient({
-    defaultOptions: {
-        queries: {
-            retry: false,
-        },
-    },
-})
-let socket: Socket | null = null
-
-export function connectSocket(apiKey: string) {
-    if (socket) {
-        return
-    }
-
-    socket = io('/main', {
-        query: { apiKey },
-    })
-
+/** Keeps the caches and stores in step with what the server announces. */
+export const registerHandlers = (socket: Socket, queryClient: QueryClient) => {
     socket.on('offlineAvailable', (data: { podcast_episode: components['schemas']['PodcastEpisodeDto'] }) => {
         if (!data) {
             return
@@ -142,4 +127,28 @@ export function connectSocket(apiKey: string) {
     )
 }
 
-export { queryClient }
+/**
+ * The server's live events (downloads, new podcasts, cast status, ...) for
+ * the signed-in user. Connects while mounted with an API key.
+ */
+export const useServerEvents = (apiKey: string | undefined) => {
+    const queryClient = useQueryClient()
+
+    useEffect(() => {
+        if (apiKey === undefined) {
+            return
+        }
+        let socket: Socket | undefined
+        let disposed = false
+        // socket.io is only needed once signed in: keep it out of the first load.
+        void import('socket.io-client').then(({ io }) => {
+            if (disposed) return
+            socket = io('/main', { query: { apiKey } })
+            registerHandlers(socket, queryClient)
+        })
+        return () => {
+            disposed = true
+            socket?.disconnect()
+        }
+    }, [apiKey, queryClient])
+}
