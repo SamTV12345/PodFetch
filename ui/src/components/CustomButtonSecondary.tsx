@@ -5,7 +5,7 @@ export const CustomButtonSecondary = ({ className, type = 'button', ...props }: 
     <button
         type={type}
         className={cn(
-            'inline-flex items-center justify-center gap-2 border border-foreground leading-none px-4 py-3 rounded-lg shadow-raised hover:shadow-lifted text-left text-sm text-foreground transition-shadow disabled:opacity-50 disabled:shadow-none',
+            'inline-flex h-10 items-center justify-center gap-2 border border-input bg-card hover:bg-accent px-4 rounded-lg text-left text-sm text-foreground transition-colors disabled:opacity-50 disabled:hover:bg-card',
             className,
         )}
         {...props}

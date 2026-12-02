@@ -94,9 +94,9 @@
   --color-field: var(--field);
   --color-subtle-foreground: var(--subtle-foreground);
   --color-success: var(--success);
-  --shadow-raised: 0 4px 16px rgb(0 0 0 / var(--shadow-opacity));
-  --shadow-lifted: 0 4px 32px rgb(0 0 0 / var(--shadow-opacity));
-  --shadow-overlay: 0 12px 36px rgb(0 0 0 / var(--shadow-opacity));
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / var(--shadow-opacity));
+  --shadow-lifted: 0 2px 8px rgb(0 0 0 / var(--shadow-opacity));
+  --shadow-overlay: 0 12px 36px rgb(0 0 0 / calc(var(--shadow-opacity) * 2));
   --shadow-sidebar: 4px 0 16px var(--sidebar-shadow-color);
   --shadow-drawer: 0 -4px 16px var(--drawer-shadow-color);
   --radius-2xl: calc(var(--radius) * 1.8);
@@ -130,7 +130,8 @@
 :root {
     color-scheme: light;
 
-    --radius: 0.5rem;
+    /* sm 6 · md 8 (nav items) · lg 10 (buttons, fields) · xl 14 (cards) */
+    --radius: 0.625rem;
     --background: var(--color-paper-100);
     --foreground: var(--color-ink-900);
     --card: var(--color-paper-50);
@@ -150,7 +151,8 @@
     --destructive: var(--color-red-800);
     --destructive-foreground: var(--color-paper-50);
     --border: var(--color-paper-400);
-    --input: var(--color-paper-400);
+    /* Controls (buttons, fields, selects) get a stronger edge than cards. */
+    --input: var(--color-paper-500);
     --ring: var(--color-ochre-500);
     --chart-1: var(--color-ochre-600);
     --chart-2: var(--color-ink-600);
@@ -169,7 +171,7 @@
     --field: var(--color-paper-50);
     --subtle-foreground: var(--color-ink-500);
     --success: var(--color-green-800);
-    --shadow-opacity: 0.12;
+    --shadow-opacity: 0.08;
     --sidebar-shadow-color: rgb(31 27 22 / 0.18);
     --drawer-shadow-color: rgb(31 27 22 / 0.1);
 }

@@ -31,14 +31,9 @@ export const ConfirmModal: FC<ConfirmModalProps> = ({
 
                 <div className="mb-4 text-foreground">{bodyText}</div>
                 <div className="flex justify-end gap-3">
-                    <CustomButtonSecondary
-                        className="border-transparent shadow-none hover:shadow-none text-base text-foreground hover:text-muted-foreground"
-                        onClick={() => onOpenChange(false)}
-                    >
-                        {rejectText}
-                    </CustomButtonSecondary>
+                    <CustomButtonSecondary onClick={() => onOpenChange(false)}>{rejectText}</CustomButtonSecondary>
                     <CustomButtonPrimary
-                        className="bg-destructive hover:bg-destructive/85 text-destructive-foreground"
+                        className="bg-destructive hover:bg-destructive/90 disabled:hover:bg-destructive text-destructive-foreground"
                         onClick={onAccept}
                     >
                         {acceptText}
