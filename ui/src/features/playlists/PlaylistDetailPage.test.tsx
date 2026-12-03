@@ -15,6 +15,7 @@ const history = (position: number) => ({
     episode: 'b',
     podcast: 'p1',
     position,
+    total: 600,
     started: 0,
     timestamp: '2026-01-01T00:00:00Z',
 })
@@ -25,7 +26,7 @@ afterEach(() => {
 })
 
 describe('PlaylistDetailPage', () => {
-    it('plays all, restarts from the first episode, or plays from any episode on', async () => {
+    it('continues, restarts from the first episode, or plays from any episode on', async () => {
         vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
         vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
         vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
@@ -46,11 +47,15 @@ describe('PlaylistDetailPage', () => {
             { route: '/playlist/pl1' },
         )
 
-        await userEvent.click(await screen.findByRole('button', { name: 'Play all' }))
+        // 2 × 10 min; 2 + 5 min heard, so 13 min are left.
+        expect(await screen.findByText('2 episodes · 20 min · 13 min left')).toBeInTheDocument()
+
+        await userEvent.click(screen.getByRole('button', { name: 'Continue listening' }))
         expect(useAudioPlayer.getState()).toMatchObject({ queue: ['a', 'b'], currentIndex: 0 })
         expect(useAudioPlayer.getState().metadata?.currentTime).toBe(120)
 
-        await userEvent.click(screen.getByRole('button', { name: 'Restart' }))
+        await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'Play from the beginning' }))
         await waitFor(() => expect(useAudioPlayer.getState().metadata?.currentTime).toBe(0))
 
         await userEvent.click(screen.getAllByRole('button', { name: /^Play$/ })[1] as HTMLElement)

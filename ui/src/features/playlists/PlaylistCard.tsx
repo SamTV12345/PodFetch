@@ -1,8 +1,12 @@
-import { Trash2 } from 'lucide-react'
+import { Ellipsis, Pencil, Play, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { CustomButtonSecondary } from '@/components/CustomButtonSecondary'
+import { CustomDropdownMenu } from '@/components/CustomDropdownMenu'
+import { IconButton } from '@/components/IconButton'
+import { usePlayback } from '@/features/player/usePlayback'
 import type { components } from '../../../schema'
+import { PlaylistCover } from './PlaylistCover'
+import { playlistSummary } from './playlistStats'
 
 type PlaylistCardProps = {
     playlist: components['schemas']['PlaylistDto']
@@ -10,33 +14,55 @@ type PlaylistCardProps = {
     onDelete: () => void
 }
 
+/** Cover mosaic that plays the playlist, its name that opens it, and a menu to edit or delete it. */
 export const PlaylistCard = ({ playlist, onEdit, onDelete }: PlaylistCardProps) => {
     const { t } = useTranslation()
+    const { playList } = usePlayback()
+    const { items } = playlist
 
     return (
-        <div className="rounded-xl border border-border bg-background p-4 shadow-raised">
-            <div className="mb-3">
-                <h3 className="line-clamp-1 text-lg font-semibold text-foreground">{playlist.name}</h3>
-                <div className="text-xs text-muted-foreground">{t('item_other', { count: playlist.items.length })}</div>
-            </div>
-            <div className="flex items-center gap-2">
-                <Link
-                    to={playlist.id}
-                    className="bg-foreground hover:bg-foreground/85 rounded-lg px-3 py-2 text-sm leading-none text-background transition"
-                >
-                    {t('open')}
+        <div className="group flex flex-col gap-2.5">
+            <div className="relative">
+                <Link to={playlist.id} tabIndex={-1} aria-hidden="true">
+                    <PlaylistCover
+                        items={items}
+                        className="w-full transition-transform duration-300 group-hover:scale-[1.02]"
+                    />
                 </Link>
-                <CustomButtonSecondary className="px-3 py-2" onClick={onEdit}>
-                    {t('edit')}
-                </CustomButtonSecondary>
-                <button
-                    type="button"
-                    className="ml-auto flex items-center text-sm text-destructive hover:text-destructive/80"
-                    onClick={onDelete}
-                >
-                    <Trash2 size={16} className="mr-1" aria-hidden="true" />
-                    {t('delete')}
-                </button>
+                {items.length > 0 && (
+                    <IconButton
+                        label={t('play-playlist', { name: playlist.name })}
+                        onClick={() => void playList(items, 0)}
+                        className="absolute bottom-3 right-3 grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground shadow-lifted transition-all hover:bg-primary/90 active:scale-95 sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:focus-visible:translate-y-0 sm:focus-visible:opacity-100"
+                    >
+                        <Play size={18} fill="currentColor" className="translate-x-px" aria-hidden="true" />
+                    </IconButton>
+                )}
+            </div>
+            <div className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                    <Link
+                        to={playlist.id}
+                        className="line-clamp-2 text-sm font-semibold leading-snug text-foreground hover:text-primary"
+                    >
+                        {playlist.name}
+                    </Link>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                        {items.length > 0 ? playlistSummary(t, items) : t('playlist-empty-short')}
+                    </span>
+                </div>
+                <CustomDropdownMenu
+                    label={t('playlist-actions', { name: playlist.name })}
+                    menuItems={[
+                        { icon: <Pencil size={16} aria-hidden="true" />, translationKey: 'edit', onClick: onEdit },
+                        { icon: <Trash2 size={16} aria-hidden="true" />, translationKey: 'delete', onClick: onDelete },
+                    ]}
+                    trigger={
+                        <span className="grid h-8 w-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+                            <Ellipsis size={16} aria-hidden="true" />
+                        </span>
+                    }
+                />
             </div>
         </div>
     )
