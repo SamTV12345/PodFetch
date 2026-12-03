@@ -39,52 +39,74 @@ const setup = (playlists: Playlist[] = [morning]) => {
     return { requests }
 }
 
+const openMenu = async (name: string) =>
+    userEvent.click(await screen.findByRole('button', { name: `Actions for ${name}` }))
+
 describe('PlaylistPage', () => {
-    it('creates a playlist in three steps, each gated on its input', async () => {
+    it('creates a playlist on one screen: name, pick episodes, save', async () => {
         const { requests } = setup([])
         await userEvent.click(await screen.findByRole('button', { name: 'Create playlist' }))
         const dialog = await screen.findByRole('dialog')
-        const next = within(dialog).getByRole('button', { name: 'Next' })
+        const save = within(dialog).getByRole('button', { name: 'Create playlist' })
 
-        expect(next).toBeDisabled()
+        expect(save).toBeDisabled()
         await userEvent.type(within(dialog).getByLabelText('Playlist name'), 'Commute')
-        // Enter advances like Next does.
-        await userEvent.keyboard('{Enter}')
+        expect(save).toBeDisabled()
 
-        expect(within(dialog).getByRole('button', { name: 'Next' })).toBeDisabled()
-        await userEvent.type(within(dialog).getByRole('textbox'), 'second')
-        await userEvent.click(await within(dialog).findByText('Second episode', {}, { timeout: 2000 }))
-        await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }))
+        await userEvent.type(within(dialog).getByRole('textbox', { name: 'Search episodes' }), 'second')
+        const results = await within(dialog).findByRole('list', { name: 'Add episodes' }, { timeout: 2000 })
+        await userEvent.click(within(results).getByRole('button', { name: 'Add to playlist' }))
 
-        expect(within(dialog).getByText('Commute')).toBeInTheDocument()
-        await userEvent.click(within(dialog).getByRole('button', { name: 'Create playlist' }))
+        const draft = within(dialog).getByRole('list', { name: 'In this playlist' })
+        expect(within(draft).getByText('Second episode')).toBeInTheDocument()
+        expect(within(results).getByRole('button', { name: 'Remove from playlist' })).toHaveAttribute(
+            'aria-pressed',
+            'true',
+        )
 
+        await userEvent.click(save)
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
         expect(requests).toEqual([
             { method: 'POST', path: '/api/v1/playlist', body: { name: 'Commute', items: [{ episode: 'id-b' }] } },
         ])
     })
 
-    it('edits an existing playlist starting from its saved state', async () => {
-        const { requests } = setup()
-        await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    it('edits an existing playlist starting from its saved state, order included', async () => {
+        const { requests } = setup([
+            {
+                ...morning,
+                items: [
+                    anEpisode({ episode_id: 'a', name: 'First episode' }),
+                    anEpisode({ episode_id: 'c', name: 'Third' }),
+                ],
+            },
+        ])
+        server.use(
+            apiGet('/api/v1/playlist/{playlist_id}', {
+                ...morning,
+                items: [
+                    anEpisode({ episode_id: 'a', name: 'First episode' }),
+                    anEpisode({ episode_id: 'c', name: 'Third' }),
+                ],
+            }),
+        )
+        await openMenu('Morning')
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }))
         const dialog = await screen.findByRole('dialog')
 
         const name = within(dialog).getByLabelText('Playlist name')
         expect(name).toHaveValue('Morning')
         await userEvent.clear(name)
         await userEvent.type(name, '  Evening ')
-        await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }))
-        expect(within(dialog).getByText('First episode')).toBeInTheDocument()
-        await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }))
-        await userEvent.click(within(dialog).getByRole('button', { name: 'Update playlist' }))
+        await userEvent.click(within(dialog).getAllByRole('button', { name: 'Move down' })[0] as HTMLElement)
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
         await waitFor(() =>
             expect(requests).toEqual([
                 {
                     method: 'PUT',
                     path: '/api/v1/playlist/pl-1',
-                    body: { name: 'Evening', items: [{ episode: 'id-a' }] },
+                    body: { name: 'Evening', items: [{ episode: 'id-c' }, { episode: 'id-a' }] },
                 },
             ]),
         )
@@ -92,19 +114,32 @@ describe('PlaylistPage', () => {
 
     it('forgets unsaved edits when the dialog is closed', async () => {
         setup()
-        await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+        await openMenu('Morning')
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }))
         const name = within(await screen.findByRole('dialog')).getByLabelText('Playlist name')
         await userEvent.type(name, ' draft')
         await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
-        await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+        await openMenu('Morning')
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }))
         expect(within(await screen.findByRole('dialog')).getByLabelText('Playlist name')).toHaveValue('Morning')
     })
 
-    it('deletes a playlist', async () => {
+    it('asks before deleting a playlist', async () => {
         const { requests } = setup()
-        await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+        await openMenu('Morning')
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+        const confirm = await screen.findByRole('dialog')
+        expect(within(confirm).getByText('Delete “Morning”?')).toBeInTheDocument()
+        expect(requests).toEqual([])
+
+        await userEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
         await waitFor(() => expect(requests).toEqual([{ method: 'DELETE', path: '/api/v1/playlist/pl-1' }]))
+    })
+
+    it('shows how many episodes a playlist has and how long it runs', async () => {
+        setup()
+        expect(await screen.findByText(/^1 episode/)).toBeInTheDocument()
     })
 })
