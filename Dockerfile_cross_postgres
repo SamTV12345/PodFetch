@@ -4,6 +4,10 @@ RUN apk add -U --no-cache ca-certificates
 FROM mwader/static-ffmpeg:8.1.1 AS ffmpeg
 
 FROM scratch as base
+# scratch has no /tmp. SQLite spills large transactions (statement journal,
+# sorter) to temp files there; without it a migration on a big database fails
+# and Diesel only reports NotInTransaction (#2427).
+COPY --from=cache --chmod=777 /tmp /tmp
 COPY ./static/ /app/static
 COPY ./migrations /app/migrations
 COPY ./db /app/db
