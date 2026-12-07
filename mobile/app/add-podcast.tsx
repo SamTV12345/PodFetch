@@ -1,59 +1,68 @@
-import { View, ScrollView, ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
-import { useTranslation } from 'react-i18next';
-import { useRouter } from 'expo-router';
-import { useState, useCallback } from 'react';
-import * as DocumentPicker from 'expo-document-picker';
-import * as FileSystem from 'expo-file-system';
-import { AppText } from '@/components/ui/AppText';
-import { Button, IconButton } from '@/components/ui/Button';
-import { Card, ListCard } from '@/components/ui/Card';
-import { Badge, EmptyState, Notice } from '@/components/ui/Feedback';
-import { TextField } from '@/components/ui/TextField';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { radius, SCREEN_PADDING } from '@/constants/theme';
-import { useTheme } from '@/hooks/useTheme';
-import { useStore } from '@/store/store';
-import { $api } from '@/client';
-import { components } from '@/schema';
+import * as DocumentPicker from 'expo-document-picker'
+import * as FileSystem from 'expo-file-system'
+import { useRouter } from 'expo-router'
+import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import {
+    ActivityIndicator,
+    Alert,
+    Image,
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    View,
+} from 'react-native'
+import { $api } from '@/client'
+import { AppText } from '@/components/ui/AppText'
+import { Button, IconButton } from '@/components/ui/Button'
+import { Card, ListCard } from '@/components/ui/Card'
+import { Badge, EmptyState, Notice } from '@/components/ui/Feedback'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
+import { TextField } from '@/components/ui/TextField'
+import { radius, SCREEN_PADDING } from '@/constants/theme'
+import { useTheme } from '@/hooks/useTheme'
+import type { components } from '@/schema'
+import { useStore } from '@/store/store'
 
-type SearchSource = 'itunes' | 'podindex' | 'rss' | 'opml';
+type SearchSource = 'itunes' | 'podindex' | 'rss' | 'opml'
 
-type ItunesResult = components["schemas"]["ItunesModel"];
-type PodindexResult = components["schemas"]["Feed"];
+type ItunesResult = components['schemas']['ItunesModel']
+type PodindexResult = components['schemas']['Feed']
 
 const AddPodcastScreen = () => {
-    const { t } = useTranslation();
-    const { colors } = useTheme();
-    const router = useRouter();
-    const serverConfig = useStore((state) => state.serverConfig);
-    const userProfile = useStore((state) => state.userProfile);
+    const { t } = useTranslation()
+    const { colors } = useTheme()
+    const router = useRouter()
+    const serverConfig = useStore((state) => state.serverConfig)
+    const userProfile = useStore((state) => state.userProfile)
 
-    const [activeTab, setActiveTab] = useState<SearchSource>('itunes');
-    const [searchQuery, setSearchQuery] = useState('');
-    const [rssUrl, setRssUrl] = useState('');
-    const [isAdding, setIsAdding] = useState(false);
-    const [searchResults, setSearchResults] = useState<ItunesResult[] | PodindexResult[]>([]);
-    const [addingPodcastId, setAddingPodcastId] = useState<number | null>(null);
+    const [activeTab, setActiveTab] = useState<SearchSource>('itunes')
+    const [searchQuery, setSearchQuery] = useState('')
+    const [rssUrl, setRssUrl] = useState('')
+    const [isAdding, setIsAdding] = useState(false)
+    const [searchResults, setSearchResults] = useState<ItunesResult[] | PodindexResult[]>([])
+    const [addingPodcastId, setAddingPodcastId] = useState<number | null>(null)
 
-    const podindexAvailable = serverConfig?.podindexConfigured ?? false;
+    const podindexAvailable = serverConfig?.podindexConfigured ?? false
 
     // Search mutation for iTunes (type_of = 0) and Podindex (type_of = 1)
-    const searchMutation = $api.useMutation('get', '/api/v1/podcasts/{type_of}/{podcast}/search');
+    const searchMutation = $api.useMutation('get', '/api/v1/podcasts/{type_of}/{podcast}/search')
 
     // Add podcast mutations
-    const addItunesMutation = $api.useMutation('post', '/api/v1/podcasts/itunes');
-    const addPodindexMutation = $api.useMutation('post', '/api/v1/podcasts/podindex');
-    const addRssMutation = $api.useMutation('post', '/api/v1/podcasts/feed');
-    const importOpmlMutation = $api.useMutation('post', '/api/v1/podcasts/opml');
+    const addItunesMutation = $api.useMutation('post', '/api/v1/podcasts/itunes')
+    const addPodindexMutation = $api.useMutation('post', '/api/v1/podcasts/podindex')
+    const addRssMutation = $api.useMutation('post', '/api/v1/podcasts/feed')
+    const importOpmlMutation = $api.useMutation('post', '/api/v1/podcasts/opml')
 
     // Search podcasts via iTunes or Podindex
     const handleSearch = useCallback(async () => {
-        if (!searchQuery.trim()) return;
+        if (!searchQuery.trim()) return
 
-        setSearchResults([]);
+        setSearchResults([])
 
         try {
-            const typeOf = activeTab === 'itunes' ? 0 : 1;
+            const typeOf = activeTab === 'itunes' ? 0 : 1
             const data = await searchMutation.mutateAsync({
                 params: {
                     path: {
@@ -61,120 +70,126 @@ const AddPodcastScreen = () => {
                         podcast: searchQuery.trim(),
                     },
                 },
-            });
+            })
 
             if (activeTab === 'itunes' && 'results' in data) {
-                setSearchResults(data.results as ItunesResult[]);
+                setSearchResults(data.results as ItunesResult[])
             } else if (activeTab === 'podindex' && 'feeds' in data) {
-                setSearchResults(data.feeds as PodindexResult[]);
+                setSearchResults(data.feeds as PodindexResult[])
             }
         } catch (error) {
-            console.error('Search error:', error);
+            console.error('Search error:', error)
             Alert.alert(
                 t('error', { defaultValue: 'Fehler' }),
-                t('search-failed', { defaultValue: 'Suche fehlgeschlagen. Bitte versuche es erneut.' })
-            );
+                t('search-failed', { defaultValue: 'Suche fehlgeschlagen. Bitte versuche es erneut.' }),
+            )
         }
-    }, [searchQuery, activeTab, t, searchMutation]);
+    }, [searchQuery, activeTab, t, searchMutation])
 
     // Add podcast from iTunes
-    const handleAddFromItunes = useCallback(async (podcast: ItunesResult) => {
-        if (!podcast.collectionId) return;
+    const handleAddFromItunes = useCallback(
+        async (podcast: ItunesResult) => {
+            if (!podcast.collectionId) return
 
-        setAddingPodcastId(podcast.collectionId);
-        setIsAdding(true);
+            setAddingPodcastId(podcast.collectionId)
+            setIsAdding(true)
 
-        try {
-            await addItunesMutation.mutateAsync({
-                body: {
-                    trackId: podcast.collectionId,
-                    // userId is a legacy numeric field that the server derives from
-                    // the authenticated session; the schema still types it as number,
-                    // so we send a placeholder (user ids are now UUID strings).
-                    userId: 0,
-                },
-            });
-
-            Alert.alert(
-                t('success', { defaultValue: 'Erfolg' }),
-                t('podcast-added', { defaultValue: 'Podcast wurde hinzugefügt!' }),
-                [
-                    {
-                        text: 'OK',
-                        onPress: () => router.back(),
+            try {
+                await addItunesMutation.mutateAsync({
+                    body: {
+                        trackId: podcast.collectionId,
+                        // userId is a legacy numeric field that the server derives from
+                        // the authenticated session; the schema still types it as number,
+                        // so we send a placeholder (user ids are now UUID strings).
+                        userId: 0,
                     },
-                ]
-            );
-        } catch (error) {
-            console.error('Add podcast error:', error);
-            Alert.alert(
-                t('error', { defaultValue: 'Fehler' }),
-                t('add-podcast-failed', { defaultValue: 'Podcast konnte nicht hinzugefügt werden.' })
-            );
-        } finally {
-            setIsAdding(false);
-            setAddingPodcastId(null);
-        }
-    }, [userProfile, t, router, addItunesMutation]);
+                })
+
+                Alert.alert(
+                    t('success', { defaultValue: 'Erfolg' }),
+                    t('podcast-added', { defaultValue: 'Podcast wurde hinzugefügt!' }),
+                    [
+                        {
+                            text: 'OK',
+                            onPress: () => router.back(),
+                        },
+                    ],
+                )
+            } catch (error) {
+                console.error('Add podcast error:', error)
+                Alert.alert(
+                    t('error', { defaultValue: 'Fehler' }),
+                    t('add-podcast-failed', { defaultValue: 'Podcast konnte nicht hinzugefügt werden.' }),
+                )
+            } finally {
+                setIsAdding(false)
+                setAddingPodcastId(null)
+            }
+        },
+        [userProfile, t, router, addItunesMutation],
+    )
 
     // Add podcast from Podindex
-    const handleAddFromPodindex = useCallback(async (podcast: PodindexResult) => {
-        if (!podcast.id) return;
+    const handleAddFromPodindex = useCallback(
+        async (podcast: PodindexResult) => {
+            if (!podcast.id) return
 
-        setAddingPodcastId(podcast.id);
-        setIsAdding(true);
+            setAddingPodcastId(podcast.id)
+            setIsAdding(true)
 
-        try {
-            await addPodindexMutation.mutateAsync({
-                body: {
-                    trackId: podcast.id,
-                    // userId is a legacy numeric field that the server derives from
-                    // the authenticated session; the schema still types it as number,
-                    // so we send a placeholder (user ids are now UUID strings).
-                    userId: 0,
-                },
-            });
-
-            Alert.alert(
-                t('success', { defaultValue: 'Erfolg' }),
-                t('podcast-added', { defaultValue: 'Podcast wurde hinzugefügt!' }),
-                [
-                    {
-                        text: 'OK',
-                        onPress: () => router.back(),
+            try {
+                await addPodindexMutation.mutateAsync({
+                    body: {
+                        trackId: podcast.id,
+                        // userId is a legacy numeric field that the server derives from
+                        // the authenticated session; the schema still types it as number,
+                        // so we send a placeholder (user ids are now UUID strings).
+                        userId: 0,
                     },
-                ]
-            );
-        } catch (error) {
-            console.error('Add podcast error:', error);
-            Alert.alert(
-                t('error', { defaultValue: 'Fehler' }),
-                t('add-podcast-failed', { defaultValue: 'Podcast konnte nicht hinzugefügt werden.' })
-            );
-        } finally {
-            setIsAdding(false);
-            setAddingPodcastId(null);
-        }
-    }, [userProfile, t, router, addPodindexMutation]);
+                })
+
+                Alert.alert(
+                    t('success', { defaultValue: 'Erfolg' }),
+                    t('podcast-added', { defaultValue: 'Podcast wurde hinzugefügt!' }),
+                    [
+                        {
+                            text: 'OK',
+                            onPress: () => router.back(),
+                        },
+                    ],
+                )
+            } catch (error) {
+                console.error('Add podcast error:', error)
+                Alert.alert(
+                    t('error', { defaultValue: 'Fehler' }),
+                    t('add-podcast-failed', { defaultValue: 'Podcast konnte nicht hinzugefügt werden.' }),
+                )
+            } finally {
+                setIsAdding(false)
+                setAddingPodcastId(null)
+            }
+        },
+        [userProfile, t, router, addPodindexMutation],
+    )
 
     // Add podcast from RSS URL
     const handleAddFromRss = useCallback(async () => {
         if (!rssUrl.trim()) {
             Alert.alert(
                 t('error', { defaultValue: 'Fehler' }),
-                t('rss-url-required', { defaultValue: 'Bitte gib eine RSS-Feed-URL ein.' })
-            );
-            return;
+                t('rss-url-required', { defaultValue: 'Bitte gib eine RSS-Feed-URL ein.' }),
+            )
+            return
         }
 
-        setIsAdding(true);
+        setIsAdding(true)
 
         try {
             await addRssMutation.mutateAsync({
                 body: {
                     rssFeedUrl: rssUrl.trim(),
                 },
-            });
+            })
 
             Alert.alert(
                 t('success', { defaultValue: 'Erfolg' }),
@@ -184,18 +199,18 @@ const AddPodcastScreen = () => {
                         text: 'OK',
                         onPress: () => router.back(),
                     },
-                ]
-            );
+                ],
+            )
         } catch (error) {
-            console.error('Add RSS podcast error:', error);
+            console.error('Add RSS podcast error:', error)
             Alert.alert(
                 t('error', { defaultValue: 'Fehler' }),
-                t('add-podcast-failed', { defaultValue: 'Podcast konnte nicht hinzugefügt werden.' })
-            );
+                t('add-podcast-failed', { defaultValue: 'Podcast konnte nicht hinzugefügt werden.' }),
+            )
         } finally {
-            setIsAdding(false);
+            setIsAdding(false)
         }
-    }, [rssUrl, t, router, addRssMutation]);
+    }, [rssUrl, t, router, addRssMutation])
 
     // Import OPML file
     const handleImportOpml = useCallback(async () => {
@@ -203,23 +218,23 @@ const AddPodcastScreen = () => {
             const result = await DocumentPicker.getDocumentAsync({
                 type: ['text/xml', 'application/xml', 'text/x-opml', '*/*'],
                 copyToCacheDirectory: true,
-            });
+            })
 
             if (result.canceled || !result.assets?.[0]) {
-                return;
+                return
             }
 
-            const file = result.assets[0];
-            setIsAdding(true);
+            const file = result.assets[0]
+            setIsAdding(true)
 
             // Read file content
-            const content = await FileSystem.readAsStringAsync(file.uri);
+            const content = await FileSystem.readAsStringAsync(file.uri)
 
             await importOpmlMutation.mutateAsync({
                 body: {
                     content: content,
                 },
-            });
+            })
 
             Alert.alert(
                 t('success', { defaultValue: 'Erfolg' }),
@@ -229,18 +244,18 @@ const AddPodcastScreen = () => {
                         text: 'OK',
                         onPress: () => router.back(),
                     },
-                ]
-            );
+                ],
+            )
         } catch (error) {
-            console.error('OPML import error:', error);
+            console.error('OPML import error:', error)
             Alert.alert(
                 t('error', { defaultValue: 'Fehler' }),
-                t('opml-import-failed', { defaultValue: 'OPML konnte nicht importiert werden.' })
-            );
+                t('opml-import-failed', { defaultValue: 'OPML konnte nicht importiert werden.' }),
+            )
         } finally {
-            setIsAdding(false);
+            setIsAdding(false)
         }
-    }, [t, router, importOpmlMutation]);
+    }, [t, router, importOpmlMutation])
 
     /** One directory hit: cover, name, author and an add button. */
     const renderResult = (
@@ -255,9 +270,19 @@ const AddPodcastScreen = () => {
         <View key={key ?? title ?? image} style={styles.result}>
             <Image source={{ uri: image }} style={[styles.resultCover, { backgroundColor: colors.muted }]} />
             <View style={{ flex: 1, gap: 2 }}>
-                <AppText variant="bodyStrong" style={{ fontSize: 14, lineHeight: 19 }} numberOfLines={2}>{title}</AppText>
-                {subtitle ? <AppText variant="caption" numberOfLines={1}>{subtitle}</AppText> : null}
-                {genre ? <View style={{ marginTop: 4 }}><Badge label={genre} /></View> : null}
+                <AppText variant="bodyStrong" style={{ fontSize: 14, lineHeight: 19 }} numberOfLines={2}>
+                    {title}
+                </AppText>
+                {subtitle ? (
+                    <AppText variant="caption" numberOfLines={1}>
+                        {subtitle}
+                    </AppText>
+                ) : null}
+                {genre ? (
+                    <View style={{ marginTop: 4 }}>
+                        <Badge label={genre} />
+                    </View>
+                ) : null}
             </View>
             <IconButton
                 icon="add"
@@ -268,14 +293,14 @@ const AddPodcastScreen = () => {
                 loading={isAdding && addingPodcastId === id}
             />
         </View>
-    );
+    )
 
     const switchTab = (tab: SearchSource) => {
-        setActiveTab(tab);
-        setSearchResults([]);
-        setSearchQuery('');
-        setRssUrl('');
-    };
+        setActiveTab(tab)
+        setSearchResults([])
+        setSearchQuery('')
+        setRssUrl('')
+    }
 
     return (
         <KeyboardAvoidingView
@@ -304,11 +329,7 @@ const AddPodcastScreen = () => {
                 )}
             </View>
 
-            <ScrollView
-                style={{ flex: 1 }}
-                contentContainerStyle={styles.scroll}
-                keyboardShouldPersistTaps="handled"
-            >
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
                 {/* iTunes / Podindex Search */}
                 {(activeTab === 'itunes' || activeTab === 'podindex') && (
                     <>
@@ -320,11 +341,20 @@ const AddPodcastScreen = () => {
                             onSubmitEditing={handleSearch}
                             returnKeyType="search"
                             autoCorrect={false}
-                            trailing={searchMutation.isPending
-                                ? <ActivityIndicator size="small" color={colors.primary} />
-                                : searchQuery.trim()
-                                    ? <IconButton icon="arrow-forward" variant="ghost" size={32} iconSize={18} accessibilityLabel={t('search')} onPress={handleSearch} />
-                                    : undefined}
+                            trailing={
+                                searchMutation.isPending ? (
+                                    <ActivityIndicator size="small" color={colors.primary} />
+                                ) : searchQuery.trim() ? (
+                                    <IconButton
+                                        icon="arrow-forward"
+                                        variant="ghost"
+                                        size={32}
+                                        iconSize={18}
+                                        accessibilityLabel={t('search')}
+                                        onPress={handleSearch}
+                                    />
+                                ) : undefined
+                            }
                         />
 
                         {searchResults.length > 0 && (
@@ -337,36 +367,52 @@ const AddPodcastScreen = () => {
                                 </AppText>
                                 <ListCard>
                                     {activeTab === 'itunes'
-                                        ? (searchResults as ItunesResult[]).map((item) => renderResult(
-                                            item.collectionId,
-                                            item.artworkUrl100 || item.artworkUrl60 || '',
-                                            item.collectionName || item.trackName,
-                                            item.artistName,
-                                            item.primaryGenreName,
-                                            item.collectionId,
-                                            () => handleAddFromItunes(item),
-                                        ))
-                                        : (searchResults as PodindexResult[]).map((item) => renderResult(
-                                            item.id,
-                                            item.artwork || item.image || '',
-                                            item.title,
-                                            item.author || item.ownerName,
-                                            undefined,
-                                            item.id,
-                                            () => handleAddFromPodindex(item),
-                                        ))}
+                                        ? (searchResults as ItunesResult[]).map((item) =>
+                                              renderResult(
+                                                  item.collectionId,
+                                                  item.artworkUrl100 || item.artworkUrl60 || '',
+                                                  item.collectionName || item.trackName,
+                                                  item.artistName,
+                                                  item.primaryGenreName,
+                                                  item.collectionId,
+                                                  () => handleAddFromItunes(item),
+                                              ),
+                                          )
+                                        : (searchResults as PodindexResult[]).map((item) =>
+                                              renderResult(
+                                                  item.id,
+                                                  item.artwork || item.image || '',
+                                                  item.title,
+                                                  item.author || item.ownerName,
+                                                  undefined,
+                                                  item.id,
+                                                  () => handleAddFromPodindex(item),
+                                              ),
+                                          )}
                                 </ListCard>
                             </>
                         )}
 
                         {!searchMutation.isPending && searchResults.length === 0 && (
                             <EmptyState
-                                icon={searchQuery.trim() ? 'search-outline' : activeTab === 'itunes' ? 'logo-apple' : 'search'}
-                                title={searchQuery.trim()
-                                    ? t('no-results', { defaultValue: 'Keine Ergebnisse gefunden' })
-                                    : activeTab === 'itunes'
-                                        ? t('itunes-search-hint', { defaultValue: 'Suche im iTunes Podcast-Verzeichnis' })
-                                        : t('podindex-search-hint', { defaultValue: 'Suche im Podcast Index Verzeichnis' })}
+                                icon={
+                                    searchQuery.trim()
+                                        ? 'search-outline'
+                                        : activeTab === 'itunes'
+                                          ? 'logo-apple'
+                                          : 'search'
+                                }
+                                title={
+                                    searchQuery.trim()
+                                        ? t('no-results', { defaultValue: 'Keine Ergebnisse gefunden' })
+                                        : activeTab === 'itunes'
+                                          ? t('itunes-search-hint', {
+                                                defaultValue: 'Suche im iTunes Podcast-Verzeichnis',
+                                            })
+                                          : t('podindex-search-hint', {
+                                                defaultValue: 'Suche im Podcast Index Verzeichnis',
+                                            })
+                                }
                             />
                         )}
                     </>
@@ -406,7 +452,8 @@ const AddPodcastScreen = () => {
                             icon="document-text-outline"
                             title={t('opml-select-file', { defaultValue: 'Wähle eine OPML-Datei' })}
                             message={`${t('opml-description', {
-                                defaultValue: 'Importiere mehrere Podcasts aus einer OPML-Datei. Diese Dateien können aus anderen Podcast-Apps exportiert werden.',
+                                defaultValue:
+                                    'Importiere mehrere Podcasts aus einer OPML-Datei. Diese Dateien können aus anderen Podcast-Apps exportiert werden.',
                             })} ${t('opml-file-types', { defaultValue: 'Unterstützt: .opml, .xml' })}`}
                             action={
                                 <Button
@@ -429,8 +476,8 @@ const AddPodcastScreen = () => {
                 )}
             </ScrollView>
         </KeyboardAvoidingView>
-    );
-};
+    )
+}
 
 const styles = StyleSheet.create({
     scroll: {
@@ -450,6 +497,6 @@ const styles = StyleSheet.create({
         height: 64,
         borderRadius: radius.md,
     },
-});
+})
 
-export default AddPodcastScreen;
+export default AddPodcastScreen

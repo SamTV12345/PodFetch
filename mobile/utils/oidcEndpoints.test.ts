@@ -3,7 +3,12 @@ import type { components } from '@/schema'
 import { oidcAuthorizationEndpoint, oidcTokenEndpoint } from './oidcEndpoints'
 
 const config = (overrides: Partial<components['schemas']['OidcConfig']> = {}) =>
-    ({ authority: 'https://id.example/realms/pod', clientId: 'app', scope: 'openid', ...overrides }) as components['schemas']['OidcConfig']
+    ({
+        authority: 'https://id.example/realms/pod',
+        clientId: 'app',
+        scope: 'openid',
+        ...overrides,
+    }) as components['schemas']['OidcConfig']
 
 describe('OIDC endpoints', () => {
     it('uses the endpoints the server sends', () => {

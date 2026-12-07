@@ -6,7 +6,9 @@ import { palette, themeColors } from './theme'
 /** --color-paper-50: #fffdf8; → { paper50: '#fffdf8' } from the web UI's stylesheet. */
 const webPalette = () => {
     const colors: Record<string, string> = {}
-    for (const [, name, step, hex] of webStylesheet.matchAll(/--color-(paper|ink|night|ochre)-(\d+):\s*(#[0-9a-f]{6})/gi)) {
+    for (const [, name, step, hex] of webStylesheet.matchAll(
+        /--color-(paper|ink|night|ochre)-(\d+):\s*(#[0-9a-f]{6})/gi,
+    )) {
         colors[`${name}${step}`] = hex.toLowerCase()
     }
     return colors

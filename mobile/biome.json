@@ -6,14 +6,24 @@
         "useIgnoreFile": true
     },
     "files": {
-        "includes": ["**", "!android", "!ios", "!.expo", "!dist", "!schema.d.ts", "!expo-env.d.ts", "!scripts", "!assets"]
+        "includes": [
+            "**",
+            "!android",
+            "!ios",
+            "!.expo",
+            "!dist",
+            "!schema.d.ts",
+            "!expo-env.d.ts",
+            "!scripts",
+            "!assets"
+        ]
     },
     "formatter": {
         "enabled": true,
         "indentStyle": "space",
         "indentWidth": 4,
         "lineWidth": 120,
-        "includes": ["**", "!i18n/*.json", "!**/*.json"]
+        "includes": ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs", "**/*.mts"]
     },
     "assist": {
         "enabled": true,

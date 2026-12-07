@@ -1,42 +1,42 @@
-import { router } from 'expo-router';
-import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
-import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
-import { AppText } from '@/components/ui/AppText';
-import { IconButton } from '@/components/ui/Button';
-import { SCREEN_PADDING } from '@/constants/theme';
-import { useTheme } from '@/hooks/useTheme';
+import { router } from 'expo-router'
+import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
+import { type Edge, SafeAreaView } from 'react-native-safe-area-context'
+import { AppText } from '@/components/ui/AppText'
+import { IconButton } from '@/components/ui/Button'
+import { SCREEN_PADDING } from '@/constants/theme'
+import { useTheme } from '@/hooks/useTheme'
 
 type ScreenProps = {
-    children: ReactNode;
-    edges?: Edge[];
-    style?: StyleProp<ViewStyle>;
-};
+    children: ReactNode
+    edges?: Edge[]
+    style?: StyleProp<ViewStyle>
+}
 
 /** The paper (or night) background every screen sits on. */
 export const Screen = ({ children, edges = ['top'], style }: ScreenProps) => {
-    const { colors } = useTheme();
+    const { colors } = useTheme()
     return (
         <SafeAreaView edges={edges} style={[{ flex: 1, backgroundColor: colors.background }, style]}>
             {children}
         </SafeAreaView>
-    );
-};
+    )
+}
 
 type ScreenHeaderProps = {
-    title?: string;
+    title?: string
     /** Small line above the title (e.g. "Now playing"). */
-    eyebrow?: string;
+    eyebrow?: string
     /** Leading icon: back chevron by default, a down chevron for modals. */
-    leading?: 'back' | 'close' | 'none';
-    onBack?: () => void;
-    trailing?: ReactNode;
-};
+    leading?: 'back' | 'close' | 'none'
+    onBack?: () => void
+    trailing?: ReactNode
+}
 
 /** Back button, centered title and actions for screens without a native header. */
 export const ScreenHeader = ({ title, eyebrow, leading = 'back', onBack, trailing }: ScreenHeaderProps) => {
-    const { t } = useTranslation();
+    const { t } = useTranslation()
     return (
         <View style={styles.header}>
             <View style={styles.side}>
@@ -49,7 +49,11 @@ export const ScreenHeader = ({ title, eyebrow, leading = 'back', onBack, trailin
                 )}
             </View>
             <View style={styles.title}>
-                {eyebrow && <AppText variant="overline" align="center">{eyebrow}</AppText>}
+                {eyebrow && (
+                    <AppText variant="overline" align="center">
+                        {eyebrow}
+                    </AppText>
+                )}
                 {title && (
                     <AppText variant="label" align="center" numberOfLines={1}>
                         {title}
@@ -58,19 +62,19 @@ export const ScreenHeader = ({ title, eyebrow, leading = 'back', onBack, trailin
             </View>
             <View style={[styles.side, styles.trailing]}>{trailing}</View>
         </View>
-    );
-};
+    )
+}
 
 type SectionHeaderProps = {
-    title: string;
-    actionLabel?: string;
-    onAction?: () => void;
-    style?: StyleProp<ViewStyle>;
-};
+    title: string
+    actionLabel?: string
+    onAction?: () => void
+    style?: StyleProp<ViewStyle>
+}
 
 /** Serif section title with an optional "see all" link, like the home page sections. */
 export const SectionHeader = ({ title, actionLabel, onAction, style }: SectionHeaderProps) => {
-    const { colors } = useTheme();
+    const { colors } = useTheme()
     return (
         <View style={[styles.section, style]}>
             <AppText variant="title" accessibilityRole="header" style={{ flexShrink: 1 }}>
@@ -81,7 +85,10 @@ export const SectionHeader = ({ title, actionLabel, onAction, style }: SectionHe
                     {({ pressed }) => (
                         <AppText
                             variant="caption"
-                            style={{ color: pressed ? colors.primary : colors.foreground, textDecorationLine: 'underline' }}
+                            style={{
+                                color: pressed ? colors.primary : colors.foreground,
+                                textDecorationLine: 'underline',
+                            }}
                         >
                             {actionLabel}
                         </AppText>
@@ -89,8 +96,8 @@ export const SectionHeader = ({ title, actionLabel, onAction, style }: SectionHe
                 </Pressable>
             )}
         </View>
-    );
-};
+    )
+}
 
 const styles = StyleSheet.create({
     header: {
@@ -109,4 +116,4 @@ const styles = StyleSheet.create({
         gap: 12,
         marginBottom: 14,
     },
-});
+})

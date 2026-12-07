@@ -29,7 +29,9 @@ describe('Notice', () => {
 
 describe('EmptyState', () => {
     it('shows title, message and action', () => {
-        render(<EmptyState icon="mic-outline" title="No podcasts" message="Subscribe to one" action={<span>Add</span>} />)
+        render(
+            <EmptyState icon="mic-outline" title="No podcasts" message="Subscribe to one" action={<span>Add</span>} />,
+        )
 
         expect(screen.getByText('No podcasts')).toBeTruthy()
         expect(screen.getByText('Subscribe to one')).toBeTruthy()

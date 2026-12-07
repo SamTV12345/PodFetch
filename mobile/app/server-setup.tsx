@@ -1,27 +1,27 @@
-import { useState, useCallback } from 'react';
-import { View, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
-import { useTranslation } from 'react-i18next';
-import { useRouter } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
-import * as Linking from 'expo-linking';
-import { useStore } from '@/store/store';
-import { validatePodFetchServer, validateBasicAuth, exchangeOidcCode, fetchUserProfile } from '@/client';
-import { oidcAuthorizationEndpoint, oidcTokenEndpoint } from '@/utils/oidcEndpoints';
-import { Screen } from '@/components/ui/Screen';
-import { AppText } from '@/components/ui/AppText';
-import { Button } from '@/components/ui/Button';
-import { Card, ListCard, ListRow } from '@/components/ui/Card';
-import { Notice } from '@/components/ui/Feedback';
-import { TextField } from '@/components/ui/TextField';
-import { BrandMark } from '@/components/ui/BrandMark';
-import { SCREEN_PADDING } from '@/constants/theme';
-import { components } from '@/schema';
+import * as Linking from 'expo-linking'
+import { useRouter } from 'expo-router'
+import * as WebBrowser from 'expo-web-browser'
+import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
+import { exchangeOidcCode, fetchUserProfile, validateBasicAuth, validatePodFetchServer } from '@/client'
+import { AppText } from '@/components/ui/AppText'
+import { BrandMark } from '@/components/ui/BrandMark'
+import { Button } from '@/components/ui/Button'
+import { Card, ListCard, ListRow } from '@/components/ui/Card'
+import { Notice } from '@/components/ui/Feedback'
+import { Screen } from '@/components/ui/Screen'
+import { TextField } from '@/components/ui/TextField'
+import { SCREEN_PADDING } from '@/constants/theme'
+import type { components } from '@/schema'
+import { useStore } from '@/store/store'
+import { oidcAuthorizationEndpoint, oidcTokenEndpoint } from '@/utils/oidcEndpoints'
 
-type AuthStep = 'url' | 'auth-choice' | 'basic-auth' | 'oidc';
+type AuthStep = 'url' | 'auth-choice' | 'basic-auth' | 'oidc'
 
 const ServerSetupScreen = () => {
-    const { t } = useTranslation();
-    const router = useRouter();
+    const { t } = useTranslation()
+    const router = useRouter()
     const {
         setServerUrl,
         setServerConfig,
@@ -31,181 +31,184 @@ const ServerSetupScreen = () => {
         setOidcAccessToken,
         setOidcRefreshToken,
         setOidcTokenExpiry,
-        setUserProfile
-    } = useStore();
+        setUserProfile,
+    } = useStore()
 
-    const [url, setUrl] = useState('');
-    const [username, setUsername] = useState('');
-    const [password, setPassword] = useState('');
-    const [isValidating, setIsValidating] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-    const [authStep, setAuthStep] = useState<AuthStep>('url');
-    const [serverConfig, setLocalServerConfig] = useState<components["schemas"]["ConfigModel"] | null>(null);
-    const [normalizedUrl, setNormalizedUrl] = useState('');
+    const [url, setUrl] = useState('')
+    const [username, setUsername] = useState('')
+    const [password, setPassword] = useState('')
+    const [isValidating, setIsValidating] = useState(false)
+    const [error, setError] = useState<string | null>(null)
+    const [authStep, setAuthStep] = useState<AuthStep>('url')
+    const [serverConfig, setLocalServerConfig] = useState<components['schemas']['ConfigModel'] | null>(null)
+    const [normalizedUrl, setNormalizedUrl] = useState('')
 
     const normalizeUrl = (inputUrl: string): string => {
-        let normalized = inputUrl.trim();
+        let normalized = inputUrl.trim()
         if (!normalized.startsWith('http://') && !normalized.startsWith('https://')) {
-            normalized = 'http://' + normalized;
+            normalized = 'http://' + normalized
         }
-        return normalized.replace(/\/$/, '');
-    };
+        return normalized.replace(/\/$/, '')
+    }
 
     const handleConnect = async () => {
         if (!url.trim()) {
-            setError(t('server-url-required'));
-            return;
+            setError(t('server-url-required'))
+            return
         }
 
-        setIsValidating(true);
-        setError(null);
+        setIsValidating(true)
+        setError(null)
 
         try {
-            const result = await validatePodFetchServer(url);
+            const result = await validatePodFetchServer(url)
 
             if (result.success) {
-                const normalized = normalizeUrl(url);
-                setNormalizedUrl(normalized);
-                setLocalServerConfig(result.config);
+                const normalized = normalizeUrl(url)
+                setNormalizedUrl(normalized)
+                setLocalServerConfig(result.config)
 
                 if (result.config.basicAuth && result.config.oidcConfigured) {
-                    setAuthStep('auth-choice');
+                    setAuthStep('auth-choice')
                 } else if (result.config.basicAuth) {
-                    setAuthStep('basic-auth');
+                    setAuthStep('basic-auth')
                 } else if (result.config.oidcConfigured) {
-                    setAuthStep('oidc');
+                    setAuthStep('oidc')
                 } else {
                     // No auth required - connect directly
-                    setServerUrl(normalized);
-                    setServerConfig(result.config);
-                    setAuthType('none');
-                    router.replace('/(tabs)');
+                    setServerUrl(normalized)
+                    setServerConfig(result.config)
+                    setAuthType('none')
+                    router.replace('/(tabs)')
                 }
             } else {
-                setError(t('server-not-found'));
+                setError(t('server-not-found'))
             }
         } catch (err) {
-            setError(t('connection-failed'));
+            setError(t('connection-failed'))
         } finally {
-            setIsValidating(false);
+            setIsValidating(false)
         }
-    };
+    }
 
     const handleBasicAuth = async () => {
         if (!username.trim() || !password.trim()) {
-            setError(t('auth-failed'));
-            return;
+            setError(t('auth-failed'))
+            return
         }
 
-        setIsValidating(true);
-        setError(null);
+        setIsValidating(true)
+        setError(null)
 
         try {
-            const isValid = await validateBasicAuth(normalizedUrl, username, password);
+            const isValid = await validateBasicAuth(normalizedUrl, username, password)
 
             if (isValid) {
                 // Fetch user profile to get API key
-                const userProfile = await fetchUserProfile(normalizedUrl, username, password);
+                const userProfile = await fetchUserProfile(normalizedUrl, username, password)
 
-                setServerUrl(normalizedUrl);
-                setServerConfig(serverConfig);
-                setAuthType('basic');
-                setBasicAuthUsername(username);
-                setBasicAuthPassword(password);
+                setServerUrl(normalizedUrl)
+                setServerConfig(serverConfig)
+                setAuthType('basic')
+                setBasicAuthUsername(username)
+                setBasicAuthPassword(password)
 
                 if (userProfile) {
-                    setUserProfile(userProfile);
+                    setUserProfile(userProfile)
                 }
 
-                router.replace('/(tabs)');
+                router.replace('/(tabs)')
             } else {
-                setError(t('auth-failed'));
+                setError(t('auth-failed'))
             }
         } catch (err) {
-            setError(t('auth-failed'));
+            setError(t('auth-failed'))
         } finally {
-            setIsValidating(false);
+            setIsValidating(false)
         }
-    };
+    }
 
     const handleOidcLogin = useCallback(async () => {
         if (!serverConfig?.oidcConfig) {
-            setError(t('oidc-failed'));
-            return;
+            setError(t('oidc-failed'))
+            return
         }
 
-        setIsValidating(true);
-        setError(null);
+        setIsValidating(true)
+        setError(null)
 
         try {
-            const oidcConfig = serverConfig.oidcConfig;
-            const redirectUri = Linking.createURL('auth/callback');
+            const oidcConfig = serverConfig.oidcConfig
+            const redirectUri = Linking.createURL('auth/callback')
             const scope = oidcConfig.scope.includes('offline_access')
                 ? oidcConfig.scope
-                : `${oidcConfig.scope} offline_access`;
+                : `${oidcConfig.scope} offline_access`
 
-            const authUrl = new URL(oidcAuthorizationEndpoint(oidcConfig));
-            authUrl.searchParams.set('client_id', oidcConfig.clientId);
-            authUrl.searchParams.set('redirect_uri', redirectUri);
-            authUrl.searchParams.set('response_type', 'code');
-            authUrl.searchParams.set('scope', scope);
-            authUrl.searchParams.set('prompt', 'consent'); // Ensure we get refresh token
+            const authUrl = new URL(oidcAuthorizationEndpoint(oidcConfig))
+            authUrl.searchParams.set('client_id', oidcConfig.clientId)
+            authUrl.searchParams.set('redirect_uri', redirectUri)
+            authUrl.searchParams.set('response_type', 'code')
+            authUrl.searchParams.set('scope', scope)
+            authUrl.searchParams.set('prompt', 'consent') // Ensure we get refresh token
 
             // Open browser for authentication
-            const result = await WebBrowser.openAuthSessionAsync(
-                authUrl.toString(),
-                redirectUri
-            );
+            const result = await WebBrowser.openAuthSessionAsync(authUrl.toString(), redirectUri)
 
             if (result.type === 'success' && result.url) {
                 // Parse the callback URL to extract the authorization code
-                const callbackUrl = new URL(result.url);
-                const code = callbackUrl.searchParams.get('code');
+                const callbackUrl = new URL(result.url)
+                const code = callbackUrl.searchParams.get('code')
 
                 if (code) {
                     // Exchange code for tokens
-                    const tokenEndpoint = oidcTokenEndpoint(oidcConfig);
-                    const tokenResult = await exchangeOidcCode(
-                        tokenEndpoint,
-                        code,
-                        oidcConfig.clientId,
-                        redirectUri
-                    );
+                    const tokenEndpoint = oidcTokenEndpoint(oidcConfig)
+                    const tokenResult = await exchangeOidcCode(tokenEndpoint, code, oidcConfig.clientId, redirectUri)
 
                     if (tokenResult) {
-                        setServerUrl(normalizedUrl);
-                        setServerConfig(serverConfig);
-                        setAuthType('oidc');
-                        setOidcAccessToken(tokenResult.access_token);
+                        setServerUrl(normalizedUrl)
+                        setServerConfig(serverConfig)
+                        setAuthType('oidc')
+                        setOidcAccessToken(tokenResult.access_token)
                         if (tokenResult.refresh_token) {
-                            setOidcRefreshToken(tokenResult.refresh_token);
+                            setOidcRefreshToken(tokenResult.refresh_token)
                         }
                         if (tokenResult.expires_in) {
-                            setOidcTokenExpiry(Date.now() + tokenResult.expires_in * 1000);
+                            setOidcTokenExpiry(Date.now() + tokenResult.expires_in * 1000)
                         }
-                        router.replace('/(tabs)');
-                        return;
+                        router.replace('/(tabs)')
+                        return
                     }
                 }
             }
 
-            setError(t('oidc-failed'));
+            setError(t('oidc-failed'))
         } catch (err) {
-            console.error('OIDC login error:', err);
-            setError(t('oidc-failed'));
+            console.error('OIDC login error:', err)
+            setError(t('oidc-failed'))
         } finally {
-            setIsValidating(false);
+            setIsValidating(false)
         }
-    }, [serverConfig, normalizedUrl, t, router, setServerUrl, setServerConfig, setAuthType, setOidcAccessToken, setOidcRefreshToken, setOidcTokenExpiry]);
+    }, [
+        serverConfig,
+        normalizedUrl,
+        t,
+        router,
+        setServerUrl,
+        setServerConfig,
+        setAuthType,
+        setOidcAccessToken,
+        setOidcRefreshToken,
+        setOidcTokenExpiry,
+    ])
 
     const handleBack = () => {
-        setAuthStep('url');
-        setError(null);
-        setUsername('');
-        setPassword('');
-    };
+        setAuthStep('url')
+        setError(null)
+        setUsername('')
+        setPassword('')
+    }
 
-    const errorNotice = error ? <Notice tone="destructive" message={error} /> : null;
+    const errorNotice = error ? <Notice tone="destructive" message={error} /> : null
 
     const renderUrlStep = () => (
         <>
@@ -216,8 +219,8 @@ const ServerSetupScreen = () => {
                 placeholder={t('server-url-placeholder')}
                 value={url}
                 onChangeText={(text) => {
-                    setUrl(text);
-                    setError(null);
+                    setUrl(text)
+                    setError(null)
                 }}
                 error={error}
                 autoCapitalize="none"
@@ -229,9 +232,11 @@ const ServerSetupScreen = () => {
 
             <Button label={t('connect')} onPress={handleConnect} loading={isValidating} />
 
-            <AppText variant="caption" align="center">{t('server-setup-help')}</AppText>
+            <AppText variant="caption" align="center">
+                {t('server-setup-help')}
+            </AppText>
         </>
-    );
+    )
 
     const renderAuthChoice = () => (
         <>
@@ -251,7 +256,7 @@ const ServerSetupScreen = () => {
                 />
             </ListCard>
         </>
-    );
+    )
 
     const renderBasicAuth = () => (
         <>
@@ -262,8 +267,8 @@ const ServerSetupScreen = () => {
                 placeholder={t('username-placeholder')}
                 value={username}
                 onChangeText={(text) => {
-                    setUsername(text);
-                    setError(null);
+                    setUsername(text)
+                    setError(null)
                 }}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -275,8 +280,8 @@ const ServerSetupScreen = () => {
                 placeholder={t('password-placeholder')}
                 value={password}
                 onChangeText={(text) => {
-                    setPassword(text);
-                    setError(null);
+                    setPassword(text)
+                    setError(null)
                 }}
                 password
                 autoCapitalize="none"
@@ -288,7 +293,7 @@ const ServerSetupScreen = () => {
             />
             <Button label={t('login')} onPress={handleBasicAuth} loading={isValidating} style={{ marginTop: 4 }} />
         </>
-    );
+    )
 
     const renderOidcAuth = () => (
         <>
@@ -301,27 +306,24 @@ const ServerSetupScreen = () => {
                 loading={isValidating}
             />
         </>
-    );
+    )
 
     const renderContent = () => {
         switch (authStep) {
             case 'url':
-                return renderUrlStep();
+                return renderUrlStep()
             case 'auth-choice':
-                return renderAuthChoice();
+                return renderAuthChoice()
             case 'basic-auth':
-                return renderBasicAuth();
+                return renderBasicAuth()
             case 'oidc':
-                return renderOidcAuth();
+                return renderOidcAuth()
         }
-    };
+    }
 
     return (
         <Screen edges={['top', 'bottom']}>
-            <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                style={{ flex: 1 }}
-            >
+            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
                 {authStep !== 'url' && (
                     <View style={{ paddingHorizontal: SCREEN_PADDING, paddingTop: 8 }}>
                         <Button
@@ -336,16 +338,11 @@ const ServerSetupScreen = () => {
                     </View>
                 )}
 
-                <ScrollView
-                    contentContainerStyle={styles.scroll}
-                    keyboardShouldPersistTaps="handled"
-                >
+                <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
                     <View style={{ alignItems: 'center' }}>
                         <BrandMark size={34} />
                     </View>
-                    <Card style={styles.card}>
-                        {renderContent()}
-                    </Card>
+                    <Card style={styles.card}>{renderContent()}</Card>
                     {normalizedUrl && authStep !== 'url' ? (
                         <AppText variant="caption" tone="subtle" align="center" numberOfLines={1}>
                             {normalizedUrl}
@@ -354,16 +351,22 @@ const ServerSetupScreen = () => {
                 </ScrollView>
             </KeyboardAvoidingView>
         </Screen>
-    );
-};
+    )
+}
 
 /** Serif title and a short explanation at the top of the card, like the web's AuthLayout. */
 const AuthHeading = ({ title, subtitle }: { title: string; subtitle?: string }) => (
     <View style={{ gap: 6, marginBottom: 4 }}>
-        <AppText variant="title" align="center" accessibilityRole="header">{title}</AppText>
-        {subtitle ? <AppText variant="caption" align="center">{subtitle}</AppText> : null}
+        <AppText variant="title" align="center" accessibilityRole="header">
+            {title}
+        </AppText>
+        {subtitle ? (
+            <AppText variant="caption" align="center">
+                {subtitle}
+            </AppText>
+        ) : null}
     </View>
-);
+)
 
 const styles = StyleSheet.create({
     scroll: {
@@ -377,6 +380,6 @@ const styles = StyleSheet.create({
         gap: 14,
         padding: 22,
     },
-});
+})
 
-export default ServerSetupScreen;
+export default ServerSetupScreen

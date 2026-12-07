@@ -1,109 +1,109 @@
-import * as FileSystem from 'expo-file-system/legacy';
-import { offlineDB, DownloadedEpisode } from '@/store/offlineStore';
-import { components } from '@/schema';
-import { useStore } from '@/store/store';
-import { getAuthenticatedMediaUrl } from '@/utils/mediaUrl';
+import * as FileSystem from 'expo-file-system/legacy'
+import type { components } from '@/schema'
+import { type DownloadedEpisode, offlineDB } from '@/store/offlineStore'
+import { useStore } from '@/store/store'
+import { getAuthenticatedMediaUrl } from '@/utils/mediaUrl'
 
 /**
  * DownloadManager - Verwaltet Episode-Downloads für Offline-Nutzung
  */
 
 export interface DownloadProgress {
-    episodeId: string;
-    progress: number;           // 0-1
-    totalBytes: number;
-    downloadedBytes: number;
-    status: 'pending' | 'downloading' | 'completed' | 'failed' | 'cancelled';
-    error?: string;
+    episodeId: string
+    progress: number // 0-1
+    totalBytes: number
+    downloadedBytes: number
+    status: 'pending' | 'downloading' | 'completed' | 'failed' | 'cancelled'
+    error?: string
 }
 
-type DownloadProgressCallback = (progress: DownloadProgress) => void;
+type DownloadProgressCallback = (progress: DownloadProgress) => void
 
 class DownloadManagerClass {
-    private activeDownloads: Map<string, FileSystem.DownloadResumable> = new Map();
-    private activeDownloadPaths: Map<string, string> = new Map();
-    private progressCallbacks: Map<string, Set<DownloadProgressCallback>> = new Map();
-    private downloadStatuses: Map<string, DownloadProgress> = new Map();
+    private activeDownloads: Map<string, FileSystem.DownloadResumable> = new Map()
+    private activeDownloadPaths: Map<string, string> = new Map()
+    private progressCallbacks: Map<string, Set<DownloadProgressCallback>> = new Map()
+    private downloadStatuses: Map<string, DownloadProgress> = new Map()
 
     private getEpisodeDirectory(): string {
-        return `${FileSystem.documentDirectory}episodes/`;
+        return `${FileSystem.documentDirectory}episodes/`
     }
 
     private getEpisodeFilePath(episodeId: string, extension: string = 'mp3'): string {
-        const safeId = episodeId.replace(/[^a-zA-Z0-9-_]/g, '_');
-        return `${this.getEpisodeDirectory()}${safeId}.${extension}`;
+        const safeId = episodeId.replace(/[^a-zA-Z0-9-_]/g, '_')
+        return `${this.getEpisodeDirectory()}${safeId}.${extension}`
     }
 
     private inferExtension(...urls: Array<string | null | undefined>): string {
         for (const url of urls) {
-            if (!url) continue;
-            const cleanPath = url.split('?')[0] || '';
-            const ext = cleanPath.split('.').pop()?.toLowerCase();
+            if (!url) continue
+            const cleanPath = url.split('?')[0] || ''
+            const ext = cleanPath.split('.').pop()?.toLowerCase()
             if (ext && /^[a-z0-9]{2,8}$/.test(ext)) {
-                return ext;
+                return ext
             }
         }
-        return 'mp3';
+        return 'mp3'
     }
 
     async ensureDirectoryExists(): Promise<void> {
-        const dirInfo = await FileSystem.getInfoAsync(this.getEpisodeDirectory());
+        const dirInfo = await FileSystem.getInfoAsync(this.getEpisodeDirectory())
         if (!dirInfo.exists) {
-            await FileSystem.makeDirectoryAsync(this.getEpisodeDirectory(), { intermediates: true });
+            await FileSystem.makeDirectoryAsync(this.getEpisodeDirectory(), { intermediates: true })
         }
     }
 
     async downloadEpisode(
         episode: components['schemas']['PodcastEpisodeDto'],
-        podcast: components['schemas']['PodcastDto']
+        podcast: components['schemas']['PodcastDto'],
     ): Promise<void> {
-        const episodeId = episode.episode_id;
+        const episodeId = episode.episode_id
 
-        const existing = await offlineDB.getDownloadedEpisode(episodeId);
+        const existing = await offlineDB.getDownloadedEpisode(episodeId)
         if (existing) {
-            const fileInfo = await FileSystem.getInfoAsync(existing.localPath);
+            const fileInfo = await FileSystem.getInfoAsync(existing.localPath)
             if (fileInfo.exists) {
-                console.log(`Episode ${episodeId} already downloaded`);
-                return;
+                console.log(`Episode ${episodeId} already downloaded`)
+                return
             }
-            await offlineDB.deleteDownloadedEpisode(episodeId);
+            await offlineDB.deleteDownloadedEpisode(episodeId)
         }
 
         if (this.activeDownloads.has(episodeId)) {
-            console.log(`Download for ${episodeId} already in progress`);
-            return;
+            console.log(`Download for ${episodeId} already in progress`)
+            return
         }
 
-        await this.ensureDirectoryExists();
+        await this.ensureDirectoryExists()
 
-        const extension = this.inferExtension(episode.local_url, episode.url);
-        const localPath = this.getEpisodeFilePath(episodeId, extension);
+        const extension = this.inferExtension(episode.local_url, episode.url)
+        const localPath = this.getEpisodeFilePath(episodeId, extension)
 
         this.updateProgress(episodeId, {
             episodeId,
             progress: 0,
             totalBytes: 0,
             downloadedBytes: 0,
-            status: 'pending'
-        });
+            status: 'pending',
+        })
 
-        const serverUrl = useStore.getState().serverUrl;
-        const authType = useStore.getState().authType;
-        const userApiKey = useStore.getState().userApiKey;
-        let downloadUrl = episode.url;
+        const serverUrl = useStore.getState().serverUrl
+        const authType = useStore.getState().authType
+        const userApiKey = useStore.getState().userApiKey
+        let downloadUrl = episode.url
 
-        const isAbsoluteUrl = (url: string) => url.startsWith('http://') || url.startsWith('https://');
+        const isAbsoluteUrl = (url: string) => url.startsWith('http://') || url.startsWith('https://')
 
-        const apiKey = authType === 'basic' ? userApiKey : null;
+        const apiKey = authType === 'basic' ? userApiKey : null
 
         if (episode.local_url && serverUrl && !isAbsoluteUrl(episode.local_url)) {
-            downloadUrl = getAuthenticatedMediaUrl(episode.local_url, serverUrl, apiKey);
+            downloadUrl = getAuthenticatedMediaUrl(episode.local_url, serverUrl, apiKey)
         } else if (episode.local_url && isAbsoluteUrl(episode.local_url)) {
-            downloadUrl = episode.local_url;
+            downloadUrl = episode.local_url
         } else if (episode.url.startsWith('/') && serverUrl) {
-            downloadUrl = getAuthenticatedMediaUrl(episode.url, serverUrl, apiKey);
+            downloadUrl = getAuthenticatedMediaUrl(episode.url, serverUrl, apiKey)
         } else if (isAbsoluteUrl(episode.url)) {
-            downloadUrl = episode.url;
+            downloadUrl = episode.url
         }
 
         try {
@@ -112,34 +112,35 @@ class DownloadManagerClass {
                 localPath,
                 {},
                 (downloadProgress) => {
-                    const progress = downloadProgress.totalBytesExpectedToWrite > 0
-                        ? downloadProgress.totalBytesWritten / downloadProgress.totalBytesExpectedToWrite
-                        : 0;
+                    const progress =
+                        downloadProgress.totalBytesExpectedToWrite > 0
+                            ? downloadProgress.totalBytesWritten / downloadProgress.totalBytesExpectedToWrite
+                            : 0
 
                     this.updateProgress(episodeId, {
                         episodeId,
                         progress,
                         totalBytes: downloadProgress.totalBytesExpectedToWrite,
                         downloadedBytes: downloadProgress.totalBytesWritten,
-                        status: 'downloading'
-                    });
-                }
-            );
+                        status: 'downloading',
+                    })
+                },
+            )
 
-            this.activeDownloads.set(episodeId, downloadResumable);
-            this.activeDownloadPaths.set(episodeId, localPath);
+            this.activeDownloads.set(episodeId, downloadResumable)
+            this.activeDownloadPaths.set(episodeId, localPath)
             this.updateProgress(episodeId, {
                 episodeId,
                 progress: 0,
                 totalBytes: 0,
                 downloadedBytes: 0,
-                status: 'downloading'
-            });
+                status: 'downloading',
+            })
 
-            const result = await downloadResumable.downloadAsync();
+            const result = await downloadResumable.downloadAsync()
 
             if (result?.uri) {
-                const fileInfo = await FileSystem.getInfoAsync(result.uri);
+                const fileInfo = await FileSystem.getInfoAsync(result.uri)
 
                 await offlineDB.saveDownloadedEpisode({
                     episodeId: episode.episode_id,
@@ -152,47 +153,47 @@ class DownloadManagerClass {
                     downloadedAt: new Date().toISOString(),
                     fileSize: (fileInfo as any).size || 0,
                     podcastName: podcast.name,
-                    podcastImageUrl: podcast.image_url
-                });
+                    podcastImageUrl: podcast.image_url,
+                })
 
                 this.updateProgress(episodeId, {
                     episodeId,
                     progress: 1,
                     totalBytes: (fileInfo as any).size || 0,
                     downloadedBytes: (fileInfo as any).size || 0,
-                    status: 'completed'
-                });
+                    status: 'completed',
+                })
 
-                console.log(`Episode ${episodeId} downloaded successfully`);
+                console.log(`Episode ${episodeId} downloaded successfully`)
             }
         } catch (error) {
-            console.error(`Download failed for ${episodeId}:`, error);
+            console.error(`Download failed for ${episodeId}:`, error)
             this.updateProgress(episodeId, {
                 episodeId,
                 progress: 0,
                 totalBytes: 0,
                 downloadedBytes: 0,
                 status: 'failed',
-                error: error instanceof Error ? error.message : 'Download failed'
-            });
-            throw error;
+                error: error instanceof Error ? error.message : 'Download failed',
+            })
+            throw error
         } finally {
-            this.activeDownloads.delete(episodeId);
-            this.activeDownloadPaths.delete(episodeId);
+            this.activeDownloads.delete(episodeId)
+            this.activeDownloadPaths.delete(episodeId)
         }
     }
 
     async cancelDownload(episodeId: string): Promise<void> {
-        const download = this.activeDownloads.get(episodeId);
+        const download = this.activeDownloads.get(episodeId)
         if (download) {
-            await download.pauseAsync();
-            this.activeDownloads.delete(episodeId);
+            await download.pauseAsync()
+            this.activeDownloads.delete(episodeId)
 
-            const partialPath = this.activeDownloadPaths.get(episodeId) || this.getEpisodeFilePath(episodeId);
+            const partialPath = this.activeDownloadPaths.get(episodeId) || this.getEpisodeFilePath(episodeId)
             try {
-                const fileInfo = await FileSystem.getInfoAsync(partialPath);
+                const fileInfo = await FileSystem.getInfoAsync(partialPath)
                 if (fileInfo.exists) {
-                    await FileSystem.deleteAsync(partialPath);
+                    await FileSystem.deleteAsync(partialPath)
                 }
             } catch (e) {
                 console.log(e)
@@ -203,87 +204,85 @@ class DownloadManagerClass {
                 progress: 0,
                 totalBytes: 0,
                 downloadedBytes: 0,
-                status: 'cancelled'
-            });
+                status: 'cancelled',
+            })
         }
     }
 
-
     async deleteDownload(episodeId: string): Promise<void> {
-        await this.cancelDownload(episodeId);
+        await this.cancelDownload(episodeId)
 
-        const episode = await offlineDB.getDownloadedEpisode(episodeId);
+        const episode = await offlineDB.getDownloadedEpisode(episodeId)
         if (episode) {
             try {
-                const fileInfo = await FileSystem.getInfoAsync(episode.localPath);
+                const fileInfo = await FileSystem.getInfoAsync(episode.localPath)
                 if (fileInfo.exists) {
-                    await FileSystem.deleteAsync(episode.localPath);
+                    await FileSystem.deleteAsync(episode.localPath)
                 }
             } catch (e) {
-                console.warn(`Could not delete file for ${episodeId}:`, e);
+                console.warn(`Could not delete file for ${episodeId}:`, e)
             }
 
-            await offlineDB.deleteDownloadedEpisode(episodeId);
+            await offlineDB.deleteDownloadedEpisode(episodeId)
         }
 
-        this.downloadStatuses.delete(episodeId);
+        this.downloadStatuses.delete(episodeId)
     }
 
     async isDownloaded(episodeId: string): Promise<boolean> {
-        const episode = await offlineDB.getDownloadedEpisode(episodeId);
-        if (!episode) return false;
+        const episode = await offlineDB.getDownloadedEpisode(episodeId)
+        if (!episode) return false
 
         // Prüfe ob Datei noch existiert
-        const fileInfo = await FileSystem.getInfoAsync(episode.localPath);
+        const fileInfo = await FileSystem.getInfoAsync(episode.localPath)
         if (!fileInfo.exists) {
             // Datei wurde gelöscht, bereinige DB
-            await offlineDB.deleteDownloadedEpisode(episodeId);
-            return false;
+            await offlineDB.deleteDownloadedEpisode(episodeId)
+            return false
         }
 
-        return true;
+        return true
     }
 
-
     async getLocalPath(episodeId: string): Promise<string | null> {
-        const episode = await offlineDB.getDownloadedEpisode(episodeId);
-        if (!episode) return null;
+        const episode = await offlineDB.getDownloadedEpisode(episodeId)
+        if (!episode) return null
 
-        const fileInfo = await FileSystem.getInfoAsync(episode.localPath);
+        const fileInfo = await FileSystem.getInfoAsync(episode.localPath)
         if (!fileInfo.exists) {
-            await offlineDB.deleteDownloadedEpisode(episodeId);
-            return null;
+            await offlineDB.deleteDownloadedEpisode(episodeId)
+            return null
         }
 
-        return episode.localPath;
+        return episode.localPath
     }
 
     /**
      * Holt alle heruntergeladenen Episoden
      */
     async getAllDownloads(): Promise<DownloadedEpisode[]> {
-        return offlineDB.getAllDownloadedEpisodes();
+        return offlineDB.getAllDownloadedEpisodes()
     }
 
     /**
      * Holt Downloads für einen bestimmten Podcast
      */
     async getDownloadsForPodcast(podcastId: string): Promise<DownloadedEpisode[]> {
-        return offlineDB.getDownloadedEpisodesByPodcast(podcastId);
+        return offlineDB.getDownloadedEpisodesByPodcast(podcastId)
     }
 
     /**
      * Berechnet den Gesamtspeicherplatz der Downloads
      */
     async getTotalDownloadSize(): Promise<number> {
-        return offlineDB.getTotalDownloadSize();
+        return offlineDB.getTotalDownloadSize()
     }
 
     /**
      * Holt die Anzahl der Downloads
      */
     async getDownloadCount(): Promise<number> {
-        return offlineDB.getDownloadCount();
+        return offlineDB.getDownloadCount()
     }
 
     /**
@@ -291,51 +290,51 @@ class DownloadManagerClass {
      */
     subscribeToProgress(episodeId: string, callback: DownloadProgressCallback): () => void {
         if (!this.progressCallbacks.has(episodeId)) {
-            this.progressCallbacks.set(episodeId, new Set());
+            this.progressCallbacks.set(episodeId, new Set())
         }
-        this.progressCallbacks.get(episodeId)!.add(callback);
+        this.progressCallbacks.get(episodeId)!.add(callback)
 
         // Sende aktuellen Status sofort
-        const currentStatus = this.downloadStatuses.get(episodeId);
+        const currentStatus = this.downloadStatuses.get(episodeId)
         if (currentStatus) {
-            callback(currentStatus);
+            callback(currentStatus)
         }
 
         // Return unsubscribe function
         return () => {
-            this.progressCallbacks.get(episodeId)?.delete(callback);
-        };
+            this.progressCallbacks.get(episodeId)?.delete(callback)
+        }
     }
 
     /**
      * Holt den aktuellen Download-Status
      */
     getDownloadStatus(episodeId: string): DownloadProgress | undefined {
-        return this.downloadStatuses.get(episodeId);
+        return this.downloadStatuses.get(episodeId)
     }
 
     /**
      * Prüft ob ein Download gerade läuft
      */
     isDownloading(episodeId: string): boolean {
-        return this.activeDownloads.has(episodeId);
+        return this.activeDownloads.has(episodeId)
     }
 
     private updateProgress(episodeId: string, progress: DownloadProgress): void {
-        this.downloadStatuses.set(episodeId, progress);
+        this.downloadStatuses.set(episodeId, progress)
 
-        const callbacks = this.progressCallbacks.get(episodeId);
+        const callbacks = this.progressCallbacks.get(episodeId)
         if (callbacks) {
-            callbacks.forEach(cb => cb(progress));
+            callbacks.forEach((cb) => cb(progress))
         }
     }
 
     async clearAllDownloads(): Promise<void> {
         for (const [episodeId] of this.activeDownloads) {
-            await this.cancelDownload(episodeId);
+            await this.cancelDownload(episodeId)
         }
 
-        const downloads = await this.getAllDownloads();
+        const downloads = await this.getAllDownloads()
         for (const download of downloads) {
             await this.deleteDownload(download.episodeId)
         }
@@ -343,4 +342,4 @@ class DownloadManagerClass {
 }
 
 // Singleton-Instanz
-export const downloadManager = new DownloadManagerClass();
+export const downloadManager = new DownloadManagerClass()

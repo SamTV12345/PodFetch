@@ -7,7 +7,9 @@ describe('appendApiKeyToUrl', () => {
     })
 
     it('adds the key next to existing parameters', () => {
-        expect(appendApiKeyToUrl('https://pod.example/a.mp3?t=1', 'k 1')).toBe('https://pod.example/a.mp3?t=1&apiKey=k+1')
+        expect(appendApiKeyToUrl('https://pod.example/a.mp3?t=1', 'k 1')).toBe(
+            'https://pod.example/a.mp3?t=1&apiKey=k+1',
+        )
     })
 
     it('still appends to a relative URL', () => {

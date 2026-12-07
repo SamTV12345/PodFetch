@@ -1,16 +1,16 @@
-import type { FC } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
-import { DownloadStatusIcon } from '@/components/DownloadButton';
-import { AppText } from '@/components/ui/AppText';
-import { ProgressBar } from '@/components/ui/Feedback';
-import { radius, type Theme } from '@/constants/theme';
-import { useTheme, useThemedStyles } from '@/hooks/useTheme';
-import type { components } from '@/schema';
-import { useStore } from '@/store/store';
-import { listenedFraction, minutesLeft } from '@/utils/progress';
+import type { FC } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Image, Pressable, StyleSheet, View } from 'react-native'
+import { DownloadStatusIcon } from '@/components/DownloadButton'
+import { AppText } from '@/components/ui/AppText'
+import { ProgressBar } from '@/components/ui/Feedback'
+import { radius, type Theme } from '@/constants/theme'
+import { useTheme, useThemedStyles } from '@/hooks/useTheme'
+import type { components } from '@/schema'
+import { useStore } from '@/store/store'
+import { listenedFraction, minutesLeft } from '@/utils/progress'
 
-export const CONTINUE_CARD_WIDTH = 288;
+export const CONTINUE_CARD_WIDTH = 288
 
 const makeStyles = ({ colors }: Theme) =>
     StyleSheet.create({
@@ -28,18 +28,18 @@ const makeStyles = ({ colors }: Theme) =>
         cover: { width: 64, height: 64, borderRadius: radius.md, backgroundColor: colors.muted },
         text: { flex: 1, minWidth: 0, gap: 4 },
         progressRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
-    });
+    })
 
 /** An episode the listener started: picks up where they left off (the web's ContinueCard). */
 export const PodcastEpisodeCard: FC<{
-    podcastEpisode: components['schemas']['PodcastWatchedEpisodeModelWithPodcastEpisode'];
+    podcastEpisode: components['schemas']['PodcastWatchedEpisodeModelWithPodcastEpisode']
 }> = ({ podcastEpisode }) => {
-    const { t } = useTranslation();
-    const { colors } = useTheme();
-    const styles = useThemedStyles(makeStyles);
-    const total = podcastEpisode.podcastEpisode.total_time;
-    const percent = listenedFraction(podcastEpisode.episode, total) * 100;
-    const minutes = minutesLeft(podcastEpisode.episode, total);
+    const { t } = useTranslation()
+    const { colors } = useTheme()
+    const styles = useThemedStyles(makeStyles)
+    const total = podcastEpisode.podcastEpisode.total_time
+    const percent = listenedFraction(podcastEpisode.episode, total) * 100
+    const minutes = minutesLeft(podcastEpisode.episode, total)
 
     return (
         <Pressable
@@ -67,5 +67,5 @@ export const PodcastEpisodeCard: FC<{
                 </View>
             </View>
         </Pressable>
-    );
-};
+    )
+}

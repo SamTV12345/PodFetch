@@ -1,11 +1,19 @@
-import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps, ReactNode } from 'react';
-import { ActivityIndicator, Pressable, type PressableProps, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
-import { AppText } from '@/components/ui/AppText';
-import { CONTROL_HEIGHT, radius, type Theme } from '@/constants/theme';
-import { useTheme, useThemedStyles } from '@/hooks/useTheme';
+import { Ionicons } from '@expo/vector-icons'
+import type { ComponentProps, ReactNode } from 'react'
+import {
+    ActivityIndicator,
+    Pressable,
+    type PressableProps,
+    type StyleProp,
+    StyleSheet,
+    View,
+    type ViewStyle,
+} from 'react-native'
+import { AppText } from '@/components/ui/AppText'
+import { CONTROL_HEIGHT, radius, type Theme } from '@/constants/theme'
+import { useTheme, useThemedStyles } from '@/hooks/useTheme'
 
-export type IconName = ComponentProps<typeof Ionicons>['name'];
+export type IconName = ComponentProps<typeof Ionicons>['name']
 
 /**
  * - primary: ochre, the one main action of a screen
@@ -13,18 +21,18 @@ export type IconName = ComponentProps<typeof Ionicons>['name'];
  * - ghost: text only, for low-key actions
  * - destructive: bordered, red text (the confirmation lives in an Alert)
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive'
 
 type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
-    label: string;
-    variant?: ButtonVariant;
-    icon?: IconName;
-    loading?: boolean;
-    size?: 'md' | 'sm';
+    label: string
+    variant?: ButtonVariant
+    icon?: IconName
+    loading?: boolean
+    size?: 'md' | 'sm'
     /** Stretch to the parent's width (default) or hug the label. */
-    block?: boolean;
-    style?: StyleProp<ViewStyle>;
-};
+    block?: boolean
+    style?: StyleProp<ViewStyle>
+}
 
 const makeStyles = ({ colors }: Theme) =>
     StyleSheet.create({
@@ -45,7 +53,7 @@ const makeStyles = ({ colors }: Theme) =>
         pressed: { opacity: 0.85 },
         pressedSurface: { backgroundColor: colors.accent },
         disabled: { opacity: 0.5 },
-    });
+    })
 
 export const Button = ({
     label,
@@ -58,11 +66,15 @@ export const Button = ({
     style,
     ...rest
 }: ButtonProps) => {
-    const { colors } = useTheme();
-    const styles = useThemedStyles(makeStyles);
+    const { colors } = useTheme()
+    const styles = useThemedStyles(makeStyles)
     const foreground =
-        variant === 'primary' ? colors.primaryForeground : variant === 'destructive' ? colors.destructive : colors.foreground;
-    const isDisabled = disabled || loading;
+        variant === 'primary'
+            ? colors.primaryForeground
+            : variant === 'destructive'
+              ? colors.destructive
+              : colors.foreground
+    const isDisabled = disabled || loading
 
     return (
         <Pressable
@@ -90,21 +102,21 @@ export const Button = ({
                 {label}
             </AppText>
         </Pressable>
-    );
-};
+    )
+}
 
 type IconButtonProps = Omit<PressableProps, 'style' | 'children'> & {
-    icon: IconName;
+    icon: IconName
     /** Required: icon-only buttons need a name for screen readers. */
-    accessibilityLabel: string;
-    variant?: 'outline' | 'ghost' | 'primary' | 'soft';
-    size?: number;
-    iconSize?: number;
-    color?: string;
-    loading?: boolean;
-    style?: StyleProp<ViewStyle>;
-    children?: ReactNode;
-};
+    accessibilityLabel: string
+    variant?: 'outline' | 'ghost' | 'primary' | 'soft'
+    size?: number
+    iconSize?: number
+    color?: string
+    loading?: boolean
+    style?: StyleProp<ViewStyle>
+    children?: ReactNode
+}
 
 /** A square-ish icon button: bordered by default, like the web's IconButton. */
 export const IconButton = ({
@@ -119,8 +131,8 @@ export const IconButton = ({
     children,
     ...rest
 }: IconButtonProps) => {
-    const { colors } = useTheme();
-    const fg = color ?? (variant === 'primary' ? colors.primaryForeground : colors.foreground);
+    const { colors } = useTheme()
+    const fg = color ?? (variant === 'primary' ? colors.primaryForeground : colors.foreground)
     const background =
         variant === 'primary'
             ? colors.primary
@@ -128,7 +140,7 @@ export const IconButton = ({
               ? colors.card
               : variant === 'soft'
                 ? colors.muted
-                : 'transparent';
+                : 'transparent'
 
     return (
         <Pressable
@@ -161,5 +173,5 @@ export const IconButton = ({
                 </View>
             )}
         </Pressable>
-    );
-};
+    )
+}

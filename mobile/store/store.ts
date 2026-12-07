@@ -1,76 +1,77 @@
+import type { AudioPlayer } from 'expo-audio'
+import * as SQLite from 'expo-sqlite'
 import { create } from 'zustand'
-import {components} from "@/schema";
-import { AudioPlayer } from 'expo-audio';
-import {createJSONStorage, persist} from "zustand/middleware";
-import * as SQLite from 'expo-sqlite';
+import { createJSONStorage, persist } from 'zustand/middleware'
+import type { components } from '@/schema'
 
-export type AuthType = 'none' | 'basic' | 'oidc';
-export type ThemePreference = 'system' | 'light' | 'dark';
+export type AuthType = 'none' | 'basic' | 'oidc'
+export type ThemePreference = 'system' | 'light' | 'dark'
 
 type ZustandStore = {
-    podcastEpisodeRecord: components["schemas"]["PodcastWatchedEpisodeModelWithPodcastEpisode"]|undefined,
-    setPodcastEpisodeRecord: (comp: components["schemas"]["PodcastWatchedEpisodeModelWithPodcastEpisode"])=>void,
-    playEpisode: (episode: components["schemas"]["PodcastEpisodeDto"], podcast?: components["schemas"]["PodcastDto"], history?: components["schemas"]["EpisodeDto"] | null) => void,
-    audioPlayer: AudioPlayer|undefined,
-    setAudioPlayer: (player: AudioPlayer) => void,
-    stopAndClearPlayer: () => void,
-    isPlaying: boolean,
-    setIsPlaying: (playing: boolean) => void,
-    togglePlaying: ()=>void,
-    audioProgress: number,
-    setAudioProgress: (progress: number) => void,
-    savePodcast: (id: string, podcast: components['schemas']['PodcastDto']) => void;
+    podcastEpisodeRecord: components['schemas']['PodcastWatchedEpisodeModelWithPodcastEpisode'] | undefined
+    setPodcastEpisodeRecord: (comp: components['schemas']['PodcastWatchedEpisodeModelWithPodcastEpisode']) => void
+    playEpisode: (
+        episode: components['schemas']['PodcastEpisodeDto'],
+        podcast?: components['schemas']['PodcastDto'],
+        history?: components['schemas']['EpisodeDto'] | null,
+    ) => void
+    audioPlayer: AudioPlayer | undefined
+    setAudioPlayer: (player: AudioPlayer) => void
+    stopAndClearPlayer: () => void
+    isPlaying: boolean
+    setIsPlaying: (playing: boolean) => void
+    togglePlaying: () => void
+    audioProgress: number
+    setAudioProgress: (progress: number) => void
+    savePodcast: (id: string, podcast: components['schemas']['PodcastDto']) => void
     // Server URL configuration
-    serverUrl: string | null,
-    setServerUrl: (url: string) => void,
-    clearServerUrl: () => void,
+    serverUrl: string | null
+    setServerUrl: (url: string) => void
+    clearServerUrl: () => void
     // Authentication
-    authType: AuthType,
-    setAuthType: (type: AuthType) => void,
-    authToken: string | null,
-    setAuthToken: (token: string | null) => void,
+    authType: AuthType
+    setAuthType: (type: AuthType) => void
+    authToken: string | null
+    setAuthToken: (token: string | null) => void
     // Basic Auth credentials
-    basicAuthUsername: string | null,
-    setBasicAuthUsername: (username: string | null) => void,
-    basicAuthPassword: string | null,
-    setBasicAuthPassword: (password: string | null) => void,
+    basicAuthUsername: string | null
+    setBasicAuthUsername: (username: string | null) => void
+    basicAuthPassword: string | null
+    setBasicAuthPassword: (password: string | null) => void
     // OIDC tokens
-    oidcAccessToken: string | null,
-    setOidcAccessToken: (token: string | null) => void,
-    oidcRefreshToken: string | null,
-    setOidcRefreshToken: (token: string | null) => void,
-    oidcTokenExpiry: number | null,
-    setOidcTokenExpiry: (expiry: number | null) => void,
-    serverConfig: components["schemas"]["ConfigModel"] | null,
-    setServerConfig: (config: components["schemas"]["ConfigModel"] | null) => void,
-    clearAuth: () => void,
+    oidcAccessToken: string | null
+    setOidcAccessToken: (token: string | null) => void
+    oidcRefreshToken: string | null
+    setOidcRefreshToken: (token: string | null) => void
+    oidcTokenExpiry: number | null
+    setOidcTokenExpiry: (expiry: number | null) => void
+    serverConfig: components['schemas']['ConfigModel'] | null
+    setServerConfig: (config: components['schemas']['ConfigModel'] | null) => void
+    clearAuth: () => void
     // User profile
-    userApiKey: string | null,
-    setUserApiKey: (apiKey: string | null) => void,
-    userProfile: components["schemas"]["UserWithApiKey"] | null,
-    setUserProfile: (profile: components["schemas"]["UserWithApiKey"] | null) => void,
+    userApiKey: string | null
+    setUserApiKey: (apiKey: string | null) => void
+    userProfile: components['schemas']['UserWithApiKey'] | null
+    setUserProfile: (profile: components['schemas']['UserWithApiKey'] | null) => void
     // Offline mode
-    offlineMode: boolean,
-    setOfflineMode: (enabled: boolean) => void,
-    toggleOfflineMode: () => void,
+    offlineMode: boolean
+    setOfflineMode: (enabled: boolean) => void
+    toggleOfflineMode: () => void
     // Appearance
-    themePreference: ThemePreference,
-    setThemePreference: (preference: ThemePreference) => void,
+    themePreference: ThemePreference
+    setThemePreference: (preference: ThemePreference) => void
     // Cast session
-    castSession: components["schemas"]["CastSessionResponse"] | null,
-    castDeviceName: string | null,
-    castStatus: components["schemas"]["CastStatusResponse"] | null,
-    setCastSession: (
-        session: components["schemas"]["CastSessionResponse"] | null,
-        deviceName?: string | null,
-    ) => void,
-    setCastStatus: (status: components["schemas"]["CastStatusResponse"] | null) => void,
-    clearCastSession: () => void,
+    castSession: components['schemas']['CastSessionResponse'] | null
+    castDeviceName: string | null
+    castStatus: components['schemas']['CastStatusResponse'] | null
+    setCastSession: (session: components['schemas']['CastSessionResponse'] | null, deviceName?: string | null) => void
+    setCastStatus: (status: components['schemas']['CastStatusResponse'] | null) => void
+    clearCastSession: () => void
 }
 
-const db =  SQLite.openDatabaseSync('podfetch.db')
+const db = SQLite.openDatabaseSync('podfetch.db')
 
-db.execSync("CREATE TABLE IF NOT EXISTS storage (name TEXT PRIMARY KEY, value TEXT)")
+db.execSync('CREATE TABLE IF NOT EXISTS storage (name TEXT PRIMARY KEY, value TEXT)')
 
 class MVCStore {
     getItem(name: string) {
@@ -78,29 +79,36 @@ class MVCStore {
         return result?.value ?? null
     }
     setItem(name: string, value: string) {
-        db.runSync('INSERT INTO storage (name, value) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = ?', [name, value, value])
+        db.runSync('INSERT INTO storage (name, value) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = ?', [
+            name,
+            value,
+            value,
+        ])
     }
     removeItem(name: string) {
         db.runSync('DELETE FROM storage WHERE name = ?', [name])
     }
 }
 
-
 export const useStore = create<ZustandStore>()(
     persist(
         (set, get) => ({
             podcastEpisodeRecord: undefined,
-            setPodcastEpisodeRecord: (e)=>{
+            setPodcastEpisodeRecord: (e) => {
                 const podcastEpisodeRecord = get().podcastEpisodeRecord
                 const audioPlayer = get().audioPlayer
-                if (podcastEpisodeRecord && podcastEpisodeRecord.podcastEpisode.local_url == e.podcastEpisode.local_url && audioPlayer) {
+                if (
+                    podcastEpisodeRecord &&
+                    podcastEpisodeRecord.podcastEpisode.local_url == e.podcastEpisode.local_url &&
+                    audioPlayer
+                ) {
                     // Use position from episode object (in seconds) for seeking
                     const position = e.episode?.position ?? 0
                     audioPlayer.seekTo(position)
                     return
                 }
                 set({
-                    podcastEpisodeRecord: e
+                    podcastEpisodeRecord: e,
                 })
             },
             playEpisode: (episode, podcast, history) => {
@@ -113,9 +121,9 @@ export const useStore = create<ZustandStore>()(
                     }
                 }
 
-                const record: components["schemas"]["PodcastWatchedEpisodeModelWithPodcastEpisode"] = {
+                const record: components['schemas']['PodcastWatchedEpisodeModelWithPodcastEpisode'] = {
                     podcastEpisode: episode,
-                    podcast: podcast || {} as components["schemas"]["PodcastDto"],
+                    podcast: podcast || ({} as components['schemas']['PodcastDto']),
                     episode: history || {
                         podcast: podcast?.rssfeed || '',
                         episode: episode.url,
@@ -127,8 +135,8 @@ export const useStore = create<ZustandStore>()(
                         total: episode.total_time,
                         device: 'mobile',
                     },
-                };
-                set({ podcastEpisodeRecord: record, audioPlayer: undefined, isPlaying: false });
+                }
+                set({ podcastEpisodeRecord: record, audioPlayer: undefined, isPlaying: false })
             },
             audioPlayer: undefined,
             setAudioPlayer: (player) => {
@@ -155,10 +163,10 @@ export const useStore = create<ZustandStore>()(
             },
             isPlaying: false,
             setIsPlaying: (playing) => set({ isPlaying: playing }),
-            togglePlaying:()=>{
+            togglePlaying: () => {
                 const playing = !get().isPlaying
                 const audioPlayer = get().audioPlayer
-                set({isPlaying: playing})
+                set({ isPlaying: playing })
                 if (playing && audioPlayer) {
                     audioPlayer.play()
                 } else if (!playing && audioPlayer) {
@@ -167,13 +175,11 @@ export const useStore = create<ZustandStore>()(
             },
             audioProgress: 0,
             setAudioProgress: (progress) => set({ audioProgress: progress }),
-            savePodcast: (id, podcast)=>{
-                set((state=>(
-                    {
-                        ...state,
-                        [id]: podcast
-                    }
-                )))
+            savePodcast: (id, podcast) => {
+                set((state) => ({
+                    ...state,
+                    [id]: podcast,
+                }))
             },
             serverUrl: null,
             setServerUrl: (url) => set({ serverUrl: url }),
@@ -198,26 +204,28 @@ export const useStore = create<ZustandStore>()(
             // Server config
             serverConfig: null,
             setServerConfig: (config) => set({ serverConfig: config }),
-            clearAuth: () => set({
-                authType: 'none',
-                authToken: null,
-                basicAuthUsername: null,
-                basicAuthPassword: null,
-                oidcAccessToken: null,
-                oidcRefreshToken: null,
-                oidcTokenExpiry: null,
-                serverConfig: null,
-                userApiKey: null,
-                userProfile: null,
-            }),
+            clearAuth: () =>
+                set({
+                    authType: 'none',
+                    authToken: null,
+                    basicAuthUsername: null,
+                    basicAuthPassword: null,
+                    oidcAccessToken: null,
+                    oidcRefreshToken: null,
+                    oidcTokenExpiry: null,
+                    serverConfig: null,
+                    userApiKey: null,
+                    userProfile: null,
+                }),
             // User profile
             userApiKey: null,
             setUserApiKey: (apiKey) => set({ userApiKey: apiKey }),
             userProfile: null,
-            setUserProfile: (profile) => set({
-                userProfile: profile,
-                userApiKey: profile?.apiKey ?? null,
-            }),
+            setUserProfile: (profile) =>
+                set({
+                    userProfile: profile,
+                    userApiKey: profile?.apiKey ?? null,
+                }),
             // Offline mode
             offlineMode: false,
             setOfflineMode: (enabled) => set({ offlineMode: enabled }),
@@ -229,16 +237,19 @@ export const useStore = create<ZustandStore>()(
             castSession: null,
             castDeviceName: null,
             castStatus: null,
-            setCastSession: (session, deviceName) => set({
-                castSession: session,
-                castDeviceName: deviceName ?? null,
-                castStatus: session ? {
-                    session_id: session.session_id,
-                    state: session.state,
-                    position_secs: session.position_secs,
-                    volume: session.volume,
-                } : null,
-            }),
+            setCastSession: (session, deviceName) =>
+                set({
+                    castSession: session,
+                    castDeviceName: deviceName ?? null,
+                    castStatus: session
+                        ? {
+                              session_id: session.session_id,
+                              state: session.state,
+                              position_secs: session.position_secs,
+                              volume: session.volume,
+                          }
+                        : null,
+                }),
             setCastStatus: (status) => set({ castStatus: status }),
             clearCastSession: () => set({ castSession: null, castDeviceName: null, castStatus: null }),
         }),

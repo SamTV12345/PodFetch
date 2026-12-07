@@ -1,31 +1,52 @@
-import { Ionicons } from '@expo/vector-icons';
-import { usePathname } from 'expo-router';
-import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
-import type { ComponentProps } from 'react';
-import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MiniPlayer } from '@/components/AudioPlayer';
-import { AppText } from '@/components/ui/AppText';
-import { useTheme } from '@/hooks/useTheme';
-import { useStore } from '@/store/store';
+import { Ionicons } from '@expo/vector-icons'
+import { usePathname } from 'expo-router'
+import { TabList, TabSlot, Tabs, TabTrigger } from 'expo-router/ui'
+import type { ComponentProps } from 'react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { MiniPlayer } from '@/components/AudioPlayer'
+import { AppText } from '@/components/ui/AppText'
+import { useTheme } from '@/hooks/useTheme'
+import { useStore } from '@/store/store'
 
-type IconName = ComponentProps<typeof Ionicons>['name'];
+type IconName = ComponentProps<typeof Ionicons>['name']
 
-const TABS: readonly { name: string; href: '/(tabs)' | '/(tabs)/downloads' | '/(tabs)/settings'; path: string; icon: IconName; activeIcon: IconName; label: string }[] = [
+const TABS: readonly {
+    name: string
+    href: '/(tabs)' | '/(tabs)/downloads' | '/(tabs)/settings'
+    path: string
+    icon: IconName
+    activeIcon: IconName
+    label: string
+}[] = [
     { name: 'home', href: '/(tabs)', path: '/', icon: 'home-outline', activeIcon: 'home', label: 'home' },
-    { name: 'downloads', href: '/(tabs)/downloads', path: '/downloads', icon: 'arrow-down-circle-outline', activeIcon: 'arrow-down-circle', label: 'downloads' },
-    { name: 'settings', href: '/(tabs)/settings', path: '/settings', icon: 'settings-outline', activeIcon: 'settings', label: 'settings' },
-];
+    {
+        name: 'downloads',
+        href: '/(tabs)/downloads',
+        path: '/downloads',
+        icon: 'arrow-down-circle-outline',
+        activeIcon: 'arrow-down-circle',
+        label: 'downloads',
+    },
+    {
+        name: 'settings',
+        href: '/(tabs)/settings',
+        path: '/settings',
+        icon: 'settings-outline',
+        activeIcon: 'settings',
+        label: 'settings',
+    },
+]
 
 export default function TabLayout() {
-    const { t } = useTranslation();
-    const { colors } = useTheme();
-    const pathname = usePathname();
-    const insets = useSafeAreaInsets();
-    const hasEpisode = useStore((state) => !!state.podcastEpisodeRecord);
-    const [tabBarHeight, setTabBarHeight] = useState(64);
+    const { t } = useTranslation()
+    const { colors } = useTheme()
+    const pathname = usePathname()
+    const insets = useSafeAreaInsets()
+    const hasEpisode = useStore((state) => !!state.podcastEpisodeRecord)
+    const [tabBarHeight, setTabBarHeight] = useState(64)
 
     return (
         <Tabs>
@@ -40,8 +61,8 @@ export default function TabLayout() {
             {/* Like the web's mobile nav: muted icons, the current tab in ink and semibold. */}
             <TabList
                 onLayout={(e) => {
-                    const h = e.nativeEvent.layout.height;
-                    if (h && h !== tabBarHeight) setTabBarHeight(h);
+                    const h = e.nativeEvent.layout.height
+                    if (h && h !== tabBarHeight) setTabBarHeight(h)
                 }}
                 style={[
                     styles.tabList,
@@ -53,8 +74,8 @@ export default function TabLayout() {
                 ]}
             >
                 {TABS.map((tab) => {
-                    const active = pathname === tab.path;
-                    const color = active ? colors.foreground : colors.mutedForeground;
+                    const active = pathname === tab.path
+                    const color = active ? colors.foreground : colors.mutedForeground
                     return (
                         <TabTrigger
                             key={tab.name}
@@ -71,11 +92,11 @@ export default function TabLayout() {
                                 {t(tab.label)}
                             </AppText>
                         </TabTrigger>
-                    );
+                    )
                 })}
             </TabList>
         </Tabs>
-    );
+    )
 }
 
 const styles = StyleSheet.create({
@@ -103,4 +124,4 @@ const styles = StyleSheet.create({
         flexDirection: 'column',
         paddingVertical: 4,
     },
-});
+})
