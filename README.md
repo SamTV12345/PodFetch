@@ -5,6 +5,7 @@
 [![Build](https://github.com/SamTV12345/PodFetch/actions/workflows/pr-build.yml/badge.svg)](https://github.com/SamTV12345/PodFetch/actions/workflows/pr-build.yml)
 <a href="https://repocloud.io/details/PodFetch/"><img src="https://dnk92k33or340.cloudfront.net/deploy-20px.png" alt="Deploy on RepoCloud" height="20"></a>
 <a href="https://railway.com/deploy/podfetch-template"><img src="https://railway.com/button.svg" alt="Deploy on Railway" height="20"></a>
+<a href="https://www.simafri.com/en/guides/self-host-podfetch/"><img src="https://www.simafri.com/assets/img/self-host-on-simafri.svg" alt="Self-host on Simafri" height="20"></a>
 
 [![Try PodFetch on GO!](https://go.panelalpha.com/button/github.com/SamTV12345/PodFetch.svg?style=split)](https://go.panelalpha.com/repo/github.com/SamTV12345/PodFetch)
 
