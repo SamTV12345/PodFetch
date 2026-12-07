@@ -1,25 +1,19 @@
-import { SafeAreaView } from "react-native-safe-area-context";
-import { ScrollView, Text, View, Image, Pressable, StyleSheet, ActivityIndicator, Linking } from "react-native";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { Ionicons } from '@expo/vector-icons';
-import FontAwesome from '@expo/vector-icons/FontAwesome';
+import { ScrollView, View, Image, StyleSheet, Linking } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useStore } from "@/store/store";
-import { styles as appStyles } from "@/styles/styles";
+import { Screen, ScreenHeader } from "@/components/ui/Screen";
+import { AppText } from "@/components/ui/AppText";
+import { Button } from "@/components/ui/Button";
+import { Badge, EmptyState, LoadingView, Notice, ProgressBar } from "@/components/ui/Feedback";
+import { radius, SCREEN_PADDING } from "@/constants/theme";
+import { useTheme } from "@/hooks/useTheme";
+import { formatTime } from "@/utils/progress";
 import { useEffect, useState } from "react";
 import { offlineDB, DownloadedEpisode } from "@/store/offlineStore";
 import { formatBytes, useEpisodeDownload } from "@/hooks/useDownloads";
 import { components } from "@/schema";
 import { $api } from "@/client";
 import { useTranslation } from "react-i18next";
-
-// Hilfsfunktion: Sekunden zu mm:ss Format
-const formatDuration = (seconds: number): string => {
-    if (!seconds || seconds <= 0) return "0:00";
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-};
 
 const inferExtension = (url: string): string => {
     const cleanPath = url.split('?')[0] || '';
@@ -33,7 +27,8 @@ const isVideoUrl = (url: string): boolean => {
 };
 
 export default function EpisodeDetailScreen() {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const { colors } = useTheme();
     const { id } = useLocalSearchParams<{ id: string }>();
     const offlineMode = useStore((state) => state.offlineMode);
     const serverUrl = useStore((state) => state.serverUrl);
@@ -165,354 +160,129 @@ export default function EpisodeDetailScreen() {
 
     if (combinedLoading) {
         return (
-            <SafeAreaView style={styles.container}>
-                <View style={styles.header}>
-                    <MaterialIcons
-                        size={32}
-                        color="white"
-                        name="chevron-left"
-                        onPress={() => router.back()}
-                    />
-                </View>
-                <View style={styles.loadingContainer}>
-                    <ActivityIndicator size="large" color={appStyles.accentColor} />
-                </View>
-            </SafeAreaView>
+            <Screen>
+                <ScreenHeader/>
+                <LoadingView/>
+            </Screen>
         );
     }
 
     if (!hasData) {
         return (
-            <SafeAreaView style={styles.container}>
-                <View style={styles.header}>
-                    <MaterialIcons
-                        size={32}
-                        color="white"
-                        name="chevron-left"
-                        onPress={() => router.back()}
-                    />
-                </View>
+            <Screen>
+                <ScreenHeader/>
                 <View style={styles.emptyContainer}>
-                    <Ionicons name="alert-circle-outline" size={64} color="rgba(255,255,255,0.3)" />
-                    <Text style={styles.emptyTitle}>
-                        {offlineMode ? t('episode-not-available') : t('episode-not-found')}
-                    </Text>
-                    <Text style={styles.emptySubtitle}>
-                        {offlineMode
+                    <EmptyState
+                        icon="alert-circle-outline"
+                        title={offlineMode ? t('episode-not-available') : t('episode-not-found')}
+                        message={offlineMode
                             ? t('episode-not-available-offline-message')
                             : t('episode-download-first-message')}
-                    </Text>
-                    <Pressable
-                        style={styles.backButton}
-                        onPress={() => router.back()}
-                    >
-                        <Text style={styles.backButtonText}>{t('back')}</Text>
-                    </Pressable>
+                        action={<Button variant="secondary" block={false} label={t('back')} onPress={() => router.back()}/>}
+                    />
                 </View>
-            </SafeAreaView>
+            </Screen>
         );
     }
 
-    return (
-        <SafeAreaView style={styles.container}>
-            <ScrollView overScrollMode="never" contentContainerStyle={styles.scrollContent}>
-                {/* Header mit Zurück-Button */}
-                <View style={styles.header}>
-                    <MaterialIcons
-                        size={32}
-                        color="white"
-                        name="chevron-left"
-                        onPress={() => router.back()}
-                    />
-                    {offlineMode && (
-                        <View style={styles.offlineBadge}>
-                            <Ionicons name="cloud-offline" size={14} color="#fff" />
-                            <Text style={styles.offlineBadgeText}>{t('offline')}</Text>
-                        </View>
-                    )}
-                </View>
+    const isPlayingThis = isCurrentEpisode && isPlaying;
 
-                {/* Episode-Bild */}
+    return (
+        <Screen>
+            <ScreenHeader
+                trailing={offlineMode ? <Badge icon="cloud-offline-outline" label={t('offline')}/> : undefined}
+            />
+            <ScrollView overScrollMode="never" contentContainerStyle={styles.scrollContent}>
                 <View style={styles.imageContainer}>
                     <Image
                         source={{ uri: displayImage }}
-                        style={styles.episodeImage}
+                        style={[styles.episodeImage, { backgroundColor: colors.muted }]}
                     />
-                    {isDownloaded && (
-                        <View style={styles.downloadedBadge}>
-                            <Ionicons name="checkmark-circle" size={20} color="#4ade80" />
-                        </View>
-                    )}
                 </View>
 
-                {/* Titel und Podcast-Name */}
-                <Text style={styles.episodeTitle}>{displayName}</Text>
-                {displayPodcastName && (
-                    <Text style={styles.podcastName}>{displayPodcastName}</Text>
-                )}
+                <View style={{ gap: 6 }}>
+                    {displayPodcastName ? (
+                        <AppText variant="caption" align="center">{displayPodcastName}</AppText>
+                    ) : null}
+                    <AppText variant="display" align="center" style={{ fontSize: 24, lineHeight: 30 }}>
+                        {displayName}
+                    </AppText>
+                </View>
 
-                {/* Meta-Informationen */}
                 <View style={styles.metaContainer}>
-                    <View style={styles.metaItem}>
-                        <Ionicons name="time-outline" size={16} color={appStyles.gray} />
-                        <Text style={styles.metaText}>
-                            {formatDuration(displayTotalTime)}
-                        </Text>
-                    </View>
+                    <Badge icon="time-outline" label={formatTime(displayTotalTime)} />
                     {displayDownloadedAt && (
-                        <View style={styles.metaItem}>
-                            <Ionicons name="download-outline" size={16} color={appStyles.gray} />
-                            <Text style={styles.metaText}>
-                                {new Date(displayDownloadedAt).toLocaleDateString('de-DE')}
-                            </Text>
-                        </View>
+                        <Badge
+                            icon="calendar-outline"
+                            label={new Date(displayDownloadedAt).toLocaleDateString(i18n.language)}
+                        />
                     )}
-                    {displayFileSize && (
-                        <View style={styles.metaItem}>
-                            <Ionicons name="document-outline" size={16} color="#4ade80" />
-                            <Text style={[styles.metaText, { color: '#4ade80' }]}>
-                                {formatBytes(displayFileSize)}
-                            </Text>
-                        </View>
-                    )}
+                    {isDownloaded && displayFileSize ? (
+                        <Badge tone="success" icon="arrow-down-circle-outline" label={formatBytes(displayFileSize)} />
+                    ) : null}
                 </View>
 
-                {/* Progress-Anzeige */}
                 {progressPercent > 0 && (
-                    <View style={styles.progressSection}>
-                        <View style={styles.progressBar}>
-                            <View style={[styles.progressFill, { width: `${progressPercent}%` }]} />
-                        </View>
-                        <Text style={styles.progressText}>
-                            {formatDuration(watchProgress / 1000)} / {formatDuration(displayTotalTime)}
-                        </Text>
+                    <View style={{ gap: 6 }}>
+                        <ProgressBar percent={progressPercent} />
+                        <AppText variant="caption" align="center" style={{ fontVariant: ['tabular-nums'] }}>
+                            {formatTime(watchProgress / 1000)} / {formatTime(displayTotalTime)}
+                        </AppText>
                     </View>
                 )}
 
-                {/* Play-Button */}
-                <Pressable
-                    style={styles.playButton}
-                    onPress={handlePlay}
-                >
-                    <FontAwesome
-                        name={isCurrentEpisode && isPlaying ? "pause" : "play"}
-                        size={24}
-                        color="#fff"
-                    />
-                    <Text style={styles.playButtonText}>
-                        {isCurrentEpisode && isPlaying
+                <View style={{ gap: 10 }}>
+                    <Button
+                        icon={isPlayingThis ? 'pause' : 'play'}
+                        label={isPlayingThis
                             ? t('pause')
                             : progressPercent > 0
                                 ? t('resume')
                                 : t('play')}
-                    </Text>
-                </Pressable>
+                        onPress={handlePlay}
+                    />
 
-                {showVideoButton && (
-                    <Pressable
-                        style={styles.videoButton}
-                        onPress={() => Linking.openURL(displayMediaPath)}
-                    >
-                        <Ionicons name="videocam-outline" size={20} color="#fff" />
-                        <Text style={styles.videoButtonText}>Watch Video</Text>
-                    </Pressable>
-                )}
-
-                {/* Hinweis-Box */}
-                <View style={styles.offlineHint}>
-                    <Ionicons name="information-circle-outline" size={20} color={appStyles.gray} />
-                    <Text style={styles.offlineHintText}>
-                        {t('offline-sync-hint')}
-                    </Text>
+                    {showVideoButton && (
+                        <Button
+                            variant="secondary"
+                            icon="videocam-outline"
+                            label={t('watch-video')}
+                            onPress={() => Linking.openURL(displayMediaPath)}
+                        />
+                    )}
                 </View>
+
+                <Notice message={t('offline-sync-hint')} />
             </ScrollView>
-        </SafeAreaView>
+        </Screen>
     );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: appStyles.lightDarkColor,
-    },
     scrollContent: {
+        paddingHorizontal: SCREEN_PADDING,
+        paddingTop: 8,
         paddingBottom: 120, // Platz für den Player
-    },
-    header: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-    },
-    offlineBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-        backgroundColor: 'rgba(255,255,255,0.1)',
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-        borderRadius: 12,
-    },
-    offlineBadgeText: {
-        color: '#fff',
-        fontSize: 12,
-        fontWeight: '500',
-    },
-    loadingContainer: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
+        gap: 20,
     },
     emptyContainer: {
         flex: 1,
         justifyContent: 'center',
-        alignItems: 'center',
-        paddingHorizontal: 40,
-    },
-    emptyTitle: {
-        fontSize: 20,
-        fontWeight: '600',
-        color: '#fff',
-        marginTop: 16,
-    },
-    emptySubtitle: {
-        fontSize: 14,
-        color: 'rgba(255,255,255,0.5)',
-        textAlign: 'center',
-        marginTop: 8,
-    },
-    backButton: {
-        marginTop: 24,
-        backgroundColor: appStyles.accentColor,
-        paddingHorizontal: 24,
-        paddingVertical: 12,
-        borderRadius: 20,
-    },
-    backButtonText: {
-        color: '#fff',
-        fontSize: 16,
-        fontWeight: '600',
+        paddingHorizontal: SCREEN_PADDING,
     },
     imageContainer: {
         alignItems: 'center',
-        marginTop: 10,
-        position: 'relative',
     },
     episodeImage: {
         width: 220,
         height: 220,
-        borderRadius: 16,
-        backgroundColor: 'rgba(255,255,255,0.1)',
-    },
-    downloadedBadge: {
-        position: 'absolute',
-        bottom: 8,
-        right: '50%',
-        marginRight: -110 + 8, // Rechte Ecke des Bildes
-        backgroundColor: 'rgba(0,0,0,0.7)',
-        borderRadius: 12,
-        padding: 4,
-    },
-    episodeTitle: {
-        fontSize: 22,
-        fontWeight: 'bold',
-        color: '#fff',
-        textAlign: 'center',
-        marginHorizontal: 20,
-        marginTop: 20,
-        lineHeight: 28,
-    },
-    podcastName: {
-        fontSize: 15,
-        color: appStyles.accentColor,
-        textAlign: 'center',
-        marginTop: 6,
+        borderRadius: radius.xxl,
     },
     metaContainer: {
         flexDirection: 'row',
         justifyContent: 'center',
         alignItems: 'center',
-        gap: 20,
-        marginTop: 16,
-        flexWrap: 'wrap',
-    },
-    metaItem: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-    },
-    metaText: {
-        fontSize: 13,
-        color: appStyles.gray,
-    },
-    progressSection: {
-        marginHorizontal: 20,
-        marginTop: 24,
-    },
-    progressBar: {
-        height: 4,
-        backgroundColor: 'rgba(255,255,255,0.1)',
-        borderRadius: 2,
-        overflow: 'hidden',
-    },
-    progressFill: {
-        height: '100%',
-        backgroundColor: appStyles.accentColor,
-        borderRadius: 2,
-    },
-    progressText: {
-        fontSize: 12,
-        color: appStyles.gray,
-        textAlign: 'center',
-        marginTop: 6,
-    },
-    playButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 12,
-        backgroundColor: appStyles.accentColor,
-        marginHorizontal: 20,
-        marginTop: 24,
-        paddingVertical: 16,
-        borderRadius: 30,
-    },
-    videoButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 10,
-        backgroundColor: 'rgba(255,255,255,0.12)',
-        marginHorizontal: 20,
-        marginTop: 12,
-        paddingVertical: 14,
-        borderRadius: 24,
-    },
-    videoButtonText: {
-        fontSize: 16,
-        fontWeight: '600',
-        color: '#fff',
-    },
-    playButtonText: {
-        fontSize: 18,
-        fontWeight: '600',
-        color: '#fff',
-    },
-    offlineHint: {
-        flexDirection: 'row',
-        alignItems: 'center',
         gap: 8,
-        marginHorizontal: 20,
-        marginTop: 24,
-        padding: 16,
-        backgroundColor: 'rgba(255,255,255,0.05)',
-        borderRadius: 12,
-    },
-    offlineHintText: {
-        flex: 1,
-        fontSize: 13,
-        color: appStyles.gray,
-        lineHeight: 18,
+        flexWrap: 'wrap',
     },
 });

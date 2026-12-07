@@ -1,13 +1,17 @@
-import { View, TouchableOpacity, TextInput, ScrollView, ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, ScrollView, ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { useState, useCallback } from 'react';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system';
-import { ThemedText } from '@/components/ThemedText';
-import { styles } from '@/styles/styles';
+import { AppText } from '@/components/ui/AppText';
+import { Button, IconButton } from '@/components/ui/Button';
+import { Card, ListCard } from '@/components/ui/Card';
+import { Badge, EmptyState, Notice } from '@/components/ui/Feedback';
+import { TextField } from '@/components/ui/TextField';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { radius, SCREEN_PADDING } from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 import { useStore } from '@/store/store';
 import { $api } from '@/client';
 import { components } from '@/schema';
@@ -19,6 +23,7 @@ type PodindexResult = components["schemas"]["Feed"];
 
 const AddPodcastScreen = () => {
     const { t } = useTranslation();
+    const { colors } = useTheme();
     const router = useRouter();
     const serverConfig = useStore((state) => state.serverConfig);
     const userProfile = useStore((state) => state.userProfile);
@@ -237,615 +242,214 @@ const AddPodcastScreen = () => {
         }
     }, [t, router, importOpmlMutation]);
 
-    // Render iTunes search result
-    const renderItunesResult = (item: ItunesResult) => (
-        <View
-            key={item.collectionId}
-            style={{
-                flexDirection: 'row',
-                backgroundColor: styles.darkColor,
-                borderRadius: 12,
-                padding: 12,
-                marginBottom: 12,
-                gap: 12,
-            }}
-        >
-            <Image
-                source={{ uri: item.artworkUrl100 || item.artworkUrl60 || '' }}
-                style={{
-                    width: 80,
-                    height: 80,
-                    borderRadius: 8,
-                    backgroundColor: 'rgba(255,255,255,0.1)',
-                }}
-            />
-            <View style={{ flex: 1, justifyContent: 'center' }}>
-                <ThemedText
-                    style={{
-                        fontSize: 16,
-                        fontWeight: '600',
-                        color: styles.white,
-                    }}
-                    numberOfLines={2}
-                >
-                    {item.collectionName || item.trackName}
-                </ThemedText>
-                <ThemedText
-                    style={{
-                        fontSize: 13,
-                        color: styles.gray,
-                        marginTop: 4,
-                    }}
-                    numberOfLines={1}
-                >
-                    {item.artistName}
-                </ThemedText>
-                {item.primaryGenreName && (
-                    <ThemedText
-                        style={{
-                            fontSize: 12,
-                            color: styles.accentColor,
-                            marginTop: 4,
-                        }}
-                    >
-                        {item.primaryGenreName}
-                    </ThemedText>
-                )}
+    /** One directory hit: cover, name, author and an add button. */
+    const renderResult = (
+        key: number | null | undefined,
+        image: string,
+        title: string | null | undefined,
+        subtitle: string | null | undefined,
+        genre: string | null | undefined,
+        id: number | null | undefined,
+        onAdd: () => void,
+    ) => (
+        <View key={key ?? title ?? image} style={styles.result}>
+            <Image source={{ uri: image }} style={[styles.resultCover, { backgroundColor: colors.muted }]} />
+            <View style={{ flex: 1, gap: 2 }}>
+                <AppText variant="bodyStrong" style={{ fontSize: 14, lineHeight: 19 }} numberOfLines={2}>{title}</AppText>
+                {subtitle ? <AppText variant="caption" numberOfLines={1}>{subtitle}</AppText> : null}
+                {genre ? <View style={{ marginTop: 4 }}><Badge label={genre} /></View> : null}
             </View>
-            <TouchableOpacity
-                style={{
-                    backgroundColor: styles.accentColor,
-                    borderRadius: 8,
-                    paddingHorizontal: 16,
-                    paddingVertical: 10,
-                    alignSelf: 'center',
-                }}
-                onPress={() => handleAddFromItunes(item)}
+            <IconButton
+                icon="add"
+                variant="primary"
+                accessibilityLabel={t('add-podcast-button', { defaultValue: 'Podcast hinzufügen' })}
+                onPress={onAdd}
                 disabled={isAdding}
-            >
-                {isAdding && addingPodcastId === item.collectionId ? (
-                    <ActivityIndicator size="small" color={styles.white} />
-                ) : (
-                    <Ionicons name="add" size={24} color={styles.white} />
-                )}
-            </TouchableOpacity>
+                loading={isAdding && addingPodcastId === id}
+            />
         </View>
     );
 
-    // Render Podindex search result
-    const renderPodindexResult = (item: PodindexResult) => (
-        <View
-            key={item.id}
-            style={{
-                flexDirection: 'row',
-                backgroundColor: styles.darkColor,
-                borderRadius: 12,
-                padding: 12,
-                marginBottom: 12,
-                gap: 12,
-            }}
-        >
-            <Image
-                source={{ uri: item.artwork || item.image || '' }}
-                style={{
-                    width: 80,
-                    height: 80,
-                    borderRadius: 8,
-                    backgroundColor: 'rgba(255,255,255,0.1)',
-                }}
-            />
-            <View style={{ flex: 1, justifyContent: 'center' }}>
-                <ThemedText
-                    style={{
-                        fontSize: 16,
-                        fontWeight: '600',
-                        color: styles.white,
-                    }}
-                    numberOfLines={2}
-                >
-                    {item.title}
-                </ThemedText>
-                <ThemedText
-                    style={{
-                        fontSize: 13,
-                        color: styles.gray,
-                        marginTop: 4,
-                    }}
-                    numberOfLines={1}
-                >
-                    {item.author || item.ownerName}
-                </ThemedText>
-            </View>
-            <TouchableOpacity
-                style={{
-                    backgroundColor: styles.accentColor,
-                    borderRadius: 8,
-                    paddingHorizontal: 16,
-                    paddingVertical: 10,
-                    alignSelf: 'center',
-                }}
-                onPress={() => handleAddFromPodindex(item)}
-                disabled={isAdding}
-            >
-                {isAdding && addingPodcastId === item.id ? (
-                    <ActivityIndicator size="small" color={styles.white} />
-                ) : (
-                    <Ionicons name="add" size={24} color={styles.white} />
-                )}
-            </TouchableOpacity>
-        </View>
-    );
-
-    // Tab button component
-    const TabButton = ({
-        tab,
-        icon,
-        label,
-        disabled = false,
-    }: {
-        tab: SearchSource;
-        icon: keyof typeof Ionicons.glyphMap;
-        label: string;
-        disabled?: boolean;
-    }) => (
-        <TouchableOpacity
-            style={{
-                flex: 1,
-                flexDirection: 'column',
-                alignItems: 'center',
-                paddingVertical: 12,
-                backgroundColor: activeTab === tab ? styles.accentColor : 'transparent',
-                borderRadius: 8,
-                opacity: disabled ? 0.4 : 1,
-            }}
-            onPress={() => {
-                if (!disabled) {
-                    setActiveTab(tab);
-                    setSearchResults([]);
-                    setSearchQuery('');
-                    setRssUrl('');
-                }
-            }}
-            disabled={disabled}
-        >
-            <Ionicons
-                name={icon}
-                size={20}
-                color={activeTab === tab ? styles.white : styles.gray}
-            />
-            <ThemedText
-                style={{
-                    fontSize: 11,
-                    color: activeTab === tab ? styles.white : styles.gray,
-                    marginTop: 4,
-                    textAlign: 'center',
-                }}
-                numberOfLines={1}
-            >
-                {label}
-            </ThemedText>
-        </TouchableOpacity>
-    );
+    const switchTab = (tab: SearchSource) => {
+        setActiveTab(tab);
+        setSearchResults([]);
+        setSearchQuery('');
+        setRssUrl('');
+    };
 
     return (
-        <SafeAreaView style={{ flex: 1, backgroundColor: styles.lightDarkColor }}>
-            <KeyboardAvoidingView
+        <KeyboardAvoidingView
+            style={{ flex: 1, backgroundColor: colors.background }}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+            <View style={{ paddingHorizontal: SCREEN_PADDING, paddingTop: 8, gap: 12 }}>
+                <SegmentedControl<SearchSource>
+                    value={activeTab}
+                    onChange={switchTab}
+                    segments={[
+                        { value: 'itunes', label: 'iTunes', icon: 'logo-apple' },
+                        { value: 'podindex', label: 'Podindex', icon: 'search', disabled: !podindexAvailable },
+                        { value: 'opml', label: 'OPML', icon: 'document-text-outline' },
+                        { value: 'rss', label: 'RSS', icon: 'link' },
+                    ]}
+                />
+
+                {!podindexAvailable && (activeTab === 'itunes' || activeTab === 'podindex') && (
+                    <AppText variant="caption" tone="subtle">
+                        {t('podindex-not-configured', {
+                            defaultValue:
+                                'Podindex ist auf diesem Server nicht konfiguriert. Bitte verwende iTunes oder füge einen RSS-Feed hinzu.',
+                        })}
+                    </AppText>
+                )}
+            </View>
+
+            <ScrollView
                 style={{ flex: 1 }}
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                contentContainerStyle={styles.scroll}
+                keyboardShouldPersistTaps="handled"
             >
+                {/* iTunes / Podindex Search */}
+                {(activeTab === 'itunes' || activeTab === 'podindex') && (
+                    <>
+                        <TextField
+                            icon="search"
+                            placeholder={t('search-podcast-placeholder', { defaultValue: 'Podcast suchen...' })}
+                            value={searchQuery}
+                            onChangeText={setSearchQuery}
+                            onSubmitEditing={handleSearch}
+                            returnKeyType="search"
+                            autoCorrect={false}
+                            trailing={searchMutation.isPending
+                                ? <ActivityIndicator size="small" color={colors.primary} />
+                                : searchQuery.trim()
+                                    ? <IconButton icon="arrow-forward" variant="ghost" size={32} iconSize={18} accessibilityLabel={t('search')} onPress={handleSearch} />
+                                    : undefined}
+                        />
 
-                {/* Tab Bar */}
-                <View
-                    style={{
-                        flexDirection: 'row',
-                        marginHorizontal: 16,
-                        backgroundColor: styles.darkColor,
-                        borderRadius: 12,
-                        padding: 4,
-                        gap: 4,
-                    }}
-                >
-                    <TabButton tab="itunes" icon="logo-apple" label="iTunes" />
-                    <TabButton
-                        tab="podindex"
-                        icon="search"
-                        label="Podindex"
-                        disabled={!podindexAvailable}
-                    />
-                    <TabButton tab="opml" icon="document-text" label="OPML" />
-                    <TabButton tab="rss" icon="link" label="RSS" />
-                </View>
+                        {searchResults.length > 0 && (
+                            <>
+                                <AppText variant="caption">
+                                    {t('search-results', {
+                                        defaultValue: '{{count}} Ergebnisse',
+                                        count: searchResults.length,
+                                    })}
+                                </AppText>
+                                <ListCard>
+                                    {activeTab === 'itunes'
+                                        ? (searchResults as ItunesResult[]).map((item) => renderResult(
+                                            item.collectionId,
+                                            item.artworkUrl100 || item.artworkUrl60 || '',
+                                            item.collectionName || item.trackName,
+                                            item.artistName,
+                                            item.primaryGenreName,
+                                            item.collectionId,
+                                            () => handleAddFromItunes(item),
+                                        ))
+                                        : (searchResults as PodindexResult[]).map((item) => renderResult(
+                                            item.id,
+                                            item.artwork || item.image || '',
+                                            item.title,
+                                            item.author || item.ownerName,
+                                            undefined,
+                                            item.id,
+                                            () => handleAddFromPodindex(item),
+                                        ))}
+                                </ListCard>
+                            </>
+                        )}
 
-                {/* Podindex disabled hint */}
-                {activeTab === 'podindex' && !podindexAvailable && (
-                    <View
-                        style={{
-                            marginHorizontal: 16,
-                            marginTop: 12,
-                            backgroundColor: 'rgba(255,152,0,0.1)',
-                            borderLeftWidth: 3,
-                            borderLeftColor: '#ff9800',
-                            padding: 12,
-                            borderRadius: 8,
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: 10,
-                        }}
-                    >
-                        <Ionicons name="warning" size={20} color="#ff9800" />
-                        <ThemedText
-                            style={{
-                                fontSize: 13,
-                                color: '#ff9800',
-                                flex: 1,
-                            }}
-                        >
-                            {t('podindex-not-configured', {
-                                defaultValue:
-                                    'Podindex ist auf diesem Server nicht konfiguriert. Bitte verwende iTunes oder füge einen RSS-Feed hinzu.',
-                            })}
-                        </ThemedText>
-                    </View>
+                        {!searchMutation.isPending && searchResults.length === 0 && (
+                            <EmptyState
+                                icon={searchQuery.trim() ? 'search-outline' : activeTab === 'itunes' ? 'logo-apple' : 'search'}
+                                title={searchQuery.trim()
+                                    ? t('no-results', { defaultValue: 'Keine Ergebnisse gefunden' })
+                                    : activeTab === 'itunes'
+                                        ? t('itunes-search-hint', { defaultValue: 'Suche im iTunes Podcast-Verzeichnis' })
+                                        : t('podindex-search-hint', { defaultValue: 'Suche im Podcast Index Verzeichnis' })}
+                            />
+                        )}
+                    </>
                 )}
 
-                <ScrollView
-                    style={{ flex: 1 }}
-                    contentContainerStyle={{
-                        paddingHorizontal: 16,
-                        paddingTop: 16,
-                        paddingBottom: 100,
-                    }}
-                    keyboardShouldPersistTaps="handled"
-                >
-                    {/* iTunes / Podindex Search */}
-                    {(activeTab === 'itunes' || activeTab === 'podindex') && (
-                        <>
-                            <View
-                                style={{
-                                    flexDirection: 'row',
-                                    backgroundColor: styles.darkColor,
-                                    borderRadius: 12,
-                                    padding: 4,
-                                    alignItems: 'center',
-                                    marginBottom: 16,
-                                }}
-                            >
-                                <TextInput
-                                    style={{
-                                        flex: 1,
-                                        paddingHorizontal: 16,
-                                        paddingVertical: 12,
-                                        color: styles.white,
-                                        fontSize: 16,
-                                    }}
-                                    placeholder={t('search-podcast-placeholder', {
-                                        defaultValue: 'Podcast suchen...',
-                                    })}
-                                    placeholderTextColor={styles.gray}
-                                    value={searchQuery}
-                                    onChangeText={setSearchQuery}
-                                    onSubmitEditing={handleSearch}
-                                    returnKeyType="search"
-                                    autoCorrect={false}
-                                />
-                                <TouchableOpacity
-                                    style={{
-                                        backgroundColor: styles.accentColor,
-                                        borderRadius: 8,
-                                        padding: 12,
-                                        marginRight: 4,
-                                    }}
-                                    onPress={handleSearch}
-                                    disabled={searchMutation.isPending || !searchQuery.trim()}
-                                >
-                                    {searchMutation.isPending ? (
-                                        <ActivityIndicator size="small" color={styles.white} />
-                                    ) : (
-                                        <Ionicons name="search" size={20} color={styles.white} />
-                                    )}
-                                </TouchableOpacity>
-                            </View>
+                {/* RSS Feed */}
+                {activeTab === 'rss' && (
+                    <Card style={{ gap: 14 }}>
+                        <AppText variant="caption">
+                            {t('rss-feed-description', {
+                                defaultValue: 'Füge einen Podcast direkt über seine RSS-Feed-URL hinzu.',
+                            })}
+                        </AppText>
+                        <TextField
+                            label={t('rss-url-label', { defaultValue: 'RSS-Feed-URL' })}
+                            placeholder="https://example.com/podcast/feed.xml"
+                            value={rssUrl}
+                            onChangeText={setRssUrl}
+                            autoCapitalize="none"
+                            autoCorrect={false}
+                            keyboardType="url"
+                        />
+                        <Button
+                            icon="add"
+                            label={t('add-podcast-button', { defaultValue: 'Podcast hinzufügen' })}
+                            onPress={handleAddFromRss}
+                            disabled={!rssUrl.trim()}
+                            loading={isAdding}
+                        />
+                    </Card>
+                )}
 
-                            {/* Search Results */}
-                            {searchResults.length > 0 && (
-                                <>
-                                    <ThemedText
-                                        style={{
-                                            fontSize: 14,
-                                            color: styles.gray,
-                                            marginBottom: 12,
-                                        }}
-                                    >
-                                        {t('search-results', {
-                                            defaultValue: '{{count}} Ergebnisse',
-                                            count: searchResults.length,
-                                        })}
-                                    </ThemedText>
-                                    {activeTab === 'itunes'
-                                        ? (searchResults as ItunesResult[]).map(renderItunesResult)
-                                        : (searchResults as PodindexResult[]).map(renderPodindexResult)}
-                                </>
-                            )}
-
-                            {/* Empty state */}
-                            {!searchMutation.isPending && searchResults.length === 0 && searchQuery.trim() && (
-                                <View
-                                    style={{
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        paddingVertical: 40,
-                                    }}
-                                >
-                                    <Ionicons name="search-outline" size={48} color={styles.gray} />
-                                    <ThemedText
-                                        style={{
-                                            fontSize: 16,
-                                            color: styles.gray,
-                                            marginTop: 12,
-                                            textAlign: 'center',
-                                        }}
-                                    >
-                                        {t('no-results', {
-                                            defaultValue: 'Keine Ergebnisse gefunden',
-                                        })}
-                                    </ThemedText>
-                                </View>
-                            )}
-
-                            {/* Initial state */}
-                            {!searchMutation.isPending && searchResults.length === 0 && !searchQuery.trim() && (
-                                <View
-                                    style={{
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        paddingVertical: 40,
-                                    }}
-                                >
-                                    <Ionicons
-                                        name={activeTab === 'itunes' ? 'logo-apple' : 'search'}
-                                        size={48}
-                                        color={styles.gray}
-                                    />
-                                    <ThemedText
-                                        style={{
-                                            fontSize: 16,
-                                            color: styles.gray,
-                                            marginTop: 12,
-                                            textAlign: 'center',
-                                        }}
-                                    >
-                                        {activeTab === 'itunes'
-                                            ? t('itunes-search-hint', {
-                                                  defaultValue:
-                                                      'Suche im iTunes Podcast-Verzeichnis',
-                                              })
-                                            : t('podindex-search-hint', {
-                                                  defaultValue:
-                                                      'Suche im Podcast Index Verzeichnis',
-                                              })}
-                                    </ThemedText>
-                                </View>
-                            )}
-                        </>
-                    )}
-
-                    {/* RSS Feed */}
-                    {activeTab === 'rss' && (
-                        <View>
-                            <ThemedText
-                                style={{
-                                    fontSize: 14,
-                                    color: styles.gray,
-                                    marginBottom: 12,
-                                }}
-                            >
-                                {t('rss-feed-description', {
-                                    defaultValue:
-                                        'Füge einen Podcast direkt über seine RSS-Feed-URL hinzu.',
-                                })}
-                            </ThemedText>
-                            <View
-                                style={{
-                                    backgroundColor: styles.darkColor,
-                                    borderRadius: 12,
-                                    padding: 16,
-                                }}
-                            >
-                                <ThemedText
-                                    style={{
-                                        fontSize: 14,
-                                        color: styles.gray,
-                                        marginBottom: 8,
-                                    }}
-                                >
-                                    {t('rss-url-label', { defaultValue: 'RSS-Feed-URL' })}
-                                </ThemedText>
-                                <TextInput
-                                    style={{
-                                        backgroundColor: 'rgba(255,255,255,0.05)',
-                                        borderRadius: 8,
-                                        padding: 14,
-                                        color: styles.white,
-                                        fontSize: 15,
-                                        marginBottom: 16,
-                                    }}
-                                    placeholder="https://example.com/podcast/feed.xml"
-                                    placeholderTextColor={styles.gray}
-                                    value={rssUrl}
-                                    onChangeText={setRssUrl}
-                                    autoCapitalize="none"
-                                    autoCorrect={false}
-                                    keyboardType="url"
-                                />
-                                <TouchableOpacity
-                                    style={{
-                                        backgroundColor: styles.accentColor,
-                                        borderRadius: 8,
-                                        padding: 14,
-                                        alignItems: 'center',
-                                        flexDirection: 'row',
-                                        justifyContent: 'center',
-                                        gap: 8,
-                                    }}
-                                    onPress={handleAddFromRss}
-                                    disabled={isAdding || !rssUrl.trim()}
-                                >
-                                    {isAdding ? (
-                                        <ActivityIndicator size="small" color={styles.white} />
-                                    ) : (
-                                        <>
-                                            <Ionicons name="add-circle" size={20} color={styles.white} />
-                                            <ThemedText
-                                                style={{
-                                                    color: styles.white,
-                                                    fontSize: 16,
-                                                    fontWeight: '600',
-                                                }}
-                                            >
-                                                {t('add-podcast-button', {
-                                                    defaultValue: 'Podcast hinzufügen',
-                                                })}
-                                            </ThemedText>
-                                        </>
-                                    )}
-                                </TouchableOpacity>
-                            </View>
-                        </View>
-                    )}
-
-                    {/* OPML Import */}
-                    {activeTab === 'opml' && (
-                        <View>
-                            <ThemedText
-                                style={{
-                                    fontSize: 14,
-                                    color: styles.gray,
-                                    marginBottom: 12,
-                                }}
-                            >
-                                {t('opml-description', {
-                                    defaultValue:
-                                        'Importiere mehrere Podcasts aus einer OPML-Datei. Diese Dateien können aus anderen Podcast-Apps exportiert werden.',
-                                })}
-                            </ThemedText>
-                            <View
-                                style={{
-                                    backgroundColor: styles.darkColor,
-                                    borderRadius: 12,
-                                    padding: 24,
-                                    alignItems: 'center',
-                                }}
-                            >
-                                <Ionicons
-                                    name="document-text-outline"
-                                    size={64}
-                                    color={styles.gray}
-                                />
-                                <ThemedText
-                                    style={{
-                                        fontSize: 16,
-                                        color: styles.white,
-                                        marginTop: 16,
-                                        marginBottom: 8,
-                                        textAlign: 'center',
-                                    }}
-                                >
-                                    {t('opml-select-file', {
-                                        defaultValue: 'Wähle eine OPML-Datei',
-                                    })}
-                                </ThemedText>
-                                <ThemedText
-                                    style={{
-                                        fontSize: 13,
-                                        color: styles.gray,
-                                        marginBottom: 20,
-                                        textAlign: 'center',
-                                    }}
-                                >
-                                    {t('opml-file-types', {
-                                        defaultValue: 'Unterstützt: .opml, .xml',
-                                    })}
-                                </ThemedText>
-                                <TouchableOpacity
-                                    style={{
-                                        backgroundColor: styles.accentColor,
-                                        borderRadius: 8,
-                                        paddingVertical: 14,
-                                        paddingHorizontal: 24,
-                                        flexDirection: 'row',
-                                        alignItems: 'center',
-                                        gap: 8,
-                                    }}
+                {/* OPML Import */}
+                {activeTab === 'opml' && (
+                    <>
+                        <EmptyState
+                            icon="document-text-outline"
+                            title={t('opml-select-file', { defaultValue: 'Wähle eine OPML-Datei' })}
+                            message={`${t('opml-description', {
+                                defaultValue: 'Importiere mehrere Podcasts aus einer OPML-Datei. Diese Dateien können aus anderen Podcast-Apps exportiert werden.',
+                            })} ${t('opml-file-types', { defaultValue: 'Unterstützt: .opml, .xml' })}`}
+                            action={
+                                <Button
+                                    block={false}
+                                    icon="folder-open-outline"
+                                    label={t('select-file', { defaultValue: 'Datei auswählen' })}
                                     onPress={handleImportOpml}
-                                    disabled={isAdding}
-                                >
-                                    {isAdding ? (
-                                        <ActivityIndicator size="small" color={styles.white} />
-                                    ) : (
-                                        <>
-                                            <Ionicons name="folder-open" size={20} color={styles.white} />
-                                            <ThemedText
-                                                style={{
-                                                    color: styles.white,
-                                                    fontSize: 16,
-                                                    fontWeight: '600',
-                                                }}
-                                            >
-                                                {t('select-file', { defaultValue: 'Datei auswählen' })}
-                                            </ThemedText>
-                                        </>
-                                    )}
-                                </TouchableOpacity>
-                            </View>
-
-                            {/* OPML Tips */}
-                            <View
-                                style={{
-                                    backgroundColor: styles.darkColor,
-                                    borderRadius: 12,
-                                    padding: 16,
-                                    marginTop: 16,
-                                }}
-                            >
-                                <View
-                                    style={{
-                                        flexDirection: 'row',
-                                        alignItems: 'center',
-                                        gap: 8,
-                                        marginBottom: 12,
-                                    }}
-                                >
-                                    <Ionicons name="information-circle" size={20} color={styles.accentColor} />
-                                    <ThemedText
-                                        style={{
-                                            fontSize: 15,
-                                            color: styles.white,
-                                            fontWeight: '600',
-                                        }}
-                                    >
-                                        {t('opml-tip-title', { defaultValue: 'Tipp' })}
-                                    </ThemedText>
-                                </View>
-                                <ThemedText
-                                    style={{
-                                        fontSize: 13,
-                                        color: styles.gray,
-                                        lineHeight: 20,
-                                    }}
-                                >
-                                    {t('opml-tip-content', {
-                                        defaultValue:
-                                            'Die meisten Podcast-Apps bieten eine Export-Funktion für OPML-Dateien an. Suche in den Einstellungen deiner aktuellen App nach "Export" oder "OPML".',
-                                    })}
-                                </ThemedText>
-                            </View>
-                        </View>
-                    )}
-                </ScrollView>
-            </KeyboardAvoidingView>
-        </SafeAreaView>
+                                    loading={isAdding}
+                                />
+                            }
+                        />
+                        <Notice
+                            title={t('opml-tip-title', { defaultValue: 'Tipp' })}
+                            message={t('opml-tip-content', {
+                                defaultValue:
+                                    'Die meisten Podcast-Apps bieten eine Export-Funktion für OPML-Dateien an. Suche in den Einstellungen deiner aktuellen App nach "Export" oder "OPML".',
+                            })}
+                        />
+                    </>
+                )}
+            </ScrollView>
+        </KeyboardAvoidingView>
     );
 };
 
-export default AddPodcastScreen;
+const styles = StyleSheet.create({
+    scroll: {
+        paddingHorizontal: SCREEN_PADDING,
+        paddingTop: 16,
+        paddingBottom: 100,
+        gap: 14,
+    },
+    result: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        padding: 12,
+    },
+    resultCover: {
+        width: 64,
+        height: 64,
+        borderRadius: radius.md,
+    },
+});
 
+export default AddPodcastScreen;

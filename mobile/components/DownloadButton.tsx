@@ -1,9 +1,11 @@
 import React from 'react';
-import { View, Pressable, StyleSheet, ActivityIndicator, Alert, Text } from 'react-native';
+import { View, Pressable, StyleSheet, ActivityIndicator, Alert, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useEpisodeDownload } from '@/hooks/useDownloads';
 import { components } from '@/schema';
 import { useTranslation } from 'react-i18next';
+import { AppText } from '@/components/ui/AppText';
+import { useTheme } from '@/hooks/useTheme';
 
 interface DownloadButtonProps {
     episode: components['schemas']['PodcastEpisodeDto'];
@@ -21,10 +23,11 @@ export function DownloadButton({
     episode,
     podcast,
     size = 24,
-    color = '#fff',
+    color,
     showProgress = true
 }: DownloadButtonProps) {
     const { t } = useTranslation();
+    const { colors } = useTheme();
     const {
         isDownloaded,
         isDownloading,
@@ -34,11 +37,12 @@ export function DownloadButton({
         cancelDownload,
         deleteDownload
     } = useEpisodeDownload(episode.episode_id);
+    const iconColor = color ?? colors.mutedForeground;
 
     if (isLoading) {
         return (
             <View style={[styles.button, { width: size + 16, height: size + 16 }]}>
-                <ActivityIndicator size="small" color={color} />
+                <ActivityIndicator size="small" color={iconColor} />
             </View>
         );
     }
@@ -80,32 +84,29 @@ export function DownloadButton({
     const getIconName = (): keyof typeof Ionicons.glyphMap => {
         if (isDownloading) return 'close-circle-outline';
         if (isDownloaded) return 'checkmark-circle';
-        return 'download-outline';
-    };
-
-    const getIconColor = (): string => {
-        if (isDownloaded) return '#4ade80'; // Grün für heruntergeladen
-        if (isDownloading) return '#fbbf24'; // Gelb für laufend
-        return color;
+        return 'arrow-down-circle-outline';
     };
 
     return (
         <Pressable
             onPress={handlePress}
-            style={[styles.button, { width: size + 16, height: size + 16 }]}
+            accessibilityRole="button"
+            accessibilityLabel={t('download')}
+            hitSlop={6}
+            style={({ pressed }) => [styles.button, { width: size + 16, height: size + 16 }, pressed && { backgroundColor: colors.accent }]}
         >
             {isDownloading && showProgress && progress ? (
                 <View style={styles.progressContainer}>
-                    <ActivityIndicator size="small" color="#4ade80" />
-                    <Text style={styles.progressText}>
+                    <ActivityIndicator size="small" color={colors.primary} />
+                    <AppText variant="captionStrong" tone="primary" style={{ fontSize: 10, lineHeight: 12, marginTop: 2 }}>
                         {Math.round(progress.progress * 100)}%
-                    </Text>
+                    </AppText>
                 </View>
             ) : (
                 <Ionicons
                     name={getIconName()}
                     size={size}
-                    color={getIconColor()}
+                    color={isDownloaded ? colors.success : isDownloading ? colors.primary : iconColor}
                 />
             )}
         </Pressable>
@@ -119,25 +120,24 @@ export function DownloadButton({
 export function DownloadStatusIcon({
     episodeId,
     size = 16,
-    color = '#4ade80'
+    color,
+    wrapperStyle,
 }: {
     episodeId: string;
     size?: number;
     color?: string;
+    /** Wraps the icon in a view (e.g. a chip over a cover); only rendered when downloaded. */
+    wrapperStyle?: StyleProp<ViewStyle>;
 }) {
+    const { colors } = useTheme();
     const { isDownloaded, isLoading } = useEpisodeDownload(episodeId);
 
     if (isLoading || !isDownloaded) {
         return null;
     }
 
-    return (
-        <Ionicons
-            name="download"
-            size={size}
-            color={color}
-        />
-    );
+    const icon = <Ionicons name="arrow-down-circle" size={size} color={color ?? colors.success} />;
+    return wrapperStyle ? <View style={wrapperStyle}>{icon}</View> : icon;
 }
 
 const styles = StyleSheet.create({
@@ -149,11 +149,5 @@ const styles = StyleSheet.create({
     progressContainer: {
         justifyContent: 'center',
         alignItems: 'center',
-    },
-    progressText: {
-        color: '#4ade80',
-        fontSize: 10,
-        fontWeight: '600',
-        marginTop: 2,
     },
 });

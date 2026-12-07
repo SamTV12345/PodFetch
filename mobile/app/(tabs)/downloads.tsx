@@ -1,21 +1,26 @@
 import React from 'react';
-import { View, Text, FlatList, Pressable, StyleSheet, Image, Alert } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { View, FlatList, Pressable, StyleSheet, Image, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useDownloadedEpisodes, formatBytes } from '@/hooks/useDownloads';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { useSync } from '@/hooks/useSync';
 import { OfflineIndicator } from '@/components/OfflineIndicator';
 import { DownloadedEpisode } from '@/store/offlineStore';
-import { styles as appStyles } from '@/styles/styles';
 import { useStore } from '@/store/store';
 import { useAudioPlayerPadding } from '@/hooks/useAudioPlayerPadding';
 import { useTranslation } from 'react-i18next';
+import { Screen } from '@/components/ui/Screen';
+import { AppText } from '@/components/ui/AppText';
+import { IconButton } from '@/components/ui/Button';
+import { EmptyState, Notice } from '@/components/ui/Feedback';
+import { radius, SCREEN_PADDING, type Theme } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/hooks/useTheme';
 
 export default function DownloadsScreen() {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const router = useRouter();
+    const { colors } = useTheme();
+    const styles = useThemedStyles(makeStyles);
     const { episodes, isLoading, totalSize, deleteEpisode, clearAll, refresh } = useDownloadedEpisodes();
     const { isOnline } = useNetworkStatus();
     const { pendingCount, syncAll, isSyncing } = useSync();
@@ -58,260 +63,155 @@ export default function DownloadsScreen() {
         );
     };
 
-    const renderEpisode = ({ item }: { item: DownloadedEpisode }) => (
+    const renderEpisode = ({ item, index }: { item: DownloadedEpisode; index: number }) => (
         <Pressable
-            style={styles.episodeCard}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+                styles.row,
+                index === 0 && styles.rowFirst,
+                index === episodes.length - 1 && styles.rowLast,
+                index > 0 && styles.rowDivider,
+                pressed && { backgroundColor: colors.accent },
+            ]}
             onPress={() => handlePlayEpisode(item)}
         >
             <Image
                 source={{ uri: item.imageUrl || item.podcastImageUrl }}
-                style={styles.episodeImage}
+                style={styles.cover}
             />
-            <View style={styles.episodeInfo}>
-                <Text style={styles.episodeName} numberOfLines={2}>
+            <View style={styles.rowText}>
+                <AppText variant="bodyStrong" style={{ fontSize: 14, lineHeight: 18 }} numberOfLines={2}>
                     {item.name}
-                </Text>
-                <Text style={styles.podcastName} numberOfLines={1}>
+                </AppText>
+                <AppText variant="caption" numberOfLines={1}>
                     {item.podcastName}
-                </Text>
-                <View style={styles.episodeMeta}>
-                    <Ionicons name="download" size={12} color="#4ade80" />
-                    <Text style={styles.metaText}>
-                        {formatBytes(item.fileSize)}
-                    </Text>
-                    <Text style={styles.metaDivider}>•</Text>
-                    <Text style={styles.metaText}>
-                        {new Date(item.downloadedAt).toLocaleDateString('de-DE')}
-                    </Text>
-                </View>
+                </AppText>
+                <AppText variant="caption" tone="subtle" style={{ fontSize: 12 }}>
+                    {formatBytes(item.fileSize)} · {new Date(item.downloadedAt).toLocaleDateString(i18n.language)}
+                </AppText>
             </View>
-            <Pressable
-                style={styles.deleteButton}
+            <IconButton
+                icon="trash-outline"
+                variant="ghost"
+                size={36}
+                iconSize={18}
+                color={colors.mutedForeground}
+                accessibilityLabel={t('delete')}
                 onPress={() => handleDeleteEpisode(item)}
-            >
-                <Ionicons name="trash-outline" size={20} color="#ef4444" />
-            </Pressable>
+            />
         </Pressable>
     );
 
-    const renderHeader = () => (
-        <View style={styles.header}>
-            <View style={styles.headerInfo}>
-                <Text style={styles.headerTitle}>{t('downloads')}</Text>
-                <Text style={styles.headerSubtitle}>
-                    {t('downloads-count', {
-                        count: episodes.length,
-                        itemLabel: episodes.length === 1 ? t('episode-singular') : t('episode-plural'),
-                    })} • {formatBytes(totalSize)}
-                </Text>
+    return (
+        <Screen>
+            <View style={styles.header}>
+                <View style={{ flex: 1, gap: 4 }}>
+                    <AppText variant="display" accessibilityRole="header">{t('downloads')}</AppText>
+                    <AppText variant="caption">
+                        {t('downloads-count', {
+                            count: episodes.length,
+                            itemLabel: episodes.length === 1 ? t('episode-singular') : t('episode-plural'),
+                        })} · {formatBytes(totalSize)}
+                    </AppText>
+                </View>
+
+                {episodes.length > 0 && (
+                    <IconButton
+                        icon="trash-bin-outline"
+                        color={colors.destructive}
+                        accessibilityLabel={t('delete-all')}
+                        onPress={handleClearAll}
+                    />
+                )}
             </View>
 
-            {episodes.length > 0 && (
-                <Pressable onPress={handleClearAll} style={styles.clearButton}>
-                    <Ionicons name="trash-bin-outline" size={20} color="#ef4444" />
-                </Pressable>
-            )}
-        </View>
-    );
+            <View style={styles.banners}>
+                {offlineMode && (
+                    <Notice tone="warning" icon="cloud-offline-outline" message={t('offline-downloads-only')} />
+                )}
 
-    const renderEmpty = () => (
-        <View style={styles.emptyContainer}>
-            <Ionicons name="cloud-download-outline" size={64} color="rgba(255,255,255,0.3)" />
-            <Text style={styles.emptyTitle}>{t('no-downloads')}</Text>
-            <Text style={styles.emptySubtitle}>
-                {t('no-downloads-hint')}
-            </Text>
-        </View>
-    );
+                <OfflineIndicator showSyncButton={false} />
 
-    return (
-        <SafeAreaView style={styles.container} edges={['top']}>
-            {renderHeader()}
-
-            {/* Offline-Modus Banner */}
-            {offlineMode && (
-                <View style={styles.offlineModeBanner}>
-                    <Ionicons name="cloud-offline" size={18} color={appStyles.accentColor} />
-                    <Text style={styles.offlineModeBannerText}>
-                        {t('offline-downloads-only')}
-                    </Text>
-                </View>
-            )}
-
-            <OfflineIndicator />
-
-            {pendingCount > 0 && isOnline && (
-                <Pressable
-                    style={styles.syncBanner}
-                    onPress={syncAll}
-                    disabled={isSyncing}
-                >
-                    <Ionicons
-                        name={isSyncing ? 'sync' : 'cloud-upload-outline'}
-                        size={18}
-                        color="#4ade80"
+                {pendingCount > 0 && isOnline && (
+                    <Notice
+                        tone="success"
+                        icon={isSyncing ? 'sync' : 'cloud-upload-outline'}
+                        message={isSyncing ? t('syncing') : t('sync-progress-items', { count: pendingCount })}
+                        onPress={isSyncing ? undefined : syncAll}
                     />
-                    <Text style={styles.syncText}>
-                        {isSyncing
-                            ? t('syncing')
-                            : t('sync-progress-items', { count: pendingCount })
-                        }
-                    </Text>
-                </Pressable>
-            )}
+                )}
+            </View>
 
             <FlatList
                 data={episodes}
                 keyExtractor={(item) => item.episodeId}
                 renderItem={renderEpisode}
-                ListEmptyComponent={!isLoading ? renderEmpty : null}
-                contentContainerStyle={episodes.length === 0 ? styles.emptyList : [styles.list, { paddingBottom: listPaddingBottom }]}
+                ListEmptyComponent={!isLoading ? (
+                    <EmptyState
+                        icon="cloud-download-outline"
+                        title={t('no-downloads')}
+                        message={t('no-downloads-hint')}
+                    />
+                ) : null}
+                contentContainerStyle={[styles.list, { paddingBottom: listPaddingBottom }]}
                 onRefresh={refresh}
                 refreshing={isLoading}
             />
-        </SafeAreaView>
+        </Screen>
     );
 }
 
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: appStyles.lightDarkColor,
-    },
+const makeStyles = ({ colors }: Theme) => StyleSheet.create({
     header: {
         flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        paddingHorizontal: 20,
-        paddingVertical: 16,
+        alignItems: 'flex-end',
+        gap: 12,
+        paddingHorizontal: SCREEN_PADDING,
+        paddingTop: 16,
+        paddingBottom: 16,
     },
-    headerInfo: {
-        flex: 1,
-    },
-    headerTitle: {
-        fontSize: 28,
-        fontWeight: 'bold',
-        color: '#fff',
-    },
-    headerSubtitle: {
-        fontSize: 14,
-        color: 'rgba(255,255,255,0.6)',
-        marginTop: 4,
-    },
-    clearButton: {
-        padding: 10,
-        borderRadius: 20,
-        backgroundColor: 'rgba(239, 68, 68, 0.1)',
-    },
-    syncBanner: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 8,
-        marginHorizontal: 16,
-        marginBottom: 8,
-        paddingVertical: 10,
-        paddingHorizontal: 16,
-        backgroundColor: 'rgba(74, 222, 128, 0.1)',
-        borderRadius: 8,
-        borderWidth: 1,
-        borderColor: 'rgba(74, 222, 128, 0.2)',
-    },
-    syncText: {
-        color: '#4ade80',
-        fontSize: 13,
-        fontWeight: '500',
-    },
-    offlineModeBanner: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        marginHorizontal: 16,
-        marginBottom: 8,
-        paddingVertical: 10,
-        paddingHorizontal: 16,
-        backgroundColor: 'rgba(255,255,255,0.08)',
-        borderRadius: 8,
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.1)',
-    },
-    offlineModeBannerText: {
-        color: appStyles.accentColor,
-        fontSize: 13,
-        fontWeight: '500',
-        flex: 1,
+    banners: {
+        paddingHorizontal: SCREEN_PADDING,
+        gap: 10,
+        marginBottom: 6,
     },
     list: {
-        paddingHorizontal: 16,
-        paddingBottom: 180, // Wird dynamisch überschrieben
+        paddingHorizontal: SCREEN_PADDING,
+        paddingTop: 8,
     },
-    emptyList: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    episodeCard: {
+    // The rows form one card, like the web's ListCard.
+    row: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: 'rgba(255,255,255,0.05)',
-        borderRadius: 12,
+        gap: 12,
         padding: 12,
-        marginBottom: 10,
+        backgroundColor: colors.card,
+        borderLeftWidth: 1,
+        borderRightWidth: 1,
+        borderColor: colors.border,
     },
-    episodeImage: {
-        width: 60,
-        height: 60,
-        borderRadius: 8,
-        backgroundColor: 'rgba(255,255,255,0.1)',
+    rowFirst: {
+        borderTopWidth: 1,
+        borderTopLeftRadius: radius.xl,
+        borderTopRightRadius: radius.xl,
     },
-    episodeInfo: {
+    rowLast: {
+        borderBottomWidth: 1,
+        borderBottomLeftRadius: radius.xl,
+        borderBottomRightRadius: radius.xl,
+    },
+    rowDivider: {
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: colors.border,
+    },
+    cover: {
+        width: 56,
+        height: 56,
+        borderRadius: radius.md,
+        backgroundColor: colors.muted,
+    },
+    rowText: {
         flex: 1,
-        marginLeft: 12,
-        marginRight: 8,
-    },
-    episodeName: {
-        fontSize: 15,
-        fontWeight: '600',
-        color: '#fff',
-        lineHeight: 20,
-    },
-    podcastName: {
-        fontSize: 13,
-        color: 'rgba(255,255,255,0.6)',
-        marginTop: 2,
-    },
-    episodeMeta: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginTop: 6,
-        gap: 4,
-    },
-    metaText: {
-        fontSize: 11,
-        color: 'rgba(255,255,255,0.5)',
-    },
-    metaDivider: {
-        color: 'rgba(255,255,255,0.3)',
-        marginHorizontal: 2,
-    },
-    deleteButton: {
-        padding: 8,
-    },
-    emptyContainer: {
-        alignItems: 'center',
-        paddingHorizontal: 40,
-    },
-    emptyTitle: {
-        fontSize: 20,
-        fontWeight: '600',
-        color: '#fff',
-        marginTop: 16,
-    },
-    emptySubtitle: {
-        fontSize: 14,
-        color: 'rgba(255,255,255,0.5)',
-        textAlign: 'center',
-        marginTop: 8,
-        lineHeight: 20,
+        gap: 2,
     },
 });

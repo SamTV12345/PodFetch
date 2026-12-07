@@ -1,32 +1,25 @@
-import { Link, Stack } from 'expo-router';
-import { StyleSheet } from 'react-native';
-
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
+import { router, Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { Button } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/Feedback';
+import { SCREEN_PADDING } from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export default function NotFoundScreen() {
-  return (
-    <>
-      <Stack.Screen options={{ title: 'Oops!' }} />
-      <ThemedView style={styles.container}>
-        <ThemedText type="title">This screen doesn't exist.</ThemedText>
-        <Link href="/" style={styles.link}>
-          <ThemedText type="link">Go to home screen!</ThemedText>
-        </Link>
-      </ThemedView>
-    </>
-  );
+    const { t } = useTranslation();
+    const { colors } = useTheme();
+    return (
+        <>
+            <Stack.Screen options={{ title: t('not-found-title') }} />
+            <View style={{ flex: 1, justifyContent: 'center', padding: SCREEN_PADDING, backgroundColor: colors.background }}>
+                <EmptyState
+                    icon="compass-outline"
+                    title={t('not-found-title')}
+                    message={t('not-found-body')}
+                    action={<Button block={false} label={t('home')} onPress={() => router.replace('/')} />}
+                />
+            </View>
+        </>
+    );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  link: {
-    marginTop: 15,
-    paddingVertical: 15,
-  },
-});

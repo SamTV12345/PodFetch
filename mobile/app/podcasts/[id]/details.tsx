@@ -1,101 +1,150 @@
-import {Image, ScrollView, Share, Text, View, Pressable} from "react-native";
-import {SafeAreaView} from "react-native-safe-area-context";
-import {Link} from "expo-router";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import Heading2 from "@/components/text/Heading2";
-import { Ionicons } from '@expo/vector-icons';
-import Entypo from '@expo/vector-icons/Entypo';
-import {PodcastEpisodeSlide} from "@/components/PodcastEpisodeSlide";
-import { router } from 'expo-router';
+import {Image, ScrollView, Share, StyleSheet, View} from "react-native";
+import {router} from 'expo-router';
 import {useTranslation} from "react-i18next";
+import {PodcastEpisodeSlide} from "@/components/PodcastEpisodeSlide";
 import {useDetailsPodcast} from "@/hooks/useDetailsPodcast";
 import {useAudioPlayerPadding} from "@/hooks/useAudioPlayerPadding";
+import {useStore} from "@/store/store";
+import {Screen, ScreenHeader, SectionHeader} from "@/components/ui/Screen";
+import {AppText} from "@/components/ui/AppText";
+import {Button, IconButton} from "@/components/ui/Button";
+import {ListCard} from "@/components/ui/Card";
+import {Badge, EmptyState, LoadingView} from "@/components/ui/Feedback";
+import {radius, SCREEN_PADDING} from "@/constants/theme";
+import {useTheme} from "@/hooks/useTheme";
+import type {components} from "@/schema";
 
-export default function () {
+/** Author and up to three distinct keywords, like the web's podcast header. */
+const metaLine = (podcast: components["schemas"]["PodcastDto"]) =>
+    [podcast.author, ...new Set(podcast.keywords?.split(',').map((keyword) => keyword.trim()))]
+        .filter(Boolean)
+        .slice(0, 4)
+        .join(' · ');
+
+export default function PodcastDetailScreen() {
     const {podcastDetailedData, dataEpisodes, updateFavored} = useDetailsPodcast()
     const {t} = useTranslation()
+    const {colors} = useTheme();
     const { isPlayerActive } = useAudioPlayerPadding();
+    const playEpisode = useStore(state => state.playEpisode);
 
-    const contentPaddingBottom = isPlayerActive ? 100 : 20;
+    const podcast = podcastDetailedData.data;
+    const episodes = dataEpisodes.data ?? [];
 
-    return <SafeAreaView style={{flex: 1}}>
-        <ScrollView overScrollMode="never" contentContainerStyle={{ paddingBottom: contentPaddingBottom }}>
-                <MaterialIcons size={40} color="white" name="chevron-left" style={{
-                    position: 'absolute',
-                    top: 20,
-                    left: 20,
-                }} onPress={()=>{
-                    router.back()
-                }} />
-        {
-            !podcastDetailedData.isLoading && podcastDetailedData.data? <>
-                <Image src={podcastDetailedData.data.image_url}   style={{
-                    width: 200,
-                    height: 200,
-                    borderRadius: 20,
-                    marginLeft: 'auto',
-                    marginRight: 'auto',
-                    marginTop: 50,
-                    shadowColor: '#000',
-                    shadowOffset: { width: 0, height: 2 },
-                    shadowOpacity: 0.8,
-                    shadowRadius: 10,
-                }}
+    const toggleFavorite = () => {
+        if (!podcast) return;
+        updateFavored.mutate({body: {id: podcast.id, favored: !podcast.favorites}});
+    };
+
+    return <Screen>
+        <ScreenHeader
+            trailing={podcast && <>
+                <IconButton
+                    icon={podcast.favorites ? 'heart' : 'heart-outline'}
+                    color={podcast.favorites ? colors.primary : undefined}
+                    accessibilityLabel={t(podcast.favorites ? 'remove-from-favorites' : 'add-to-favorites')}
+                    accessibilityState={{selected: podcast.favorites}}
+                    onPress={toggleFavorite}
                 />
-                <Heading2 styles={{marginRight: 'auto', marginLeft: 'auto', width: '95%', marginTop: 10, paddingBottom: 0}}>{podcastDetailedData.data.name}</Heading2>
-                {podcastDetailedData.data.tags.map(t=><Text>{t.name}</Text>)}
-                <View style={{marginLeft: 30, display: 'flex', flexDirection: 'row', gap: 10, alignItems: 'center'}}>
-                    {
-                        podcastDetailedData.data.favorites ? (
-                            <Pressable onPress={() => {
-                                updateFavored.mutate({
-                                    body: {
-                                        id: podcastDetailedData.data!.id,
-                                        favored: false
-                                    }
-                                })
-                            }}>
-                                <Ionicons name="heart" size={24} color="red" />
-                            </Pressable>
-                        ) : (
-                            <Pressable onPress={() => {
-                                updateFavored.mutate({
-                                    body: {
-                                        id: podcastDetailedData.data!.id,
-                                        favored: true
-                                    }
-                                })
-                            }}>
-                                <Ionicons name="heart-outline" size={24} color="white" />
-                            </Pressable>
-                        )
-                    }
-                    <Link href={{pathname: "/podcasts/[id]/info", params: {
-                                id: podcastDetailedData.data.id
-                            }}}>
-                        <Ionicons name="information-circle-outline" size={24} color="white" />
-                    </Link>
-                    <Entypo name="share-alternative" size={24} color="white" onPress={()=>{
-                       Share.share({
-                           message: t('share-podcast', {name: podcastDetailedData.data.name, url: "tbd"}),
-
-                       })
-                    }} />
-                </View>
-                <View style={{margin: 20}}>
-                    {
-                        !dataEpisodes.isLoading && dataEpisodes.data!.map(d=>{
-                            return <PodcastEpisodeSlide
-                                episode={d}
-                                podcast={podcastDetailedData.data}
-                                key={d.podcastEpisode.id}
-                            />
+                <IconButton
+                    icon="share-outline"
+                    accessibilityLabel={t('share')}
+                    onPress={() => {
+                        Share.share({
+                            message: t('share-podcast', {name: podcast.name, url: "tbd"}),
                         })
-                    }
+                    }}
+                />
+            </>}
+        />
+        {podcastDetailedData.isLoading || !podcast ? <LoadingView/> : (
+            <ScrollView
+                overScrollMode="never"
+                contentContainerStyle={[styles.content, {paddingBottom: isPlayerActive ? 110 : 32}]}
+            >
+                <View style={styles.header}>
+                    <Image src={podcast.image_url} style={[styles.cover, {backgroundColor: colors.muted}]}/>
+                    <View style={{flex: 1, gap: 6}}>
+                        {!!metaLine(podcast) && (
+                            <AppText variant="caption" numberOfLines={2}>{metaLine(podcast)}</AppText>
+                        )}
+                        <AppText variant="display" style={{fontSize: 24, lineHeight: 30}} numberOfLines={4}>
+                            {podcast.name}
+                        </AppText>
+                    </View>
                 </View>
-            </>: <>
-            </>
-        }
-        </ScrollView>
-    </SafeAreaView>
+
+                {podcast.tags.length > 0 && (
+                    <View style={styles.tags}>
+                        {podcast.tags.map(tag => <Badge key={tag.id} label={tag.name}/>)}
+                    </View>
+                )}
+
+                <View style={styles.actions}>
+                    <Button
+                        icon="play"
+                        label={t('play-latest')}
+                        disabled={episodes.length === 0}
+                        onPress={() => {
+                            const latest = episodes[0];
+                            if (latest) playEpisode(latest.podcastEpisode, podcast, latest.podcastHistoryItem);
+                        }}
+                        style={{flex: 1}}
+                    />
+                    <Button
+                        variant="secondary"
+                        icon="information-circle-outline"
+                        label={t('about')}
+                        block={false}
+                        onPress={() => router.push({pathname: "/podcasts/[id]/info", params: {id: podcast.id}})}
+                    />
+                </View>
+
+                <View>
+                    <SectionHeader title={t('episodes')}/>
+                    {dataEpisodes.isLoading ? <LoadingView style={{padding: 24}}/> : episodes.length === 0 ? (
+                        <EmptyState icon="list-outline" title={t('no-episodes')}/>
+                    ) : (
+                        <ListCard>
+                            {episodes.map(d => (
+                                <PodcastEpisodeSlide
+                                    episode={d}
+                                    podcast={podcast}
+                                    key={d.podcastEpisode.id}
+                                />
+                            ))}
+                        </ListCard>
+                    )}
+                </View>
+            </ScrollView>
+        )}
+    </Screen>
 }
+
+const styles = StyleSheet.create({
+    content: {
+        paddingHorizontal: SCREEN_PADDING,
+        paddingTop: 8,
+        gap: 22,
+    },
+    header: {
+        flexDirection: 'row',
+        alignItems: 'flex-end',
+        gap: 16,
+    },
+    cover: {
+        width: 128,
+        height: 128,
+        borderRadius: radius.xl,
+    },
+    tags: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 6,
+        marginTop: -8,
+    },
+    actions: {
+        flexDirection: 'row',
+        gap: 10,
+    },
+});
