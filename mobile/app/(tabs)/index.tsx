@@ -1,21 +1,46 @@
-import {ThemedView} from '@/components/ThemedView';
-import {SafeAreaView} from "react-native-safe-area-context";
-import {styles} from "@/styles/styles";
-import Heading1 from "@/components/text/Heading1";
 import {$api, validatePodFetchServer} from "@/client";
 import {useTranslation} from "react-i18next";
-import {ScrollView, View, Text, Pressable, Image, RefreshControl} from "react-native";
-import Heading2 from "@/components/text/Heading2";
-import {LoadingSkeleton} from "@/components/ui/LoadingSkeleton";
-import {PodcastCard} from "@/components/PodcastCard";
-import {PodcastEpisodeCard} from "@/components/PodcastEpisodeCard";
-import {useStore} from "@/store/store";
-import {useRouter} from "expo-router";
+import {Image, Pressable, RefreshControl, ScrollView, StyleSheet, View} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
-import {useEffect, useState, useCallback} from "react";
-import {offlineDB, DownloadedEpisode} from "@/store/offlineStore";
+import {useRouter} from "expo-router";
+import {type ReactNode, useCallback, useEffect, useState} from "react";
+import {LoadingSkeleton} from "@/components/ui/LoadingSkeleton";
+import {PODCAST_CARD_WIDTH, PodcastCard} from "@/components/PodcastCard";
+import {CONTINUE_CARD_WIDTH, PodcastEpisodeCard} from "@/components/PodcastEpisodeCard";
 import {TimelineEpisodeCard} from "@/components/TimelineEpisodeCard";
+import {useStore} from "@/store/store";
+import {offlineDB, DownloadedEpisode} from "@/store/offlineStore";
 import {useAudioPlayerPadding} from "@/hooks/useAudioPlayerPadding";
+import {Screen, SectionHeader} from "@/components/ui/Screen";
+import {AppText} from "@/components/ui/AppText";
+import {EmptyState, Notice} from "@/components/ui/Feedback";
+import {Button} from "@/components/ui/Button";
+import {ListCard} from "@/components/ui/Card";
+import {radius, SCREEN_PADDING} from "@/constants/theme";
+import {useTheme} from "@/hooks/useTheme";
+import {isInProgress} from "@/utils/progress";
+
+const NEW_EPISODES = 10;
+
+/** Morning until noon, afternoon until six, evening after that (like the web). */
+const greetingKey = (hour: number) =>
+    hour < 5 ? 'greeting-evening' : hour < 12 ? 'greeting-morning' : hour < 18 ? 'greeting-afternoon' : 'greeting-evening';
+
+/** A horizontally scrolling row that bleeds to the screen edges. */
+const Shelf = ({children}: { children: ReactNode }) => (
+    <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        overScrollMode="never"
+        style={{marginHorizontal: -SCREEN_PADDING}}
+        contentContainerStyle={{paddingHorizontal: SCREEN_PADDING, gap: 14}}
+    >
+        {children}
+    </ScrollView>
+);
+
+const placeholders = (count: number, render: (key: number) => ReactNode) =>
+    Array.from({length: count}, (_, i) => render(i));
 
 const HomeScreen = () => {
     const serverUrl = useStore((state) => state.serverUrl);
@@ -23,8 +48,10 @@ const HomeScreen = () => {
     const authType = useStore((state) => state.authType);
     const clearServerUrl = useStore((state) => state.clearServerUrl);
     const clearAuth = useStore((state) => state.clearAuth);
+    const username = useStore((state) => state.userProfile?.username ?? state.basicAuthUsername);
     const router = useRouter();
     const {t} = useTranslation();
+    const {colors} = useTheme();
     const { contentPaddingBottom } = useAudioPlayerPadding();
 
     const [connectionError, setConnectionError] = useState<'auth-required' | 'connection-failed' | null>(null);
@@ -125,269 +152,181 @@ const HomeScreen = () => {
         router.replace('/server-setup');
     };
 
-    // Connection Error Banner Component
-    const ConnectionErrorBanner = () => {
-        if (!connectionError) return null;
-
-        const isAuthError = connectionError === 'auth-required';
-
-        return (
-            <Pressable onPress={handleReconnect}>
-                <View style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 12,
-                    backgroundColor: isAuthError ? 'rgba(255, 165, 0, 0.15)' : 'rgba(255, 68, 68, 0.15)',
-                    paddingHorizontal: 16,
-                    paddingVertical: 14,
-                    borderRadius: 12,
-                    marginBottom: 16,
-                    borderWidth: 1,
-                    borderColor: isAuthError ? 'rgba(255, 165, 0, 0.3)' : 'rgba(255, 68, 68, 0.3)',
-                }}>
-                    <Ionicons
-                        name={isAuthError ? "lock-closed" : "cloud-offline"}
-                        size={24}
-                        color={isAuthError ? '#FFA500' : '#ff4444'}
-                    />
-                    <View style={{flex: 1}}>
-                        <Text style={{
-                            color: isAuthError ? '#FFA500' : '#ff4444',
-                            fontSize: 15,
-                            fontWeight: '600'
-                        }}>
-                            {isAuthError
-                                ? t('auth-required-banner-title', { defaultValue: 'Anmeldung erforderlich' })
-                                : t('connection-error-title', { defaultValue: 'Verbindungsfehler' })
-                            }
-                        </Text>
-                        <Text style={{
-                            color: isAuthError ? 'rgba(255, 165, 0, 0.8)' : 'rgba(255, 68, 68, 0.8)',
-                            fontSize: 13,
-                            marginTop: 2
-                        }}>
-                            {isAuthError
-                                ? t('auth-required-banner-message', { defaultValue: 'Der Server erfordert jetzt eine Anmeldung. Tippe hier um dich anzumelden.' })
-                                : t('connection-error-message', { defaultValue: 'Verbindung zum Server fehlgeschlagen. Tippe hier um es erneut zu versuchen.' })
-                            }
-                        </Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={20} color={isAuthError ? '#FFA500' : '#ff4444'} />
-                </View>
-            </Pressable>
-        );
-    };
+    const greeting = username
+        ? t(greetingKey(new Date().getHours()), {name: username})
+        : t(`${greetingKey(new Date().getHours())}-plain`);
 
     // Offline-Modus Ansicht
     if (offlineMode) {
         return (
-            <SafeAreaView>
-                <ThemedView style={{
-                    backgroundColor: styles.lightDarkColor,
-                    paddingTop: 20,
-                    paddingLeft: 10,
-                    paddingRight: 10,
-                    minHeight: '100%',
-                }}>
-                    {/* Offline-Banner */}
-                    <Pressable onPress={()=>{
-                        router.push("/(tabs)/settings")
-                    }}><View style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 8,
-                        backgroundColor: 'rgba(255,255,255,0.1)',
-                        paddingHorizontal: 16,
-                        paddingVertical: 10,
-                        borderRadius: 12,
-                        marginBottom: 16,
-                    }}>
-                        <Ionicons name="cloud-offline" size={20} color={styles.accentColor} />
-                        <Text style={{color: styles.accentColor, fontSize: 14, fontWeight: '500', flex: 1}}>
-                            {t('offline-mode-active', { defaultValue: 'Offline-Modus aktiv' })}
-                        </Text>
-                    </View>
-                    </Pressable>
-                    <Heading1>{t('offline-downloads', { defaultValue: 'Deine Downloads' })}</Heading1>
+            <Screen>
+                <ScrollView contentContainerStyle={[styles.content, {paddingBottom: contentPaddingBottom}]}>
+                    <AppText variant="display" accessibilityRole="header">
+                        {t('offline-downloads', { defaultValue: 'Deine Downloads' })}
+                    </AppText>
+
+                    <Notice
+                        tone="warning"
+                        icon="cloud-offline-outline"
+                        message={t('offline-mode-active', { defaultValue: 'Offline-Modus aktiv' })}
+                        onPress={() => router.push("/(tabs)/settings")}
+                    />
 
                     {isLoadingOffline ? (
-                        <ScrollView horizontal={true} style={{paddingBottom: 20}} overScrollMode="never">
-                            <LoadingSkeleton/>
-                            <LoadingSkeleton/>
-                            <LoadingSkeleton/>
-                        </ScrollView>
+                        <View style={{gap: 10}}>
+                            {placeholders(3, (key) => <LoadingSkeleton key={key} variant="row" width={340}/>)}
+                        </View>
                     ) : offlineEpisodes.length > 0 ? (
-                        <ScrollView style={{marginTop: 10}}>
-                            <Text style={{color: styles.gray, marginBottom: 16}}>
+                        <View style={{gap: 12}}>
+                            <AppText variant="caption">
                                 {t('downloads-available-count', {
                                     count: offlineEpisodes.length,
                                     itemLabel: offlineEpisodes.length === 1 ? t('episode-singular') : t('episode-plural'),
                                 })}
-                            </Text>
-                            {offlineEpisodes.map(episode => (
-                                <Pressable
-                                    key={episode.episodeId}
-                                    style={{
-                                        flexDirection: 'row',
-                                        alignItems: 'center',
-                                        backgroundColor: 'rgba(255,255,255,0.05)',
-                                        borderRadius: 12,
-                                        padding: 12,
-                                        marginBottom: 10,
-                                    }}
-                                    onPress={() => router.push(`/episodes/${episode.episodeId}`)}
-                                >
-                                    <Image
-                                        source={{ uri: episode.imageUrl || episode.podcastImageUrl }}
-                                        style={{
-                                            width: 50,
-                                            height: 50,
-                                            borderRadius: 8,
-                                            backgroundColor: 'rgba(255,255,255,0.1)',
-                                            marginRight: 12,
-                                        }}
-                                    />
-                                    <View style={{flex: 1}}>
-                                        <Text style={{color: '#fff', fontWeight: '600', fontSize: 14}} numberOfLines={1}>
-                                            {episode.name}
-                                        </Text>
-                                        <Text style={{color: styles.gray, fontSize: 12, marginTop: 2}} numberOfLines={1}>
-                                            {episode.podcastName}
-                                        </Text>
-                                    </View>
-                                    <Ionicons name="play-circle" size={32} color={styles.accentColor} />
-                                </Pressable>
-                            ))}
-                        </ScrollView>
-                    ) : (
-                        <View style={{
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            paddingVertical: 60,
-                        }}>
-                            <Ionicons name="cloud-download-outline" size={64} color="rgba(255,255,255,0.3)" />
-                            <Text style={{color: '#fff', fontSize: 18, fontWeight: '600', marginTop: 16}}>
-                                {t('no-downloads', { defaultValue: 'Keine Downloads' })}
-                            </Text>
-                            <Text style={{color: styles.gray, textAlign: 'center', marginTop: 8, paddingHorizontal: 40}}>
-                                {t('no-downloads-hint', { defaultValue: 'Lade Episoden herunter, um sie offline zu hören.' })}
-                            </Text>
-                            <Pressable
-                                style={{
-                                    marginTop: 24,
-                                    backgroundColor: styles.accentColor,
-                                    paddingHorizontal: 24,
-                                    paddingVertical: 12,
-                                    borderRadius: 20,
-                                }}
-                                onPress={() => {
-                                    useStore.getState().setOfflineMode(false);
-                                }}
-                            >
-                                <Text style={{color: '#fff', fontWeight: '600'}}>
-                                    {t('disable-offline-mode', { defaultValue: 'Online gehen' })}
-                                </Text>
-                            </Pressable>
+                            </AppText>
+                            <ListCard>
+                                {offlineEpisodes.map(episode => (
+                                    <Pressable
+                                        key={episode.episodeId}
+                                        accessibilityRole="button"
+                                        style={({pressed}) => [styles.offlineRow, pressed && {backgroundColor: colors.accent}]}
+                                        onPress={() => router.push(`/episodes/${episode.episodeId}`)}
+                                    >
+                                        <Image
+                                            source={{ uri: episode.imageUrl || episode.podcastImageUrl }}
+                                            style={[styles.offlineCover, {backgroundColor: colors.muted}]}
+                                        />
+                                        <View style={{flex: 1, gap: 2}}>
+                                            <AppText variant="bodyStrong" style={{fontSize: 14}} numberOfLines={1}>
+                                                {episode.name}
+                                            </AppText>
+                                            <AppText variant="caption" numberOfLines={1}>
+                                                {episode.podcastName}
+                                            </AppText>
+                                        </View>
+                                        <Ionicons name="play-circle" size={30} color={colors.primary} />
+                                    </Pressable>
+                                ))}
+                            </ListCard>
                         </View>
+                    ) : (
+                        <EmptyState
+                            icon="cloud-download-outline"
+                            title={t('no-downloads', { defaultValue: 'Keine Downloads' })}
+                            message={t('no-downloads-hint', { defaultValue: 'Lade Episoden herunter, um sie offline zu hören.' })}
+                            action={
+                                <Button
+                                    variant="secondary"
+                                    block={false}
+                                    icon="cloud-outline"
+                                    label={t('disable-offline-mode', { defaultValue: 'Online gehen' })}
+                                    onPress={() => useStore.getState().setOfflineMode(false)}
+                                />
+                            }
+                        />
                     )}
-                </ThemedView>
-            </SafeAreaView>
+                </ScrollView>
+            </Screen>
         );
     }
 
-    // Online-Modus (bestehende Ansicht)
+    const inProgress = (lastWatchedData.data ?? []).filter((item) =>
+        isInProgress(item.episode, item.podcastEpisode.total_time));
+
+    // Online-Modus
     return (
-        <SafeAreaView style={{flex: 1}}>
+        <Screen>
             <ScrollView
                 style={{flex: 1}}
-                contentContainerStyle={{
-                    backgroundColor: styles.lightDarkColor,
-                    paddingTop: 20,
-                    paddingLeft: 10,
-                    paddingRight: 10,
-                    paddingBottom: contentPaddingBottom,
-                }}
+                contentContainerStyle={[styles.content, {paddingBottom: contentPaddingBottom}]}
                 refreshControl={
                     <RefreshControl
                         refreshing={isRefreshing}
                         onRefresh={onRefresh}
-                        tintColor={styles.accentColor}
-                        colors={[styles.accentColor]}
-                        progressBackgroundColor={styles.darkColor}
+                        tintColor={colors.primary}
+                        colors={[colors.primary]}
+                        progressBackgroundColor={colors.card}
                     />
                 }
             >
-                <Heading1>{t('home')}</Heading1>
+                <AppText variant="display" accessibilityRole="header">{greeting}</AppText>
 
-                {/* Connection/Auth Error Banner */}
-                <ConnectionErrorBanner />
+                {connectionError && (
+                    <Notice
+                        tone={connectionError === 'auth-required' ? 'warning' : 'destructive'}
+                        icon={connectionError === 'auth-required' ? 'lock-closed-outline' : 'cloud-offline-outline'}
+                        title={connectionError === 'auth-required'
+                            ? t('auth-required-banner-title', { defaultValue: 'Anmeldung erforderlich' })
+                            : t('connection-error-title', { defaultValue: 'Verbindungsfehler' })}
+                        message={connectionError === 'auth-required'
+                            ? t('auth-required-banner-message', { defaultValue: 'Der Server erfordert jetzt eine Anmeldung. Tippe hier um dich anzumelden.' })
+                            : t('connection-error-message', { defaultValue: 'Verbindung zum Server fehlgeschlagen. Tippe hier um es erneut zu versuchen.' })}
+                        onPress={handleReconnect}
+                    />
+                )}
 
-                <Heading2>{t('last-listened')}</Heading2>
-                <ScrollView horizontal={true} style={{paddingBottom: 20, display: 'flex', gap: 10}}
-                            overScrollMode="never">
-                    {lastWatchedData.isLoading &&
-                        <>
-                            <LoadingSkeleton/>
-                            <LoadingSkeleton/>
-                            <LoadingSkeleton/>
-                            <LoadingSkeleton/>
-                            <LoadingSkeleton/>
-                            <LoadingSkeleton/>
-                        </>
-                    }
-                    <View style={{display: 'flex', gap: 10, flexDirection: 'row'}}>
-                        {
-                            lastWatchedData.data && lastWatchedData.data.map(d => {
-                                return <PodcastEpisodeCard podcastEpisode={d} key={"lastWatched"+d.podcastEpisode.episode_id}/>
-                            })
-                        }
+                {(lastWatchedData.isLoading || inProgress.length > 0) && (
+                    <View>
+                        <SectionHeader title={t('continue-listening')}/>
+                        <Shelf>
+                            {lastWatchedData.isLoading
+                                ? placeholders(2, (key) => <LoadingSkeleton key={key} variant="row" width={CONTINUE_CARD_WIDTH}/>)
+                                : inProgress.map(d => (
+                                    <PodcastEpisodeCard podcastEpisode={d} key={"lastWatched" + d.podcastEpisode.episode_id}/>
+                                ))}
+                        </Shelf>
                     </View>
-                </ScrollView>
+                )}
 
-                {/* Neue Episoden aus der Timeline */}
-                <Heading2>{t('new-episodes', { defaultValue: 'Neue Episoden' })}</Heading2>
-                <ScrollView horizontal={true} style={{paddingBottom: 20, display: 'flex', gap: 10}}
-                            overScrollMode="never">
-                    {timelineData.isLoading &&
-                        <>
-                            <LoadingSkeleton/>
-                            <LoadingSkeleton/>
-                            <LoadingSkeleton/>
-                            <LoadingSkeleton/>
-                        </>
-                    }
-                    <View style={{display: 'flex', gap: 10, flexDirection: 'row'}}>
-                        {
-                            timelineData.data?.data && timelineData.data.data.slice(0, 10).map(d => {
-                                return <TimelineEpisodeCard
-                                    episode={d}
-                                    key={"timeline"+d.podcast_episode.episode_id}
-                                />
-                            })
-                        }
-                    </View>
-                </ScrollView>
+                <View>
+                    <SectionHeader title={t('new-episodes', { defaultValue: 'Neue Episoden' })}/>
+                    <Shelf>
+                        {timelineData.isLoading
+                            ? placeholders(4, (key) => <LoadingSkeleton key={key}/>)
+                            : timelineData.data?.data.slice(0, NEW_EPISODES).map(d => (
+                                <TimelineEpisodeCard episode={d} key={"timeline" + d.podcast_episode.episode_id}/>
+                            ))}
+                    </Shelf>
+                </View>
 
-                <Heading2>{t('your-podcasts')}</Heading2>
-                <ScrollView horizontal={true} style={{paddingBottom: 20, display: 'flex', gap: 10}}
-                            overScrollMode="never">
-                    {isLoading && <><LoadingSkeleton/>
-                        <LoadingSkeleton/>
-                        <LoadingSkeleton/>
-                        <LoadingSkeleton/>
-                        <LoadingSkeleton/>
-                        <LoadingSkeleton/></>}
-                    <View style={{display: 'flex', gap: 10, flexDirection: 'row'}}>
-                        {
-                            data && data.map(d => {
-                                return <PodcastCard podcast={d} key={d.id}/>
-                            })
-                        }
-                    </View>
-                </ScrollView>
+                <View>
+                    <SectionHeader title={t('your-podcasts')}/>
+                    {!isLoading && data?.length === 0 ? (
+                        <EmptyState
+                            icon="mic-outline"
+                            title={t('no-podcasts-title')}
+                            message={t('no-podcasts-body')}
+                        />
+                    ) : (
+                        <Shelf>
+                            {isLoading
+                                ? placeholders(4, (key) => <LoadingSkeleton key={key} width={PODCAST_CARD_WIDTH}/>)
+                                : data?.map(d => <PodcastCard podcast={d} key={d.id}/>)}
+                        </Shelf>
+                    )}
+                </View>
             </ScrollView>
-        </SafeAreaView>
+        </Screen>
     );
 }
+
+const styles = StyleSheet.create({
+    content: {
+        paddingTop: 16,
+        paddingHorizontal: SCREEN_PADDING,
+        gap: 30,
+    },
+    offlineRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        padding: 12,
+    },
+    offlineCover: {
+        width: 48,
+        height: 48,
+        borderRadius: radius.md,
+    },
+});
 
 export default HomeScreen;

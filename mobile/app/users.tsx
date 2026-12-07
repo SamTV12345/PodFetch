@@ -1,14 +1,18 @@
-import { View, TouchableOpacity, Alert, ActivityIndicator, ScrollView, Text } from 'react-native';
+import { View, Alert, ScrollView, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { ThemedText } from '@/components/ThemedText';
-import { styles } from '@/styles/styles';
 import { $api } from '@/client';
 import { useStore } from '@/store/store';
+import { AppText } from '@/components/ui/AppText';
+import { IconButton } from '@/components/ui/Button';
+import { ListCard } from '@/components/ui/Card';
+import { Badge, EmptyState, LoadingView } from '@/components/ui/Feedback';
+import { SCREEN_PADDING } from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const UsersScreen = () => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const { colors } = useTheme();
     const serverUrl = useStore((state) => state.serverUrl);
     const basicAuthUsername = useStore((state) => state.basicAuthUsername);
     const [isDeleting, setIsDeleting] = useState<string | null>(null);
@@ -61,142 +65,99 @@ const UsersScreen = () => {
         );
     };
 
-    const getRoleBadgeColor = (role: string) => {
-        return role === 'admin' ? styles.accentColor : styles.gray;
-    };
+    const roleLabel = (role: string) =>
+        role === 'admin'
+            ? t('role-admin', { defaultValue: 'Admin' })
+            : role === 'uploader'
+                ? t('role-readonly', { defaultValue: 'Lesemodus' })
+                : t('role-user', { defaultValue: 'Benutzer' });
 
     return (
         <ScrollView
-            style={{ flex: 1, backgroundColor: styles.lightDarkColor }}
-            contentContainerStyle={{ paddingTop: 20, paddingHorizontal: 10, paddingBottom: 40 }}
+            style={{ flex: 1, backgroundColor: colors.background }}
+            contentContainerStyle={styles.content}
         >
+            {isLoading ? (
+                <LoadingView />
+            ) : !users || users.length === 0 ? (
+                <EmptyState icon="people-outline" title={t('no-users', { defaultValue: 'Keine Benutzer vorhanden.' })} />
+            ) : (
+                <ListCard>
+                    {users.map((user) => {
+                        const isCurrentUser = user.username === basicAuthUsername;
+                        const isReadOnly = user.role === 'admin'; // ReadOnly users have 'uploader' role
+                        const canDelete = !isCurrentUser && !isReadOnly;
 
-                {isLoading ? (
-                    <View style={{ padding: 40, alignItems: 'center' }}>
-                        <ActivityIndicator size="large" color={styles.accentColor} />
-                    </View>
-                ) : !users || users.length === 0 ? (
-                    <View style={{
-                        backgroundColor: styles.darkColor,
-                        borderRadius: 10,
-                        padding: 20,
-                        alignItems: 'center',
-                    }}>
-                        <Ionicons name="people-outline" size={48} color={styles.gray} />
-                        <ThemedText style={{ color: styles.gray, marginTop: 10 }}>
-                            {t('no-users', { defaultValue: 'Keine Benutzer vorhanden.' })}
-                        </ThemedText>
-                    </View>
-                ) : (
-                    <View style={{ gap: 10 }}>
-                        {users.map((user) => {
-                            const isCurrentUser = user.username === basicAuthUsername;
-                            const isReadOnly = user.role === 'admin'; // ReadOnly users have 'uploader' role
-                            const canDelete = !isCurrentUser && !isReadOnly;
-
-                            return (
-                            <View
-                                key={user.id}
-                                style={{
-                                    backgroundColor: styles.darkColor,
-                                    borderRadius: 10,
-                                    padding: 15,
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                }}
-                            >
-                                <Ionicons name="person-circle" size={40} color={styles.accentColor} />
-                                <View style={{ flex: 1, marginLeft: 12 }}>
-                                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                                        <ThemedText style={{
-                                            fontSize: 16,
-                                            color: styles.white,
-                                            fontWeight: '600',
-                                        }}>
-                                            {user.username}
-                                        </ThemedText>
-                                        {isCurrentUser && (
-                                            <View style={{
-                                                backgroundColor: 'rgba(33,150,243,0.2)',
-                                                paddingHorizontal: 6,
-                                                paddingVertical: 2,
-                                                borderRadius: 4,
-                                            }}>
-                                                <Text style={{
-                                                    fontSize: 10,
-                                                    color: '#2196F3',
-                                                    fontWeight: '600',
-                                                }}>
-                                                    {t('you', { defaultValue: 'Du' })}
-                                                </Text>
-                                            </View>
-                                        )}
+                        return (
+                            <View key={user.id} style={styles.row}>
+                                <View style={[styles.avatar, { backgroundColor: colors.muted }]}>
+                                    <AppText variant="heading" style={{ fontSize: 16 }}>
+                                        {user.username.slice(0, 1).toUpperCase()}
+                                    </AppText>
+                                </View>
+                                <View style={{ flex: 1, gap: 4 }}>
+                                    <AppText variant="bodyStrong" numberOfLines={1}>{user.username}</AppText>
+                                    <View style={styles.badges}>
+                                        <Badge tone={user.role === 'admin' ? 'primary' : 'neutral'} label={roleLabel(user.role)} />
+                                        {isCurrentUser && <Badge tone="success" label={t('you', { defaultValue: 'Du' })} />}
                                     </View>
-                                    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 8 }}>
-                                        <View style={{
-                                            backgroundColor: getRoleBadgeColor(user.role),
-                                            paddingHorizontal: 8,
-                                            paddingVertical: 2,
-                                            borderRadius: 4,
-                                        }}>
-                                            <Text style={{
-                                                fontSize: 12,
-                                                color: styles.white,
-                                                fontWeight: '600',
-                                            }}>
-                                                {user.role === 'admin'
-                                                    ? t('role-admin', { defaultValue: 'Admin' })
-                                                    : user.role === 'uploader'
-                                                    ? t('role-readonly', { defaultValue: 'Lesemodus' })
-                                                    : t('role-user', { defaultValue: 'Benutzer' })
-                                                }
-                                            </Text>
-                                        </View>
-                                        <ThemedText style={{ fontSize: 12, color: styles.gray }}>
-                                            {t('created-at', { defaultValue: 'Erstellt' })}: {new Date(user.createdAt).toLocaleDateString()}
-                                        </ThemedText>
-                                    </View>
-                                    {isReadOnly && (
-                                        <ThemedText style={{ fontSize: 11, color: styles.gray, marginTop: 4, fontStyle: 'italic' }}>
-                                            {t('managed-by-config', { defaultValue: 'Wird durch Konfiguration verwaltet' })}
-                                        </ThemedText>
-                                    )}
+                                    <AppText variant="caption" style={{ fontSize: 12 }}>
+                                        {t('created-at', { defaultValue: 'Erstellt' })}: {new Date(user.createdAt).toLocaleDateString(i18n.language)}
+                                        {isReadOnly ? ` · ${t('managed-by-config', { defaultValue: 'Wird durch Konfiguration verwaltet' })}` : ''}
+                                    </AppText>
                                 </View>
                                 {canDelete ? (
-                                    <TouchableOpacity
+                                    <IconButton
+                                        icon="trash-outline"
+                                        variant="ghost"
+                                        iconSize={18}
+                                        color={colors.destructive}
+                                        accessibilityLabel={t('delete', { defaultValue: 'Löschen' })}
                                         onPress={() => handleDeleteUser(user.username, user.id)}
-                                        disabled={isDeleting === user.id}
-                                        style={{
-                                            backgroundColor: 'rgba(255,68,68,0.2)',
-                                            borderRadius: 8,
-                                            padding: 10,
-                                        }}
-                                    >
-                                        {isDeleting === user.id ? (
-                                            <ActivityIndicator size="small" color="#ff4444" />
-                                        ) : (
-                                            <Ionicons name="trash-outline" size={20} color="#ff4444" />
-                                        )}
-                                    </TouchableOpacity>
+                                        loading={isDeleting === user.id}
+                                    />
                                 ) : (
-                                    <View
-                                        style={{
-                                            backgroundColor: 'rgba(255,255,255,0.05)',
-                                            borderRadius: 8,
-                                            padding: 10,
-                                            opacity: 0.5,
-                                        }}
-                                    >
-                                        <Ionicons name="lock-closed" size={20} color={styles.gray} />
-                                    </View>
+                                    <IconButton
+                                        icon="lock-closed-outline"
+                                        variant="ghost"
+                                        iconSize={18}
+                                        color={colors.subtleForeground}
+                                        accessibilityLabel={t('managed-by-config')}
+                                        disabled
+                                    />
                                 )}
                             </View>
-                        )})}
-                    </View>
-                )}
-            </ScrollView>
+                        );
+                    })}
+                </ListCard>
+            )}
+        </ScrollView>
     );
 };
 
-export default UsersScreen;
+const styles = StyleSheet.create({
+    content: {
+        paddingHorizontal: SCREEN_PADDING,
+        paddingTop: 12,
+        paddingBottom: 40,
+    },
+    row: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        padding: 14,
+    },
+    avatar: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    badges: {
+        flexDirection: 'row',
+        gap: 6,
+    },
+});
 
+export default UsersScreen;

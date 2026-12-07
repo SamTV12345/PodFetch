@@ -1,16 +1,16 @@
 import { useCallback } from 'react';
 import {
-    Modal,
-    Pressable,
     View,
-    Text,
     ActivityIndicator,
     ScrollView,
     Alert,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { MaterialCommunityIcons, Ionicons, AntDesign } from '@expo/vector-icons';
-import { styles } from '@/styles/styles';
+import { Sheet } from '@/components/ui/Sheet';
+import { Button } from '@/components/ui/Button';
+import { ListCard, ListRow } from '@/components/ui/Card';
+import { EmptyState, LoadingView } from '@/components/ui/Feedback';
+import { useTheme } from '@/hooks/useTheme';
 import { $api } from '@/client';
 import { useStore } from '@/store/store';
 import { components } from '@/schema';
@@ -32,6 +32,7 @@ type Props = {
 
 export const CastBottomSheet = ({ visible, onClose }: Props) => {
     const { t } = useTranslation();
+    const { colors } = useTheme();
     const selectedPodcastEpisode = useStore((s) => s.podcastEpisodeRecord);
     const stopAndClearPlayer = useStore((s) => s.stopAndClearPlayer);
     const setCastSession = useStore((s) => s.setCastSession);
@@ -104,124 +105,56 @@ export const CastBottomSheet = ({ visible, onClose }: Props) => {
     );
 
     return (
-        <Modal
-            animationType="slide"
-            transparent
-            visible={visible}
-            onRequestClose={onClose}
-        >
-            <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' }} onPress={onClose}>
-                <Pressable
-                    style={{
-                        position: 'absolute',
-                        bottom: 0,
-                        left: 0,
-                        right: 0,
-                        backgroundColor: styles.darkColor,
-                        borderTopLeftRadius: 20,
-                        borderTopRightRadius: 20,
-                        maxHeight: '80%',
-                        paddingBottom: 30,
-                    }}
-                    onPress={(e) => e.stopPropagation()}
-                >
-                    <View style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        padding: 18,
-                        borderBottomWidth: 1,
-                        borderBottomColor: styles.gray,
-                    }}>
-                        <MaterialCommunityIcons name="cast" size={22} color={styles.accentColor} />
-                        <Text style={{
-                            color: styles.white,
-                            fontSize: 17,
-                            fontWeight: '600',
-                            marginLeft: 10,
-                            flex: 1,
-                        }}>
-                            {t('cast-to', { defaultValue: 'Cast to' })}
-                        </Text>
-                        <Pressable onPress={onClose} hitSlop={10}>
-                            <AntDesign name="close" size={22} color="white" />
-                        </Pressable>
-                    </View>
-
-                    {isLoading ? (
-                        <View style={{ padding: 40, alignItems: 'center' }}>
-                            <ActivityIndicator size="large" color={styles.accentColor} />
-                        </View>
-                    ) : !devices || devices.length === 0 ? (
-                        <View style={{ padding: 24 }}>
-                            <Text style={{ color: styles.gray, fontSize: 14, textAlign: 'center' }}>
-                                {t('cast-no-devices', {
-                                    defaultValue: 'No cast devices available. An agent on your home LAN is required.',
-                                })}
-                            </Text>
-                            <Pressable
+        <Sheet visible={visible} onClose={onClose} title={t('cast-to', { defaultValue: 'Cast to' })} maxHeight="80%">
+            {isLoading ? (
+                <LoadingView />
+            ) : !devices || devices.length === 0 ? (
+                <View style={{ padding: 18 }}>
+                    <EmptyState
+                        icon="tv-outline"
+                        title={t('cast-empty-title', { defaultValue: 'No cast devices' })}
+                        message={t('cast-no-devices', {
+                            defaultValue: 'No cast devices available. An agent on your home LAN is required.',
+                        })}
+                        action={
+                            <Button
+                                variant="secondary"
+                                block={false}
+                                icon="refresh"
+                                label={t('refresh', { defaultValue: 'Refresh' })}
                                 onPress={() => refetch()}
-                                style={{
-                                    marginTop: 16,
-                                    alignSelf: 'center',
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                    gap: 6,
-                                }}
-                            >
-                                <Ionicons name="refresh" size={16} color={styles.accentColor} />
-                                <Text style={{ color: styles.accentColor, fontSize: 14 }}>
-                                    {t('refresh', { defaultValue: 'Refresh' })}
-                                </Text>
-                            </Pressable>
-                        </View>
-                    ) : (
-                        <ScrollView contentContainerStyle={{ paddingVertical: 8 }}>
-                            {devices.map((device) => {
-                                const online = isOnline(device.agent_id, device.last_seen_at);
-                                const disabled = !online || startSessionMutation.isPending;
-                                return (
-                                    <Pressable
-                                        key={device.chromecast_uuid}
-                                        disabled={disabled}
-                                        onPress={() => handleSelectDevice(device)}
-                                        style={{
-                                            flexDirection: 'row',
-                                            alignItems: 'center',
-                                            paddingVertical: 14,
-                                            paddingHorizontal: 18,
-                                            gap: 12,
-                                            opacity: disabled ? 0.4 : 1,
-                                        }}
-                                    >
-                                        <MaterialCommunityIcons
-                                            name="cast"
-                                            size={22}
-                                            color={online ? styles.accentColor : styles.gray}
-                                        />
-                                        <View style={{ flex: 1 }}>
-                                            <Text style={{ color: styles.white, fontSize: 15 }} numberOfLines={1}>
-                                                {device.name}
-                                            </Text>
-                                            <Text style={{ color: styles.gray, fontSize: 12, marginTop: 2 }}>
-                                                {online
-                                                    ? t('online', { defaultValue: 'Online' })
-                                                    : t('offline', { defaultValue: 'Offline' })}
-                                                {' • '}
-                                                {device.kind === 'chromecast_shared'
-                                                    ? t('cast-kind-shared', { defaultValue: 'Shared' })
-                                                    : t('cast-kind-personal', { defaultValue: 'Personal' })}
-                                            </Text>
-                                        </View>
-                                        {startSessionMutation.isPending && (
-                                            <ActivityIndicator size="small" color={styles.accentColor} />
-                                        )}
-                                    </Pressable>
-                                );
-                            })}
-                        </ScrollView>
-                    )}
-                </Pressable>
-            </Pressable>
-        </Modal>
+                            />
+                        }
+                    />
+                </View>
+            ) : (
+                <ScrollView contentContainerStyle={{ padding: 18 }}>
+                    <ListCard>
+                        {devices.map((device) => {
+                            const online = isOnline(device.agent_id, device.last_seen_at);
+                            const disabled = !online || startSessionMutation.isPending;
+                            const kind = device.kind === 'chromecast_shared'
+                                ? t('cast-kind-shared', { defaultValue: 'Shared' })
+                                : t('cast-kind-personal', { defaultValue: 'Personal' });
+                            return (
+                                <ListRow
+                                    key={device.chromecast_uuid}
+                                    icon="tv-outline"
+                                    iconColor={online ? colors.primary : undefined}
+                                    title={device.name}
+                                    subtitle={`${online ? t('online', { defaultValue: 'Online' }) : t('offline', { defaultValue: 'Offline' })} · ${kind}`}
+                                    disabled={disabled}
+                                    chevron={false}
+                                    onPress={() => handleSelectDevice(device)}
+                                    trailing={startSessionMutation.isPending
+                                        ? <ActivityIndicator size="small" color={colors.primary} />
+                                        : undefined}
+                                />
+                            );
+                        })}
+                    </ListCard>
+                </ScrollView>
+            )}
+        </Sheet>
     );
 };

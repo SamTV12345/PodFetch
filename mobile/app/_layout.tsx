@@ -1,9 +1,17 @@
-import { DarkTheme, ThemeProvider } from 'expo-router/react-navigation';
+import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { useFonts } from 'expo-font';
-import { Stack, useRouter, useSegments, usePathname } from 'expo-router';
+import {
+  Geist_400Regular,
+  Geist_500Medium,
+  Geist_600SemiBold,
+  Geist_700Bold,
+} from '@expo-google-fonts/geist';
+import { SourceSerif4_600SemiBold } from '@expo-google-fonts/source-serif-4';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import * as SystemUI from 'expo-system-ui';
+import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import "../i18n/i18n"
 import {
@@ -12,15 +20,15 @@ import {
 } from '@tanstack/react-query'
 import 'react-native-reanimated';
 
-import { useColorScheme } from '@/hooks/useColorScheme';
 import { useAutoSync } from '@/hooks/useSync';
 import { useAuthRefresh } from '@/hooks/useAuthRefresh';
-import {styles} from "@/styles/styles";
 import { useStore } from '@/store/store';
 import { AudioProvider } from '@/components/AudioProvider';
 import { AudioPlayer } from '@/components/AudioPlayer';
 import {useIsAudioPlayerShown} from "@/hooks/useIsAudioPlayerShown";
 import { useCastSessionPolling } from '@/hooks/useCastSession';
+import { useTheme } from '@/hooks/useTheme';
+import { fonts } from '@/constants/theme';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -39,12 +47,19 @@ export default function RootLayout() {
   const segments = useSegments()
   const serverUrl = useStore((state) => state.serverUrl);
   const { t } = useTranslation();
+  const theme = useTheme();
+  const { colors } = theme;
   useAutoSync(30000);
 
   useAuthRefresh();
 
   const [loaded] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
+    Geist_400Regular,
+    Geist_500Medium,
+    Geist_600SemiBold,
+    Geist_700Bold,
+    SourceSerif4_600SemiBold,
   });
 
   useEffect(() => {
@@ -52,6 +67,11 @@ export default function RootLayout() {
       SplashScreen.hideAsync();
     }
   }, [loaded]);
+
+  // The window behind the screens shows during transitions: keep it on paper/night.
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(colors.background).catch(() => {});
+  }, [colors.background]);
 
   useEffect(() => {
     if (!loaded) return;
@@ -65,87 +85,61 @@ export default function RootLayout() {
     }
   }, [serverUrl, segments, loaded]);
 
+  const navigationTheme = useMemo(() => {
+    const base = theme.scheme === 'dark' ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      dark: theme.scheme === 'dark',
+      colors: {
+        ...base.colors,
+        primary: colors.primary,
+        background: colors.background,
+        card: colors.background,
+        text: colors.foreground,
+        border: colors.border,
+        notification: colors.primary,
+      },
+    };
+  }, [theme, colors]);
+
+  // Native headers of the settings sub-pages: flat, on the page background, serif title.
+  const subPageOptions = useMemo(() => ({
+    headerBackTitle: t('settings'),
+    headerStyle: { backgroundColor: colors.background },
+    headerShadowVisible: false,
+    headerTintColor: colors.foreground,
+    headerTitleStyle: { fontFamily: fonts.heading, fontSize: 18, color: colors.foreground },
+    contentStyle: { backgroundColor: colors.background },
+  }), [t, colors]);
+
   if (!loaded) {
     return null
   }
 
   return (
       <QueryClientProvider client={queryClient}>
-    <ThemeProvider value={{
-      ...DarkTheme,
-      dark: true,
-       colors: {
-         ...DarkTheme.colors,
-         background: styles.lightDarkColor,
-         text: styles.white,
-       },
-    }}>
+    <ThemeProvider value={navigationTheme}>
       <AudioProvider>
       <CastSessionWatcher />
-      <Stack>
+      <Stack screenOptions={{ contentStyle: { backgroundColor: colors.background } }}>
         <Stack.Screen name="server-setup" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="+not-found" />
+        <Stack.Screen name="+not-found" options={subPageOptions} />
         <Stack.Screen name="podcasts/[id]/info" options={{headerShown: false}} />
         <Stack.Screen name="podcasts/[id]/details" options={{headerShown: false}} />
         <Stack.Screen name="episodes/[id]/index" options={{headerShown: false}} />
         <Stack.Screen name="player" options={{headerShown: false, presentation: 'modal'}} />
-        <Stack.Screen
-          name="users"
-          options={{
-            title: t('users', { defaultValue: 'Benutzer' }),
-            headerBackTitle: t('settings', { defaultValue: 'Einstellungen' }),
-            headerStyle: { backgroundColor: styles.darkColor },
-            headerTintColor: styles.white,
-            headerTitleStyle: { fontWeight: '600' },
-          }}
-        />
-        <Stack.Screen
-          name="invites"
-          options={{
-            title: t('invites', { defaultValue: 'Einladungen' }),
-            headerBackTitle: t('settings', { defaultValue: 'Einstellungen' }),
-            headerStyle: { backgroundColor: styles.darkColor },
-            headerTintColor: styles.white,
-            headerTitleStyle: { fontWeight: '600' },
-          }}
-        />
-        <Stack.Screen
-            name="add-podcast"
-            options={{
-              title: t('add-podcast', { defaultValue: 'Podcast hinzufügen' }),
-              headerBackTitle: t('settings', { defaultValue: 'Einstellungen' }),
-              headerStyle: { backgroundColor: styles.darkColor },
-              headerTintColor: styles.white,
-              headerTitleStyle: { fontWeight: '600' },
-            }}
-        />
-          <Stack.Screen
-              name="cast-devices"
-              options={{
-                title: t('cast-devices', { defaultValue: 'Cast devices' }),
-                headerBackTitle: t('settings', { defaultValue: 'Settings' }),
-                headerStyle: { backgroundColor: styles.darkColor },
-                headerTintColor: styles.white,
-                headerTitleStyle: { fontWeight: '600' },
-              }}
-          />
-          <Stack.Screen
-              name="managePodcasts"
-              options={{
-                  title: t('manage-podcast', { defaultValue: 'Podcast verwalten' }),
-                  headerBackTitle: t('settings', { defaultValue: 'Einstellungen' }),
-                  headerStyle: { backgroundColor: styles.darkColor },
-                  headerTintColor: styles.white,
-                  headerTitleStyle: { fontWeight: '600' },
-              }}
-          />
+        <Stack.Screen name="users" options={{ ...subPageOptions, title: t('users') }} />
+        <Stack.Screen name="invites" options={{ ...subPageOptions, title: t('invites') }} />
+        <Stack.Screen name="add-podcast" options={{ ...subPageOptions, title: t('add-podcast') }} />
+        <Stack.Screen name="cast-devices" options={{ ...subPageOptions, title: t('cast-devices') }} />
+        <Stack.Screen name="managePodcasts" options={{ ...subPageOptions, title: t('manage-podcasts') }} />
       </Stack>
       {isAudioPlayerShown && (
         <AudioPlayer />
       )}
       </AudioProvider>
-      <StatusBar style="light" />
+      <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
     </ThemeProvider>
       </QueryClientProvider>
   );

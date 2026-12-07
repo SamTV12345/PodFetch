@@ -1,82 +1,71 @@
-import {Image, Pressable, View, Text, useWindowDimensions} from "react-native";
-import {ThemedText} from "@/components/ThemedText";
-import {FC, useMemo} from "react";
-import {components} from "@/schema";
-import {useStore} from "@/store/store";
-import { DownloadStatusIcon } from "@/components/DownloadButton";
-import {styles} from "@/styles/styles";
-import { useTranslation } from "react-i18next";
+import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { DownloadStatusIcon } from '@/components/DownloadButton';
+import { AppText } from '@/components/ui/AppText';
+import { ProgressBar } from '@/components/ui/Feedback';
+import { radius, type Theme } from '@/constants/theme';
+import { useTheme, useThemedStyles } from '@/hooks/useTheme';
+import type { components } from '@/schema';
+import { useStore } from '@/store/store';
+import { listenedFraction, minutesLeft } from '@/utils/progress';
 
-export const PodcastEpisodeCard: FC<{podcastEpisode: components["schemas"]["PodcastWatchedEpisodeModelWithPodcastEpisode"]}> = ({podcastEpisode})=>{
+export const CONTINUE_CARD_WIDTH = 288;
+
+const makeStyles = ({ colors }: Theme) =>
+    StyleSheet.create({
+        card: {
+            width: CONTINUE_CARD_WIDTH,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            padding: 12,
+            borderRadius: radius.xl,
+            borderWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: colors.card,
+        },
+        cover: { width: 64, height: 64, borderRadius: radius.md, backgroundColor: colors.muted },
+        text: { flex: 1, minWidth: 0, gap: 4 },
+        progressRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
+    });
+
+/** An episode the listener started: picks up where they left off (the web's ContinueCard). */
+export const PodcastEpisodeCard: FC<{
+    podcastEpisode: components['schemas']['PodcastWatchedEpisodeModelWithPodcastEpisode'];
+}> = ({ podcastEpisode }) => {
     const { t } = useTranslation();
-    const { width: screenWidth } = useWindowDimensions();
+    const { colors } = useTheme();
+    const styles = useThemedStyles(makeStyles);
+    const total = podcastEpisode.podcastEpisode.total_time;
+    const percent = listenedFraction(podcastEpisode.episode, total) * 100;
+    const minutes = minutesLeft(podcastEpisode.episode, total);
 
-    const cardSize = Math.min(Math.max(screenWidth * 0.24, 80), 120);
-    const isSmallCard = cardSize < 100;
-
-    const progressData = useMemo(() => {
-        const position = podcastEpisode.episode?.position ?? 0;
-        const total = podcastEpisode.episode?.total ?? podcastEpisode.podcastEpisode.total_time ?? 0;
-        const progressPercent = total > 0 ? Math.min((position / total) * 100, 100) : 0;
-
-        const remainingSeconds = total - position;
-        const remainingMinutes = Math.max(0, Math.floor(remainingSeconds / 60));
-
-        return {
-            progressPercent,
-            remainingMinutes,
-            hasProgress: position > 0 && progressPercent < 100,
-            isCompleted: progressPercent >= 100,
-        };
-    }, [podcastEpisode]);
-
-    return <Pressable style={{maxWidth: cardSize}} onPress={()=>{
-        useStore.getState().setPodcastEpisodeRecord(podcastEpisode)
-    }}>
-        <View style={{position: 'relative'}}>
-            <Image style={{width: cardSize, height: cardSize, borderRadius: 8}}
-                   src={podcastEpisode.podcastEpisode.local_image_url}/>
-
-            {/* Fortschrittsbalken unten am Bild */}
-            {progressData.hasProgress && (
-                <View style={{
-                    position: 'absolute',
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    height: isSmallCard ? 3 : 4,
-                    backgroundColor: 'rgba(0,0,0,0.5)',
-                    borderBottomLeftRadius: 8,
-                    borderBottomRightRadius: 8,
-                    overflow: 'hidden',
-                }}>
-                    <View style={{
-                        height: '100%',
-                        width: `${progressData.progressPercent}%`,
-                        backgroundColor: styles.accentColor,
-                    }}/>
+    return (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={podcastEpisode.podcastEpisode.name}
+            onPress={() => useStore.getState().setPodcastEpisodeRecord(podcastEpisode)}
+            style={({ pressed }) => [styles.card, pressed && { backgroundColor: colors.accent }]}
+        >
+            <Image style={styles.cover} source={{ uri: podcastEpisode.podcastEpisode.local_image_url }} />
+            <View style={styles.text}>
+                <AppText variant="bodyStrong" style={{ fontSize: 14, lineHeight: 18 }} numberOfLines={2}>
+                    {podcastEpisode.podcastEpisode.name}
+                </AppText>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <AppText variant="caption" style={{ fontSize: 12, flexShrink: 1 }} numberOfLines={1}>
+                        {podcastEpisode.podcast?.name}
+                    </AppText>
+                    <DownloadStatusIcon episodeId={podcastEpisode.podcastEpisode.episode_id} size={12} />
                 </View>
-            )}
-
-            {/* Download-Indikator in der Ecke */}
-            <View style={{position: 'absolute', bottom: progressData.hasProgress ? (isSmallCard ? 6 : 8) : 4, right: 4}}>
-                <DownloadStatusIcon
-                    episodeId={podcastEpisode.podcastEpisode.episode_id}
-                    size={isSmallCard ? 12 : 14}
-                />
+                <View style={styles.progressRow}>
+                    <ProgressBar percent={percent} style={{ flex: 1 }} />
+                    <AppText variant="caption" style={{ fontSize: 11, lineHeight: 14 }}>
+                        {t('minutes-remaining-short', { minutes })}
+                    </AppText>
+                </View>
             </View>
-        </View>
-        <ThemedText style={{color: 'white', fontSize: isSmallCard ? 12 : 14}} numberOfLines={2}>{podcastEpisode.podcastEpisode.name}</ThemedText>
-
-        {/* Verbleibende Zeit anzeigen */}
-        {progressData.hasProgress && (
-            <Text style={{
-                color: styles.gray,
-                fontSize: isSmallCard ? 10 : 11,
-                marginTop: 2,
-            }}>
-                {t('minutes-remaining-short', { minutes: progressData.remainingMinutes })}
-            </Text>
-        )}
-    </Pressable>
-}
+        </Pressable>
+    );
+};

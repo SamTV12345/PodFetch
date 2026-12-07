@@ -1,20 +1,16 @@
 import { useState, useCallback } from 'react';
-import {
-    View,
-    TouchableOpacity,
-    Alert,
-    ActivityIndicator,
-    ScrollView,
-    Text,
-} from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
-import { ThemedText } from '@/components/ThemedText';
-import { styles } from '@/styles/styles';
 import { $api } from '@/client';
 import { useStore } from '@/store/store';
 import { useRouter } from 'expo-router';
+import { AppText } from '@/components/ui/AppText';
+import { Button } from '@/components/ui/Button';
+import { Card, ListCard, ListRow } from '@/components/ui/Card';
+import { Badge, LoadingView } from '@/components/ui/Feedback';
+import { fonts, radius, SCREEN_PADDING } from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type CastKind = 'chromecast_personal' | 'chromecast_shared';
 
@@ -30,31 +26,9 @@ const isOnline = (agentId?: string | null, lastSeenAt?: string | null): boolean 
     return Date.now() - seen < 60_000;
 };
 
-const KindBadge = ({ kind }: { kind: CastKind }) => {
-    const { t } = useTranslation();
-    const isShared = kind === 'chromecast_shared';
-    return (
-        <View style={{
-            paddingHorizontal: 8,
-            paddingVertical: 3,
-            borderRadius: 6,
-            backgroundColor: isShared ? 'rgba(230,154,19,0.15)' : 'rgba(255,255,255,0.08)',
-        }}>
-            <Text style={{
-                fontSize: 11,
-                color: isShared ? styles.accentColor : styles.gray,
-                fontWeight: '600',
-            }}>
-                {isShared
-                    ? t('cast-kind-shared', { defaultValue: 'Shared' })
-                    : t('cast-kind-personal', { defaultValue: 'Personal' })}
-            </Text>
-        </View>
-    );
-};
-
 const CastDevicesScreen = () => {
     const { t } = useTranslation();
+    const { colors } = useTheme();
     const router = useRouter();
     const userProfile = useStore((s) => s.userProfile);
     const userApiKey = useStore((s) => s.userApiKey);
@@ -107,69 +81,43 @@ const CastDevicesScreen = () => {
 
     return (
         <ScrollView
-            style={{ flex: 1, backgroundColor: styles.lightDarkColor }}
-            contentContainerStyle={{ paddingTop: 20, paddingHorizontal: 12, paddingBottom: 60 }}
+            style={{ flex: 1, backgroundColor: colors.background }}
+            contentContainerStyle={styles.content}
         >
             {isAdmin && (
-                <TouchableOpacity
+                <Button
+                    variant="secondary"
+                    icon="scan-outline"
+                    label={t('cast-discover', { defaultValue: "Discover devices on this server's LAN" })}
                     onPress={handleDiscover}
-                    disabled={isDiscovering}
-                    style={{
-                        backgroundColor: styles.accentColor,
-                        borderRadius: 10,
-                        padding: 14,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 10,
-                        marginBottom: 16,
-                        opacity: isDiscovering ? 0.6 : 1,
-                    }}
-                >
-                    {isDiscovering ? (
-                        <ActivityIndicator size="small" color={styles.white} />
-                    ) : (
-                        <MaterialCommunityIcons name="magnify-scan" size={20} color={styles.white} />
-                    )}
-                    <ThemedText style={{ color: styles.white, fontWeight: '600' }}>
-                        {t('cast-discover', { defaultValue: "Discover devices on this server's LAN" })}
-                    </ThemedText>
-                </TouchableOpacity>
+                    loading={isDiscovering}
+                />
             )}
 
             {isLoading ? (
-                <View style={{ padding: 40, alignItems: 'center' }}>
-                    <ActivityIndicator size="large" color={styles.accentColor} />
-                </View>
+                <LoadingView />
             ) : !devices || devices.length === 0 ? (
-                <View style={{
-                    backgroundColor: styles.darkColor,
-                    borderRadius: 10,
-                    padding: 18,
-                }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-                        <MaterialCommunityIcons name="cast-off" size={22} color={styles.accentColor} />
-                        <ThemedText style={{ color: styles.white, fontSize: 16, fontWeight: '600' }}>
-                            {t('cast-empty-title', { defaultValue: 'No cast devices' })}
-                        </ThemedText>
-                    </View>
-                    <ThemedText style={{ color: styles.gray, fontSize: 13, lineHeight: 19 }}>
+                <Card style={{ gap: 12 }}>
+                    <AppText variant="heading">{t('cast-empty-title', { defaultValue: 'No cast devices' })}</AppText>
+                    <AppText variant="caption" style={{ lineHeight: 19 }}>
                         {t('cast-empty-explainer', {
                             defaultValue:
                                 'Casting requires a PodFetch agent running on the same LAN as your Chromecast. Run the CLI on a device at home with:',
                         })}
-                    </ThemedText>
-                    <View style={{
-                        backgroundColor: 'rgba(0,0,0,0.4)',
-                        borderRadius: 8,
-                        padding: 10,
-                        marginTop: 10,
-                    }}>
-                        <Text style={{ color: styles.white, fontFamily: 'monospace', fontSize: 12 }}>
+                    </AppText>
+                    <View style={[styles.code, { backgroundColor: colors.muted }]}>
+                        <Text selectable style={{ color: colors.foreground, fontFamily: fonts.mono, fontSize: 12 }}>
                             podfetch --agent --remote URL --api-key YOUR_API_KEY
                         </Text>
                     </View>
-                    <TouchableOpacity
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        block={false}
+                        icon="key-outline"
+                        label={userApiKey
+                            ? t('cast-copy-api-key', { defaultValue: 'Copy your API key' })
+                            : t('cast-find-api-key', { defaultValue: 'Find your API key in Settings' })}
                         onPress={() => {
                             if (userApiKey) {
                                 handleCopyApiKey();
@@ -177,76 +125,49 @@ const CastDevicesScreen = () => {
                                 router.push('/(tabs)/settings');
                             }
                         }}
-                        style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: 6,
-                            marginTop: 12,
-                        }}
-                    >
-                        <Ionicons name="key-outline" size={16} color={styles.accentColor} />
-                        <Text style={{ color: styles.accentColor, fontSize: 13 }}>
-                            {userApiKey
-                                ? t('cast-copy-api-key', { defaultValue: 'Copy your API key' })
-                                : t('cast-find-api-key', { defaultValue: 'Find your API key in Settings' })}
-                        </Text>
-                    </TouchableOpacity>
-                </View>
+                        style={{ paddingHorizontal: 0 }}
+                    />
+                </Card>
             ) : (
-                <View style={{ gap: 10 }}>
+                <ListCard>
                     {devices.map((device) => {
                         const online = isOnline(device.agent_id, device.last_seen_at);
+                        const shared = toCastKind(device.kind) === 'chromecast_shared';
                         return (
-                            <View
+                            <ListRow
                                 key={device.chromecast_uuid}
-                                style={{
-                                    backgroundColor: styles.darkColor,
-                                    borderRadius: 10,
-                                    padding: 14,
-                                }}
-                            >
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                                    <MaterialCommunityIcons
-                                        name="cast"
-                                        size={24}
-                                        color={online ? styles.accentColor : styles.gray}
+                                icon="tv-outline"
+                                iconColor={online ? colors.primary : undefined}
+                                title={device.name}
+                                subtitle={online ? t('online', { defaultValue: 'Online' }) : t('offline', { defaultValue: 'Offline' })}
+                                trailing={
+                                    <Badge
+                                        tone={shared ? 'primary' : 'neutral'}
+                                        label={shared
+                                            ? t('cast-kind-shared', { defaultValue: 'Shared' })
+                                            : t('cast-kind-personal', { defaultValue: 'Personal' })}
                                     />
-                                    <View style={{ flex: 1 }}>
-                                        <ThemedText
-                                            style={{ color: styles.white, fontSize: 15, fontWeight: '600' }}
-                                            numberOfLines={1}
-                                        >
-                                            {device.name}
-                                        </ThemedText>
-                                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
-                                            <KindBadge kind={toCastKind(device.kind)} />
-                                            <View style={{
-                                                flexDirection: 'row',
-                                                alignItems: 'center',
-                                                gap: 4,
-                                            }}>
-                                                <View style={{
-                                                    width: 6,
-                                                    height: 6,
-                                                    borderRadius: 3,
-                                                    backgroundColor: online ? '#4caf50' : styles.gray,
-                                                }} />
-                                                <Text style={{ color: styles.gray, fontSize: 11 }}>
-                                                    {online
-                                                        ? t('online', { defaultValue: 'Online' })
-                                                        : t('offline', { defaultValue: 'Offline' })}
-                                                </Text>
-                                            </View>
-                                        </View>
-                                    </View>
-                                </View>
-                            </View>
+                                }
+                            />
                         );
                     })}
-                </View>
+                </ListCard>
             )}
         </ScrollView>
     );
 };
+
+const styles = StyleSheet.create({
+    content: {
+        paddingHorizontal: SCREEN_PADDING,
+        paddingTop: 12,
+        paddingBottom: 60,
+        gap: 16,
+    },
+    code: {
+        borderRadius: radius.md,
+        padding: 12,
+    },
+});
 
 export default CastDevicesScreen;

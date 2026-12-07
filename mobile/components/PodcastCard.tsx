@@ -1,19 +1,38 @@
-import {Image, View, useWindowDimensions} from "react-native";
-import {FC} from "react";
-import {components} from "@/schema";
-import {ThemedText} from "@/components/ThemedText";
-import {Link} from "expo-router";
+import { router } from 'expo-router';
+import type { FC } from 'react';
+import { Image, Pressable, StyleSheet } from 'react-native';
+import { AppText } from '@/components/ui/AppText';
+import { radius, type Theme } from '@/constants/theme';
+import { useThemedStyles } from '@/hooks/useTheme';
+import type { components } from '@/schema';
 
-export const PodcastCard: FC<{podcast: components["schemas"]["PodcastDto"]}> = ({podcast})=>{
-    const { width: screenWidth } = useWindowDimensions();
+export const PODCAST_CARD_WIDTH = 128;
 
-    const cardSize = Math.min(Math.max(screenWidth * 0.24, 80), 120);
+const makeStyles = ({ colors }: Theme) =>
+    StyleSheet.create({
+        card: { width: PODCAST_CARD_WIDTH, gap: 8 },
+        cover: {
+            width: PODCAST_CARD_WIDTH,
+            height: PODCAST_CARD_WIDTH,
+            borderRadius: radius.xl,
+            backgroundColor: colors.muted,
+        },
+    });
 
-    return <Link style={{maxWidth: cardSize}} href={{pathname: '/podcasts/[id]/details', params: {id: podcast.id}}}>
-        <View>
-        <Image style={{width: cardSize, height: cardSize, borderRadius: 8}}
-                  src={podcast.image_url}/>
-        <ThemedText style={{color: 'white', fontSize: cardSize < 100 ? 12 : 14}} numberOfLines={2}>{podcast.name}</ThemedText>
-    </View>
-    </Link>
-}
+/** Cover and name of a subscribed podcast; opens its page. */
+export const PodcastCard: FC<{ podcast: components['schemas']['PodcastDto'] }> = ({ podcast }) => {
+    const styles = useThemedStyles(makeStyles);
+    return (
+        <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={podcast.name}
+            onPress={() => router.push({ pathname: '/podcasts/[id]/details', params: { id: podcast.id } })}
+            style={({ pressed }) => [styles.card, pressed && { opacity: 0.8 }]}
+        >
+            <Image style={styles.cover} source={{ uri: podcast.image_url }} />
+            <AppText variant="bodyStrong" style={{ fontSize: 13, lineHeight: 17 }} numberOfLines={2}>
+                {podcast.name}
+            </AppText>
+        </Pressable>
+    );
+};

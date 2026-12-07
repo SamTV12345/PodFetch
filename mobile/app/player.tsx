@@ -1,8 +1,6 @@
-import {Image, Modal, Pressable, ScrollView, Text, View, Share, useWindowDimensions} from "react-native";
-import {SafeAreaView} from "react-native-safe-area-context";
-import {styles} from "@/styles/styles";
+import {Image, Pressable, ScrollView, Share, StyleSheet, View, useWindowDimensions} from "react-native";
 import {useStore} from "@/store/store";
-import {AntDesign, MaterialIcons, Ionicons, Feather, MaterialCommunityIcons} from "@expo/vector-icons";
+import {Ionicons, MaterialCommunityIcons} from "@expo/vector-icons";
 import {useAudioPlayerStatus} from 'expo-audio';
 import {router} from 'expo-router';
 import {useTranslation} from "react-i18next";
@@ -12,65 +10,84 @@ import { DownloadButton, DownloadStatusIcon } from "@/components/DownloadButton"
 import WebView from "react-native-webview";
 import { CastBottomSheet } from "@/components/CastBottomSheet";
 import { CastingPill } from "@/components/CastingPill";
-import { useCastControls } from "@/hooks/useCastSession";
+import { usePlayerControls } from "@/hooks/usePlayerControls";
+import { Screen, ScreenHeader } from "@/components/ui/Screen";
+import { AppText } from "@/components/ui/AppText";
+import { IconButton } from "@/components/ui/Button";
+import { ListCard, ListRow } from "@/components/ui/Card";
+import { Sheet } from "@/components/ui/Sheet";
+import { radius, SCREEN_PADDING, type ThemeColors } from "@/constants/theme";
+import { useTheme } from "@/hooks/useTheme";
+import { formatTime } from "@/utils/progress";
 
-const formatTime = (seconds: number): string => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
+const SKIP_BACK = 15;
+const SKIP_FORWARD = 30;
+
+/** The show notes as HTML in the theme's colors and fonts. */
+const descriptionHtml = (body: string, colors: ThemeColors) => `
+<html lang="en">
+    <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <style>
+            body {
+                color: ${colors.mutedForeground};
+                font-size: 14px;
+                line-height: 22px;
+                background-color: ${colors.popover};
+                margin: 0;
+                padding: 0;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            }
+            a { color: ${colors.foreground}; text-decoration: underline; }
+            img { max-width: 100%; height: auto; border-radius: 8px; }
+        </style>
+    </head>
+    <body>${body}</body>
+</html>`;
+
+/** A ±seconds button around the play button, like the web's PlayerTimeControls. */
+const SkipButton = ({label, seconds, direction, onPress}: { label: string; seconds: number; direction: 'back' | 'forward'; onPress: () => void }) => {
+    const {colors} = useTheme();
+    return (
+        <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            onPress={onPress}
+            hitSlop={8}
+            style={({pressed}) => [styles.skip, pressed && {transform: [{scale: 0.94}]}]}
+        >
+            <Ionicons name={direction === 'back' ? 'play-back-outline' : 'play-forward-outline'} size={24} color={colors.foreground}/>
+            <AppText variant="captionStrong" tone="muted">{direction === 'back' ? '−' : '+'}{seconds}</AppText>
+        </Pressable>
+    );
 };
 
 export default function PlayerScreen() {
     const {t} = useTranslation();
+    const {colors} = useTheme();
     const { width: screenWidth, height: screenHeight } = useWindowDimensions();
-    const selectedPodcastEpisode = useStore(state => state.podcastEpisodeRecord);
     const audioPlayer = useStore(state => state.audioPlayer);
-    const isPlaying = useStore(state => state.isPlaying);
-    const setIsPlaying = useStore(state => state.setIsPlaying);
 
     const status = audioPlayer ? useAudioPlayerStatus(audioPlayer) : null;
-
-    const castSession = useStore(state => state.castSession);
-    const castStatus = useStore(state => state.castStatus);
-    const isCasting = !!castSession;
-    const { sendCommand } = useCastControls();
+    const {episodeRecord: selectedPodcastEpisode, isCasting, isPlaying, remotePosition, togglePlay, sendCommand} = usePlayerControls();
 
     const [isOptionsVisible, setIsOptionsVisible] = useState(false);
     const [isCastSheetVisible, setIsCastSheetVisible] = useState(false);
     const [isSeeking, setIsSeeking] = useState(false);
     const [seekValue, setSeekValue] = useState(0);
-    const [isToggling, setIsToggling] = useState(false);
 
     const remoteDuration = selectedPodcastEpisode?.podcastEpisode.total_time || 0;
-    const remotePosition = castStatus?.position_secs ?? castSession?.position_secs ?? 0;
-    const remoteIsPlaying = (castStatus?.state ?? castSession?.state) === 'playing';
-
     const effectiveDuration = isCasting ? remoteDuration : (status?.duration || 0);
-    const effectiveCurrent = isCasting
-        ? remotePosition
-        : (status?.currentTime || 0);
-    const effectivePlaying = isCasting ? remoteIsPlaying : isPlaying;
+    const effectiveCurrent = isCasting ? remotePosition : (status?.currentTime || 0);
+    const shownCurrent = isSeeking ? seekValue : effectiveCurrent;
 
-    const isSmallScreen = screenWidth < 375;
     const isShortScreen = screenHeight < 700;
-
-    const albumArtSize = Math.min(screenWidth * 0.7, 300);
-
-    const playButtonSize = isSmallScreen ? 60 : 70;
-    const skipButtonSize = isSmallScreen ? 28 : 35;
-    const controlGap = isSmallScreen ? 30 : 40;
-
-    const titleFontSize = isSmallScreen ? 18 : 22;
-    const subtitleFontSize = isSmallScreen ? 14 : 16;
+    const coverSize = Math.min(screenWidth - SCREEN_PADDING * 2, isShortScreen ? 260 : 360);
 
     const handleSeekStart = useCallback(() => {
         setIsSeeking(true);
         setSeekValue(effectiveCurrent);
     }, [effectiveCurrent]);
-
-    const handleSeekChange = useCallback((value: number) => {
-        setSeekValue(value);
-    }, []);
 
     const handleSeekComplete = useCallback((value: number) => {
         if (isCasting) {
@@ -97,382 +114,255 @@ export default function PlayerScreen() {
         setIsOptionsVisible(false);
     }, [selectedPodcastEpisode, t]);
 
-    const handleSkipBackward = () => {
+    const seekBy = (delta: number) => {
         if (isCasting) {
-            const newTime = Math.max(0, effectiveCurrent - 15);
-            sendCommand({ cmd: 'seek', position_secs: newTime });
+            const upper = effectiveDuration || effectiveCurrent + Math.max(delta, 0);
+            sendCommand({ cmd: 'seek', position_secs: Math.min(upper, Math.max(0, effectiveCurrent + delta)) });
             return;
         }
         if (audioPlayer && status) {
-            const newTime = Math.max(0, status.currentTime - 15);
-            audioPlayer.seekTo(newTime);
+            audioPlayer.seekTo(Math.min(status.duration, Math.max(0, status.currentTime + delta)));
         }
     };
-
-    const handleSkipForward = () => {
-        if (isCasting) {
-            const newTime = Math.min(effectiveDuration || effectiveCurrent + 30, effectiveCurrent + 30);
-            sendCommand({ cmd: 'seek', position_secs: newTime });
-            return;
-        }
-        if (audioPlayer && status) {
-            const newTime = Math.min(status.duration, status.currentTime + 30);
-            audioPlayer.seekTo(newTime);
-        }
-    };
-
-    const handleTogglePlay = useCallback(() => {
-        if (isCasting) {
-            sendCommand({ cmd: remoteIsPlaying ? 'pause' : 'resume' });
-            return;
-        }
-        if (isToggling || !audioPlayer) return;
-
-        setIsToggling(true);
-
-        if (isPlaying) {
-            audioPlayer.pause();
-            setIsPlaying(false);
-        } else {
-            audioPlayer.play();
-            setIsPlaying(true);
-        }
-
-        setTimeout(() => setIsToggling(false), 300);
-    }, [isPlaying, audioPlayer, setIsPlaying, isToggling, isCasting, remoteIsPlaying, sendCommand]);
 
     if (!selectedPodcastEpisode) {
         return (
-            <SafeAreaView style={{flex: 1, backgroundColor: styles.lightDarkColor}}>
+            <Screen>
+                <ScreenHeader leading="close"/>
                 <View style={{flex: 1, justifyContent: 'center', alignItems: 'center'}}>
-                    <Text style={{color: 'white'}}>{t('no-episode-selected')}</Text>
+                    <AppText tone="muted">{t('no-episode-selected')}</AppText>
                 </View>
-            </SafeAreaView>
+            </Screen>
         );
     }
 
+    const episode = selectedPodcastEpisode.podcastEpisode;
+    const podcastName = selectedPodcastEpisode.podcast?.name || '';
+
     return (
-        <SafeAreaView style={{flex: 1, backgroundColor: styles.lightDarkColor}}>
-            {/* Header */}
-            <View style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                paddingHorizontal: 20,
-                paddingTop: 10,
-            }}>
-                <Pressable onPress={() => router.back()}>
-                    <MaterialIcons name="keyboard-arrow-down" size={35} color="white"/>
-                </Pressable>
-                <View style={{flex: 1, alignItems: 'center'}}>
-                    <Text style={{color: styles.gray, fontSize: 12}}>{t('now-playing')}</Text>
-                    <Text style={{color: 'white', fontSize: 14}} numberOfLines={1}>
-                        {selectedPodcastEpisode.podcast?.name || ''}
-                    </Text>
-                </View>
-                <Pressable
-                    onPress={() => setIsCastSheetVisible(true)}
-                    style={{ marginRight: 12 }}
-                    hitSlop={8}
-                >
-                    <MaterialCommunityIcons
-                        name={isCasting ? 'cast-connected' : 'cast'}
-                        size={22}
-                        color={isCasting ? styles.accentColor : 'white'}
-                    />
-                </Pressable>
-                <Pressable onPress={() => setIsOptionsVisible(true)}>
-                    <MaterialIcons name="more-vert" size={24} color="white"/>
-                </Pressable>
-            </View>
+        <Screen edges={['top', 'bottom']}>
+            <ScreenHeader
+                leading="close"
+                eyebrow={t('now-playing')}
+                title={podcastName}
+                trailing={
+                    <>
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t('cast-to')}
+                            onPress={() => setIsCastSheetVisible(true)}
+                            hitSlop={8}
+                            style={[styles.headerIcon, {borderColor: colors.input, backgroundColor: colors.card}]}
+                        >
+                            <MaterialCommunityIcons
+                                name={isCasting ? 'cast-connected' : 'cast'}
+                                size={19}
+                                color={isCasting ? colors.primary : colors.foreground}
+                            />
+                        </Pressable>
+                        <IconButton
+                            icon="ellipsis-horizontal"
+                            accessibilityLabel={t('more')}
+                            onPress={() => setIsOptionsVisible(true)}
+                        />
+                    </>
+                }
+            />
 
             <CastingPill />
 
-            {/* Album Art */}
-            <View style={{flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: isSmallScreen ? 20 : 40}}>
-                <Image
-                    source={{uri: selectedPodcastEpisode.podcastEpisode.local_image_url}}
-                    style={{
-                        width: albumArtSize,
-                        height: albumArtSize,
-                        borderRadius: 10,
-                        shadowColor: '#000',
-                        shadowOffset: {width: 0, height: 10},
-                        shadowOpacity: 0.5,
-                        shadowRadius: 20,
-                    }}
-                />
-            </View>
-
-            {/* Episode Info */}
-            <View style={{paddingHorizontal: isSmallScreen ? 20 : 30, marginBottom: isShortScreen ? 10 : 20}}>
-                <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
-                    <Text style={{color: 'white', fontSize: titleFontSize, fontWeight: 'bold', flex: 1}} numberOfLines={2}>
-                        {selectedPodcastEpisode.podcastEpisode.name}
-                    </Text>
-                    <DownloadStatusIcon
-                        episodeId={selectedPodcastEpisode.podcastEpisode.episode_id}
-                        size={isSmallScreen ? 18 : 20}
+            <View style={styles.body}>
+                <View style={styles.coverWrap}>
+                    <Image
+                        source={{uri: episode.local_image_url}}
+                        style={{width: coverSize, height: coverSize, borderRadius: radius.xxl, backgroundColor: colors.muted}}
                     />
                 </View>
-                <Text style={{color: styles.gray, fontSize: subtitleFontSize, marginTop: 5}}>
-                    {selectedPodcastEpisode.podcast?.name || ''}
-                </Text>
-            </View>
 
-            {/* Progress Bar */}
-            <View style={{paddingHorizontal: isSmallScreen ? 15 : 20}}>
-                <Slider
-                    style={{width: '100%', height: isSmallScreen ? 35 : 40}}
-                    minimumValue={0}
-                    maximumValue={effectiveDuration || 1}
-                    value={isSeeking ? seekValue : effectiveCurrent}
-                    onSlidingStart={handleSeekStart}
-                    onValueChange={handleSeekChange}
-                    onSlidingComplete={handleSeekComplete}
-                    minimumTrackTintColor={styles.accentColor}
-                    maximumTrackTintColor={styles.gray}
-                    thumbTintColor="white"
-                />
-                <View style={{flexDirection: 'row', justifyContent: 'space-between', marginTop: -5, paddingHorizontal: 10}}>
-                    <Text style={{color: styles.gray, fontSize: isSmallScreen ? 11 : 12}}>
-                        {formatTime(isSeeking ? seekValue : effectiveCurrent)}
-                    </Text>
-                    <Text style={{color: styles.gray, fontSize: isSmallScreen ? 11 : 12}}>
-                        -{formatTime(effectiveDuration - (isSeeking ? seekValue : effectiveCurrent))}
-                    </Text>
+                <View style={{gap: 6}}>
+                    <View style={{flexDirection: 'row', alignItems: 'flex-start', gap: 8}}>
+                        <AppText variant="title" style={{flex: 1, fontSize: isShortScreen ? 20 : 23, lineHeight: isShortScreen ? 26 : 29}} numberOfLines={2}>
+                            {episode.name}
+                        </AppText>
+                        <DownloadStatusIcon episodeId={episode.episode_id} size={18}/>
+                    </View>
+                    <AppText tone="muted" numberOfLines={1}>{podcastName}</AppText>
                 </View>
-            </View>
 
-            {/* Controls */}
-            <View style={{
-                flexDirection: 'row',
-                justifyContent: 'center',
-                alignItems: 'center',
-                paddingVertical: isShortScreen ? 20 : 30,
-                gap: controlGap,
-            }}>
-                {/* Skip Backward 15s */}
-                <Pressable onPress={handleSkipBackward} style={{alignItems: 'center'}}>
-                    <Ionicons name="play-back" size={skipButtonSize} color="white"/>
-                    <Text style={{color: styles.gray, fontSize: isSmallScreen ? 9 : 10, marginTop: 2}}>15</Text>
-                </Pressable>
-
-                {/* Play/Pause */}
-                <Pressable
-                    onPress={handleTogglePlay}
-                    style={{
-                        backgroundColor: 'white',
-                        width: playButtonSize,
-                        height: playButtonSize,
-                        borderRadius: playButtonSize / 2,
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                    }}
-                >
-                    <AntDesign
-                        name={effectivePlaying ? "pause" : "caret-right"}
-                        size={isSmallScreen ? 26 : 30}
-                        color={styles.darkColor}
+                <View>
+                    <Slider
+                        style={{width: '100%', height: 36, marginHorizontal: -6}}
+                        minimumValue={0}
+                        maximumValue={effectiveDuration || 1}
+                        value={shownCurrent}
+                        onSlidingStart={handleSeekStart}
+                        onValueChange={setSeekValue}
+                        onSlidingComplete={handleSeekComplete}
+                        minimumTrackTintColor={colors.primary}
+                        maximumTrackTintColor={colors.input}
+                        thumbTintColor={colors.primary}
                     />
-                </Pressable>
+                    <View style={styles.times}>
+                        <AppText variant="caption" style={styles.tabular}>{formatTime(shownCurrent)}</AppText>
+                        <AppText variant="caption" style={styles.tabular}>−{formatTime(effectiveDuration - shownCurrent)}</AppText>
+                    </View>
+                </View>
 
-                {/* Skip Forward 30s */}
-                <Pressable onPress={handleSkipForward} style={{alignItems: 'center'}}>
-                    <Ionicons name="play-forward" size={skipButtonSize} color="white"/>
-                    <Text style={{color: styles.gray, fontSize: isSmallScreen ? 9 : 10, marginTop: 2}}>30</Text>
-                </Pressable>
-            </View>
-
-            {/* Bottom spacing */}
-            <View style={{height: isShortScreen ? 15 : 30}}/>
-
-            {/* Options Modal */}
-            <Modal
-                animationType="slide"
-                transparent={true}
-                visible={isOptionsVisible}
-                onRequestClose={() => setIsOptionsVisible(false)}
-            >
-                <Pressable
-                    style={{flex: 1, backgroundColor: 'rgba(0,0,0,0.5)'}}
-                    onPress={() => setIsOptionsVisible(false)}
-                >
+                <View style={styles.controls}>
+                    <SkipButton
+                        label={t('skip-back', {seconds: SKIP_BACK})}
+                        seconds={SKIP_BACK}
+                        direction="back"
+                        onPress={() => seekBy(-SKIP_BACK)}
+                    />
                     <Pressable
-                        style={{
-                            position: 'absolute',
-                            bottom: 0,
-                            left: 0,
-                            right: 0,
-                            backgroundColor: styles.darkColor,
-                            borderTopLeftRadius: 20,
-                            borderTopRightRadius: 20,
-                            maxHeight: '95%',
-                        }}
-                        onPress={(e) => e.stopPropagation()}
+                        accessibilityRole="button"
+                        accessibilityLabel={t(isPlaying ? 'pause' : 'play')}
+                        onPress={togglePlay}
+                        style={({pressed}) => [
+                            styles.play,
+                            {backgroundColor: colors.foreground},
+                            pressed && {transform: [{scale: 0.96}]},
+                        ]}
                     >
-                        {/* Modal Header */}
-                        <View style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            padding: 20,
-                            borderBottomWidth: 1,
-                            borderBottomColor: styles.gray,
-                        }}>
-                            <Image
-                                source={{uri: selectedPodcastEpisode.podcastEpisode.local_image_url}}
-                                style={{width: 50, height: 50, borderRadius: 5}}
-                            />
-                            <View style={{flex: 1, marginLeft: 15}}>
-                                <Text style={{color: 'white', fontSize: 16, fontWeight: 'bold'}} numberOfLines={1}>
-                                    {selectedPodcastEpisode.podcastEpisode.name}
-                                </Text>
-                                <Text style={{color: styles.gray, fontSize: 14}} numberOfLines={1}>
-                                    {selectedPodcastEpisode.podcast?.name || ''}
-                                </Text>
-                            </View>
-                            <Pressable onPress={() => setIsOptionsVisible(false)}>
-                                <AntDesign name="close" size={24} color="white"/>
-                            </Pressable>
-                        </View>
-
-                        <ScrollView style={{flex: 1}} contentContainerStyle={{paddingBottom: 20}}>
-                            {/* Description Section */}
-                            <View style={{padding: 20}}>
-                                <Text style={{color: 'white', fontSize: 18, fontWeight: 'bold', marginBottom: 10}}>
-                                    {t('description')}
-                                </Text>
-                                <View style={{height: 200}}>
-                                    <WebView
-                                        originWhitelist={['*']}
-                                        style={{backgroundColor: 'transparent'}}
-                                        source={{
-                                            html: `
-                                                <html lang="en">
-                                                    <head>
-                                                        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                                                        <style>
-                                                            body {
-                                                                color: ${styles.whiteSubText};
-                                                                font-size: 14px;
-                                                                line-height: 22px;
-                                                                background-color: ${styles.darkColor};
-                                                                margin: 0;
-                                                                padding: 0;
-                                                                font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-                                                            }
-                                                            a { color: ${styles.accentColor}; }
-                                                        </style>
-                                                    </head>
-                                                    <body>
-                                                        ${selectedPodcastEpisode.podcastEpisode.description || t('no-description')}
-                                                    </body>
-                                                </html>
-                                            `
-                                        }}
-                                        scrollEnabled={true}
-                                        nestedScrollEnabled={true}
-                                    />
-                                </View>
-                            </View>
-
-                            {/* Options */}
-                            <View style={{paddingHorizontal: 20, paddingBottom: 40}}>
-                                {/* Download */}
-                                {selectedPodcastEpisode.podcast && (
-                                    <View
-                                        style={{
-                                            flexDirection: 'row',
-                                            alignItems: 'center',
-                                            paddingVertical: 15,
-                                            borderTopWidth: 1,
-                                            borderTopColor: styles.gray,
-                                        }}
-                                    >
-                                        <Ionicons name="download-outline" size={22} color="white"/>
-                                        <Text style={{color: 'white', fontSize: 16, marginLeft: 15, flex: 1}}>
-                                            {t('download')}
-                                        </Text>
-                                        <DownloadButton
-                                            episode={selectedPodcastEpisode.podcastEpisode}
-                                            podcast={selectedPodcastEpisode.podcast}
-                                            size={24}
-                                            showProgress={true}
-                                        />
-                                    </View>
-                                )}
-
-                                {/* Share */}
-                                <Pressable
-                                    style={{
-                                        flexDirection: 'row',
-                                        alignItems: 'center',
-                                        paddingVertical: 15,
-                                        borderTopWidth: 1,
-                                        borderTopColor: styles.gray,
-                                    }}
-                                    onPress={handleShare}
-                                >
-                                    <Feather name="share" size={22} color="white"/>
-                                    <Text style={{color: 'white', fontSize: 16, marginLeft: 15}}>
-                                        {t('share')}
-                                    </Text>
-                                </Pressable>
-
-                                {/* Go to Podcast */}
-                                <Pressable
-                                    style={{
-                                        flexDirection: 'row',
-                                        alignItems: 'center',
-                                        paddingVertical: 15,
-                                        borderTopWidth: 1,
-                                        borderTopColor: styles.gray,
-                                    }}
-                                    onPress={() => {
-                                        setIsOptionsVisible(false);
-                                        router.back();
-                                        router.push({
-                                            pathname: '/podcasts/[id]/details',
-                                            params: {id: selectedPodcastEpisode.podcastEpisode.podcast_id}
-                                        });
-                                    }}
-                                >
-                                    <MaterialIcons name="podcasts" size={22} color="white"/>
-                                    <Text style={{color: 'white', fontSize: 16, marginLeft: 15}}>
-                                        {t('go-to-podcast')}
-                                    </Text>
-                                </Pressable>
-
-                                {/* Episode Info */}
-                                <View style={{
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                    paddingVertical: 15,
-                                    borderTopWidth: 1,
-                                    borderTopColor: styles.gray,
-                                }}>
-                                    <AntDesign name="info-circle" size={22} color="white"/>
-                                    <View style={{marginLeft: 15}}>
-                                        <Text style={{color: 'white', fontSize: 16}}>
-                                            {t('episode-info')}
-                                        </Text>
-                                        <Text style={{color: styles.gray, fontSize: 12, marginTop: 2}}>
-                                            {t('duration')}: {formatTime(selectedPodcastEpisode.podcastEpisode.total_time)}
-                                        </Text>
-                                        <Text style={{color: styles.gray, fontSize: 12}}>
-                                            {t('published')}: {selectedPodcastEpisode.podcastEpisode.date_of_recording}
-                                        </Text>
-                                    </View>
-                                </View>
-                            </View>
-                        </ScrollView>
+                        <Ionicons
+                            name={isPlaying ? 'pause' : 'play'}
+                            size={30}
+                            color={colors.background}
+                            style={!isPlaying && {marginLeft: 3}}
+                        />
                     </Pressable>
-                </Pressable>
-            </Modal>
+                    <SkipButton
+                        label={t('skip-forward', {seconds: SKIP_FORWARD})}
+                        seconds={SKIP_FORWARD}
+                        direction="forward"
+                        onPress={() => seekBy(SKIP_FORWARD)}
+                    />
+                </View>
+            </View>
+
+            {/* Options */}
+            <Sheet
+                visible={isOptionsVisible}
+                onClose={() => setIsOptionsVisible(false)}
+                maxHeight="90%"
+                header={
+                    <View style={{flexDirection: 'row', alignItems: 'center', gap: 12}}>
+                        <Image source={{uri: episode.local_image_url}} style={{width: 44, height: 44, borderRadius: radius.md}}/>
+                        <View style={{flex: 1}}>
+                            <AppText variant="bodyStrong" numberOfLines={1}>{episode.name}</AppText>
+                            <AppText variant="caption" numberOfLines={1}>{podcastName}</AppText>
+                        </View>
+                    </View>
+                }
+            >
+                <ScrollView contentContainerStyle={{padding: 18, gap: 18}}>
+                    <ListCard>
+                        {selectedPodcastEpisode.podcast?.id !== undefined && (
+                            <ListRow
+                                icon="arrow-down-circle-outline"
+                                title={t('download')}
+                                trailing={
+                                    <DownloadButton
+                                        episode={episode}
+                                        podcast={selectedPodcastEpisode.podcast}
+                                        size={22}
+                                        showProgress={true}
+                                    />
+                                }
+                            />
+                        )}
+                        <ListRow icon="share-outline" title={t('share')} onPress={handleShare} chevron={false}/>
+                        <ListRow
+                            icon="albums-outline"
+                            title={t('go-to-podcast')}
+                            onPress={() => {
+                                setIsOptionsVisible(false);
+                                router.back();
+                                router.push({
+                                    pathname: '/podcasts/[id]/details',
+                                    params: {id: episode.podcast_id}
+                                });
+                            }}
+                        />
+                        <ListRow
+                            icon="information-circle-outline"
+                            title={t('episode-info')}
+                            subtitle={`${t('duration')}: ${formatTime(episode.total_time)} · ${t('published')}: ${new Date(episode.date_of_recording).toLocaleDateString()}`}
+                        />
+                    </ListCard>
+
+                    <View style={{gap: 10}}>
+                        <AppText variant="heading">{t('description')}</AppText>
+                        <View style={{height: 240}}>
+                            <WebView
+                                originWhitelist={['*']}
+                                style={{backgroundColor: 'transparent'}}
+                                source={{html: descriptionHtml(episode.description || t('no-description'), colors)}}
+                                scrollEnabled={true}
+                                nestedScrollEnabled={true}
+                            />
+                        </View>
+                    </View>
+                </ScrollView>
+            </Sheet>
 
             <CastBottomSheet
                 visible={isCastSheetVisible}
                 onClose={() => setIsCastSheetVisible(false)}
             />
-        </SafeAreaView>
+        </Screen>
     );
 }
+
+const styles = StyleSheet.create({
+    headerIcon: {
+        width: 40,
+        height: 40,
+        borderRadius: radius.lg,
+        borderWidth: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    body: {
+        flex: 1,
+        paddingHorizontal: SCREEN_PADDING,
+        paddingBottom: 16,
+        gap: 18,
+        justifyContent: 'flex-end',
+    },
+    coverWrap: {
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    times: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        marginTop: -2,
+    },
+    tabular: {
+        fontVariant: ['tabular-nums'],
+    },
+    controls: {
+        flexDirection: 'row',
+        justifyContent: 'center',
+        alignItems: 'center',
+        gap: 36,
+        paddingVertical: 8,
+    },
+    skip: {
+        width: 56,
+        height: 56,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 1,
+    },
+    play: {
+        width: 72,
+        height: 72,
+        borderRadius: 36,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+});

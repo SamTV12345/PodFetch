@@ -1,12 +1,15 @@
-import { View, Pressable, Text } from 'react-native';
+import { View, Pressable } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { styles } from '@/styles/styles';
 import { useStore } from '@/store/store';
 import { useCastControls } from '@/hooks/useCastSession';
+import { AppText } from '@/components/ui/AppText';
+import { radius } from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export const CastingPill = () => {
     const { t } = useTranslation();
+    const { colors } = useTheme();
     const castSession = useStore((s) => s.castSession);
     const castDeviceName = useStore((s) => s.castDeviceName);
     const { stopCasting, isPending } = useCastControls();
@@ -17,38 +20,37 @@ export const CastingPill = () => {
         <View style={{
             flexDirection: 'row',
             alignItems: 'center',
-            backgroundColor: 'rgba(230,154,19,0.15)',
-            borderColor: styles.accentColor,
-            borderWidth: 1,
-            borderRadius: 999,
-            paddingVertical: 6,
+            backgroundColor: colors.primarySoft,
+            borderRadius: radius.full,
+            paddingVertical: 5,
             paddingLeft: 12,
-            paddingRight: 6,
+            paddingRight: 5,
             alignSelf: 'center',
             gap: 8,
-            marginVertical: 8,
+            marginVertical: 6,
         }}>
-            <MaterialCommunityIcons name="cast-connected" size={16} color={styles.accentColor} />
-            <Text style={{ color: styles.accentColor, fontSize: 12, fontWeight: '600' }} numberOfLines={1}>
+            <MaterialCommunityIcons name="cast-connected" size={16} color={colors.primary} />
+            <AppText variant="captionStrong" tone="primary" numberOfLines={1} style={{ flexShrink: 1 }}>
                 {t('cast-casting-on', {
                     defaultValue: 'Casting on {{name}}',
                     name: castDeviceName ?? t('cast-device', { defaultValue: 'device' }),
                 })}
-            </Text>
+            </AppText>
             <Pressable
+                accessibilityRole="button"
                 onPress={stopCasting}
                 disabled={isPending}
                 style={{
-                    backgroundColor: styles.accentColor,
-                    borderRadius: 999,
+                    backgroundColor: colors.primary,
+                    borderRadius: radius.full,
                     paddingVertical: 4,
                     paddingHorizontal: 10,
                     opacity: isPending ? 0.6 : 1,
                 }}
             >
-                <Text style={{ color: styles.white, fontSize: 11, fontWeight: '700' }}>
+                <AppText variant="captionStrong" tone="onPrimary" style={{ fontSize: 11 }}>
                     {t('cast-stop', { defaultValue: 'Stop' })}
-                </Text>
+                </AppText>
             </Pressable>
         </View>
     );

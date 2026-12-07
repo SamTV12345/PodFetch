@@ -1,19 +1,16 @@
-import {
-    View,
-    Text,
-    Pressable,
-    Image,
-    StyleSheet,
-    ScrollView, Alert,
-} from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { View, Image, StyleSheet, ScrollView, Alert } from "react-native";
 import React, { useCallback, useState } from "react";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
-import { styles as appStyles } from "@/styles/styles";
 import { $api } from "@/client";
 import { useTranslation } from "react-i18next";
+import { AppText } from "@/components/ui/AppText";
+import { IconButton } from "@/components/ui/Button";
+import { Card, Divider } from "@/components/ui/Card";
+import { Badge, EmptyState, LoadingView } from "@/components/ui/Feedback";
+import { radius, SCREEN_PADDING, type ThemeColors } from "@/constants/theme";
+import { useTheme } from "@/hooks/useTheme";
 
-const SUMMARY_BASE_HTML = `
+const summaryHtml = (content: string, colors: ThemeColors) => `
   <html>
     <head>
       <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -23,18 +20,18 @@ const SUMMARY_BASE_HTML = `
           font-family: -apple-system, system-ui, sans-serif;
           font-size: 13px;
           line-height: 1.5;
-          color: rgba(255,255,255,0.55);
+          color: ${colors.mutedForeground};
           background-color: transparent;
           overflow: hidden;
         }
-        a { color: ${appStyles.accentColor ?? "#6d9eff"}; }
+        a { color: ${colors.foreground}; }
         p { margin-bottom: 6px; }
         p:last-child { margin-bottom: 0; }
         img { max-width: 100%; border-radius: 6px; }
       </style>
     </head>
     <body>
-      %%CONTENT%%
+      ${content}
       <script>
         function postHeight() {
           const height = document.body.scrollHeight;
@@ -48,6 +45,7 @@ const SUMMARY_BASE_HTML = `
 `;
 
 function HtmlSummary({ html }: { html: string }) {
+    const { colors } = useTheme();
     const [height, setHeight] = useState(40);
 
     const onMessage = useCallback((e: WebViewMessageEvent) => {
@@ -59,13 +57,9 @@ function HtmlSummary({ html }: { html: string }) {
         } catch {}
     }, []);
 
-    const source = {
-        html: SUMMARY_BASE_HTML.replace("%%CONTENT%%", html),
-    };
-
     return (
         <WebView
-            source={source}
+            source={{ html: summaryHtml(html, colors) }}
             style={[styles.webview, { height }]}
             scrollEnabled={false}
             showsVerticalScrollIndicator={false}
@@ -77,216 +71,115 @@ function HtmlSummary({ html }: { html: string }) {
     );
 }
 
-export default function () {
+export default function ManagePodcastsScreen() {
     const { t } = useTranslation();
+    const { colors } = useTheme();
     const podcasts = $api.useQuery("get", "/api/v1/podcasts");
     const deletePodcast = $api.useMutation("delete", "/api/v1/podcasts/{id}")
 
+    const confirmDelete = (id: string, name: string) => {
+        Alert.alert(
+            t('podcast-delete-title'),
+            t('podcast-delete-message', { name }),
+            [
+                { text: t('cancel'), style: 'cancel' },
+                {
+                    text: t('delete'),
+                    style: 'destructive',
+                    onPress: () => {
+                        deletePodcast.mutateAsync({
+                            params: { path: { id } },
+                            body: { delete_files: false },
+                        }).then(() => {
+                            podcasts.refetch();
+                        })
+                    }
+                }
+            ]
+        );
+    };
+
     return (
         <ScrollView
-            style={styles.container}
+            style={{ flex: 1, backgroundColor: colors.background }}
             contentContainerStyle={styles.contentContainer}
         >
-            <Text style={styles.headerTitle}>Podcasts</Text>
-            <Text style={styles.headerSubtitle}>
-                {podcasts.data?.length ?? 0} podcast
-                {podcasts.data?.length === 1 ? "" : "s"} added
-            </Text>
+            {podcasts.isLoading ? <LoadingView /> : (podcasts.data?.length ?? 0) === 0 ? (
+                <EmptyState icon="mic-outline" title={t('no-podcasts-title')} message={t('no-podcasts-body')} />
+            ) : (
+                <>
+                    <AppText variant="caption">{t('podcasts-count', { count: podcasts.data?.length ?? 0 })}</AppText>
 
-            {podcasts.data?.map((p) => (
-                <View key={p.id} style={styles.card}>
-                    <View style={styles.cardHeader}>
-                        <Image
-                            source={{ uri: p.image_url }}
-                            style={styles.cardImage}
-                        />
-                        <View style={styles.cardHeaderInfo}>
-                            <Text style={styles.cardTitle} numberOfLines={2}>
-                                {p.name}
-                            </Text>
-                            <Text style={styles.cardAuthor} numberOfLines={2}>
-                                {p.author}
-                            </Text>
-                        </View>
-                    </View>
-
-                    {!!p.summary && (
-                        <View style={styles.summaryContainer}>
-                            <HtmlSummary html={p.summary} />
-                        </View>
-                    )}
-
-                    {p.keywords && p.keywords.length > 0 && (
-                        <View style={styles.keywordsContainer}>
-                            <View style={styles.keywordsRow}>
-                                {p.keywords.split(',').map((keyword, i) => (
-                                    <View key={i} style={styles.keywordBadge}>
-                                        <Text style={styles.keywordText}>
-                                            {keyword}
-                                        </Text>
-                                    </View>
-                                ))}
+                    {podcasts.data?.map((p) => (
+                        <Card key={p.id} style={{ gap: 12 }}>
+                            <View style={styles.cardHeader}>
+                                <Image
+                                    source={{ uri: p.image_url }}
+                                    style={[styles.cardImage, { backgroundColor: colors.muted }]}
+                                />
+                                <View style={{ flex: 1, gap: 2 }}>
+                                    <AppText variant="heading" numberOfLines={2}>{p.name}</AppText>
+                                    {!!p.author && <AppText variant="caption" numberOfLines={2}>{p.author}</AppText>}
+                                </View>
+                                <IconButton
+                                    icon="trash-outline"
+                                    variant="ghost"
+                                    iconSize={18}
+                                    color={colors.destructive}
+                                    accessibilityLabel={t('delete')}
+                                    onPress={() => confirmDelete(p.id, p.name)}
+                                />
                             </View>
-                        </View>
-                    )}
 
-                    <View style={styles.cardFooter}>
-                        <View style={styles.idContainer}>
-                            <Ionicons
-                                name="finger-print-outline"
-                                size={14}
-                                color="rgba(255,255,255,0.4)"
-                            />
-                            <Text style={styles.idText}>
-                                {p.id}…
-                            </Text>
-                        </View>
-                        <Pressable style={styles.deleteButton} hitSlop={8} onPress={()=>{
-                            Alert.alert(
-                                t('podcast-delete-title'),
-                                t('podcast-delete-message', { name: p.name }),
-                                [
-                                    { text: t('cancel'), style: 'cancel' },
-                                    {
-                                        text: t('delete'),
-                                        style: 'destructive',
-                                        onPress: () => {
-                                            deletePodcast.mutateAsync({
-                                                params: {
-                                                    path: {
-                                                        id: p.id
-                                                    }
-                                                },
-                                                body: {
-                                                    delete_files: false
-                                                }
-                                            }).then(()=>{
-                                                podcasts.refetch();
-                                            })
-                                        }
-                                    }
-                                ]
-                            );
-                        }}>
-                            <Ionicons
-                                name="trash-outline"
-                                size={18}
-                                color="#ef4444"
-                            />
-                        </Pressable>
-                    </View>
-                </View>
-            ))}
+                            {!!p.summary && (
+                                <>
+                                    <Divider />
+                                    <HtmlSummary html={p.summary} />
+                                </>
+                            )}
+
+                            {p.keywords && p.keywords.length > 0 && (
+                                <>
+                                    <Divider />
+                                    <View style={styles.keywordsRow}>
+                                        {[...new Set(p.keywords.split(',').map((keyword) => keyword.trim()).filter(Boolean))].map((keyword) => (
+                                            <Badge key={keyword} label={keyword} />
+                                        ))}
+                                    </View>
+                                </>
+                            )}
+                        </Card>
+                    ))}
+                </>
+            )}
         </ScrollView>
     );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-    },
     contentContainer: {
-        padding: 20,
+        paddingHorizontal: SCREEN_PADDING,
+        paddingTop: 12,
         paddingBottom: 100,
-    },
-    headerTitle: {
-        fontSize: 26,
-        fontWeight: "bold",
-        color: "#fff",
-    },
-    headerSubtitle: {
-        fontSize: 14,
-        color: "rgba(255,255,255,0.5)",
-        marginTop: 4,
-        marginBottom: 20,
-    },
-    card: {
-        backgroundColor: "rgba(255,255,255,0.06)",
-        borderRadius: 16,
-        borderWidth: 1,
-        borderColor: "rgba(255,255,255,0.08)",
-        padding: 16,
-        marginBottom: 14,
+        gap: 14,
     },
     cardHeader: {
         flexDirection: "row",
-        alignItems: "flex-start",
+        alignItems: "center",
+        gap: 14,
     },
     cardImage: {
-        width: 72,
-        height: 72,
-        borderRadius: 12,
-        backgroundColor: "rgba(255,255,255,0.1)",
-    },
-    cardHeaderInfo: {
-        flex: 1,
-        marginLeft: 14,
-        justifyContent: "center",
-    },
-    cardTitle: {
-        fontSize: 17,
-        fontWeight: "700",
-        color: "#fff",
-        lineHeight: 22,
-    },
-    cardAuthor: {
-      fontSize: 13,
-        color: "rgba(255,255,255,0.5)",
-    },
-    summaryContainer: {
-        marginTop: 12,
-        paddingTop: 12,
-        borderTopWidth: 1,
-        borderTopColor: "rgba(255,255,255,0.06)",
+        width: 64,
+        height: 64,
+        borderRadius: radius.md,
     },
     webview: {
         backgroundColor: "transparent",
         width: "100%",
     },
-    keywordsContainer: {
-        marginTop: 12,
-        paddingTop: 12,
-        borderTopWidth: 1,
-        borderTopColor: "rgba(255,255,255,0.06)",
-    },
     keywordsRow: {
         flexDirection: "row",
         flexWrap: "wrap",
         gap: 6,
-    },
-    keywordBadge: {
-        backgroundColor: "rgba(255,255,255,0.08)",
-        borderRadius: 20,
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-    },
-    keywordText: {
-        fontSize: 12,
-        color: "rgba(255,255,255,0.6)",
-        fontWeight: "500",
-    },
-    cardFooter: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginTop: 12,
-        paddingTop: 12,
-        borderTopWidth: 1,
-        borderTopColor: "rgba(255,255,255,0.06)",
-    },
-    idContainer: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-    },
-    idText: {
-        fontSize: 12,
-        color: "rgba(255,255,255,0.35)",
-        fontFamily: "monospace",
-    },
-    deleteButton: {
-        padding: 6,
-        borderRadius: 8,
-        backgroundColor: "rgba(239, 68, 68, 0.1)",
     },
 });

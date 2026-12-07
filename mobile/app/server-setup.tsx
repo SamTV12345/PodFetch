@@ -1,18 +1,20 @@
 import { useState, useCallback } from 'react';
-import { View, TextInput, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
-import { styles } from '@/styles/styles';
 import { useStore } from '@/store/store';
 import { validatePodFetchServer, validateBasicAuth, exchangeOidcCode, fetchUserProfile } from '@/client';
 import { oidcAuthorizationEndpoint, oidcTokenEndpoint } from '@/utils/oidcEndpoints';
-import { IconSymbol } from '@/components/ui/IconSymbol';
-import { PodFetchLogo } from '@/components/PodFetchLogo';
+import { Screen } from '@/components/ui/Screen';
+import { AppText } from '@/components/ui/AppText';
+import { Button } from '@/components/ui/Button';
+import { Card, ListCard, ListRow } from '@/components/ui/Card';
+import { Notice } from '@/components/ui/Feedback';
+import { TextField } from '@/components/ui/TextField';
+import { BrandMark } from '@/components/ui/BrandMark';
+import { SCREEN_PADDING } from '@/constants/theme';
 import { components } from '@/schema';
 
 type AuthStep = 'url' | 'auth-choice' | 'basic-auth' | 'oidc';
@@ -37,7 +39,6 @@ const ServerSetupScreen = () => {
     const [password, setPassword] = useState('');
     const [isValidating, setIsValidating] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [showPassword, setShowPassword] = useState(false);
     const [authStep, setAuthStep] = useState<AuthStep>('url');
     const [serverConfig, setLocalServerConfig] = useState<components["schemas"]["ConfigModel"] | null>(null);
     const [normalizedUrl, setNormalizedUrl] = useState('');
@@ -204,430 +205,101 @@ const ServerSetupScreen = () => {
         setPassword('');
     };
 
-    const renderHeader = () => {
-        if (authStep === 'url') return null;
-
-        return (
-            <View style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                paddingHorizontal: 20,
-                paddingTop: 10,
-                zIndex: 10,
-            }}>
-                <TouchableOpacity
-                    style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        alignSelf: 'flex-start',
-                        paddingVertical: 8,
-                        paddingRight: 16,
-                    }}
-                    onPress={handleBack}
-                >
-                    <IconSymbol name="chevron.left" size={20} color={styles.accentColor} />
-                    <ThemedText style={{ color: styles.accentColor, fontSize: 16, marginLeft: 4 }}>
-                        {t('back')}
-                    </ThemedText>
-                </TouchableOpacity>
-            </View>
-        );
-    };
+    const errorNotice = error ? <Notice tone="destructive" message={error} /> : null;
 
     const renderUrlStep = () => (
         <>
-            {/* Logo/Icon */}
-            <View style={{ alignItems: 'center', marginBottom: 40 }}>
-                <PodFetchLogo size={100} />
-                <ThemedText style={{
-                    fontSize: 28,
-                    fontWeight: 'bold',
-                    marginTop: 20,
-                    color: styles.white
-                }}>
-                    PodFetch
-                </ThemedText>
-                <ThemedText style={{
-                    fontSize: 16,
-                    color: styles.gray,
-                    marginTop: 8,
-                    textAlign: 'center'
-                }}>
-                    {t('server-setup-description')}
-                </ThemedText>
-            </View>
+            <AuthHeading title={t('server-url')} subtitle={t('server-setup-description')} />
 
-            {/* URL Input */}
-            <View style={{ marginBottom: 20 }}>
-                <ThemedText style={{
-                    fontSize: 14,
-                    color: styles.gray,
-                    marginBottom: 8
-                }}>
-                    {t('server-url')}
-                </ThemedText>
-                <TextInput
-                    style={{
-                        backgroundColor: styles.darkColor,
-                        borderRadius: 10,
-                        padding: 15,
-                        fontSize: 16,
-                        color: styles.white,
-                        borderWidth: 1,
-                        borderColor: error ? '#ff4444' : styles.lightgray,
-                    }}
-                    placeholder={t('server-url-placeholder')}
-                    placeholderTextColor={styles.gray}
-                    value={url}
-                    onChangeText={(text) => {
-                        setUrl(text);
-                        setError(null);
-                    }}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    keyboardType="url"
-                />
-                {error && (
-                    <ThemedText style={{
-                        color: '#ff4444',
-                        fontSize: 14,
-                        marginTop: 8
-                    }}>
-                        {error}
-                    </ThemedText>
-                )}
-            </View>
-
-            {/* Connect Button */}
-            <TouchableOpacity
-                style={{
-                    backgroundColor: styles.accentColor,
-                    borderRadius: 10,
-                    padding: 15,
-                    alignItems: 'center',
-                    opacity: isValidating ? 0.7 : 1,
+            <TextField
+                icon="globe-outline"
+                placeholder={t('server-url-placeholder')}
+                value={url}
+                onChangeText={(text) => {
+                    setUrl(text);
+                    setError(null);
                 }}
-                onPress={handleConnect}
-                disabled={isValidating}
-            >
-                {isValidating ? (
-                    <ActivityIndicator color={styles.white} />
-                ) : (
-                    <ThemedText style={{
-                        color: styles.white,
-                        fontSize: 16,
-                        fontWeight: '600'
-                    }}>
-                        {t('connect')}
-                    </ThemedText>
-                )}
-            </TouchableOpacity>
+                error={error}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                returnKeyType="go"
+                onSubmitEditing={handleConnect}
+            />
 
-            {/* Help Text */}
-            <ThemedText style={{
-                fontSize: 12,
-                color: styles.gray,
-                textAlign: 'center',
-                marginTop: 20
-            }}>
-                {t('server-setup-help')}
-            </ThemedText>
+            <Button label={t('connect')} onPress={handleConnect} loading={isValidating} />
+
+            <AppText variant="caption" align="center">{t('server-setup-help')}</AppText>
         </>
     );
 
     const renderAuthChoice = () => (
         <>
-
-            <View style={{ alignItems: 'center', marginBottom: 40 }}>
-                <IconSymbol
-                    name="lock.fill"
-                    size={60}
-                    color={styles.accentColor}
+            <AuthHeading title={t('auth-required')} subtitle={t('choose-auth-method')} />
+            <ListCard>
+                <ListRow
+                    icon="person-outline"
+                    title={t('login')}
+                    subtitle={t('basic-auth-description')}
+                    onPress={() => setAuthStep('basic-auth')}
                 />
-                <ThemedText style={{
-                    fontSize: 24,
-                    fontWeight: 'bold',
-                    marginTop: 20,
-                    color: styles.white
-                }}>
-                    {t('auth-required')}
-                </ThemedText>
-                <ThemedText style={{
-                    fontSize: 14,
-                    color: styles.gray,
-                    marginTop: 8,
-                    textAlign: 'center'
-                }}>
-                    {t('choose-auth-method')}
-                </ThemedText>
-            </View>
-
-            {/* Basic Auth Option */}
-            <TouchableOpacity
-                style={{
-                    backgroundColor: styles.darkColor,
-                    borderRadius: 10,
-                    padding: 20,
-                    marginBottom: 15,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                }}
-                onPress={() => setAuthStep('basic-auth')}
-            >
-                <IconSymbol name="person.fill" size={24} color={styles.white} />
-                <View style={{ marginLeft: 15, flex: 1 }}>
-                    <ThemedText style={{ fontSize: 16, fontWeight: '600', color: styles.white }}>
-                        {t('login')}
-                    </ThemedText>
-                    <ThemedText style={{ fontSize: 12, color: styles.gray, marginTop: 4 }}>
-                        {t('basic-auth-description')}
-                    </ThemedText>
-                </View>
-            </TouchableOpacity>
-
-            {/* OIDC Option */}
-            <TouchableOpacity
-                style={{
-                    backgroundColor: styles.darkColor,
-                    borderRadius: 10,
-                    padding: 20,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                }}
-                onPress={() => setAuthStep('oidc')}
-            >
-                <IconSymbol name="key.fill" size={24} color={styles.white} />
-                <View style={{ marginLeft: 15, flex: 1 }}>
-                    <ThemedText style={{ fontSize: 16, fontWeight: '600', color: styles.white }}>
-                        {t('login-with-sso')}
-                    </ThemedText>
-                    <ThemedText style={{ fontSize: 12, color: styles.gray, marginTop: 4 }}>
-                        {t('oidc-auth-description')}
-                    </ThemedText>
-                </View>
-            </TouchableOpacity>
+                <ListRow
+                    icon="key-outline"
+                    title={t('login-with-sso')}
+                    subtitle={t('oidc-auth-description')}
+                    onPress={() => setAuthStep('oidc')}
+                />
+            </ListCard>
         </>
     );
 
     const renderBasicAuth = () => (
         <>
-
-            <View style={{ alignItems: 'center', marginBottom: 40 }}>
-                <IconSymbol
-                    name="person.fill"
-                    size={60}
-                    color={styles.accentColor}
-                />
-                <ThemedText style={{
-                    fontSize: 24,
-                    fontWeight: 'bold',
-                    marginTop: 20,
-                    color: styles.white
-                }}>
-                    {t('login')}
-                </ThemedText>
-                <ThemedText style={{
-                    fontSize: 14,
-                    color: styles.gray,
-                    marginTop: 8,
-                    textAlign: 'center'
-                }}>
-                    {t('basic-auth-description')}
-                </ThemedText>
-            </View>
-
-            {/* Username Input */}
-            <View style={{ marginBottom: 15 }}>
-                <ThemedText style={{
-                    fontSize: 14,
-                    color: styles.gray,
-                    marginBottom: 8
-                }}>
-                    {t('username')}
-                </ThemedText>
-                <TextInput
-                    style={{
-                        backgroundColor: styles.darkColor,
-                        borderRadius: 10,
-                        padding: 15,
-                        fontSize: 16,
-                        color: styles.white,
-                        borderWidth: 1,
-                        borderColor: styles.lightgray,
-                    }}
-                    placeholder={t('username-placeholder')}
-                    placeholderTextColor={styles.gray}
-                    value={username}
-                    onChangeText={(text) => {
-                        setUsername(text);
-                        setError(null);
-                    }}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                />
-            </View>
-
-            {/* Password Input */}
-            <View style={{ marginBottom: 20 }}>
-                <ThemedText style={{
-                    fontSize: 14,
-                    color: styles.gray,
-                    marginBottom: 8
-                }}>
-                    {t('password')}
-                </ThemedText>
-                <View style={{ position: 'relative' }}>
-                    <TextInput
-                        style={{
-                            backgroundColor: styles.darkColor,
-                            borderRadius: 10,
-                            padding: 15,
-                            paddingRight: 50,
-                            fontSize: 16,
-                            color: styles.white,
-                            borderWidth: 1,
-                            borderColor: error ? '#ff4444' : styles.lightgray,
-                        }}
-                        placeholder={t('password-placeholder')}
-                        placeholderTextColor={styles.gray}
-                        value={password}
-                        onChangeText={(text) => {
-                            setPassword(text);
-                            setError(null);
-                        }}
-                        secureTextEntry={!showPassword}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                    />
-                    <TouchableOpacity
-                        style={{
-                            position: 'absolute',
-                            right: 15,
-                            top: 0,
-                            bottom: 0,
-                            justifyContent: 'center',
-                        }}
-                        onPress={() => setShowPassword(!showPassword)}
-                    >
-                        <IconSymbol
-                            name={showPassword ? "eye.slash.fill" : "eye.fill"}
-                            size={22}
-                            color={styles.gray}
-                        />
-                    </TouchableOpacity>
-                </View>
-                {error && (
-                    <ThemedText style={{
-                        color: '#ff4444',
-                        fontSize: 14,
-                        marginTop: 8
-                    }}>
-                        {error}
-                    </ThemedText>
-                )}
-            </View>
-
-            {/* Login Button */}
-            <TouchableOpacity
-                style={{
-                    backgroundColor: styles.accentColor,
-                    borderRadius: 10,
-                    padding: 15,
-                    alignItems: 'center',
-                    opacity: isValidating ? 0.7 : 1,
+            <AuthHeading title={t('login')} subtitle={t('basic-auth-description')} />
+            {errorNotice}
+            <TextField
+                label={t('username')}
+                placeholder={t('username-placeholder')}
+                value={username}
+                onChangeText={(text) => {
+                    setUsername(text);
+                    setError(null);
                 }}
-                onPress={handleBasicAuth}
-                disabled={isValidating}
-            >
-                {isValidating ? (
-                    <ActivityIndicator color={styles.white} />
-                ) : (
-                    <ThemedText style={{
-                        color: styles.white,
-                        fontSize: 16,
-                        fontWeight: '600'
-                    }}>
-                        {t('login')}
-                    </ThemedText>
-                )}
-            </TouchableOpacity>
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="username"
+                textContentType="username"
+            />
+            <TextField
+                label={t('password')}
+                placeholder={t('password-placeholder')}
+                value={password}
+                onChangeText={(text) => {
+                    setPassword(text);
+                    setError(null);
+                }}
+                password
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="password"
+                textContentType="password"
+                returnKeyType="go"
+                onSubmitEditing={handleBasicAuth}
+            />
+            <Button label={t('login')} onPress={handleBasicAuth} loading={isValidating} style={{ marginTop: 4 }} />
         </>
     );
 
     const renderOidcAuth = () => (
         <>
-
-            <View style={{ alignItems: 'center', marginBottom: 40 }}>
-                <IconSymbol
-                    name="key.fill"
-                    size={60}
-                    color={styles.accentColor}
-                />
-                <ThemedText style={{
-                    fontSize: 24,
-                    fontWeight: 'bold',
-                    marginTop: 20,
-                    color: styles.white
-                }}>
-                    {t('login-with-sso')}
-                </ThemedText>
-                <ThemedText style={{
-                    fontSize: 14,
-                    color: styles.gray,
-                    marginTop: 8,
-                    textAlign: 'center'
-                }}>
-                    {t('oidc-auth-description')}
-                </ThemedText>
-            </View>
-
-            {error && (
-                <ThemedText style={{
-                    color: '#ff4444',
-                    fontSize: 14,
-                    marginBottom: 20,
-                    textAlign: 'center'
-                }}>
-                    {error}
-                </ThemedText>
-            )}
-
-            {/* SSO Login Button */}
-            <TouchableOpacity
-                style={{
-                    backgroundColor: styles.accentColor,
-                    borderRadius: 10,
-                    padding: 15,
-                    alignItems: 'center',
-                    opacity: isValidating ? 0.7 : 1,
-                }}
+            <AuthHeading title={t('login-with-sso')} subtitle={t('oidc-auth-description')} />
+            {errorNotice}
+            <Button
+                icon="key-outline"
+                label={isValidating ? t('logging-in') : t('login-with-sso')}
                 onPress={handleOidcLogin}
-                disabled={isValidating}
-            >
-                {isValidating ? (
-                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                        <ActivityIndicator color={styles.white} />
-                        <ThemedText style={{
-                            color: styles.white,
-                            fontSize: 16,
-                            fontWeight: '600',
-                            marginLeft: 10
-                        }}>
-                            {t('logging-in')}
-                        </ThemedText>
-                    </View>
-                ) : (
-                    <ThemedText style={{
-                        color: styles.white,
-                        fontSize: 16,
-                        fontWeight: '600'
-                    }}>
-                        {t('login-with-sso')}
-                    </ThemedText>
-                )}
-            </TouchableOpacity>
+                loading={isValidating}
+            />
         </>
     );
 
@@ -645,25 +317,66 @@ const ServerSetupScreen = () => {
     };
 
     return (
-        <SafeAreaView style={{ flex: 1, backgroundColor: styles.lightDarkColor }}>
+        <Screen edges={['top', 'bottom']}>
             <KeyboardAvoidingView
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                 style={{ flex: 1 }}
             >
-                {/* Header with back button */}
-                {renderHeader()}
+                {authStep !== 'url' && (
+                    <View style={{ paddingHorizontal: SCREEN_PADDING, paddingTop: 8 }}>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            block={false}
+                            icon="chevron-back"
+                            label={t('back')}
+                            onPress={handleBack}
+                            style={{ paddingHorizontal: 4 }}
+                        />
+                    </View>
+                )}
 
-                <ThemedView style={{
-                    flex: 1,
-                    backgroundColor: styles.lightDarkColor,
-                    paddingHorizontal: 20,
-                    justifyContent: 'center',
-                }}>
-                    {renderContent()}
-                </ThemedView>
+                <ScrollView
+                    contentContainerStyle={styles.scroll}
+                    keyboardShouldPersistTaps="handled"
+                >
+                    <View style={{ alignItems: 'center' }}>
+                        <BrandMark size={34} />
+                    </View>
+                    <Card style={styles.card}>
+                        {renderContent()}
+                    </Card>
+                    {normalizedUrl && authStep !== 'url' ? (
+                        <AppText variant="caption" tone="subtle" align="center" numberOfLines={1}>
+                            {normalizedUrl}
+                        </AppText>
+                    ) : null}
+                </ScrollView>
             </KeyboardAvoidingView>
-        </SafeAreaView>
+        </Screen>
     );
 };
+
+/** Serif title and a short explanation at the top of the card, like the web's AuthLayout. */
+const AuthHeading = ({ title, subtitle }: { title: string; subtitle?: string }) => (
+    <View style={{ gap: 6, marginBottom: 4 }}>
+        <AppText variant="title" align="center" accessibilityRole="header">{title}</AppText>
+        {subtitle ? <AppText variant="caption" align="center">{subtitle}</AppText> : null}
+    </View>
+);
+
+const styles = StyleSheet.create({
+    scroll: {
+        flexGrow: 1,
+        justifyContent: 'center',
+        paddingHorizontal: SCREEN_PADDING,
+        paddingVertical: 24,
+        gap: 28,
+    },
+    card: {
+        gap: 14,
+        padding: 22,
+    },
+});
 
 export default ServerSetupScreen;

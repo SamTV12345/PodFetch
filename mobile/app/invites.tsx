@@ -1,15 +1,20 @@
-import { View, TouchableOpacity, Alert, ActivityIndicator, ScrollView, Text } from 'react-native';
+import { View, Alert, ScrollView, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
-import { ThemedText } from '@/components/ThemedText';
-import { styles } from '@/styles/styles';
 import { $api } from '@/client';
 import { useStore } from '@/store/store';
+import { AppText } from '@/components/ui/AppText';
+import { Button } from '@/components/ui/Button';
+import { Card, ListCard } from '@/components/ui/Card';
+import { Badge, EmptyState, LoadingView } from '@/components/ui/Feedback';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SCREEN_PADDING } from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const InvitesScreen = () => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const { colors } = useTheme();
     const serverUrl = useStore((state) => state.serverUrl);
     const [isDeleting, setIsDeleting] = useState<string | null>(null);
     const [showCreateInvite, setShowCreateInvite] = useState(false);
@@ -47,13 +52,11 @@ const InvitesScreen = () => {
 
     const handleCreateInvite = () => {
         setIsCreating(true);
-        const inviteData = {
-            role: newInviteRole,
-            explicitConsent: false,
-        };
-        console.log('Creating invite with data:', inviteData);
         createInviteMutation.mutate({
-            body: inviteData
+            body: {
+                role: newInviteRole,
+                explicitConsent: false,
+            }
         } as any);
     };
 
@@ -110,326 +113,142 @@ const InvitesScreen = () => {
         );
     };
 
-    const isInviteExpired = (expiresAt: string) => {
-        return new Date(expiresAt) < new Date();
-    };
-
-    const isInviteAccepted = (acceptedAt: string | null | undefined) => {
-        return !!acceptedAt;
-    };
+    const formatDate = (value: string) => new Date(value).toLocaleDateString(i18n.language);
 
     return (
         <ScrollView
-            style={{ flex: 1, backgroundColor: styles.lightDarkColor }}
-            contentContainerStyle={{ paddingTop: 20, paddingHorizontal: 10, paddingBottom: 40 }}
+            style={{ flex: 1, backgroundColor: colors.background }}
+            contentContainerStyle={styles.content}
         >
-
-                {!showCreateInvite && (
-                    <TouchableOpacity
-                        onPress={() => setShowCreateInvite(true)}
-                        style={{
-                            backgroundColor: styles.accentColor,
-                            borderRadius: 10,
-                            padding: 15,
-                            marginBottom: 20,
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: 10,
-                        }}
-                    >
-                        <Ionicons name="add-circle-outline" size={24} color={styles.white} />
-                        <ThemedText style={{
-                            color: styles.white,
-                            fontSize: 16,
-                            fontWeight: '600',
-                        }}>
-                            {t('create-invite', { defaultValue: 'Neue Einladung erstellen' })}
-                        </ThemedText>
-                    </TouchableOpacity>
-                )}
-
-                {/* Create Invite Form */}
-                {showCreateInvite && (
-                    <View style={{
-                        backgroundColor: styles.darkColor,
-                        borderRadius: 10,
-                        padding: 15,
-                        marginBottom: 20,
-                    }}>
-                        <ThemedText style={{
-                            fontSize: 16,
-                            color: styles.white,
-                            fontWeight: '600',
-                            marginBottom: 15,
-                        }}>
-                            {t('create-invite', { defaultValue: 'Neue Einladung erstellen' })}
-                        </ThemedText>
-
-                        <ThemedText style={{
-                            fontSize: 14,
-                            color: styles.gray,
-                            marginBottom: 8,
-                        }}>
-                            {t('role', { defaultValue: 'Rolle' })}
-                        </ThemedText>
-
-                        <View style={{ flexDirection: 'row', gap: 10, marginBottom: 15 }}>
-                            <TouchableOpacity
-                                onPress={() => setNewInviteRole('user')}
-                                style={{
-                                    flex: 1,
-                                    backgroundColor: newInviteRole === 'user' ? styles.accentColor : 'rgba(255,255,255,0.1)',
-                                    borderRadius: 8,
-                                    padding: 12,
-                                    alignItems: 'center',
-                                }}
-                            >
-                                <ThemedText style={{ color: styles.white }}>
-                                    {t('role-user', { defaultValue: 'Benutzer' })}
-                                </ThemedText>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                onPress={() => setNewInviteRole('admin')}
-                                style={{
-                                    flex: 1,
-                                    backgroundColor: newInviteRole === 'admin' ? styles.accentColor : 'rgba(255,255,255,0.1)',
-                                    borderRadius: 8,
-                                    padding: 12,
-                                    alignItems: 'center',
-                                }}
-                            >
-                                <ThemedText style={{ color: styles.white }}>
-                                    {t('role-admin', { defaultValue: 'Admin' })}
-                                </ThemedText>
-                            </TouchableOpacity>
-                        </View>
-
-                        <View style={{ flexDirection: 'row', gap: 10 }}>
-                            <TouchableOpacity
-                                onPress={() => {
-                                    setShowCreateInvite(false);
-                                    setNewInviteRole('user');
-                                }}
-                                style={{
-                                    flex: 1,
-                                    backgroundColor: 'rgba(255,255,255,0.1)',
-                                    borderRadius: 8,
-                                    padding: 12,
-                                    alignItems: 'center',
-                                }}
-                            >
-                                <ThemedText style={{ color: styles.white }}>
-                                    {t('cancel')}
-                                </ThemedText>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                onPress={handleCreateInvite}
-                                disabled={isCreating}
-                                style={{
-                                    flex: 1,
-                                    backgroundColor: styles.accentColor,
-                                    borderRadius: 8,
-                                    padding: 12,
-                                    alignItems: 'center',
-                                }}
-                            >
-                                {isCreating ? (
-                                    <ActivityIndicator size="small" color={styles.white} />
-                                ) : (
-                                    <ThemedText style={{ color: styles.white }}>
-                                        {t('create', { defaultValue: 'Erstellen' })}
-                                    </ThemedText>
-                                )}
-                            </TouchableOpacity>
-                        </View>
+            {showCreateInvite ? (
+                <Card style={{ gap: 14 }}>
+                    <AppText variant="heading">{t('create-invite', { defaultValue: 'Neue Einladung erstellen' })}</AppText>
+                    <View style={{ gap: 6 }}>
+                        <AppText variant="label" tone="muted">{t('role', { defaultValue: 'Rolle' })}</AppText>
+                        <SegmentedControl<'admin' | 'user'>
+                            value={newInviteRole}
+                            onChange={setNewInviteRole}
+                            segments={[
+                                { value: 'user', label: t('role-user', { defaultValue: 'Benutzer' }), icon: 'person-outline' },
+                                { value: 'admin', label: t('role-admin', { defaultValue: 'Admin' }), icon: 'shield-checkmark-outline' },
+                            ]}
+                        />
                     </View>
-                )}
-
-                {/* Invites List */}
-                {isLoading ? (
-                    <View style={{ padding: 40, alignItems: 'center' }}>
-                        <ActivityIndicator size="large" color={styles.accentColor} />
+                    <View style={{ flexDirection: 'row', gap: 10 }}>
+                        <Button
+                            variant="secondary"
+                            style={{ flex: 1 }}
+                            label={t('cancel')}
+                            onPress={() => {
+                                setShowCreateInvite(false);
+                                setNewInviteRole('user');
+                            }}
+                        />
+                        <Button
+                            style={{ flex: 1 }}
+                            label={t('create', { defaultValue: 'Erstellen' })}
+                            onPress={handleCreateInvite}
+                            loading={isCreating}
+                        />
                     </View>
-                ) : !invites || invites.length === 0 ? (
-                    <View style={{
-                        backgroundColor: styles.darkColor,
-                        borderRadius: 10,
-                        padding: 20,
-                        alignItems: 'center',
-                    }}>
-                        <Ionicons name="mail-outline" size={48} color={styles.gray} />
-                        <ThemedText style={{ color: styles.gray, marginTop: 10 }}>
-                            {t('no-invites', { defaultValue: 'Keine Einladungen vorhanden.' })}
-                        </ThemedText>
-                    </View>
-                ) : (
-                    <View style={{ gap: 10 }}>
-                        {invites.map((invite) => {
-                            const expired = isInviteExpired(invite.expiresAt);
-                            const accepted = isInviteAccepted(invite.acceptedAt);
+                </Card>
+            ) : (
+                <Button
+                    icon="add"
+                    label={t('create-invite', { defaultValue: 'Neue Einladung erstellen' })}
+                    onPress={() => setShowCreateInvite(true)}
+                />
+            )}
 
-                            return (
-                                <View
-                                    key={invite.id}
-                                    style={{
-                                        backgroundColor: styles.darkColor,
-                                        borderRadius: 10,
-                                        padding: 15,
-                                        opacity: expired || accepted ? 0.6 : 1,
-                                    }}
-                                >
-                                    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
-                                        <Ionicons
-                                            name={accepted ? "checkmark-circle" : expired ? "time-outline" : "mail"}
-                                            size={32}
-                                            color={accepted ? '#4CAF50' : expired ? styles.gray : styles.accentColor}
-                                        />
-                                        <View style={{ flex: 1, marginLeft: 12 }}>
-                                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                                                <View style={{
-                                                    backgroundColor: invite.role === 'admin' ? styles.accentColor : styles.gray,
-                                                    paddingHorizontal: 8,
-                                                    paddingVertical: 2,
-                                                    borderRadius: 4,
-                                                }}>
-                                                    <Text style={{
-                                                        fontSize: 12,
-                                                        color: styles.white,
-                                                        fontWeight: '600',
-                                                    }}>
-                                                        {invite.role === 'admin'
-                                                            ? t('role-admin', { defaultValue: 'Admin' })
-                                                            : t('role-user', { defaultValue: 'Benutzer' })
-                                                        }
-                                                    </Text>
-                                                </View>
-                                                {accepted && (
-                                                    <View style={{
-                                                        backgroundColor: '#4CAF50',
-                                                        paddingHorizontal: 8,
-                                                        paddingVertical: 2,
-                                                        borderRadius: 4,
-                                                    }}>
-                                                        <Text style={{
-                                                            fontSize: 12,
-                                                            color: styles.white,
-                                                            fontWeight: '600',
-                                                        }}>
-                                                            {t('accepted', { defaultValue: 'Akzeptiert' })}
-                                                        </Text>
-                                                    </View>
-                                                )}
-                                                {expired && !accepted && (
-                                                    <View style={{
-                                                        backgroundColor: '#ff4444',
-                                                        paddingHorizontal: 8,
-                                                        paddingVertical: 2,
-                                                        borderRadius: 4,
-                                                    }}>
-                                                        <Text style={{
-                                                            fontSize: 12,
-                                                            color: styles.white,
-                                                            fontWeight: '600',
-                                                        }}>
-                                                            {t('expired', { defaultValue: 'Abgelaufen' })}
-                                                        </Text>
-                                                    </View>
-                                                )}
-                                            </View>
-                                            <ThemedText style={{ fontSize: 12, color: styles.gray, marginTop: 4 }}>
-                                                {t('created-at', { defaultValue: 'Erstellt' })}: {new Date(invite.createdAt).toLocaleDateString()}
-                                            </ThemedText>
-                                            {accepted && invite.acceptedAt && (
-                                                <ThemedText style={{ fontSize: 12, color: styles.gray }}>
-                                                    {t('accepted-at', { defaultValue: 'Akzeptiert' })}: {new Date(invite.acceptedAt).toLocaleDateString()}
-                                                </ThemedText>
-                                            )}
-                                            {!accepted && (
-                                                <ThemedText style={{ fontSize: 12, color: styles.gray }}>
-                                                    {t('expires-at', { defaultValue: 'Läuft ab' })}: {new Date(invite.expiresAt).toLocaleDateString()}
-                                                </ThemedText>
-                                            )}
-                                        </View>
-                                    </View>
+            {isLoading ? (
+                <LoadingView />
+            ) : !invites || invites.length === 0 ? (
+                <EmptyState icon="mail-outline" title={t('no-invites', { defaultValue: 'Keine Einladungen vorhanden.' })} />
+            ) : (
+                <ListCard>
+                    {invites.map((invite) => {
+                        const expired = new Date(invite.expiresAt) < new Date();
+                        const accepted = !!invite.acceptedAt;
+                        const open = !expired && !accepted;
 
-                                    <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-                                        {!expired && !accepted && (
-                                            <TouchableOpacity
-                                                onPress={() => handleCopyInviteLink(invite.id)}
-                                                style={{
-                                                    flex: 1,
-                                                    backgroundColor: styles.accentColor,
-                                                    borderRadius: 8,
-                                                    padding: 10,
-                                                    flexDirection: 'row',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                    gap: 8,
-                                                }}
-                                            >
-                                                <Ionicons name="copy-outline" size={16} color={styles.white} />
-                                                <ThemedText style={{ color: styles.white, fontSize: 14 }}>
-                                                    {t('copy-link', { defaultValue: 'Link kopieren' })}
-                                                </ThemedText>
-                                            </TouchableOpacity>
-                                        )}
-                                        {accepted ? (
-                                            <View
-                                                style={{
-                                                    flex: 1,
-                                                    backgroundColor: 'rgba(255,255,255,0.05)',
-                                                    borderRadius: 8,
-                                                    padding: 10,
-                                                    flexDirection: 'row',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                    gap: 8,
-                                                    opacity: 0.5,
-                                                }}
-                                            >
-                                                <Ionicons name="lock-closed" size={16} color={styles.gray} />
-                                                <ThemedText style={{ color: styles.gray, fontSize: 14 }}>
-                                                    {t('cannot-delete-accepted', { defaultValue: 'Kann nicht gelöscht werden' })}
-                                                </ThemedText>
-                                            </View>
-                                        ) : (
-                                            <TouchableOpacity
-                                                onPress={() => handleDeleteInvite(invite.id)}
-                                                disabled={isDeleting === invite.id}
-                                                style={{
-                                                    backgroundColor: 'rgba(255,68,68,0.2)',
-                                                    borderRadius: 8,
-                                                    padding: 10,
-                                                    paddingHorizontal: !expired && !accepted ? 15 : undefined,
-                                                    flex: expired ? 1 : undefined,
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                }}
-                                            >
-                                                {isDeleting === invite.id ? (
-                                                    <ActivityIndicator size="small" color="#ff4444" />
-                                                ) : (
-                                                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                                                        <Ionicons name="trash-outline" size={16} color="#ff4444" />
-                                                        {expired && (
-                                                            <ThemedText style={{ color: '#ff4444', fontSize: 14 }}>
-                                                                {t('delete', { defaultValue: 'Löschen' })}
-                                                            </ThemedText>
-                                                        )}
-                                                    </View>
-                                                )}
-                                            </TouchableOpacity>
-                                        )}
-                                    </View>
+                        return (
+                            <View key={invite.id} style={styles.invite}>
+                                <View style={styles.badges}>
+                                    <Badge
+                                        tone={invite.role === 'admin' ? 'primary' : 'neutral'}
+                                        label={invite.role === 'admin'
+                                            ? t('role-admin', { defaultValue: 'Admin' })
+                                            : t('role-user', { defaultValue: 'Benutzer' })}
+                                    />
+                                    {accepted && <Badge tone="success" icon="checkmark" label={t('accepted', { defaultValue: 'Akzeptiert' })} />}
+                                    {expired && !accepted && <Badge tone="destructive" label={t('expired', { defaultValue: 'Abgelaufen' })} />}
                                 </View>
-                            );
-                        })}
-                    </View>
-                )}
-            </ScrollView>
+                                <AppText variant="caption" style={{ fontSize: 12 }}>
+                                    {t('created-at', { defaultValue: 'Erstellt' })}: {formatDate(invite.createdAt)}
+                                    {' · '}
+                                    {accepted && invite.acceptedAt
+                                        ? `${t('accepted-at', { defaultValue: 'Akzeptiert' })}: ${formatDate(invite.acceptedAt)}`
+                                        : `${t('expires-at', { defaultValue: 'Läuft ab' })}: ${formatDate(invite.expiresAt)}`}
+                                </AppText>
+
+                                {accepted ? (
+                                    <AppText variant="caption" tone="subtle" style={{ fontSize: 12 }}>
+                                        {t('cannot-delete-accepted', { defaultValue: 'Kann nicht gelöscht werden' })}
+                                    </AppText>
+                                ) : (
+                                    <View style={styles.actions}>
+                                        {open && (
+                                            <Button
+                                                size="sm"
+                                                variant="secondary"
+                                                icon="copy-outline"
+                                                label={t('copy-link', { defaultValue: 'Link kopieren' })}
+                                                onPress={() => handleCopyInviteLink(invite.id)}
+                                                style={{ flex: 1 }}
+                                            />
+                                        )}
+                                        <Button
+                                            size="sm"
+                                            variant="destructive"
+                                            icon="trash-outline"
+                                            label={t('delete', { defaultValue: 'Löschen' })}
+                                            onPress={() => handleDeleteInvite(invite.id)}
+                                            loading={isDeleting === invite.id}
+                                            block={!open}
+                                            style={open ? undefined : { flex: 1 }}
+                                        />
+                                    </View>
+                                )}
+                            </View>
+                        );
+                    })}
+                </ListCard>
+            )}
+        </ScrollView>
     );
 };
 
-export default InvitesScreen;
+const styles = StyleSheet.create({
+    content: {
+        paddingHorizontal: SCREEN_PADDING,
+        paddingTop: 12,
+        paddingBottom: 40,
+        gap: 16,
+    },
+    invite: {
+        padding: 14,
+        gap: 8,
+    },
+    badges: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 6,
+    },
+    actions: {
+        flexDirection: 'row',
+        gap: 8,
+        marginTop: 2,
+    },
+});
 
+export default InvitesScreen;

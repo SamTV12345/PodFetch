@@ -5,6 +5,7 @@ import {createJSONStorage, persist} from "zustand/middleware";
 import * as SQLite from 'expo-sqlite';
 
 export type AuthType = 'none' | 'basic' | 'oidc';
+export type ThemePreference = 'system' | 'light' | 'dark';
 
 type ZustandStore = {
     podcastEpisodeRecord: components["schemas"]["PodcastWatchedEpisodeModelWithPodcastEpisode"]|undefined,
@@ -52,6 +53,9 @@ type ZustandStore = {
     offlineMode: boolean,
     setOfflineMode: (enabled: boolean) => void,
     toggleOfflineMode: () => void,
+    // Appearance
+    themePreference: ThemePreference,
+    setThemePreference: (preference: ThemePreference) => void,
     // Cast session
     castSession: components["schemas"]["CastSessionResponse"] | null,
     castDeviceName: string | null,
@@ -218,6 +222,9 @@ export const useStore = create<ZustandStore>()(
             offlineMode: false,
             setOfflineMode: (enabled) => set({ offlineMode: enabled }),
             toggleOfflineMode: () => set((state) => ({ offlineMode: !state.offlineMode })),
+            // Appearance
+            themePreference: 'system',
+            setThemePreference: (preference) => set({ themePreference: preference }),
             // Cast session
             castSession: null,
             castDeviceName: null,
@@ -242,6 +249,7 @@ export const useStore = create<ZustandStore>()(
             partialize: (state) => ({
                 serverUrl: state.serverUrl,
                 offlineMode: state.offlineMode,
+                themePreference: state.themePreference,
                 authType: state.authType,
                 basicAuthUsername: state.basicAuthUsername,
                 basicAuthPassword: state.basicAuthPassword,
