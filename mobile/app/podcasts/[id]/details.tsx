@@ -43,7 +43,7 @@ export default function PodcastDetailScreen() {
                     icon={podcast.favorites ? 'heart' : 'heart-outline'}
                     color={podcast.favorites ? colors.primary : undefined}
                     accessibilityLabel={t(podcast.favorites ? 'remove-from-favorites' : 'add-to-favorites')}
-                    accessibilityState={{selected: podcast.favorites}}
+                    aria-pressed={podcast.favorites}
                     onPress={toggleFavorite}
                 />
                 <IconButton

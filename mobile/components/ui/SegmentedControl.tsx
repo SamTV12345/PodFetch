@@ -59,7 +59,8 @@ export const SegmentedControl = <T extends string>({ segments, value, onChange, 
                     <Pressable
                         key={segment.value}
                         accessibilityRole="tab"
-                        accessibilityState={{ selected, disabled: !!segment.disabled }}
+                        aria-selected={selected}
+                        aria-disabled={!!segment.disabled}
                         disabled={segment.disabled}
                         onPress={() => onChange(segment.value)}
                         style={[styles.segment, selected && styles.selected, segment.disabled && { opacity: 0.4 }]}

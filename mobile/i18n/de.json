@@ -234,5 +234,7 @@
   "skip-forward": "{{seconds}} Sekunden vor",
   "watch-video": "Video ansehen",
   "not-found-title": "Seite nicht gefunden",
-  "not-found-body": "Diesen Bildschirm gibt es nicht."
+  "not-found-body": "Diesen Bildschirm gibt es nicht.",
+  "show-password": "Passwort anzeigen",
+  "hide-password": "Passwort verbergen"
 }

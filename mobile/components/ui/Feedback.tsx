@@ -150,7 +150,9 @@ export const ProgressBar = ({ percent, style }: { percent: number; style?: Style
         <View
             style={[styles.track, style]}
             accessibilityRole="progressbar"
-            accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped) }}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(clamped)}
         >
             <View style={[styles.fill, { width: `${clamped}%` }]} />
         </View>

@@ -234,5 +234,7 @@
   "skip-forward": "Skip forward {{seconds}} seconds",
   "watch-video": "Watch video",
   "not-found-title": "Page not found",
-  "not-found-body": "This screen doesn't exist."
+  "not-found-body": "This screen doesn't exist.",
+  "show-password": "Show password",
+  "hide-password": "Hide password"
 }
