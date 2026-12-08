@@ -23,13 +23,7 @@
         "indentStyle": "space",
         "indentWidth": 4,
         "lineWidth": 120,
-        "includes": [
-            "**/*.ts",
-            "**/*.tsx",
-            "**/*.js",
-            "**/*.mjs",
-            "**/*.mts"
-        ]
+        "includes": ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs", "**/*.mts"]
     },
     "assist": {
         "enabled": true,
@@ -51,9 +45,7 @@
                 "noReactNativeRawText": {
                     "level": "error",
                     "options": {
-                        "skip": [
-                            "AppText"
-                        ]
+                        "skip": ["AppText"]
                     }
                 }
             },
@@ -73,11 +65,7 @@
     },
     "overrides": [
         {
-            "includes": [
-                "**/*.test.ts",
-                "**/*.test.tsx",
-                "test/**"
-            ],
+            "includes": ["**/*.test.ts", "**/*.test.tsx", "test/**"],
             "linter": {
                 "rules": {
                     "style": {
