@@ -1,8 +1,8 @@
 import { render } from '@testing-library/react-native'
 import { router, useSegments } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
+import RootLayout from '@/app/_layout'
 import { useStore } from '@/store/store'
-import RootLayout from './_layout'
 
 // The root layout only decides where the user may be; the screens are tested on their own.
 const mockFontsLoaded = { value: true }

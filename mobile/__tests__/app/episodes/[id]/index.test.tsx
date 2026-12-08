@@ -1,12 +1,12 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Linking } from 'react-native'
+import EpisodeDetailScreen from '@/app/episodes/[id]/index'
 import { offlineDB } from '@/store/offlineStore'
 import { useStore } from '@/store/store'
 import { mockApi, requests } from '@/test/api'
 import { files } from '@/test/fileSystem'
 import { renderWithProviders } from '@/test/render'
-import EpisodeDetailScreen from './index'
 
 const WATCH = 'GET /api/v1/podcasts/episode/{id}'
 

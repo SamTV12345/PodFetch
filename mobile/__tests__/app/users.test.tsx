@@ -1,9 +1,9 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { Alert, type AlertButton } from 'react-native'
+import UsersScreen from '@/app/users'
 import { useStore } from '@/store/store'
 import { mockApi, requestsTo } from '@/test/api'
 import { renderWithProviders } from '@/test/render'
-import UsersScreen from './users'
 
 const user = (id: string, username: string, role = 'user') => ({
     id,

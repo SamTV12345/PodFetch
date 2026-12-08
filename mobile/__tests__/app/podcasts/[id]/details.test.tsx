@@ -1,11 +1,11 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Share } from 'react-native'
+import PodcastDetailScreen from '@/app/podcasts/[id]/details'
 import { useStore } from '@/store/store'
 import { mockApi, requestsTo } from '@/test/api'
 import { anEpisode, aPodcast } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
-import PodcastDetailScreen from './details'
 
 // Translations show their parameters here, so the shared text can be checked.
 jest.mock('react-i18next', () => ({

@@ -1,10 +1,10 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
+import ServerSetupScreen from '@/app/server-setup'
 import { useStore } from '@/store/store'
 import { mockApi, requests, requestsTo } from '@/test/api'
 import { renderWithProviders } from '@/test/render'
-import ServerSetupScreen from './server-setup'
 
 jest.mock('expo-web-browser', () => ({
     ...jest.requireActual('expo-web-browser/build/WebBrowser.types'),

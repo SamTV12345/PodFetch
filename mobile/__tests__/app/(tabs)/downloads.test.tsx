@@ -1,12 +1,12 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import { Alert, type AlertButton } from 'react-native'
+import DownloadsScreen from '@/app/(tabs)/downloads'
 import { offlineDB } from '@/store/offlineStore'
 import { useStore } from '@/store/store'
 import { mockApi, requestsTo } from '@/test/api'
 import { files, flush } from '@/test/fileSystem'
 import { renderWithProviders } from '@/test/render'
-import DownloadsScreen from './downloads'
 
 // The screen reads downloads from real SQLite; files live in the fake file system.
 

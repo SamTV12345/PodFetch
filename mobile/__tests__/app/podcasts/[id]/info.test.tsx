@@ -1,10 +1,10 @@
 import { screen } from '@testing-library/react-native'
 import { useLocalSearchParams } from 'expo-router'
+import PodcastInfoScreen from '@/app/podcasts/[id]/info'
 import { useStore } from '@/store/store'
 import { mockApi } from '@/test/api'
 import { aPodcast } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
-import PodcastInfoScreen from './info'
 
 const mockWebView = jest.fn((_props: { source: { html: string } }) => null)
 jest.mock('react-native-webview', () => (props: { source: { html: string } }) => mockWebView(props))

@@ -1,10 +1,10 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { Share } from 'react-native'
+import PlayerScreen from '@/app/player'
 import { useStore } from '@/store/store'
 import { mockApi, requestsTo } from '@/test/api'
 import { anEpisode, aPodcast } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
-import PlayerScreen from './player'
 
 const mockStatus = { currentTime: 100, duration: 1800, playing: true }
 jest.mock('expo-audio', () => ({ useAudioPlayerStatus: () => mockStatus }))

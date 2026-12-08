@@ -1,11 +1,11 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { router } from 'expo-router'
+import HomeScreen from '@/app/(tabs)/index'
 import { offlineDB } from '@/store/offlineStore'
 import { useStore } from '@/store/store'
 import { mockApi, requests } from '@/test/api'
 import { anEpisode, aPodcast } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
-import HomeScreen from './index'
 
 const timelineItem = (name: string) => ({
     podcast_episode: anEpisode({ episode_id: name, name }),

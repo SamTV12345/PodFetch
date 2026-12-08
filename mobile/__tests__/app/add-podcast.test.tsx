@@ -2,11 +2,11 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import * as DocumentPicker from 'expo-document-picker'
 import { router } from 'expo-router'
 import { Alert, type AlertButton } from 'react-native'
+import AddPodcastScreen from '@/app/add-podcast'
 import { useStore } from '@/store/store'
 import { mockApi, requestsTo } from '@/test/api'
 import { textFiles } from '@/test/fileSystem'
 import { renderWithProviders } from '@/test/render'
-import AddPodcastScreen from './add-podcast'
 
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }))
 

@@ -1,10 +1,10 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import * as Clipboard from 'expo-clipboard'
 import { Alert, type AlertButton } from 'react-native'
+import InvitesScreen from '@/app/invites'
 import { useStore } from '@/store/store'
 import { mockApi, requestsTo } from '@/test/api'
 import { renderWithProviders } from '@/test/render'
-import InvitesScreen from './invites'
 
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }))
 

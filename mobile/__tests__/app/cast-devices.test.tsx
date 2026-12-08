@@ -2,10 +2,10 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import * as Clipboard from 'expo-clipboard'
 import { router } from 'expo-router'
 import { Alert } from 'react-native'
+import CastDevicesScreen from '@/app/cast-devices'
 import { useStore } from '@/store/store'
 import { mockApi, requestsTo } from '@/test/api'
 import { renderWithProviders } from '@/test/render'
-import CastDevicesScreen from './cast-devices'
 
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }))
 

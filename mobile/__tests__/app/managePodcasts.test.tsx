@@ -1,10 +1,10 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { Alert, type AlertButton } from 'react-native'
+import ManagePodcastsScreen from '@/app/managePodcasts'
 import { useStore } from '@/store/store'
 import { mockApi, requestsTo } from '@/test/api'
 import { aPodcast } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
-import ManagePodcastsScreen from './managePodcasts'
 
 jest.mock('react-native-webview', () => ({ WebView: () => null }))
 
