@@ -1,27 +1,27 @@
-import {Image, Pressable, ScrollView, Share, StyleSheet, View, useWindowDimensions} from "react-native";
-import {useStore} from "@/store/store";
-import {Ionicons, MaterialCommunityIcons} from "@expo/vector-icons";
-import {useAudioPlayerStatus} from 'expo-audio';
-import {router} from 'expo-router';
-import {useTranslation} from "react-i18next";
-import Slider from '@react-native-community/slider';
-import {useState, useCallback} from 'react';
-import { DownloadButton, DownloadStatusIcon } from "@/components/DownloadButton";
-import WebView from "react-native-webview";
-import { CastBottomSheet } from "@/components/CastBottomSheet";
-import { CastingPill } from "@/components/CastingPill";
-import { usePlayerControls } from "@/hooks/usePlayerControls";
-import { Screen, ScreenHeader } from "@/components/ui/Screen";
-import { AppText } from "@/components/ui/AppText";
-import { IconButton } from "@/components/ui/Button";
-import { ListCard, ListRow } from "@/components/ui/Card";
-import { Sheet } from "@/components/ui/Sheet";
-import { radius, SCREEN_PADDING, type ThemeColors } from "@/constants/theme";
-import { useTheme } from "@/hooks/useTheme";
-import { formatTime } from "@/utils/progress";
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import Slider from '@react-native-community/slider'
+import { type AudioPlayer, type AudioStatus, useAudioPlayerStatus } from 'expo-audio'
+import { router } from 'expo-router'
+import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Image, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native'
+import WebView from 'react-native-webview'
+import { CastBottomSheet } from '@/components/CastBottomSheet'
+import { CastingPill } from '@/components/CastingPill'
+import { DownloadButton, DownloadStatusIcon } from '@/components/DownloadButton'
+import { AppText } from '@/components/ui/AppText'
+import { IconButton } from '@/components/ui/Button'
+import { ListCard, ListRow } from '@/components/ui/Card'
+import { Screen, ScreenHeader } from '@/components/ui/Screen'
+import { Sheet } from '@/components/ui/Sheet'
+import { radius, SCREEN_PADDING, type ThemeColors } from '@/constants/theme'
+import { usePlayerControls } from '@/hooks/usePlayerControls'
+import { useTheme } from '@/hooks/useTheme'
+import { useStore } from '@/store/store'
+import { formatTime } from '@/utils/progress'
 
-const SKIP_BACK = 15;
-const SKIP_FORWARD = 30;
+const SKIP_BACK = 15
+const SKIP_FORWARD = 30
 
 /** The show notes as HTML in the theme's colors and fonts. */
 const descriptionHtml = (body: string, colors: ThemeColors) => `
@@ -43,60 +43,97 @@ const descriptionHtml = (body: string, colors: ThemeColors) => `
         </style>
     </head>
     <body>${body}</body>
-</html>`;
+</html>`
 
 /** A ±seconds button around the play button, like the web's PlayerTimeControls. */
-const SkipButton = ({label, seconds, direction, onPress}: { label: string; seconds: number; direction: 'back' | 'forward'; onPress: () => void }) => {
-    const {colors} = useTheme();
+const SkipButton = ({
+    label,
+    seconds,
+    direction,
+    onPress,
+}: {
+    label: string
+    seconds: number
+    direction: 'back' | 'forward'
+    onPress: () => void
+}) => {
+    const { colors } = useTheme()
     return (
         <Pressable
             accessibilityRole="button"
             accessibilityLabel={label}
             onPress={onPress}
             hitSlop={8}
-            style={({pressed}) => [styles.skip, pressed && {transform: [{scale: 0.94}]}]}
+            style={({ pressed }) => [styles.skip, pressed && { transform: [{ scale: 0.94 }] }]}
         >
-            <Ionicons name={direction === 'back' ? 'play-back-outline' : 'play-forward-outline'} size={24} color={colors.foreground}/>
-            <AppText variant="captionStrong" tone="muted">{direction === 'back' ? '−' : '+'}{seconds}</AppText>
+            <Ionicons
+                name={direction === 'back' ? 'play-back-outline' : 'play-forward-outline'}
+                size={24}
+                color={colors.foreground}
+            />
+            <AppText variant="captionStrong" tone="muted">
+                {direction === 'back' ? '−' : '+'}
+                {seconds}
+            </AppText>
         </Pressable>
-    );
-};
+    )
+}
+
+/**
+ * expo-audio's status hook needs a player, and hooks can't be called conditionally:
+ * this wrapper is only mounted while there is one.
+ */
+const WithLocalStatus = ({ player }: { player: AudioPlayer }) => <PlayerView status={useAudioPlayerStatus(player)} />
 
 export default function PlayerScreen() {
-    const {t} = useTranslation();
-    const {colors} = useTheme();
-    const { width: screenWidth, height: screenHeight } = useWindowDimensions();
-    const audioPlayer = useStore(state => state.audioPlayer);
+    const audioPlayer = useStore((state) => state.audioPlayer)
+    return audioPlayer ? <WithLocalStatus player={audioPlayer} /> : <PlayerView status={null} />
+}
 
-    const status = audioPlayer ? useAudioPlayerStatus(audioPlayer) : null;
-    const {episodeRecord: selectedPodcastEpisode, isCasting, isPlaying, remotePosition, togglePlay, sendCommand} = usePlayerControls();
+/** The full player; `status` is the local player's, null while casting or before it is loaded. */
+const PlayerView = ({ status }: { status: AudioStatus | null }) => {
+    const { t } = useTranslation()
+    const { colors } = useTheme()
+    const { width: screenWidth, height: screenHeight } = useWindowDimensions()
+    const audioPlayer = useStore((state) => state.audioPlayer)
+    const {
+        episodeRecord: selectedPodcastEpisode,
+        isCasting,
+        isPlaying,
+        remotePosition,
+        togglePlay,
+        sendCommand,
+    } = usePlayerControls()
 
-    const [isOptionsVisible, setIsOptionsVisible] = useState(false);
-    const [isCastSheetVisible, setIsCastSheetVisible] = useState(false);
-    const [isSeeking, setIsSeeking] = useState(false);
-    const [seekValue, setSeekValue] = useState(0);
+    const [isOptionsVisible, setIsOptionsVisible] = useState(false)
+    const [isCastSheetVisible, setIsCastSheetVisible] = useState(false)
+    const [isSeeking, setIsSeeking] = useState(false)
+    const [seekValue, setSeekValue] = useState(0)
 
-    const remoteDuration = selectedPodcastEpisode?.podcastEpisode.total_time || 0;
-    const effectiveDuration = isCasting ? remoteDuration : (status?.duration || 0);
-    const effectiveCurrent = isCasting ? remotePosition : (status?.currentTime || 0);
-    const shownCurrent = isSeeking ? seekValue : effectiveCurrent;
+    const remoteDuration = selectedPodcastEpisode?.podcastEpisode.total_time || 0
+    const effectiveDuration = isCasting ? remoteDuration : status?.duration || 0
+    const effectiveCurrent = isCasting ? remotePosition : status?.currentTime || 0
+    const shownCurrent = isSeeking ? seekValue : effectiveCurrent
 
-    const isShortScreen = screenHeight < 700;
-    const coverSize = Math.min(screenWidth - SCREEN_PADDING * 2, isShortScreen ? 260 : 360);
+    const isShortScreen = screenHeight < 700
+    const coverSize = Math.min(screenWidth - SCREEN_PADDING * 2, isShortScreen ? 260 : 360)
 
     const handleSeekStart = useCallback(() => {
-        setIsSeeking(true);
-        setSeekValue(effectiveCurrent);
-    }, [effectiveCurrent]);
+        setIsSeeking(true)
+        setSeekValue(effectiveCurrent)
+    }, [effectiveCurrent])
 
-    const handleSeekComplete = useCallback((value: number) => {
-        if (isCasting) {
-            sendCommand({ cmd: 'seek', position_secs: value });
-        } else if (audioPlayer) {
-            audioPlayer.seekTo(value);
-        }
-        setIsSeeking(false);
-    }, [audioPlayer, isCasting, sendCommand]);
+    const handleSeekComplete = useCallback(
+        (value: number) => {
+            if (isCasting) {
+                sendCommand({ cmd: 'seek', position_secs: value })
+            } else if (audioPlayer) {
+                audioPlayer.seekTo(value)
+            }
+            setIsSeeking(false)
+        },
+        [audioPlayer, isCasting, sendCommand],
+    )
 
     const handleShare = useCallback(async () => {
         if (selectedPodcastEpisode) {
@@ -104,40 +141,40 @@ export default function PlayerScreen() {
                 await Share.share({
                     message: t('share-podcast', {
                         podcast: selectedPodcastEpisode.podcastEpisode.name,
-                        url: selectedPodcastEpisode.podcastEpisode.url
+                        url: selectedPodcastEpisode.podcastEpisode.url,
                     }),
-                });
+                })
             } catch (error) {
-                console.error('Error sharing:', error);
+                console.error('Error sharing:', error)
             }
         }
-        setIsOptionsVisible(false);
-    }, [selectedPodcastEpisode, t]);
+        setIsOptionsVisible(false)
+    }, [selectedPodcastEpisode, t])
 
     const seekBy = (delta: number) => {
         if (isCasting) {
-            const upper = effectiveDuration || effectiveCurrent + Math.max(delta, 0);
-            sendCommand({ cmd: 'seek', position_secs: Math.min(upper, Math.max(0, effectiveCurrent + delta)) });
-            return;
+            const upper = effectiveDuration || effectiveCurrent + Math.max(delta, 0)
+            sendCommand({ cmd: 'seek', position_secs: Math.min(upper, Math.max(0, effectiveCurrent + delta)) })
+            return
         }
         if (audioPlayer && status) {
-            audioPlayer.seekTo(Math.min(status.duration, Math.max(0, status.currentTime + delta)));
+            audioPlayer.seekTo(Math.min(status.duration, Math.max(0, status.currentTime + delta)))
         }
-    };
+    }
 
     if (!selectedPodcastEpisode) {
         return (
             <Screen>
-                <ScreenHeader leading="close"/>
-                <View style={{flex: 1, justifyContent: 'center', alignItems: 'center'}}>
+                <ScreenHeader leading="close" />
+                <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
                     <AppText tone="muted">{t('no-episode-selected')}</AppText>
                 </View>
             </Screen>
-        );
+        )
     }
 
-    const episode = selectedPodcastEpisode.podcastEpisode;
-    const podcastName = selectedPodcastEpisode.podcast?.name || '';
+    const episode = selectedPodcastEpisode.podcastEpisode
+    const podcastName = selectedPodcastEpisode.podcast?.name || ''
 
     return (
         <Screen edges={['top', 'bottom']}>
@@ -152,7 +189,7 @@ export default function PlayerScreen() {
                             accessibilityLabel={t('cast-to')}
                             onPress={() => setIsCastSheetVisible(true)}
                             hitSlop={8}
-                            style={[styles.headerIcon, {borderColor: colors.input, backgroundColor: colors.card}]}
+                            style={[styles.headerIcon, { borderColor: colors.input, backgroundColor: colors.card }]}
                         >
                             <MaterialCommunityIcons
                                 name={isCasting ? 'cast-connected' : 'cast'}
@@ -174,24 +211,35 @@ export default function PlayerScreen() {
             <View style={styles.body}>
                 <View style={styles.coverWrap}>
                     <Image
-                        source={{uri: episode.local_image_url}}
-                        style={{width: coverSize, height: coverSize, borderRadius: radius.xxl, backgroundColor: colors.muted}}
+                        source={{ uri: episode.local_image_url }}
+                        style={{
+                            width: coverSize,
+                            height: coverSize,
+                            borderRadius: radius.xxl,
+                            backgroundColor: colors.muted,
+                        }}
                     />
                 </View>
 
-                <View style={{gap: 6}}>
-                    <View style={{flexDirection: 'row', alignItems: 'flex-start', gap: 8}}>
-                        <AppText variant="title" style={{flex: 1, fontSize: isShortScreen ? 20 : 23, lineHeight: isShortScreen ? 26 : 29}} numberOfLines={2}>
+                <View style={{ gap: 6 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+                        <AppText
+                            variant="title"
+                            style={{ flex: 1, fontSize: isShortScreen ? 20 : 23, lineHeight: isShortScreen ? 26 : 29 }}
+                            numberOfLines={2}
+                        >
                             {episode.name}
                         </AppText>
-                        <DownloadStatusIcon episodeId={episode.episode_id} size={18}/>
+                        <DownloadStatusIcon episodeId={episode.episode_id} size={18} />
                     </View>
-                    <AppText tone="muted" numberOfLines={1}>{podcastName}</AppText>
+                    <AppText tone="muted" numberOfLines={1}>
+                        {podcastName}
+                    </AppText>
                 </View>
 
                 <View>
                     <Slider
-                        style={{width: '100%', height: 36, marginHorizontal: -6}}
+                        style={{ width: '100%', height: 36, marginHorizontal: -6 }}
                         minimumValue={0}
                         maximumValue={effectiveDuration || 1}
                         value={shownCurrent}
@@ -203,14 +251,18 @@ export default function PlayerScreen() {
                         thumbTintColor={colors.primary}
                     />
                     <View style={styles.times}>
-                        <AppText variant="caption" style={styles.tabular}>{formatTime(shownCurrent)}</AppText>
-                        <AppText variant="caption" style={styles.tabular}>−{formatTime(effectiveDuration - shownCurrent)}</AppText>
+                        <AppText variant="caption" style={styles.tabular}>
+                            {formatTime(shownCurrent)}
+                        </AppText>
+                        <AppText variant="caption" style={styles.tabular}>
+                            −{formatTime(effectiveDuration - shownCurrent)}
+                        </AppText>
                     </View>
                 </View>
 
                 <View style={styles.controls}>
                     <SkipButton
-                        label={t('skip-back', {seconds: SKIP_BACK})}
+                        label={t('skip-back', { seconds: SKIP_BACK })}
                         seconds={SKIP_BACK}
                         direction="back"
                         onPress={() => seekBy(-SKIP_BACK)}
@@ -219,21 +271,21 @@ export default function PlayerScreen() {
                         accessibilityRole="button"
                         accessibilityLabel={t(isPlaying ? 'pause' : 'play')}
                         onPress={togglePlay}
-                        style={({pressed}) => [
+                        style={({ pressed }) => [
                             styles.play,
-                            {backgroundColor: colors.foreground},
-                            pressed && {transform: [{scale: 0.96}]},
+                            { backgroundColor: colors.foreground },
+                            pressed && { transform: [{ scale: 0.96 }] },
                         ]}
                     >
                         <Ionicons
                             name={isPlaying ? 'pause' : 'play'}
                             size={30}
                             color={colors.background}
-                            style={!isPlaying && {marginLeft: 3}}
+                            style={!isPlaying && { marginLeft: 3 }}
                         />
                     </Pressable>
                     <SkipButton
-                        label={t('skip-forward', {seconds: SKIP_FORWARD})}
+                        label={t('skip-forward', { seconds: SKIP_FORWARD })}
                         seconds={SKIP_FORWARD}
                         direction="forward"
                         onPress={() => seekBy(SKIP_FORWARD)}
@@ -247,16 +299,23 @@ export default function PlayerScreen() {
                 onClose={() => setIsOptionsVisible(false)}
                 maxHeight="90%"
                 header={
-                    <View style={{flexDirection: 'row', alignItems: 'center', gap: 12}}>
-                        <Image source={{uri: episode.local_image_url}} style={{width: 44, height: 44, borderRadius: radius.md}}/>
-                        <View style={{flex: 1}}>
-                            <AppText variant="bodyStrong" numberOfLines={1}>{episode.name}</AppText>
-                            <AppText variant="caption" numberOfLines={1}>{podcastName}</AppText>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                        <Image
+                            source={{ uri: episode.local_image_url }}
+                            style={{ width: 44, height: 44, borderRadius: radius.md }}
+                        />
+                        <View style={{ flex: 1 }}>
+                            <AppText variant="bodyStrong" numberOfLines={1}>
+                                {episode.name}
+                            </AppText>
+                            <AppText variant="caption" numberOfLines={1}>
+                                {podcastName}
+                            </AppText>
                         </View>
                     </View>
                 }
             >
-                <ScrollView contentContainerStyle={{padding: 18, gap: 18}}>
+                <ScrollView contentContainerStyle={{ padding: 18, gap: 18 }}>
                     <ListCard>
                         {selectedPodcastEpisode.podcast?.id !== undefined && (
                             <ListRow
@@ -272,17 +331,17 @@ export default function PlayerScreen() {
                                 }
                             />
                         )}
-                        <ListRow icon="share-outline" title={t('share')} onPress={handleShare} chevron={false}/>
+                        <ListRow icon="share-outline" title={t('share')} onPress={handleShare} chevron={false} />
                         <ListRow
                             icon="albums-outline"
                             title={t('go-to-podcast')}
                             onPress={() => {
-                                setIsOptionsVisible(false);
-                                router.back();
+                                setIsOptionsVisible(false)
+                                router.back()
                                 router.push({
                                     pathname: '/podcasts/[id]/details',
-                                    params: {id: episode.podcast_id}
-                                });
+                                    params: { id: episode.podcast_id },
+                                })
                             }}
                         />
                         <ListRow
@@ -292,13 +351,13 @@ export default function PlayerScreen() {
                         />
                     </ListCard>
 
-                    <View style={{gap: 10}}>
+                    <View style={{ gap: 10 }}>
                         <AppText variant="heading">{t('description')}</AppText>
-                        <View style={{height: 240}}>
+                        <View style={{ height: 240 }}>
                             <WebView
                                 originWhitelist={['*']}
-                                style={{backgroundColor: 'transparent'}}
-                                source={{html: descriptionHtml(episode.description || t('no-description'), colors)}}
+                                style={{ backgroundColor: 'transparent' }}
+                                source={{ html: descriptionHtml(episode.description || t('no-description'), colors) }}
                                 scrollEnabled={true}
                                 nestedScrollEnabled={true}
                             />
@@ -307,12 +366,9 @@ export default function PlayerScreen() {
                 </ScrollView>
             </Sheet>
 
-            <CastBottomSheet
-                visible={isCastSheetVisible}
-                onClose={() => setIsCastSheetVisible(false)}
-            />
+            <CastBottomSheet visible={isCastSheetVisible} onClose={() => setIsCastSheetVisible(false)} />
         </Screen>
-    );
+    )
 }
 
 const styles = StyleSheet.create({
@@ -365,4 +421,4 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
     },
-});
+})

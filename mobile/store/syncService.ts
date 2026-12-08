@@ -1,8 +1,8 @@
-import * as Network from 'expo-network';
-import { offlineDB, LocalWatchProgress } from '@/store/offlineStore';
-import { useStore } from '@/store/store';
-import { components, paths } from '@/schema';
-import createFetchClient from 'openapi-fetch';
+import * as Network from 'expo-network'
+import createFetchClient from 'openapi-fetch'
+import type { components, paths } from '@/schema'
+import { type LocalWatchProgress, offlineDB } from '@/store/offlineStore'
+import { useStore } from '@/store/store'
 
 /**
  * SyncService - Synchronisiert lokale Daten mit dem PodFetch-Server
@@ -14,38 +14,37 @@ import createFetchClient from 'openapi-fetch';
  */
 
 export interface SyncResult {
-    success: boolean;
-    syncedItems: number;
-    failedItems: number;
-    errors: string[];
+    success: boolean
+    syncedItems: number
+    failedItems: number
+    errors: string[]
 }
 
 class SyncServiceClass {
-    private isSyncing: boolean = false;
-    private syncInterval: ReturnType<typeof setInterval> | null = null;
-    private listeners: Set<(isOnline: boolean) => void> = new Set();
-    private lastOnlineState: boolean | null = null;
-
+    private isSyncing: boolean = false
+    private syncInterval: ReturnType<typeof setInterval> | null = null
+    private listeners: Set<(isOnline: boolean) => void> = new Set()
+    private lastOnlineState: boolean | null = null
 
     private getAuthenticatedClient() {
-        const state = useStore.getState();
-        const serverUrl = state.serverUrl;
+        const state = useStore.getState()
+        const serverUrl = state.serverUrl
 
-        if (!serverUrl) return null;
+        if (!serverUrl) return null
 
-        const headers: Record<string, string> = {};
+        const headers: Record<string, string> = {}
 
         if (state.authType === 'basic' && state.basicAuthUsername && state.basicAuthPassword) {
-            const credentials = btoa(`${state.basicAuthUsername}:${state.basicAuthPassword}`);
-            headers['Authorization'] = `Basic ${credentials}`;
+            const credentials = btoa(`${state.basicAuthUsername}:${state.basicAuthPassword}`)
+            headers.Authorization = `Basic ${credentials}`
         } else if (state.authType === 'oidc' && state.oidcAccessToken) {
-            headers['Authorization'] = `Bearer ${state.oidcAccessToken}`;
+            headers.Authorization = `Bearer ${state.oidcAccessToken}`
         }
 
         return createFetchClient<paths>({
             baseUrl: serverUrl.replace(/\/$/, ''),
             headers,
-        });
+        })
     }
 
     /**
@@ -53,11 +52,11 @@ class SyncServiceClass {
      */
     async isOnline(): Promise<boolean> {
         try {
-            const networkState = await Network.getNetworkStateAsync();
-            return networkState.isConnected === true && networkState.isInternetReachable === true;
+            const networkState = await Network.getNetworkStateAsync()
+            return networkState.isConnected === true && networkState.isInternetReachable === true
         } catch (e) {
-            console.warn('Could not check network state:', e);
-            return false;
+            console.warn('Could not check network state:', e)
+            return false
         }
     }
 
@@ -67,7 +66,7 @@ class SyncServiceClass {
     async saveWatchProgress(
         episode: components['schemas']['PodcastEpisodeDto'],
         watchedTimeMs: number,
-        totalTimeMs: number
+        totalTimeMs: number,
     ): Promise<void> {
         const progress: Omit<LocalWatchProgress, 'id'> = {
             episodeId: episode.episode_id,
@@ -76,13 +75,13 @@ class SyncServiceClass {
             totalTime: totalTimeMs,
             updatedAt: new Date().toISOString(),
             syncedAt: null,
-            needsSync: true
-        };
+            needsSync: true,
+        }
 
-        await offlineDB.saveWatchProgress(progress);
+        await offlineDB.saveWatchProgress(progress)
 
         if (await this.isOnline()) {
-            this.syncProgressToServer(episode.episode_id, watchedTimeMs).catch(console.error);
+            this.syncProgressToServer(episode.episode_id, watchedTimeMs).catch(console.error)
         }
     }
 
@@ -90,27 +89,27 @@ class SyncServiceClass {
      * Synchronisiert einen einzelnen Progress-Eintrag mit dem Server
      */
     private async syncProgressToServer(episodeId: string, watchedTimeMs: number): Promise<boolean> {
-        const client = this.getAuthenticatedClient();
-        if (!client) return false;
+        const client = this.getAuthenticatedClient()
+        if (!client) return false
 
         try {
             const { error } = await client.POST('/api/v1/podcasts/episode', {
                 body: {
                     podcastEpisodeId: episodeId,
-                    time: Math.floor(watchedTimeMs / 1000) // Server erwartet Sekunden
-                }
-            });
+                    time: Math.floor(watchedTimeMs / 1000), // Server erwartet Sekunden
+                },
+            })
 
             if (!error) {
-                await offlineDB.markProgressSynced(episodeId);
-                return true;
+                await offlineDB.markProgressSynced(episodeId)
+                return true
             } else {
-                console.warn(`Failed to sync progress for ${episodeId}:`, error);
-                return false;
+                console.warn(`Failed to sync progress for ${episodeId}:`, error)
+                return false
             }
         } catch (error) {
-            console.error(`Error syncing progress for ${episodeId}:`, error);
-            return false;
+            console.error(`Error syncing progress for ${episodeId}:`, error)
+            return false
         }
     }
 
@@ -119,48 +118,52 @@ class SyncServiceClass {
      */
     async syncAllProgress(): Promise<SyncResult> {
         if (this.isSyncing) {
-            return { success: false, syncedItems: 0, failedItems: 0, errors: ['Sync already in progress'] };
+            return { success: false, syncedItems: 0, failedItems: 0, errors: ['Sync already in progress'] }
         }
+
+        // Claim the sync before the first await, otherwise two calls in the
+        // same tick (auto sync start + coming online) both get through.
+        this.isSyncing = true
 
         if (!(await this.isOnline())) {
-            return { success: false, syncedItems: 0, failedItems: 0, errors: ['Device is offline'] };
+            this.isSyncing = false
+            return { success: false, syncedItems: 0, failedItems: 0, errors: ['Device is offline'] }
         }
 
-        this.isSyncing = true;
         const result: SyncResult = {
             success: true,
             syncedItems: 0,
             failedItems: 0,
-            errors: []
-        };
+            errors: [],
+        }
 
         try {
-            const unsyncedProgress = await offlineDB.getUnsyncedProgress();
+            const unsyncedProgress = await offlineDB.getUnsyncedProgress()
 
             for (const progress of unsyncedProgress) {
                 try {
-                    const success = await this.syncProgressToServer(progress.episodeId, progress.watchedTime);
+                    const success = await this.syncProgressToServer(progress.episodeId, progress.watchedTime)
                     if (success) {
-                        result.syncedItems++;
+                        result.syncedItems++
                     } else {
-                        result.failedItems++;
-                        result.errors.push(`Failed to sync ${progress.episodeId}`);
+                        result.failedItems++
+                        result.errors.push(`Failed to sync ${progress.episodeId}`)
                     }
                 } catch (error) {
-                    result.failedItems++;
-                    result.errors.push(`Error syncing ${progress.episodeId}: ${error}`);
+                    result.failedItems++
+                    result.errors.push(`Error syncing ${progress.episodeId}: ${error}`)
                 }
             }
 
-            result.success = result.failedItems === 0;
+            result.success = result.failedItems === 0
         } catch (error) {
-            result.success = false;
-            result.errors.push(`Sync failed: ${error}`);
+            result.success = false
+            result.errors.push(`Sync failed: ${error}`)
         } finally {
-            this.isSyncing = false;
+            this.isSyncing = false
         }
 
-        return result;
+        return result
     }
 
     /**
@@ -169,27 +172,27 @@ class SyncServiceClass {
      * @param podcastId Optional: Die Podcast-ID (wird für neue Server-Daten benötigt)
      */
     async pullProgressFromServer(episodeId: string, podcastId?: string): Promise<LocalWatchProgress | null> {
-        const client = this.getAuthenticatedClient();
+        const client = this.getAuthenticatedClient()
         if (!client || !(await this.isOnline())) {
-            return offlineDB.getWatchProgress(episodeId);
+            return offlineDB.getWatchProgress(episodeId)
         }
 
         try {
             const { data: serverData, error } = await client.GET('/api/v1/podcasts/episode/{id}', {
                 params: {
-                    path: { id: episodeId }
-                }
-            });
+                    path: { id: episodeId },
+                },
+            })
 
             if (!error && serverData) {
-                const localProgress = await offlineDB.getWatchProgress(episodeId);
+                const localProgress = await offlineDB.getWatchProgress(episodeId)
 
-                if (localProgress && localProgress.needsSync) {
-                    return localProgress;
+                if (localProgress?.needsSync) {
+                    return localProgress
                 }
 
                 if (serverData.position !== undefined && serverData.position !== null) {
-                    const resolvedPodcastId = podcastId ?? localProgress?.podcastId ?? '';
+                    const resolvedPodcastId = podcastId ?? localProgress?.podcastId ?? ''
 
                     const serverProgress: Omit<LocalWatchProgress, 'id'> = {
                         episodeId: episodeId,
@@ -198,53 +201,53 @@ class SyncServiceClass {
                         totalTime: (serverData.total ?? 0) * 1000,
                         updatedAt: new Date().toISOString(),
                         syncedAt: new Date().toISOString(),
-                        needsSync: false
-                    };
+                        needsSync: false,
+                    }
 
-                    await offlineDB.saveWatchProgress(serverProgress);
-                    return { ...serverProgress, id: undefined };
+                    await offlineDB.saveWatchProgress(serverProgress)
+                    return { ...serverProgress, id: undefined }
                 }
             }
         } catch (error) {
-            console.error('Error pulling progress from server:', error);
+            console.error('Error pulling progress from server:', error)
         }
 
         // Fallback auf lokalen Stand
-        return offlineDB.getWatchProgress(episodeId);
+        return offlineDB.getWatchProgress(episodeId)
     }
 
     /**
      * Holt den lokalen Watch-Progress (ohne Server-Call)
      */
     async getLocalProgress(episodeId: string): Promise<LocalWatchProgress | null> {
-        return offlineDB.getWatchProgress(episodeId);
+        return offlineDB.getWatchProgress(episodeId)
     }
 
     /**
      * Startet die automatische Synchronisation
      */
     startAutoSync(intervalMs: number = 30000): void {
-        this.stopAutoSync();
+        this.stopAutoSync()
 
         // Initial sync
-        this.syncAllProgress().catch(console.error);
+        this.syncAllProgress().catch(console.error)
 
         // Periodic sync
         this.syncInterval = setInterval(async () => {
-            const online = await this.isOnline();
+            const online = await this.isOnline()
 
             // Notify listeners on state change
             if (this.lastOnlineState !== online) {
-                this.lastOnlineState = online;
-                this.listeners.forEach(listener => listener(online));
+                this.lastOnlineState = online
+                for (const listener of this.listeners) listener(online)
 
                 // Sync when coming back online
                 if (online) {
-                    console.log('Device came online, syncing...');
-                    this.syncAllProgress().catch(console.error);
+                    console.log('Device came online, syncing...')
+                    this.syncAllProgress().catch(console.error)
                 }
             }
-        }, intervalMs);
+        }, intervalMs)
     }
 
     /**
@@ -252,8 +255,8 @@ class SyncServiceClass {
      */
     stopAutoSync(): void {
         if (this.syncInterval) {
-            clearInterval(this.syncInterval);
-            this.syncInterval = null;
+            clearInterval(this.syncInterval)
+            this.syncInterval = null
         }
     }
 
@@ -261,30 +264,30 @@ class SyncServiceClass {
      * Registriert einen Listener für Online-Status-Änderungen
      */
     subscribeToOnlineStatus(callback: (isOnline: boolean) => void): () => void {
-        this.listeners.add(callback);
+        this.listeners.add(callback)
 
-        this.isOnline().then(callback);
+        this.isOnline().then(callback)
 
         return () => {
-            this.listeners.delete(callback);
-        };
+            this.listeners.delete(callback)
+        }
     }
 
     /**
      * Holt die Anzahl der zu synchronisierenden Einträge
      */
     async getPendingSyncCount(): Promise<number> {
-        const unsyncedProgress = await offlineDB.getUnsyncedProgress();
-        return unsyncedProgress.length;
+        const unsyncedProgress = await offlineDB.getUnsyncedProgress()
+        return unsyncedProgress.length
     }
 
     /**
      * Prüft ob gerade synchronisiert wird
      */
     isSyncInProgress(): boolean {
-        return this.isSyncing;
+        return this.isSyncing
     }
 }
 
 // Singleton-Instanz
-export const syncService = new SyncServiceClass();
+export const syncService = new SyncServiceClass()

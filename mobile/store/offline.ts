@@ -1,8 +1,6 @@
-export { offlineDB } from './offlineStore';
-export type { LocalWatchProgress, DownloadedEpisode, SyncQueueItem } from './offlineStore';
-
-export { downloadManager } from './downloadManager';
-export type { DownloadProgress } from './downloadManager';
-
-export { syncService } from './syncService';
-export type { SyncResult } from './syncService';
+export type { DownloadProgress } from './downloadManager'
+export { downloadManager } from './downloadManager'
+export type { DownloadedEpisode, LocalWatchProgress, SyncQueueItem } from './offlineStore'
+export { offlineDB } from './offlineStore'
+export type { SyncResult } from './syncService'
+export { syncService } from './syncService'

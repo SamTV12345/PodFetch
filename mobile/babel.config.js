@@ -1,7 +1,7 @@
-module.exports = function (api) {
-    api.cache(true);
+module.exports = (api) => {
+    api.cache(true)
     return {
-        presets: [["babel-preset-expo", { unstable_transformImportMeta: true }]],
+        presets: [['babel-preset-expo', { unstable_transformImportMeta: true }]],
         plugins: ['react-native-reanimated/plugin'],
-    };
-};
+    }
+}

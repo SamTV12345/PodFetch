@@ -1,124 +1,135 @@
-import { View, Alert, Switch, ScrollView, StyleSheet, Text } from 'react-native';
-import { useTranslation } from 'react-i18next';
-import { useRouter } from 'expo-router';
-import * as Clipboard from 'expo-clipboard';
-import { type ReactNode, useState, useCallback } from 'react';
-import { type ThemePreference, useStore } from '@/store/store';
-import { fetchUserProfile, updateUserProfile, generateNewApiKey } from "@/client";
-import { useAudioPlayerPadding } from '@/hooks/useAudioPlayerPadding';
-import { Screen } from '@/components/ui/Screen';
-import { AppText } from '@/components/ui/AppText';
-import { Button, IconButton } from '@/components/ui/Button';
-import { Card, Divider, ListCard, ListRow } from '@/components/ui/Card';
-import { Badge, Notice } from '@/components/ui/Feedback';
-import { TextField } from '@/components/ui/TextField';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { fonts, radius, SCREEN_PADDING } from '@/constants/theme';
-import { useTheme } from '@/hooks/useTheme';
+import * as Clipboard from 'expo-clipboard'
+import { useRouter } from 'expo-router'
+import { type ReactNode, useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
+import { fetchUserProfile, generateNewApiKey, updateUserProfile } from '@/client'
+import { AppText } from '@/components/ui/AppText'
+import { Button, IconButton } from '@/components/ui/Button'
+import { Card, Divider, ListCard, ListRow } from '@/components/ui/Card'
+import { Badge, Notice } from '@/components/ui/Feedback'
+import { Screen } from '@/components/ui/Screen'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
+import { TextField } from '@/components/ui/TextField'
+import { fonts, radius, SCREEN_PADDING } from '@/constants/theme'
+import { useAudioPlayerPadding } from '@/hooks/useAudioPlayerPadding'
+import { useTheme } from '@/hooks/useTheme'
+import { type ThemePreference, useStore } from '@/store/store'
 
 /** An uppercase label over a group of settings, like the web sidebar's groups. */
 const Group = ({ label, children }: { label: string; children: ReactNode }) => (
     <View style={{ gap: 8 }}>
-        <AppText variant="overline" style={{ paddingHorizontal: 4 }}>{label}</AppText>
+        <AppText variant="overline" style={{ paddingHorizontal: 4 }}>
+            {label}
+        </AppText>
         {children}
     </View>
-);
+)
 
 const SettingsScreen = () => {
-    const { t } = useTranslation();
-    const router = useRouter();
-    const { colors } = useTheme();
-    const serverUrl = useStore((state) => state.serverUrl);
-    const clearServerUrl = useStore((state) => state.clearServerUrl);
-    const clearAuth = useStore((state) => state.clearAuth);
-    const { contentPaddingBottom } = useAudioPlayerPadding();
-    const offlineMode = useStore((state) => state.offlineMode);
-    const toggleOfflineMode = useStore((state) => state.toggleOfflineMode);
-    const themePreference = useStore((state) => state.themePreference);
-    const setThemePreference = useStore((state) => state.setThemePreference);
-    const authType = useStore((state) => state.authType);
-    const userProfile = useStore((state) => state.userProfile);
-    const userApiKey = useStore((state) => state.userApiKey);
-    const setUserProfile = useStore((state) => state.setUserProfile);
-    const basicAuthUsername = useStore((state) => state.basicAuthUsername);
-    const basicAuthPassword = useStore((state) => state.basicAuthPassword);
-    const setBasicAuthPassword = useStore((state) => state.setBasicAuthPassword);
+    const { t } = useTranslation()
+    const router = useRouter()
+    const { colors } = useTheme()
+    const serverUrl = useStore((state) => state.serverUrl)
+    const clearServerUrl = useStore((state) => state.clearServerUrl)
+    const clearAuth = useStore((state) => state.clearAuth)
+    const { contentPaddingBottom } = useAudioPlayerPadding()
+    const offlineMode = useStore((state) => state.offlineMode)
+    const toggleOfflineMode = useStore((state) => state.toggleOfflineMode)
+    const themePreference = useStore((state) => state.themePreference)
+    const setThemePreference = useStore((state) => state.setThemePreference)
+    const authType = useStore((state) => state.authType)
+    const userProfile = useStore((state) => state.userProfile)
+    const userApiKey = useStore((state) => state.userApiKey)
+    const setUserProfile = useStore((state) => state.setUserProfile)
+    const basicAuthUsername = useStore((state) => state.basicAuthUsername)
+    const basicAuthPassword = useStore((state) => state.basicAuthPassword)
+    const setBasicAuthPassword = useStore((state) => state.setBasicAuthPassword)
 
-    const [isRefreshing, setIsRefreshing] = useState(false);
-    const [showPasswordChange, setShowPasswordChange] = useState(false);
-    const [newPassword, setNewPassword] = useState('');
-    const [confirmPassword, setConfirmPassword] = useState('');
-    const [isUpdating, setIsUpdating] = useState(false);
+    const [isRefreshing, setIsRefreshing] = useState(false)
+    const [showPasswordChange, setShowPasswordChange] = useState(false)
+    const [newPassword, setNewPassword] = useState('')
+    const [confirmPassword, setConfirmPassword] = useState('')
+    const [isUpdating, setIsUpdating] = useState(false)
 
     const handleRefreshProfile = useCallback(async () => {
-        if (!serverUrl || !basicAuthUsername || !basicAuthPassword) return;
+        if (!serverUrl || !basicAuthUsername || !basicAuthPassword) return
 
-        setIsRefreshing(true);
+        setIsRefreshing(true)
         try {
-            const profile = await fetchUserProfile(serverUrl, basicAuthUsername, basicAuthPassword);
+            const profile = await fetchUserProfile(serverUrl, basicAuthUsername, basicAuthPassword)
             if (profile) {
-                setUserProfile(profile);
+                setUserProfile(profile)
                 Alert.alert(
                     t('success', { defaultValue: 'Erfolg' }),
-                    t('profile-refreshed', { defaultValue: 'Profil wurde aktualisiert.' })
-                );
+                    t('profile-refreshed', { defaultValue: 'Profil wurde aktualisiert.' }),
+                )
             } else {
                 Alert.alert(
                     t('error', { defaultValue: 'Fehler' }),
-                    t('profile-refresh-failed', { defaultValue: 'Profil konnte nicht aktualisiert werden.' })
-                );
+                    t('profile-refresh-failed', { defaultValue: 'Profil konnte nicht aktualisiert werden.' }),
+                )
             }
         } finally {
-            setIsRefreshing(false);
+            setIsRefreshing(false)
         }
-    }, [serverUrl, basicAuthUsername, basicAuthPassword, setUserProfile, t]);
+    }, [serverUrl, basicAuthUsername, basicAuthPassword, setUserProfile, t])
 
     const handleChangePassword = useCallback(async () => {
         if (!newPassword || !confirmPassword) {
             Alert.alert(
                 t('error', { defaultValue: 'Fehler' }),
-                t('password-required', { defaultValue: 'Bitte gib ein neues Passwort ein.' })
-            );
-            return;
+                t('password-required', { defaultValue: 'Bitte gib ein neues Passwort ein.' }),
+            )
+            return
         }
 
         if (newPassword !== confirmPassword) {
             Alert.alert(
                 t('error', { defaultValue: 'Fehler' }),
-                t('passwords-no-match', { defaultValue: 'Die Passwörter stimmen nicht überein.' })
-            );
-            return;
+                t('passwords-no-match', { defaultValue: 'Die Passwörter stimmen nicht überein.' }),
+            )
+            return
         }
 
-        if (!serverUrl || !basicAuthUsername || !basicAuthPassword) return;
+        if (!serverUrl || !basicAuthUsername || !basicAuthPassword) return
 
-        setIsUpdating(true);
+        setIsUpdating(true)
         try {
             const updatedProfile = await updateUserProfile(serverUrl, basicAuthUsername, basicAuthPassword, {
                 username: basicAuthUsername,
                 password: newPassword,
-            });
+            })
 
             if (updatedProfile) {
-                setUserProfile(updatedProfile);
-                setBasicAuthPassword(newPassword);
-                setNewPassword('');
-                setConfirmPassword('');
-                setShowPasswordChange(false);
+                setUserProfile(updatedProfile)
+                setBasicAuthPassword(newPassword)
+                setNewPassword('')
+                setConfirmPassword('')
+                setShowPasswordChange(false)
                 Alert.alert(
                     t('success', { defaultValue: 'Erfolg' }),
-                    t('password-changed', { defaultValue: 'Passwort wurde geändert.' })
-                );
+                    t('password-changed', { defaultValue: 'Passwort wurde geändert.' }),
+                )
             } else {
                 Alert.alert(
                     t('error', { defaultValue: 'Fehler' }),
-                    t('password-change-failed', { defaultValue: 'Passwort konnte nicht geändert werden.' })
-                );
+                    t('password-change-failed', { defaultValue: 'Passwort konnte nicht geändert werden.' }),
+                )
             }
         } finally {
-            setIsUpdating(false);
+            setIsUpdating(false)
         }
-    }, [newPassword, confirmPassword, serverUrl, basicAuthUsername, basicAuthPassword, setUserProfile, setBasicAuthPassword, t]);
+    }, [
+        newPassword,
+        confirmPassword,
+        serverUrl,
+        basicAuthUsername,
+        basicAuthPassword,
+        setUserProfile,
+        setBasicAuthPassword,
+        t,
+    ])
 
     const handleGenerateNewApiKey = useCallback(() => {
         Alert.alert(
@@ -132,75 +143,80 @@ const SettingsScreen = () => {
                 {
                     text: t('generate', { defaultValue: 'Generieren' }),
                     onPress: async () => {
-                        if (!serverUrl || !basicAuthUsername || !basicAuthPassword) return;
+                        if (!serverUrl || !basicAuthUsername || !basicAuthPassword) return
 
-                        setIsUpdating(true);
+                        setIsUpdating(true)
                         try {
-                            const newApiKey = generateNewApiKey();
-                            const updatedProfile = await updateUserProfile(serverUrl, basicAuthUsername, basicAuthPassword, {
-                                username: basicAuthUsername,
-                                apiKey: newApiKey,
-                            });
+                            const newApiKey = generateNewApiKey()
+                            const updatedProfile = await updateUserProfile(
+                                serverUrl,
+                                basicAuthUsername,
+                                basicAuthPassword,
+                                {
+                                    username: basicAuthUsername,
+                                    apiKey: newApiKey,
+                                },
+                            )
 
                             if (updatedProfile) {
-                                setUserProfile(updatedProfile);
+                                setUserProfile(updatedProfile)
                                 Alert.alert(
                                     t('success', { defaultValue: 'Erfolg' }),
-                                    t('api-key-generated', { defaultValue: 'Neuer API-Key wurde generiert.' })
-                                );
+                                    t('api-key-generated', { defaultValue: 'Neuer API-Key wurde generiert.' }),
+                                )
                             } else {
                                 Alert.alert(
                                     t('error', { defaultValue: 'Fehler' }),
-                                    t('api-key-generation-failed', { defaultValue: 'API-Key konnte nicht generiert werden.' })
-                                );
+                                    t('api-key-generation-failed', {
+                                        defaultValue: 'API-Key konnte nicht generiert werden.',
+                                    }),
+                                )
                             }
                         } finally {
-                            setIsUpdating(false);
+                            setIsUpdating(false)
                         }
                     },
                 },
-            ]
-        );
-    }, [serverUrl, basicAuthUsername, basicAuthPassword, setUserProfile, t]);
+            ],
+        )
+    }, [serverUrl, basicAuthUsername, basicAuthPassword, setUserProfile, t])
 
     const handleDisconnect = () => {
-        Alert.alert(
-            t('disconnect-confirm-title'),
-            t('disconnect-confirm-message'),
-            [
-                {
-                    text: t('cancel'),
-                    style: 'cancel',
+        Alert.alert(t('disconnect-confirm-title'), t('disconnect-confirm-message'), [
+            {
+                text: t('cancel'),
+                style: 'cancel',
+            },
+            {
+                text: t('disconnect'),
+                style: 'destructive',
+                onPress: () => {
+                    clearAuth()
+                    clearServerUrl()
+                    router.replace('/server-setup')
                 },
-                {
-                    text: t('disconnect'),
-                    style: 'destructive',
-                    onPress: () => {
-                        clearAuth();
-                        clearServerUrl();
-                        router.replace('/server-setup');
-                    },
-                },
-            ]
-        );
-    };
+            },
+        ])
+    }
 
     const handleCopyApiKey = async () => {
         if (userApiKey) {
-            await Clipboard.setStringAsync(userApiKey);
+            await Clipboard.setStringAsync(userApiKey)
             Alert.alert(
                 t('copied', { defaultValue: 'Kopiert' }),
-                t('api-key-copied', { defaultValue: 'API-Key wurde in die Zwischenablage kopiert.' })
-            );
+                t('api-key-copied', { defaultValue: 'API-Key wurde in die Zwischenablage kopiert.' }),
+            )
         }
-    };
+    }
 
-    const isAdmin = authType === 'basic' && userProfile?.role === 'admin';
+    const isAdmin = authType === 'basic' && userProfile?.role === 'admin'
 
     return (
         <Screen>
             <ScrollView contentContainerStyle={[styles.content, { paddingBottom: contentPaddingBottom }]}>
-                <AppText variant="display" accessibilityRole="header">{t('settings')}</AppText>
+                <AppText variant="display" accessibilityRole="header">
+                    {t('settings')}
+                </AppText>
 
                 {/* Account */}
                 {authType === 'basic' && userProfile && (
@@ -213,15 +229,21 @@ const SettingsScreen = () => {
                                     </AppText>
                                 </View>
                                 <View style={{ flex: 1, gap: 4 }}>
-                                    <AppText variant="bodyStrong" numberOfLines={1}>{userProfile.username}</AppText>
+                                    <AppText variant="bodyStrong" numberOfLines={1}>
+                                        {userProfile.username}
+                                    </AppText>
                                     <View style={{ flexDirection: 'row', gap: 6 }}>
                                         <Badge
                                             tone={userProfile.role === 'admin' ? 'primary' : 'neutral'}
-                                            label={userProfile.role === 'admin'
-                                                ? t('role-admin', { defaultValue: 'Administrator' })
-                                                : t('role-user', { defaultValue: 'Benutzer' })}
+                                            label={
+                                                userProfile.role === 'admin'
+                                                    ? t('role-admin', { defaultValue: 'Administrator' })
+                                                    : t('role-user', { defaultValue: 'Benutzer' })
+                                            }
                                         />
-                                        {userProfile.readOnly && <Badge label={t('read-only', { defaultValue: 'Lesemodus' })} />}
+                                        {userProfile.readOnly && (
+                                            <Badge label={t('read-only', { defaultValue: 'Lesemodus' })} />
+                                        )}
                                     </View>
                                 </View>
                                 {!userProfile.readOnly && (
@@ -247,7 +269,9 @@ const SettingsScreen = () => {
                                         />
                                     ) : (
                                         <View style={{ gap: 12 }}>
-                                            <AppText variant="heading">{t('change-password', { defaultValue: 'Passwort ändern' })}</AppText>
+                                            <AppText variant="heading">
+                                                {t('change-password', { defaultValue: 'Passwort ändern' })}
+                                            </AppText>
                                             <TextField
                                                 password
                                                 placeholder={t('new-password', { defaultValue: 'Neues Passwort' })}
@@ -256,7 +280,9 @@ const SettingsScreen = () => {
                                             />
                                             <TextField
                                                 password
-                                                placeholder={t('confirm-password', { defaultValue: 'Passwort bestätigen' })}
+                                                placeholder={t('confirm-password', {
+                                                    defaultValue: 'Passwort bestätigen',
+                                                })}
                                                 value={confirmPassword}
                                                 onChangeText={setConfirmPassword}
                                             />
@@ -266,9 +292,9 @@ const SettingsScreen = () => {
                                                     style={{ flex: 1 }}
                                                     label={t('cancel')}
                                                     onPress={() => {
-                                                        setShowPasswordChange(false);
-                                                        setNewPassword('');
-                                                        setConfirmPassword('');
+                                                        setShowPasswordChange(false)
+                                                        setNewPassword('')
+                                                        setConfirmPassword('')
                                                     }}
                                                 />
                                                 <Button
@@ -288,11 +314,17 @@ const SettingsScreen = () => {
                                 <>
                                     <Divider />
                                     <View style={{ gap: 8 }}>
-                                        <AppText variant="label" tone="muted">{t('api-key', { defaultValue: 'API-Key' })}</AppText>
+                                        <AppText variant="label" tone="muted">
+                                            {t('api-key', { defaultValue: 'API-Key' })}
+                                        </AppText>
                                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                                             <View style={[styles.keyBox, { backgroundColor: colors.muted }]}>
                                                 <Text
-                                                    style={{ color: colors.foreground, fontSize: 13, fontFamily: fonts.mono }}
+                                                    style={{
+                                                        color: colors.foreground,
+                                                        fontSize: 13,
+                                                        fontFamily: fonts.mono,
+                                                    }}
                                                     numberOfLines={1}
                                                     ellipsizeMode="middle"
                                                 >
@@ -306,7 +338,10 @@ const SettingsScreen = () => {
                                             />
                                         </View>
                                         <AppText variant="caption">
-                                            {t('api-key-hint', { defaultValue: 'Dieser Key wird für den Zugriff auf geschützte Medien verwendet.' })}
+                                            {t('api-key-hint', {
+                                                defaultValue:
+                                                    'Dieser Key wird für den Zugriff auf geschützte Medien verwendet.',
+                                            })}
                                         </AppText>
                                         {!userProfile.readOnly && (
                                             <Button
@@ -314,7 +349,9 @@ const SettingsScreen = () => {
                                                 size="sm"
                                                 block={false}
                                                 icon="refresh"
-                                                label={t('generate-new-api-key', { defaultValue: 'Neuen API-Key generieren' })}
+                                                label={t('generate-new-api-key', {
+                                                    defaultValue: 'Neuen API-Key generieren',
+                                                })}
                                                 onPress={handleGenerateNewApiKey}
                                                 loading={isUpdating}
                                                 style={{ paddingHorizontal: 0 }}
@@ -347,7 +384,9 @@ const SettingsScreen = () => {
                             icon={offlineMode ? 'cloud-offline-outline' : 'cloud-done-outline'}
                             iconColor={offlineMode ? colors.primary : undefined}
                             title={t('offline-mode', { defaultValue: 'Offline-Modus' })}
-                            subtitle={t('offline-mode-description', { defaultValue: 'Nur heruntergeladene Inhalte anzeigen' })}
+                            subtitle={t('offline-mode-description', {
+                                defaultValue: 'Nur heruntergeladene Inhalte anzeigen',
+                            })}
                             trailing={
                                 <Switch
                                     value={offlineMode}
@@ -364,7 +403,8 @@ const SettingsScreen = () => {
                         <Notice
                             tone="warning"
                             message={t('offline-mode-active-hint', {
-                                defaultValue: 'Du siehst nur heruntergeladene Episoden. Wiedergabe-Fortschritt wird lokal gespeichert und bei nächster Verbindung synchronisiert.'
+                                defaultValue:
+                                    'Du siehst nur heruntergeladene Episoden. Wiedergabe-Fortschritt wird lokal gespeichert und bei nächster Verbindung synchronisiert.',
                             })}
                         />
                     )}
@@ -377,7 +417,8 @@ const SettingsScreen = () => {
                             <Notice
                                 tone="warning"
                                 message={t('admin-offline-warning', {
-                                    defaultValue: 'Im Offline-Modus sind Admin-Funktionen nicht verfügbar. Bitte verbinde dich mit dem Server.'
+                                    defaultValue:
+                                        'Im Offline-Modus sind Admin-Funktionen nicht verfügbar. Bitte verbinde dich mit dem Server.',
                                 })}
                             />
                         )}
@@ -385,28 +426,36 @@ const SettingsScreen = () => {
                             <ListRow
                                 icon="add-circle-outline"
                                 title={t('add-podcast', { defaultValue: 'Podcast hinzufügen' })}
-                                subtitle={t('add-podcast-description', { defaultValue: 'Suche oder importiere neue Podcasts' })}
+                                subtitle={t('add-podcast-description', {
+                                    defaultValue: 'Suche oder importiere neue Podcasts',
+                                })}
                                 onPress={() => router.push('/add-podcast')}
                                 disabled={offlineMode}
                             />
                             <ListRow
                                 icon="mic-outline"
                                 title={t('manage-podcasts', { defaultValue: 'Podcasts verwalten' })}
-                                subtitle={t('manage-podcasts-description', { defaultValue: 'Podcasts verwalten und aktualisieren' })}
+                                subtitle={t('manage-podcasts-description', {
+                                    defaultValue: 'Podcasts verwalten und aktualisieren',
+                                })}
                                 onPress={() => router.push('/managePodcasts')}
                                 disabled={offlineMode}
                             />
                             <ListRow
                                 icon="people-outline"
                                 title={t('manage-users', { defaultValue: 'Benutzer verwalten' })}
-                                subtitle={t('manage-users-description', { defaultValue: 'Alle Benutzer anzeigen und verwalten' })}
+                                subtitle={t('manage-users-description', {
+                                    defaultValue: 'Alle Benutzer anzeigen und verwalten',
+                                })}
                                 onPress={() => router.push('/users')}
                                 disabled={offlineMode}
                             />
                             <ListRow
                                 icon="mail-outline"
                                 title={t('manage-invites', { defaultValue: 'Einladungen verwalten' })}
-                                subtitle={t('manage-invites-description', { defaultValue: 'Neue Benutzer einladen und Einladungen verwalten' })}
+                                subtitle={t('manage-invites-description', {
+                                    defaultValue: 'Neue Benutzer einladen und Einladungen verwalten',
+                                })}
                                 onPress={() => router.push('/invites')}
                                 disabled={offlineMode}
                             />
@@ -417,14 +466,13 @@ const SettingsScreen = () => {
                 {/* Server and casting */}
                 <Group label={t('connected-server')}>
                     <ListCard>
-                        <ListRow
-                            icon="server-outline"
-                            title={serverUrl || t('not-connected')}
-                        />
+                        <ListRow icon="server-outline" title={serverUrl || t('not-connected')} />
                         <ListRow
                             icon="tv-outline"
                             title={t('cast-devices', { defaultValue: 'Cast devices' })}
-                            subtitle={t('cast-devices-description', { defaultValue: 'Manage Chromecast devices for streaming' })}
+                            subtitle={t('cast-devices-description', {
+                                defaultValue: 'Manage Chromecast devices for streaming',
+                            })}
                             onPress={() => router.push('/cast-devices')}
                             disabled={offlineMode}
                         />
@@ -439,8 +487,8 @@ const SettingsScreen = () => {
                 </Group>
             </ScrollView>
         </Screen>
-    );
-};
+    )
+}
 
 const styles = StyleSheet.create({
     content: {
@@ -467,6 +515,6 @@ const styles = StyleSheet.create({
         paddingHorizontal: 12,
         justifyContent: 'center',
     },
-});
+})
 
-export default SettingsScreen;
+export default SettingsScreen

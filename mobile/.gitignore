@@ -39,3 +39,5 @@ app-example
 .expo
 .idea
 android
+# Jest coverage report
+coverage/

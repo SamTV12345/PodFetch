@@ -1,6 +1,6 @@
-import { StyleSheet, Text, type TextProps, type TextStyle } from 'react-native';
-import { fonts, type ThemeColors } from '@/constants/theme';
-import { useTheme } from '@/hooks/useTheme';
+import { StyleSheet, Text, type TextProps, type TextStyle } from 'react-native'
+import { fonts, type ThemeColors } from '@/constants/theme'
+import { useTheme } from '@/hooks/useTheme'
 
 /**
  * - display: page title (serif), like the web's Heading1
@@ -20,16 +20,9 @@ export type TextVariant =
     | 'label'
     | 'caption'
     | 'captionStrong'
-    | 'overline';
+    | 'overline'
 
-export type TextTone =
-    | 'default'
-    | 'muted'
-    | 'subtle'
-    | 'primary'
-    | 'destructive'
-    | 'success'
-    | 'onPrimary';
+export type TextTone = 'default' | 'muted' | 'subtle' | 'primary' | 'destructive' | 'success' | 'onPrimary'
 
 const variants = StyleSheet.create({
     display: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.3 },
@@ -40,41 +33,52 @@ const variants = StyleSheet.create({
     label: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 19 },
     caption: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
     captionStrong: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16 },
-    overline: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14, letterSpacing: 0.7, textTransform: 'uppercase' },
-});
+    overline: {
+        fontFamily: fonts.semibold,
+        fontSize: 11,
+        lineHeight: 14,
+        letterSpacing: 0.7,
+        textTransform: 'uppercase',
+    },
+})
 
 export const toneColor = (colors: ThemeColors, tone: TextTone): string => {
     switch (tone) {
         case 'muted':
-            return colors.mutedForeground;
+            return colors.mutedForeground
         case 'subtle':
-            return colors.subtleForeground;
+            return colors.subtleForeground
         case 'primary':
-            return colors.primary;
+            return colors.primary
         case 'destructive':
-            return colors.destructive;
+            return colors.destructive
         case 'success':
-            return colors.success;
+            return colors.success
         case 'onPrimary':
-            return colors.primaryForeground;
+            return colors.primaryForeground
         default:
-            return colors.foreground;
+            return colors.foreground
     }
-};
+}
 
 export type AppTextProps = TextProps & {
-    variant?: TextVariant;
-    tone?: TextTone;
-    align?: TextStyle['textAlign'];
-};
+    variant?: TextVariant
+    tone?: TextTone
+    align?: TextStyle['textAlign']
+}
 
 export const AppText = ({ variant = 'body', tone, align, style, ...rest }: AppTextProps) => {
-    const { colors } = useTheme();
-    const defaultTone: TextTone = variant === 'caption' || variant === 'overline' ? 'muted' : 'default';
+    const { colors } = useTheme()
+    const defaultTone: TextTone = variant === 'caption' || variant === 'overline' ? 'muted' : 'default'
     return (
         <Text
-            style={[variants[variant], { color: toneColor(colors, tone ?? defaultTone) }, align ? { textAlign: align } : null, style]}
+            style={[
+                variants[variant],
+                { color: toneColor(colors, tone ?? defaultTone) },
+                align ? { textAlign: align } : null,
+                style,
+            ]}
             {...rest}
         />
-    );
-};
+    )
+}

@@ -118,6 +118,7 @@
   "minutes-remaining-short": "{{minutes}} min left",
   "podcast-delete-title": "Delete podcast",
   "podcast-delete-message": "Do you really want to delete \"{{name}}\"?",
+  "podcast-delete-failed": "Could not delete the podcast.",
   "episode-not-available": "Episode not available",
   "episode-not-found": "Episode not found",
   "episode-not-available-offline-message": "This episode was not downloaded and is not available in offline mode.",
@@ -160,7 +161,6 @@
   "manage-podcasts-description": "Manage and update podcasts",
   "manage-users": "Manage users",
   "manage-users-description": "View and manage all users",
-  "managed-by-config": "Managed by configuration",
   "new-episodes": "New episodes",
   "new-password": "New password",
   "no-downloads": "No downloads",
@@ -197,6 +197,7 @@
   "cast-find-api-key": "Find your API key in Settings",
   "cast-kind-shared": "Shared",
   "cast-kind-personal": "Personal",
+  "cast-kind-mopidy": "Mopidy",
   "cast-to": "Cast to",
   "cast-no-devices": "No cast devices available. An agent on your home LAN is required.",
   "cast-start-failed": "Could not start casting.",
@@ -234,5 +235,7 @@
   "skip-forward": "Skip forward {{seconds}} seconds",
   "watch-video": "Watch video",
   "not-found-title": "Page not found",
-  "not-found-body": "This screen doesn't exist."
+  "not-found-body": "This screen doesn't exist.",
+  "show-password": "Show password",
+  "hide-password": "Hide password"
 }

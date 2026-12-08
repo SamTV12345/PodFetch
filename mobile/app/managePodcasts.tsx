@@ -1,14 +1,14 @@
-import { View, Image, StyleSheet, ScrollView, Alert } from "react-native";
-import React, { useCallback, useState } from "react";
-import { WebView, WebViewMessageEvent } from "react-native-webview";
-import { $api } from "@/client";
-import { useTranslation } from "react-i18next";
-import { AppText } from "@/components/ui/AppText";
-import { IconButton } from "@/components/ui/Button";
-import { Card, Divider } from "@/components/ui/Card";
-import { Badge, EmptyState, LoadingView } from "@/components/ui/Feedback";
-import { radius, SCREEN_PADDING, type ThemeColors } from "@/constants/theme";
-import { useTheme } from "@/hooks/useTheme";
+import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Alert, Image, ScrollView, StyleSheet, View } from 'react-native'
+import { WebView, type WebViewMessageEvent } from 'react-native-webview'
+import { $api } from '@/client'
+import { AppText } from '@/components/ui/AppText'
+import { IconButton } from '@/components/ui/Button'
+import { Card, Divider } from '@/components/ui/Card'
+import { Badge, EmptyState, LoadingView } from '@/components/ui/Feedback'
+import { radius, SCREEN_PADDING, type ThemeColors } from '@/constants/theme'
+import { useTheme } from '@/hooks/useTheme'
 
 const summaryHtml = (content: string, colors: ThemeColors) => `
   <html>
@@ -42,20 +42,20 @@ const summaryHtml = (content: string, colors: ThemeColors) => `
       </script>
     </body>
   </html>
-`;
+`
 
 function HtmlSummary({ html }: { html: string }) {
-    const { colors } = useTheme();
-    const [height, setHeight] = useState(40);
+    const { colors } = useTheme()
+    const [height, setHeight] = useState(40)
 
     const onMessage = useCallback((e: WebViewMessageEvent) => {
         try {
-            const data = JSON.parse(e.nativeEvent.data);
-            if (data.height && typeof data.height === "number") {
-                setHeight(Math.min(data.height, 300));
+            const data = JSON.parse(e.nativeEvent.data)
+            if (data.height && typeof data.height === 'number') {
+                setHeight(Math.min(data.height, 300))
             }
         } catch {}
-    }, []);
+    }, [])
 
     return (
         <WebView
@@ -63,48 +63,52 @@ function HtmlSummary({ html }: { html: string }) {
             style={[styles.webview, { height }]}
             scrollEnabled={false}
             showsVerticalScrollIndicator={false}
-            originWhitelist={["*"]}
+            originWhitelist={['*']}
             onMessage={onMessage}
             javaScriptEnabled
             transparent
         />
-    );
+    )
 }
 
 export default function ManagePodcastsScreen() {
-    const { t } = useTranslation();
-    const { colors } = useTheme();
-    const podcasts = $api.useQuery("get", "/api/v1/podcasts");
-    const deletePodcast = $api.useMutation("delete", "/api/v1/podcasts/{id}")
+    const { t } = useTranslation()
+    const { colors } = useTheme()
+    const podcasts = $api.useQuery('get', '/api/v1/podcasts')
+    const deletePodcast = $api.useMutation('delete', '/api/v1/podcasts/{id}')
 
     const confirmDelete = (id: string, name: string) => {
-        Alert.alert(
-            t('podcast-delete-title'),
-            t('podcast-delete-message', { name }),
-            [
-                { text: t('cancel'), style: 'cancel' },
-                {
-                    text: t('delete'),
-                    style: 'destructive',
-                    onPress: () => {
-                        deletePodcast.mutateAsync({
+        Alert.alert(t('podcast-delete-title'), t('podcast-delete-message', { name }), [
+            { text: t('cancel'), style: 'cancel' },
+            {
+                text: t('delete'),
+                style: 'destructive',
+                onPress: () => {
+                    deletePodcast
+                        .mutateAsync({
                             params: { path: { id } },
                             body: { delete_files: false },
-                        }).then(() => {
-                            podcasts.refetch();
                         })
-                    }
-                }
-            ]
-        );
-    };
+                        .then(() => {
+                            podcasts.refetch()
+                        })
+                        .catch((error) => {
+                            console.error('Failed to delete podcast:', error)
+                            Alert.alert(t('error'), t('podcast-delete-failed'))
+                        })
+                },
+            },
+        ])
+    }
 
     return (
         <ScrollView
             style={{ flex: 1, backgroundColor: colors.background }}
             contentContainerStyle={styles.contentContainer}
         >
-            {podcasts.isLoading ? <LoadingView /> : (podcasts.data?.length ?? 0) === 0 ? (
+            {podcasts.isLoading ? (
+                <LoadingView />
+            ) : (podcasts.data?.length ?? 0) === 0 ? (
                 <EmptyState icon="mic-outline" title={t('no-podcasts-title')} message={t('no-podcasts-body')} />
             ) : (
                 <>
@@ -118,8 +122,14 @@ export default function ManagePodcastsScreen() {
                                     style={[styles.cardImage, { backgroundColor: colors.muted }]}
                                 />
                                 <View style={{ flex: 1, gap: 2 }}>
-                                    <AppText variant="heading" numberOfLines={2}>{p.name}</AppText>
-                                    {!!p.author && <AppText variant="caption" numberOfLines={2}>{p.author}</AppText>}
+                                    <AppText variant="heading" numberOfLines={2}>
+                                        {p.name}
+                                    </AppText>
+                                    {!!p.author && (
+                                        <AppText variant="caption" numberOfLines={2}>
+                                            {p.author}
+                                        </AppText>
+                                    )}
                                 </View>
                                 <IconButton
                                     icon="trash-outline"
@@ -142,7 +152,14 @@ export default function ManagePodcastsScreen() {
                                 <>
                                     <Divider />
                                     <View style={styles.keywordsRow}>
-                                        {[...new Set(p.keywords.split(',').map((keyword) => keyword.trim()).filter(Boolean))].map((keyword) => (
+                                        {[
+                                            ...new Set(
+                                                p.keywords
+                                                    .split(',')
+                                                    .map((keyword) => keyword.trim())
+                                                    .filter(Boolean),
+                                            ),
+                                        ].map((keyword) => (
                                             <Badge key={keyword} label={keyword} />
                                         ))}
                                     </View>
@@ -153,7 +170,7 @@ export default function ManagePodcastsScreen() {
                 </>
             )}
         </ScrollView>
-    );
+    )
 }
 
 const styles = StyleSheet.create({
@@ -164,8 +181,8 @@ const styles = StyleSheet.create({
         gap: 14,
     },
     cardHeader: {
-        flexDirection: "row",
-        alignItems: "center",
+        flexDirection: 'row',
+        alignItems: 'center',
         gap: 14,
     },
     cardImage: {
@@ -174,12 +191,12 @@ const styles = StyleSheet.create({
         borderRadius: radius.md,
     },
     webview: {
-        backgroundColor: "transparent",
-        width: "100%",
+        backgroundColor: 'transparent',
+        width: '100%',
     },
     keywordsRow: {
-        flexDirection: "row",
-        flexWrap: "wrap",
+        flexDirection: 'row',
+        flexWrap: 'wrap',
         gap: 6,
     },
-});
+})

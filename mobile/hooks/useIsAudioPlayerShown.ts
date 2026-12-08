@@ -1,15 +1,14 @@
-import {useSegments} from "expo-router";
-import {useMemo} from "react";
+import { useSegments } from 'expo-router'
+import { useMemo } from 'react'
 
 export function useIsAudioPlayerShown() {
-    const segments = useSegments();
+    const segments = useSegments()
 
-    return useMemo(()=>{
-        if (segments[0] === 'server-setup') return false;
+    return useMemo(() => {
+        if (segments[0] === 'server-setup') return false
 
-        if (segments[0] === 'player') return false;
+        if (segments[0] === 'player') return false
 
-
-        return segments[0] != '(tabs)'
+        return segments[0] !== '(tabs)'
     }, [segments])
 }

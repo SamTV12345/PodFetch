@@ -1,47 +1,47 @@
-import { useCallback, useRef } from 'react';
-import { useCastControls } from '@/hooks/useCastSession';
-import { useStore } from '@/store/store';
+import { useCallback, useRef } from 'react'
+import { useCastControls } from '@/hooks/useCastSession'
+import { useStore } from '@/store/store'
 
 /**
  * Play/pause and progress for the local player or, while casting, the remote one.
  * Shared by the mini player and the full player so both behave the same.
  */
 export const usePlayerControls = () => {
-    const episodeRecord = useStore((state) => state.podcastEpisodeRecord);
-    const isPlaying = useStore((state) => state.isPlaying);
-    const audioPercent = useStore((state) => state.audioProgress);
-    const audioPlayer = useStore((state) => state.audioPlayer);
-    const setIsPlaying = useStore((state) => state.setIsPlaying);
-    const castSession = useStore((state) => state.castSession);
-    const castStatus = useStore((state) => state.castStatus);
-    const { sendCommand } = useCastControls();
-    const toggling = useRef(false);
+    const episodeRecord = useStore((state) => state.podcastEpisodeRecord)
+    const isPlaying = useStore((state) => state.isPlaying)
+    const audioPercent = useStore((state) => state.audioProgress)
+    const audioPlayer = useStore((state) => state.audioPlayer)
+    const setIsPlaying = useStore((state) => state.setIsPlaying)
+    const castSession = useStore((state) => state.castSession)
+    const castStatus = useStore((state) => state.castStatus)
+    const { sendCommand } = useCastControls()
+    const toggling = useRef(false)
 
-    const isCasting = !!castSession;
-    const remoteIsPlaying = (castStatus?.state ?? castSession?.state) === 'playing';
-    const remotePosition = castStatus?.position_secs ?? castSession?.position_secs ?? 0;
-    const totalSecs = episodeRecord?.podcastEpisode.total_time ?? 0;
-    const remotePercent = totalSecs > 0 ? (remotePosition / totalSecs) * 100 : 0;
+    const isCasting = !!castSession
+    const remoteIsPlaying = (castStatus?.state ?? castSession?.state) === 'playing'
+    const remotePosition = castStatus?.position_secs ?? castSession?.position_secs ?? 0
+    const totalSecs = episodeRecord?.podcastEpisode.total_time ?? 0
+    const remotePercent = totalSecs > 0 ? (remotePosition / totalSecs) * 100 : 0
 
     const togglePlay = useCallback(() => {
         if (isCasting) {
-            sendCommand({ cmd: remoteIsPlaying ? 'pause' : 'resume' });
-            return;
+            sendCommand({ cmd: remoteIsPlaying ? 'pause' : 'resume' })
+            return
         }
         // Debounce: expo-audio needs a moment before it reports the new state.
-        if (toggling.current || !audioPlayer) return;
-        toggling.current = true;
+        if (toggling.current || !audioPlayer) return
+        toggling.current = true
         if (isPlaying) {
-            audioPlayer.pause();
-            setIsPlaying(false);
+            audioPlayer.pause()
+            setIsPlaying(false)
         } else {
-            audioPlayer.play();
-            setIsPlaying(true);
+            audioPlayer.play()
+            setIsPlaying(true)
         }
         setTimeout(() => {
-            toggling.current = false;
-        }, 300);
-    }, [isCasting, remoteIsPlaying, sendCommand, audioPlayer, isPlaying, setIsPlaying]);
+            toggling.current = false
+        }, 300)
+    }, [isCasting, remoteIsPlaying, sendCommand, audioPlayer, isPlaying, setIsPlaying])
 
     return {
         episodeRecord,
@@ -51,5 +51,5 @@ export const usePlayerControls = () => {
         remotePosition,
         togglePlay,
         sendCommand,
-    };
-};
+    }
+}

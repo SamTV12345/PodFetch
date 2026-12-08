@@ -118,6 +118,7 @@
   "minutes-remaining-short": "{{minutes}} Min übrig",
   "podcast-delete-title": "Podcast löschen",
   "podcast-delete-message": "Möchtest du \"{{name}}\" wirklich löschen?",
+  "podcast-delete-failed": "Der Podcast konnte nicht gelöscht werden.",
   "episode-not-available": "Episode nicht verfügbar",
   "episode-not-found": "Episode nicht gefunden",
   "episode-not-available-offline-message": "Diese Episode wurde nicht heruntergeladen und ist im Offline-Modus nicht verfügbar.",
@@ -160,7 +161,6 @@
   "manage-podcasts-description": "Podcasts verwalten und aktualisieren",
   "manage-users": "Benutzer verwalten",
   "manage-users-description": "Alle Benutzer anzeigen und verwalten",
-  "managed-by-config": "Wird durch Konfiguration verwaltet",
   "new-episodes": "Neue Episoden",
   "new-password": "Neues Passwort",
   "no-downloads": "Keine Downloads",
@@ -197,6 +197,7 @@
   "cast-find-api-key": "API-Key in den Einstellungen finden",
   "cast-kind-shared": "Geteilt",
   "cast-kind-personal": "Persönlich",
+  "cast-kind-mopidy": "Mopidy",
   "cast-to": "Casten auf",
   "cast-no-devices": "Keine Cast-Geräte verfügbar. Ein Agent im Heim-LAN ist erforderlich.",
   "cast-start-failed": "Casting konnte nicht gestartet werden.",
@@ -234,5 +235,7 @@
   "skip-forward": "{{seconds}} Sekunden vor",
   "watch-video": "Video ansehen",
   "not-found-title": "Seite nicht gefunden",
-  "not-found-body": "Diesen Bildschirm gibt es nicht."
+  "not-found-body": "Diesen Bildschirm gibt es nicht.",
+  "show-password": "Passwort anzeigen",
+  "hide-password": "Passwort verbergen"
 }

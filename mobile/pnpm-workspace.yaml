@@ -1,3 +1,5 @@
+# Same rule as CI (pnpm 11 default): only versions published at least a day ago.
+minimumReleaseAge: 1440
 allowBuilds:
   unrs-resolver: false
 minimumReleaseAgeExclude:

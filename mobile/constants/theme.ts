@@ -33,38 +33,38 @@ export const palette = {
     red800: '#991b1b',
     green400: '#4ade80',
     green800: '#166534',
-} as const;
+} as const
 
 export type ThemeColors = {
-    background: string;
-    foreground: string;
-    card: string;
-    popover: string;
-    primary: string;
-    primaryForeground: string;
+    background: string
+    foreground: string
+    card: string
+    popover: string
+    primary: string
+    primaryForeground: string
     /** Translucent primary for tinted backgrounds (badges, the casting pill). */
-    primarySoft: string;
-    secondary: string;
-    muted: string;
-    mutedForeground: string;
+    primarySoft: string
+    secondary: string
+    muted: string
+    mutedForeground: string
     /** Even quieter text: meta lines, placeholders. */
-    subtleForeground: string;
+    subtleForeground: string
     /** Subtle wash for pressed items. */
-    accent: string;
-    destructive: string;
-    destructiveForeground: string;
-    destructiveSoft: string;
-    success: string;
-    successSoft: string;
-    border: string;
+    accent: string
+    destructive: string
+    destructiveForeground: string
+    destructiveSoft: string
+    success: string
+    successSoft: string
+    border: string
     /** Controls (buttons, fields) get a stronger edge than cards. */
-    input: string;
-    field: string;
-    ring: string;
+    input: string
+    field: string
+    ring: string
     /** Dims the screen behind sheets and dialogs. */
-    scrim: string;
-    tabBar: string;
-};
+    scrim: string
+    tabBar: string
+}
 
 const light: ThemeColors = {
     background: palette.paper100,
@@ -90,7 +90,7 @@ const light: ThemeColors = {
     ring: palette.ochre500,
     scrim: 'rgba(31, 27, 22, 0.4)',
     tabBar: palette.paper50,
-};
+}
 
 const dark: ThemeColors = {
     background: palette.night950,
@@ -116,9 +116,9 @@ const dark: ThemeColors = {
     ring: palette.ochre300,
     scrim: 'rgba(0, 0, 0, 0.6)',
     tabBar: palette.night900,
-};
+}
 
-export const themeColors = { light, dark };
+export const themeColors = { light, dark }
 
 /** sm 6 · md 8 (small items) · lg 10 (buttons, fields) · xl 14 (cards). */
 export const radius = {
@@ -128,7 +128,7 @@ export const radius = {
     xl: 14,
     xxl: 20,
     full: 999,
-} as const;
+} as const
 
 /** Geist for the interface, Source Serif 4 for page and section headings. */
 export const fonts = {
@@ -138,17 +138,17 @@ export const fonts = {
     bold: 'Geist_700Bold',
     heading: 'SourceSerif4_600SemiBold',
     mono: 'SpaceMono',
-} as const;
+} as const
 
 /** Height of buttons and fields: the web's 40 px, raised to a comfortable touch target. */
-export const CONTROL_HEIGHT = 44;
+export const CONTROL_HEIGHT = 44
 
 /** Horizontal padding of every screen. */
-export const SCREEN_PADDING = 18;
+export const SCREEN_PADDING = 18
 
-export type ColorSchemeName = 'light' | 'dark';
+export type ColorSchemeName = 'light' | 'dark'
 
 export type Theme = {
-    scheme: ColorSchemeName;
-    colors: ThemeColors;
-};
+    scheme: ColorSchemeName
+    colors: ThemeColors
+}

@@ -1,15 +1,15 @@
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { useTranslation } from 'react-i18next';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText } from '@/components/ui/AppText';
-import { radius, type Theme } from '@/constants/theme';
-import { usePlayerControls } from '@/hooks/usePlayerControls';
-import { useTheme, useThemedStyles } from '@/hooks/useTheme';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { router } from 'expo-router'
+import { useTranslation } from 'react-i18next'
+import { Image, Pressable, StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { AppText } from '@/components/ui/AppText'
+import { radius, type Theme } from '@/constants/theme'
+import { usePlayerControls } from '@/hooks/usePlayerControls'
+import { useTheme, useThemedStyles } from '@/hooks/useTheme'
 
 /** Height of the mini player card, for the padding of the content behind it. */
-export const AUDIO_PLAYER_HEIGHT = 58;
+export const AUDIO_PLAYER_HEIGHT = 58
 
 const makeStyles = ({ colors }: Theme) =>
     StyleSheet.create({
@@ -34,17 +34,17 @@ const makeStyles = ({ colors }: Theme) =>
         track: { height: 2, borderRadius: 1, backgroundColor: 'rgba(127,127,127,0.35)' },
         fill: { height: 2, borderRadius: 1, backgroundColor: colors.primary },
         play: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
-    });
+    })
 
 /** The compact card of the playing episode; tapping it opens the full player. */
 export const MiniPlayer = () => {
-    const { t } = useTranslation();
-    const { colors } = useTheme();
-    const styles = useThemedStyles(makeStyles);
-    const { episodeRecord, isCasting, isPlaying, percent, togglePlay } = usePlayerControls();
+    const { t } = useTranslation()
+    const { colors } = useTheme()
+    const styles = useThemedStyles(makeStyles)
+    const { episodeRecord, isCasting, isPlaying, percent, togglePlay } = usePlayerControls()
 
-    if (!episodeRecord) return null;
-    const onCard = colors.background;
+    if (!episodeRecord) return null
+    const onCard = colors.background
 
     return (
         <Pressable
@@ -67,24 +67,32 @@ export const MiniPlayer = () => {
                 accessibilityRole="button"
                 accessibilityLabel={t(isPlaying ? 'pause' : 'play')}
                 onPress={(e) => {
-                    e.stopPropagation();
-                    togglePlay();
+                    e.stopPropagation()
+                    togglePlay()
                 }}
                 hitSlop={6}
                 style={styles.play}
             >
-                <Ionicons name={isPlaying ? 'pause' : 'play'} size={22} color={onCard} style={!isPlaying && { marginLeft: 2 }} />
+                <Ionicons
+                    name={isPlaying ? 'pause' : 'play'}
+                    size={22}
+                    color={onCard}
+                    style={!isPlaying && { marginLeft: 2 }}
+                />
             </Pressable>
         </Pressable>
-    );
-};
+    )
+}
 
 /** The mini player floating over screens outside the tabs (podcast and episode pages). */
 export const AudioPlayer = () => {
-    const insets = useSafeAreaInsets();
+    const insets = useSafeAreaInsets()
     return (
-        <View pointerEvents="box-none" style={{ position: 'absolute', left: 8, right: 8, bottom: Math.max(insets.bottom, 8) + 4 }}>
+        <View
+            pointerEvents="box-none"
+            style={{ position: 'absolute', left: 8, right: 8, bottom: Math.max(insets.bottom, 8) + 4 }}
+        >
             <MiniPlayer />
         </View>
-    );
-};
+    )
+}

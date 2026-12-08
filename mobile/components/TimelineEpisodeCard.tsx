@@ -1,15 +1,15 @@
-import type { FC } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
-import { DownloadStatusIcon } from '@/components/DownloadButton';
-import { AppText } from '@/components/ui/AppText';
-import { radius, type Theme } from '@/constants/theme';
-import { useThemedStyles } from '@/hooks/useTheme';
-import type { components } from '@/schema';
-import { useStore } from '@/store/store';
-import { listenedFraction } from '@/utils/progress';
+import type { FC } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Image, Pressable, StyleSheet, View } from 'react-native'
+import { DownloadStatusIcon } from '@/components/DownloadButton'
+import { AppText } from '@/components/ui/AppText'
+import { radius, type Theme } from '@/constants/theme'
+import { useThemedStyles } from '@/hooks/useTheme'
+import type { components } from '@/schema'
+import { useStore } from '@/store/store'
+import { listenedFraction } from '@/utils/progress'
 
-export const EPISODE_CARD_WIDTH = 144;
+export const EPISODE_CARD_WIDTH = 144
 
 const makeStyles = ({ colors }: Theme) =>
     StyleSheet.create({
@@ -32,19 +32,19 @@ const makeStyles = ({ colors }: Theme) =>
             padding: 3,
             backgroundColor: colors.card,
         },
-    });
+    })
 
 type TimelineEpisodeCardProps = {
-    episode: components['schemas']['TimeLinePodcastEpisode'];
-};
+    episode: components['schemas']['TimeLinePodcastEpisode']
+}
 
 /** Cover, title and podcast of a new episode; plays it on tap (the web's EpisodeCard). */
 export const TimelineEpisodeCard: FC<TimelineEpisodeCardProps> = ({ episode }) => {
-    const { t } = useTranslation();
-    const styles = useThemedStyles(makeStyles);
-    const total = episode.podcast_episode.total_time ?? 0;
-    const percent = listenedFraction(episode.history, total) * 100;
-    const minutes = Math.round(total / 60);
+    const { t } = useTranslation()
+    const styles = useThemedStyles(makeStyles)
+    const total = episode.podcast_episode.total_time ?? 0
+    const percent = listenedFraction(episode.history, total) * 100
+    const minutes = Math.round(total / 60)
 
     const handlePress = () => {
         const record: components['schemas']['PodcastWatchedEpisodeModelWithPodcastEpisode'] = {
@@ -61,9 +61,9 @@ export const TimelineEpisodeCard: FC<TimelineEpisodeCardProps> = ({ episode }) =
                 total: episode.podcast_episode.total_time,
                 device: 'mobile',
             },
-        };
-        useStore.getState().setPodcastEpisodeRecord(record);
-    };
+        }
+        useStore.getState().setPodcastEpisodeRecord(record)
+    }
 
     return (
         <Pressable
@@ -73,7 +73,10 @@ export const TimelineEpisodeCard: FC<TimelineEpisodeCardProps> = ({ episode }) =
             style={({ pressed }) => [styles.card, pressed && { opacity: 0.8 }]}
         >
             <View style={styles.coverWrap}>
-                <Image style={styles.cover} source={{ uri: episode.podcast_episode.local_image_url || episode.podcast?.image_url }} />
+                <Image
+                    style={styles.cover}
+                    source={{ uri: episode.podcast_episode.local_image_url || episode.podcast?.image_url }}
+                />
                 {percent > 0 && (
                     <View style={styles.track}>
                         <View style={[styles.fill, { width: `${percent}%` }]} />
@@ -90,10 +93,10 @@ export const TimelineEpisodeCard: FC<TimelineEpisodeCardProps> = ({ episode }) =
                     : episode.podcast?.name}
             </AppText>
         </Pressable>
-    );
-};
+    )
+}
 
 /** The downloaded check on a cover, on a small card chip so it reads on any artwork. */
 const DownloadBadge = ({ episodeId, style }: { episodeId: string; style: object }) => (
     <DownloadStatusIcon episodeId={episodeId} size={12} wrapperStyle={style} />
-);
+)

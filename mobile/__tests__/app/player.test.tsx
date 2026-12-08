@@ -1,0 +1,136 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { Share } from 'react-native'
+import PlayerScreen from '@/app/player'
+import { useStore } from '@/store/store'
+import { mockApi, requestsTo } from '@/test/api'
+import { anEpisode, aPodcast } from '@/test/fixtures'
+import { renderWithProviders } from '@/test/render'
+
+const mockStatus = { currentTime: 100, duration: 1800, playing: true }
+jest.mock('expo-audio', () => ({ useAudioPlayerStatus: () => mockStatus }))
+jest.mock('react-native-webview', () => () => null)
+jest.mock('@react-native-community/slider', () => {
+    const { View } = require('react-native')
+    return (props: object) => <View testID="seek-slider" {...props} />
+})
+
+const CONTROL = 'POST /api/v1/cast/sessions/{session_id}/control'
+
+const player = () => ({ play: jest.fn(), pause: jest.fn(), seekTo: jest.fn() })
+
+const playing = (audioPlayer: ReturnType<typeof player> | undefined = player()) => {
+    useStore.setState({
+        podcastEpisodeRecord: {
+            podcastEpisode: anEpisode({ name: 'Folge 7', total_time: 1800, url: 'https://cdn.example/7.mp3' }),
+            podcast: aPodcast({ name: 'Der Podcast' }),
+            episode: { position: 0 } as never,
+        },
+        audioPlayer: audioPlayer as never,
+        isPlaying: true,
+    })
+    return audioPlayer
+}
+
+beforeEach(() => {
+    Object.assign(mockStatus, { currentTime: 100, duration: 1800 })
+    useStore.setState({ serverUrl: 'https://pod.example', authType: 'none' })
+    useStore.getState().clearCastSession()
+})
+
+afterEach(() => jest.restoreAllMocks())
+
+it('says when nothing is selected', async () => {
+    useStore.setState({ podcastEpisodeRecord: undefined, audioPlayer: undefined })
+
+    await renderWithProviders(<PlayerScreen />)
+
+    expect(screen.getByText('no-episode-selected')).toBeOnTheScreen()
+})
+
+it('shows the episode with elapsed and remaining time', async () => {
+    playing()
+
+    await renderWithProviders(<PlayerScreen />)
+
+    expect(screen.getByText('Folge 7')).toBeOnTheScreen()
+    expect(screen.getByText('1:40')).toBeOnTheScreen()
+    expect(screen.getByText('−28:20')).toBeOnTheScreen()
+})
+
+it('pauses the local player', async () => {
+    const audio = playing()
+    await renderWithProviders(<PlayerScreen />)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'pause' }))
+
+    expect(audio.pause).toHaveBeenCalled()
+    expect(useStore.getState().isPlaying).toBe(false)
+})
+
+it('skips 15 seconds back and 30 forward, never past start or end', async () => {
+    const audio = playing()
+    await renderWithProviders(<PlayerScreen />)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'skip-back' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'skip-forward' }))
+    expect(audio.seekTo.mock.calls).toEqual([[85], [130]])
+
+    mockStatus.currentTime = 5
+    await fireEvent.press(screen.getByRole('button', { name: 'skip-back' }))
+    mockStatus.currentTime = 1790
+    await fireEvent.press(screen.getByRole('button', { name: 'skip-forward' }))
+    expect(audio.seekTo.mock.calls.slice(2)).toEqual([[0], [1800]])
+})
+
+it('seeks to where the slider was released', async () => {
+    const audio = playing()
+    await renderWithProviders(<PlayerScreen />)
+    const slider = screen.getByTestId('seek-slider')
+
+    await fireEvent(slider, 'slidingStart')
+    await fireEvent(slider, 'valueChange', 900)
+    expect(screen.getByText('15:00')).toBeOnTheScreen()
+    await fireEvent(slider, 'slidingComplete', 900)
+
+    expect(audio.seekTo).toHaveBeenCalledWith(900)
+})
+
+describe('while casting', () => {
+    beforeEach(() => {
+        mockApi({ [CONTROL]: { json: {} } })
+        playing(undefined)
+        useStore
+            .getState()
+            .setCastSession({ session_id: 's1', state: 'playing', position_secs: 600, volume: 1 } as never, 'Küche')
+    })
+
+    it('shows the position on the cast device and controls it', async () => {
+        await renderWithProviders(<PlayerScreen />)
+        expect(screen.getByText('10:00')).toBeOnTheScreen()
+
+        await fireEvent.press(screen.getByRole('button', { name: 'pause' }))
+        await fireEvent.press(screen.getByRole('button', { name: 'skip-forward' }))
+
+        await waitFor(() => expect(requestsTo(CONTROL)).toHaveLength(2))
+        expect(requestsTo(CONTROL).map((r) => r.body)).toEqual([{ cmd: 'pause' }, { cmd: 'seek', position_secs: 630 }])
+    })
+
+    it('seeks the cast device with the slider', async () => {
+        await renderWithProviders(<PlayerScreen />)
+
+        await fireEvent(screen.getByTestId('seek-slider'), 'slidingComplete', 1200)
+
+        await waitFor(() => expect(requestsTo(CONTROL)[0]?.body).toEqual({ cmd: 'seek', position_secs: 1200 }))
+    })
+})
+
+it('shares the episode from the options', async () => {
+    playing()
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' })
+    await renderWithProviders(<PlayerScreen />)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'more' }))
+    await fireEvent.press(await screen.findByText('share'))
+
+    expect(share).toHaveBeenCalledWith({ message: 'share-podcast' })
+})

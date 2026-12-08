@@ -1,12 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
-import { View } from 'react-native';
-import { AppText } from '@/components/ui/AppText';
-import { radius } from '@/constants/theme';
-import { useTheme } from '@/hooks/useTheme';
+import { Ionicons } from '@expo/vector-icons'
+import { View } from 'react-native'
+import { AppText } from '@/components/ui/AppText'
+import { radius } from '@/constants/theme'
+import { useTheme } from '@/hooks/useTheme'
 
 /** The microphone tile and serif name from the web sidebar. */
 export const BrandMark = ({ size = 28, showName = true }: { size?: number; showName?: boolean }) => {
-    const { colors } = useTheme();
+    const { colors } = useTheme()
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: size * 0.36 }}>
             <View
@@ -27,5 +27,5 @@ export const BrandMark = ({ size = 28, showName = true }: { size?: number; showN
                 </AppText>
             )}
         </View>
-    );
-};
+    )
+}

@@ -1,83 +1,94 @@
-import { View, Alert, ScrollView, StyleSheet } from 'react-native';
-import { useTranslation } from 'react-i18next';
-import { useState } from 'react';
-import * as Clipboard from 'expo-clipboard';
-import { $api } from '@/client';
-import { useStore } from '@/store/store';
-import { AppText } from '@/components/ui/AppText';
-import { Button } from '@/components/ui/Button';
-import { Card, ListCard } from '@/components/ui/Card';
-import { Badge, EmptyState, LoadingView } from '@/components/ui/Feedback';
-import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { SCREEN_PADDING } from '@/constants/theme';
-import { useTheme } from '@/hooks/useTheme';
+import * as Clipboard from 'expo-clipboard'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Alert, ScrollView, StyleSheet, View } from 'react-native'
+import { $api } from '@/client'
+import { AppText } from '@/components/ui/AppText'
+import { Button } from '@/components/ui/Button'
+import { Card, ListCard } from '@/components/ui/Card'
+import { Badge, EmptyState, LoadingView } from '@/components/ui/Feedback'
+import { SegmentedControl } from '@/components/ui/SegmentedControl'
+import { SCREEN_PADDING } from '@/constants/theme'
+import { useTheme } from '@/hooks/useTheme'
+import { useStore } from '@/store/store'
 
 const InvitesScreen = () => {
-    const { t, i18n } = useTranslation();
-    const { colors } = useTheme();
-    const serverUrl = useStore((state) => state.serverUrl);
-    const [isDeleting, setIsDeleting] = useState<string | null>(null);
-    const [showCreateInvite, setShowCreateInvite] = useState(false);
-    const [newInviteRole, setNewInviteRole] = useState<'admin' | 'user'>('user');
-    const [isCreating, setIsCreating] = useState(false);
+    const { t, i18n } = useTranslation()
+    const { colors } = useTheme()
+    const serverUrl = useStore((state) => state.serverUrl)
+    const [isDeleting, setIsDeleting] = useState<string | null>(null)
+    const [showCreateInvite, setShowCreateInvite] = useState(false)
+    const [newInviteRole, setNewInviteRole] = useState<'admin' | 'user'>('user')
+    const [isCreating, setIsCreating] = useState(false)
 
-    const { data: invites, isLoading, refetch } = $api.useQuery('get', '/api/v1/invites', {}, {
-        enabled: !!serverUrl,
-    });
+    const {
+        data: invites,
+        isLoading,
+        refetch,
+    } = $api.useQuery(
+        'get',
+        '/api/v1/invites',
+        {},
+        {
+            enabled: !!serverUrl,
+        },
+    )
 
     const createInviteMutation = $api.useMutation('post', '/api/v1/invites', {
         onSuccess: (data) => {
             if (data) {
-                const inviteLink = `${serverUrl}/ui/invite/${data.id}`;
-                Clipboard.setStringAsync(inviteLink);
+                const inviteLink = `${serverUrl}/ui/invite/${data.id}`
+                Clipboard.setStringAsync(inviteLink)
                 Alert.alert(
                     t('success', { defaultValue: 'Erfolg' }),
-                    t('invite-created-copied', { defaultValue: 'Einladung wurde erstellt und Link in die Zwischenablage kopiert.' })
-                );
-                setShowCreateInvite(false);
-                setNewInviteRole('user');
-                refetch();
+                    t('invite-created-copied', {
+                        defaultValue: 'Einladung wurde erstellt und Link in die Zwischenablage kopiert.',
+                    }),
+                )
+                setShowCreateInvite(false)
+                setNewInviteRole('user')
+                refetch()
             }
-            setIsCreating(false);
+            setIsCreating(false)
         },
         onError: (error) => {
-            console.error('Failed to create invite:', error);
+            console.error('Failed to create invite:', error)
             Alert.alert(
                 t('error', { defaultValue: 'Fehler' }),
-                t('create-invite-error', { defaultValue: 'Einladung konnte nicht erstellt werden.' })
-            );
-            setIsCreating(false);
-        }
-    });
+                t('create-invite-error', { defaultValue: 'Einladung konnte nicht erstellt werden.' }),
+            )
+            setIsCreating(false)
+        },
+    })
 
     const handleCreateInvite = () => {
-        setIsCreating(true);
+        setIsCreating(true)
         createInviteMutation.mutate({
             body: {
                 role: newInviteRole,
                 explicitConsent: false,
-            }
-        } as any);
-    };
+            },
+        })
+    }
 
     const deleteInviteMutation = $api.useMutation('delete', '/api/v1/invites/{invite_id}', {
         onSuccess: () => {
             Alert.alert(
                 t('success', { defaultValue: 'Erfolg' }),
-                t('invite-deleted', { defaultValue: 'Einladung wurde gelöscht.' })
-            );
-            refetch();
-            setIsDeleting(null);
+                t('invite-deleted', { defaultValue: 'Einladung wurde gelöscht.' }),
+            )
+            refetch()
+            setIsDeleting(null)
         },
         onError: (error) => {
-            console.error('Failed to delete invite:', error);
+            console.error('Failed to delete invite:', error)
             Alert.alert(
                 t('error', { defaultValue: 'Fehler' }),
-                t('delete-invite-error', { defaultValue: 'Einladung konnte nicht gelöscht werden.' })
-            );
-            setIsDeleting(null);
-        }
-    });
+                t('delete-invite-error', { defaultValue: 'Einladung konnte nicht gelöscht werden.' }),
+            )
+            setIsDeleting(null)
+        },
+    })
 
     const handleDeleteInvite = (inviteId: string) => {
         Alert.alert(
@@ -92,45 +103,54 @@ const InvitesScreen = () => {
                     text: t('delete', { defaultValue: 'Löschen' }),
                     style: 'destructive',
                     onPress: () => {
-                        setIsDeleting(inviteId);
+                        setIsDeleting(inviteId)
                         deleteInviteMutation.mutate({
                             params: {
                                 path: { invite_id: inviteId },
                             },
-                        });
+                        })
                     },
                 },
-            ]
-        );
-    };
+            ],
+        )
+    }
 
     const handleCopyInviteLink = async (inviteId: string) => {
-        const inviteLink = `${serverUrl}/ui/invite/${inviteId}`;
-        await Clipboard.setStringAsync(inviteLink);
+        const inviteLink = `${serverUrl}/ui/invite/${inviteId}`
+        await Clipboard.setStringAsync(inviteLink)
         Alert.alert(
             t('copied', { defaultValue: 'Kopiert' }),
-            t('invite-link-copied', { defaultValue: 'Einladungslink wurde in die Zwischenablage kopiert.' })
-        );
-    };
+            t('invite-link-copied', { defaultValue: 'Einladungslink wurde in die Zwischenablage kopiert.' }),
+        )
+    }
 
-    const formatDate = (value: string) => new Date(value).toLocaleDateString(i18n.language);
+    const formatDate = (value: string) => new Date(value).toLocaleDateString(i18n.language)
 
     return (
-        <ScrollView
-            style={{ flex: 1, backgroundColor: colors.background }}
-            contentContainerStyle={styles.content}
-        >
+        <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={styles.content}>
             {showCreateInvite ? (
                 <Card style={{ gap: 14 }}>
-                    <AppText variant="heading">{t('create-invite', { defaultValue: 'Neue Einladung erstellen' })}</AppText>
+                    <AppText variant="heading">
+                        {t('create-invite', { defaultValue: 'Neue Einladung erstellen' })}
+                    </AppText>
                     <View style={{ gap: 6 }}>
-                        <AppText variant="label" tone="muted">{t('role', { defaultValue: 'Rolle' })}</AppText>
+                        <AppText variant="label" tone="muted">
+                            {t('role', { defaultValue: 'Rolle' })}
+                        </AppText>
                         <SegmentedControl<'admin' | 'user'>
                             value={newInviteRole}
                             onChange={setNewInviteRole}
                             segments={[
-                                { value: 'user', label: t('role-user', { defaultValue: 'Benutzer' }), icon: 'person-outline' },
-                                { value: 'admin', label: t('role-admin', { defaultValue: 'Admin' }), icon: 'shield-checkmark-outline' },
+                                {
+                                    value: 'user',
+                                    label: t('role-user', { defaultValue: 'Benutzer' }),
+                                    icon: 'person-outline',
+                                },
+                                {
+                                    value: 'admin',
+                                    label: t('role-admin', { defaultValue: 'Admin' }),
+                                    icon: 'shield-checkmark-outline',
+                                },
                             ]}
                         />
                     </View>
@@ -140,8 +160,8 @@ const InvitesScreen = () => {
                             style={{ flex: 1 }}
                             label={t('cancel')}
                             onPress={() => {
-                                setShowCreateInvite(false);
-                                setNewInviteRole('user');
+                                setShowCreateInvite(false)
+                                setNewInviteRole('user')
                             }}
                         />
                         <Button
@@ -163,25 +183,41 @@ const InvitesScreen = () => {
             {isLoading ? (
                 <LoadingView />
             ) : !invites || invites.length === 0 ? (
-                <EmptyState icon="mail-outline" title={t('no-invites', { defaultValue: 'Keine Einladungen vorhanden.' })} />
+                <EmptyState
+                    icon="mail-outline"
+                    title={t('no-invites', { defaultValue: 'Keine Einladungen vorhanden.' })}
+                />
             ) : (
                 <ListCard>
                     {invites.map((invite) => {
-                        const expired = new Date(invite.expiresAt) < new Date();
-                        const accepted = !!invite.acceptedAt;
-                        const open = !expired && !accepted;
+                        const expired = new Date(invite.expiresAt) < new Date()
+                        const accepted = !!invite.acceptedAt
+                        const open = !expired && !accepted
 
                         return (
                             <View key={invite.id} style={styles.invite}>
                                 <View style={styles.badges}>
                                     <Badge
                                         tone={invite.role === 'admin' ? 'primary' : 'neutral'}
-                                        label={invite.role === 'admin'
-                                            ? t('role-admin', { defaultValue: 'Admin' })
-                                            : t('role-user', { defaultValue: 'Benutzer' })}
+                                        label={
+                                            invite.role === 'admin'
+                                                ? t('role-admin', { defaultValue: 'Admin' })
+                                                : t('role-user', { defaultValue: 'Benutzer' })
+                                        }
                                     />
-                                    {accepted && <Badge tone="success" icon="checkmark" label={t('accepted', { defaultValue: 'Akzeptiert' })} />}
-                                    {expired && !accepted && <Badge tone="destructive" label={t('expired', { defaultValue: 'Abgelaufen' })} />}
+                                    {accepted && (
+                                        <Badge
+                                            tone="success"
+                                            icon="checkmark"
+                                            label={t('accepted', { defaultValue: 'Akzeptiert' })}
+                                        />
+                                    )}
+                                    {expired && !accepted && (
+                                        <Badge
+                                            tone="destructive"
+                                            label={t('expired', { defaultValue: 'Abgelaufen' })}
+                                        />
+                                    )}
                                 </View>
                                 <AppText variant="caption" style={{ fontSize: 12 }}>
                                     {t('created-at', { defaultValue: 'Erstellt' })}: {formatDate(invite.createdAt)}
@@ -220,13 +256,13 @@ const InvitesScreen = () => {
                                     </View>
                                 )}
                             </View>
-                        );
+                        )
                     })}
                 </ListCard>
             )}
         </ScrollView>
-    );
-};
+    )
+}
 
 const styles = StyleSheet.create({
     content: {
@@ -249,6 +285,6 @@ const styles = StyleSheet.create({
         gap: 8,
         marginTop: 2,
     },
-});
+})
 
-export default InvitesScreen;
+export default InvitesScreen

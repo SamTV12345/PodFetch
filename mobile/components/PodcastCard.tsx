@@ -1,12 +1,12 @@
-import { router } from 'expo-router';
-import type { FC } from 'react';
-import { Image, Pressable, StyleSheet } from 'react-native';
-import { AppText } from '@/components/ui/AppText';
-import { radius, type Theme } from '@/constants/theme';
-import { useThemedStyles } from '@/hooks/useTheme';
-import type { components } from '@/schema';
+import { router } from 'expo-router'
+import type { FC } from 'react'
+import { Image, Pressable, StyleSheet } from 'react-native'
+import { AppText } from '@/components/ui/AppText'
+import { radius, type Theme } from '@/constants/theme'
+import { useThemedStyles } from '@/hooks/useTheme'
+import type { components } from '@/schema'
 
-export const PODCAST_CARD_WIDTH = 128;
+export const PODCAST_CARD_WIDTH = 128
 
 const makeStyles = ({ colors }: Theme) =>
     StyleSheet.create({
@@ -17,11 +17,11 @@ const makeStyles = ({ colors }: Theme) =>
             borderRadius: radius.xl,
             backgroundColor: colors.muted,
         },
-    });
+    })
 
 /** Cover and name of a subscribed podcast; opens its page. */
 export const PodcastCard: FC<{ podcast: components['schemas']['PodcastDto'] }> = ({ podcast }) => {
-    const styles = useThemedStyles(makeStyles);
+    const styles = useThemedStyles(makeStyles)
     return (
         <Pressable
             accessibilityRole="link"
@@ -34,5 +34,5 @@ export const PodcastCard: FC<{ podcast: components['schemas']['PodcastDto'] }> =
                 {podcast.name}
             </AppText>
         </Pressable>
-    );
-};
+    )
+}

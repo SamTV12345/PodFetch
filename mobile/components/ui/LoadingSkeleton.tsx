@@ -1,18 +1,18 @@
-import { View } from 'react-native';
-import SkeletonLoading from '@/components/Skeleton';
-import { radius } from '@/constants/theme';
-import { useTheme } from '@/hooks/useTheme';
+import { View } from 'react-native'
+import SkeletonLoading from '@/components/Skeleton'
+import { radius } from '@/constants/theme'
+import { useTheme } from '@/hooks/useTheme'
 
 type LoadingSkeletonProps = {
     /** tile: a cover with two text lines; row: a continue-listening card. */
-    variant?: 'tile' | 'row';
-    width?: number;
-};
+    variant?: 'tile' | 'row'
+    width?: number
+}
 
 /** Placeholder in the muted paper tone while a shelf loads. */
 export const LoadingSkeleton = ({ variant = 'tile', width = 144 }: LoadingSkeletonProps) => {
-    const { colors } = useTheme();
-    const block = colors.foreground;
+    const { colors } = useTheme()
+    const block = colors.foreground
 
     return (
         <SkeletonLoading background={colors.muted} highlight={colors.accent}>
@@ -26,5 +26,5 @@ export const LoadingSkeleton = ({ variant = 'tile', width = 144 }: LoadingSkelet
                 </View>
             )}
         </SkeletonLoading>
-    );
-};
+    )
+}
