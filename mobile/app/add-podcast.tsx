@@ -1,5 +1,6 @@
 import * as DocumentPicker from 'expo-document-picker'
-import * as FileSystem from 'expo-file-system'
+// The main export only throws for the legacy API on SDK 54+; downloadManager uses legacy too.
+import * as FileSystem from 'expo-file-system/legacy'
 import { useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -43,6 +44,8 @@ const AddPodcastScreen = () => {
     const [isAdding, setIsAdding] = useState(false)
     const [searchResults, setSearchResults] = useState<ItunesResult[] | PodindexResult[]>([])
     const [addingPodcastId, setAddingPodcastId] = useState<number | null>(null)
+    // The query the shown results belong to: "no results" only makes sense after searching.
+    const [searchedFor, setSearchedFor] = useState<string | null>(null)
 
     const podindexAvailable = serverConfig?.podindexConfigured ?? false
 
@@ -60,6 +63,7 @@ const AddPodcastScreen = () => {
         if (!searchQuery.trim()) return
 
         setSearchResults([])
+        setSearchedFor(null)
 
         try {
             const typeOf = activeTab === 'itunes' ? 0 : 1
@@ -77,6 +81,7 @@ const AddPodcastScreen = () => {
             } else if (activeTab === 'podindex' && 'feeds' in data) {
                 setSearchResults(data.feeds as PodindexResult[])
             }
+            setSearchedFor(searchQuery.trim())
         } catch (error) {
             console.error('Search error:', error)
             Alert.alert(
@@ -298,6 +303,7 @@ const AddPodcastScreen = () => {
     const switchTab = (tab: SearchSource) => {
         setActiveTab(tab)
         setSearchResults([])
+        setSearchedFor(null)
         setSearchQuery('')
         setRssUrl('')
     }
@@ -396,14 +402,14 @@ const AddPodcastScreen = () => {
                         {!searchMutation.isPending && searchResults.length === 0 && (
                             <EmptyState
                                 icon={
-                                    searchQuery.trim()
+                                    searchedFor !== null && searchedFor === searchQuery.trim()
                                         ? 'search-outline'
                                         : activeTab === 'itunes'
                                           ? 'logo-apple'
                                           : 'search'
                                 }
                                 title={
-                                    searchQuery.trim()
+                                    searchedFor !== null && searchedFor === searchQuery.trim()
                                         ? t('no-results', { defaultValue: 'Keine Ergebnisse gefunden' })
                                         : activeTab === 'itunes'
                                           ? t('itunes-search-hint', {

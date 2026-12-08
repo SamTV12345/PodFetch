@@ -43,5 +43,6 @@ jobs:
       - name: Type check
         run: pnpm run tsc:check
 
-      - name: Test (jest-expo)
-        run: pnpm run test:run --ci
+      # Fails below the coverage thresholds in package.json (jest.coverageThreshold).
+      - name: Test (jest-expo) with coverage
+        run: pnpm run test:coverage --ci

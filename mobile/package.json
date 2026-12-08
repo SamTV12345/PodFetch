@@ -13,7 +13,8 @@
         "tsc:check": "tsc --noEmit",
         "generate:types": "npx openapi-typescript  http://localhost:8000/api-docs/openapi.json -o ./schema.d.ts",
         "test:run": "jest",
-        "format": "biome check --write"
+        "format": "biome check --write",
+        "test:coverage": "jest --coverage"
     },
     "dependencies": {
         "@expo-google-fonts/geist": "^0.4.2",
@@ -108,7 +109,20 @@
             "!**/*.test.{ts,tsx}",
             "!**/*.d.ts"
         ],
-        "resolver": "<rootDir>/test/resolver.js"
+        "resolver": "<rootDir>/test/resolver.js",
+        "clearMocks": true,
+        "coverageReporters": [
+            "text-summary",
+            "html"
+        ],
+        "coverageThreshold": {
+            "global": {
+                "statements": 90,
+                "branches": 82,
+                "functions": 90,
+                "lines": 90
+            }
+        }
     },
     "private": true,
     "expo": {

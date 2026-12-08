@@ -24,6 +24,15 @@ export const getInfoAsync = jest.fn(async (path: string) =>
         : { exists: false, isDirectory: false, uri: path },
 )
 
+/** Text files a test puts on the device, e.g. a picked OPML export. */
+export const textFiles = new Map<string, string>()
+
+export const readAsStringAsync = jest.fn(async (path: string) => {
+    const content = textFiles.get(path)
+    if (content === undefined) throw new Error(`File ${path} does not exist`)
+    return content
+})
+
 export const makeDirectoryAsync = jest.fn(async () => {})
 
 export const deleteAsync = jest.fn(async (path: string) => {
@@ -69,5 +78,6 @@ export const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 export const resetFileSystem = () => {
     files.clear()
+    textFiles.clear()
     downloads.length = 0
 }

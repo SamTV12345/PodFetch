@@ -54,7 +54,7 @@ export default function PodcastDetailScreen() {
                                 accessibilityLabel={t('share')}
                                 onPress={() => {
                                     Share.share({
-                                        message: t('share-podcast', { name: podcast.name, url: 'tbd' }),
+                                        message: t('share-podcast', { podcast: podcast.name, url: podcast.rssfeed }),
                                     })
                                 }}
                             />
