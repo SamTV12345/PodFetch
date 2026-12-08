@@ -91,6 +91,33 @@ it('hands the episode over to the cast device and stops the phone', async () => 
     expect(useStore.getState().castSession?.session_id).toBe('s1')
 })
 
+it('tells the cast device the real format of the episode', async () => {
+    useStore.setState((state) => ({
+        podcastEpisodeRecord: state.podcastEpisodeRecord && {
+            ...state.podcastEpisodeRecord,
+            podcastEpisode: { ...state.podcastEpisodeRecord.podcastEpisode, local_url: '/podcasts/folge.m4a' },
+        },
+    }))
+    mockApi({
+        [DEVICES]: { json: [device('Lautsprecher', 5, 'mopidy_http')] },
+        [START]: {
+            json: {
+                session_id: 's1',
+                chromecast_uuid: 'uuid-Lautsprecher',
+                state: 'playing',
+                position_secs: 0,
+                volume: 1,
+            },
+        },
+    })
+    await renderWithProviders(<CastBottomSheet visible onClose={jest.fn()} />)
+
+    expect(await screen.findByText('online · cast-kind-mopidy')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByText('Lautsprecher'))
+
+    await waitFor(() => expect(requestsTo(START)[0]?.body).toMatchObject({ mime: 'audio/mp4' }))
+})
+
 it('does not offer devices whose agent has not been seen for a minute', async () => {
     mockApi({ [DEVICES]: { json: [device('Küche', 120), device('Bad', null)] } })
 

@@ -16,6 +16,20 @@ jest.mock('expo-network', () => jest.requireActual('./network'))
 
 jest.mock('expo-audio', () => ({}))
 
+// expo-crypto on Node's crypto, so PKCE values are real.
+jest.mock('expo-crypto', () => {
+    const { createHash, randomBytes } = jest.requireActual('node:crypto')
+    return {
+        CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+        CryptoEncoding: { BASE64: 'base64', HEX: 'hex' },
+        getRandomBytes: (count: number) => new Uint8Array(randomBytes(count)),
+        digestStringAsync: async (_algorithm: string, data: string, options?: { encoding?: 'base64' | 'hex' }) =>
+            createHash('sha256')
+                .update(data)
+                .digest(options?.encoding ?? 'hex'),
+    }
+})
+
 // Reanimated's official mock (no worklet runtime in Node).
 jest.mock('react-native-reanimated', () => jest.requireActual('react-native-reanimated/mock'))
 

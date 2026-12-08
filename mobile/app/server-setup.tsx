@@ -15,6 +15,7 @@ import { TextField } from '@/components/ui/TextField'
 import { SCREEN_PADDING } from '@/constants/theme'
 import type { components } from '@/schema'
 import { useStore } from '@/store/store'
+import { createCodeChallenge, randomUrlSafeString } from '@/utils/oidc'
 import { oidcAuthorizationEndpoint, oidcTokenEndpoint } from '@/utils/oidcEndpoints'
 
 type AuthStep = 'url' | 'auth-choice' | 'basic-auth' | 'oidc'
@@ -144,11 +145,19 @@ const ServerSetupScreen = () => {
                 ? oidcConfig.scope
                 : `${oidcConfig.scope} offline_access`
 
+            // PKCE and state, like the web: the app has no client secret.
+            const codeVerifier = randomUrlSafeString()
+            const state = randomUrlSafeString(16)
+            const codeChallenge = await createCodeChallenge(codeVerifier)
+
             const authUrl = new URL(oidcAuthorizationEndpoint(oidcConfig))
             authUrl.searchParams.set('client_id', oidcConfig.clientId)
             authUrl.searchParams.set('redirect_uri', redirectUri)
             authUrl.searchParams.set('response_type', 'code')
             authUrl.searchParams.set('scope', scope)
+            authUrl.searchParams.set('state', state)
+            authUrl.searchParams.set('code_challenge', codeChallenge)
+            authUrl.searchParams.set('code_challenge_method', 'S256')
             authUrl.searchParams.set('prompt', 'consent') // Ensure we get refresh token
 
             // Open browser for authentication
@@ -158,11 +167,19 @@ const ServerSetupScreen = () => {
                 // Parse the callback URL to extract the authorization code
                 const callbackUrl = new URL(result.url)
                 const code = callbackUrl.searchParams.get('code')
+                // A callback that doesn't carry our state belongs to another login: ignore its code.
+                const stateMatches = callbackUrl.searchParams.get('state') === state
 
-                if (code) {
+                if (code && stateMatches) {
                     // Exchange code for tokens
                     const tokenEndpoint = oidcTokenEndpoint(oidcConfig)
-                    const tokenResult = await exchangeOidcCode(tokenEndpoint, code, oidcConfig.clientId, redirectUri)
+                    const tokenResult = await exchangeOidcCode(
+                        tokenEndpoint,
+                        code,
+                        oidcConfig.clientId,
+                        redirectUri,
+                        codeVerifier,
+                    )
 
                     if (tokenResult) {
                         setServerUrl(normalizedUrl)

@@ -11,20 +11,7 @@ import { Badge, LoadingView } from '@/components/ui/Feedback'
 import { fonts, radius, SCREEN_PADDING } from '@/constants/theme'
 import { useTheme } from '@/hooks/useTheme'
 import { useStore } from '@/store/store'
-
-type CastKind = 'chromecast_personal' | 'chromecast_shared'
-
-const toCastKind = (kind: string): CastKind =>
-    kind === 'chromecast_shared' ? 'chromecast_shared' : 'chromecast_personal'
-
-const isOnline = (agentId?: string | null, lastSeenAt?: string | null): boolean => {
-    if (!agentId) return false
-    if (!lastSeenAt) return false
-    const seen = Date.parse(lastSeenAt)
-    if (Number.isNaN(seen)) return false
-    // Consider online if heartbeat within last 60 seconds
-    return Date.now() - seen < 60_000
-}
+import { deviceKindKey, isAgentOnline } from '@/utils/cast'
 
 const CastDevicesScreen = () => {
     const { t } = useTranslation()
@@ -127,8 +114,8 @@ const CastDevicesScreen = () => {
             ) : (
                 <ListCard>
                     {devices.map((device) => {
-                        const online = isOnline(device.agent_id, device.last_seen_at)
-                        const shared = toCastKind(device.kind) === 'chromecast_shared'
+                        const online = isAgentOnline(device.agent_id, device.last_seen_at)
+                        const shared = device.kind === 'chromecast_shared'
                         return (
                             <ListRow
                                 key={device.chromecast_uuid}
@@ -141,14 +128,7 @@ const CastDevicesScreen = () => {
                                         : t('offline', { defaultValue: 'Offline' })
                                 }
                                 trailing={
-                                    <Badge
-                                        tone={shared ? 'primary' : 'neutral'}
-                                        label={
-                                            shared
-                                                ? t('cast-kind-shared', { defaultValue: 'Shared' })
-                                                : t('cast-kind-personal', { defaultValue: 'Personal' })
-                                        }
-                                    />
+                                    <Badge tone={shared ? 'primary' : 'neutral'} label={t(deviceKindKey(device))} />
                                 }
                             />
                         )

@@ -95,9 +95,9 @@ const UsersScreen = () => {
             ) : (
                 <ListCard>
                     {users.map((user) => {
+                        // Like the web, any account can be deleted, admins too; only not your own,
+                        // which would lock you out of the app.
                         const isCurrentUser = user.username === basicAuthUsername
-                        const isReadOnly = user.role === 'admin' // ReadOnly users have 'uploader' role
-                        const canDelete = !isCurrentUser && !isReadOnly
 
                         return (
                             <View key={user.id} style={styles.row}>
@@ -122,12 +122,9 @@ const UsersScreen = () => {
                                     <AppText variant="caption" style={{ fontSize: 12 }}>
                                         {t('created-at', { defaultValue: 'Erstellt' })}:{' '}
                                         {new Date(user.createdAt).toLocaleDateString(i18n.language)}
-                                        {isReadOnly
-                                            ? ` · ${t('managed-by-config', { defaultValue: 'Wird durch Konfiguration verwaltet' })}`
-                                            : ''}
                                     </AppText>
                                 </View>
-                                {canDelete ? (
+                                {!isCurrentUser && (
                                     <IconButton
                                         icon="trash-outline"
                                         variant="ghost"
@@ -136,15 +133,6 @@ const UsersScreen = () => {
                                         accessibilityLabel={t('delete', { defaultValue: 'Löschen' })}
                                         onPress={() => handleDeleteUser(user.username, user.id)}
                                         loading={isDeleting === user.id}
-                                    />
-                                ) : (
-                                    <IconButton
-                                        icon="lock-closed-outline"
-                                        variant="ghost"
-                                        iconSize={18}
-                                        color={colors.subtleForeground}
-                                        accessibilityLabel={t('managed-by-config')}
-                                        disabled
                                     />
                                 )}
                             </View>

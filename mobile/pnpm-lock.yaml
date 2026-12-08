@@ -62,6 +62,9 @@ importers:
       expo-constants:
         specifier: ~57.0.25
         version: 57.0.25(expo@57.0.34)(react-native@0.86.3(@babel/core@7.29.16)(@react-native/jest-preset@0.86.3(@babel/core@7.29.16)(react@19.2.3))(@react-native/metro-config@0.86.3(@babel/core@7.29.16))(@types/react@19.2.18)(react@19.2.3))
+      expo-crypto:
+        specifier: ~57.0.4
+        version: 57.0.4(expo@57.0.34)
       expo-document-picker:
         specifier: ~57.0.3
         version: 57.0.3(expo@57.0.34)
@@ -2359,6 +2362,11 @@ packages:
     peerDependencies:
       expo: '*'
       react-native: '*'
+
+  expo-crypto@57.0.4:
+    resolution: {integrity: sha512-LqMMs/N6wvwZyw4deVmcl3AgXgqMwCVQ9WyWf2eaWyrk99TXSKk5da3QspiLOOjnn5Qv9f8C50cDNuoyLThpdw==}
+    peerDependencies:
+      expo: '*'
 
   expo-document-picker@57.0.3:
     resolution: {integrity: sha512-XlxdZ0zzv44JRD8O15DISgIO8FTaZ581oc4kQp6MJoR7vdahjcY+2qCuDt5k1J8/lc0YR+bXon/v81norciuxw==}
@@ -6994,6 +7002,10 @@ snapshots:
       react-native: 0.86.3(@babel/core@7.29.16)(@react-native/jest-preset@0.86.3(@babel/core@7.29.16)(react@19.2.3))(@react-native/metro-config@0.86.3(@babel/core@7.29.16))(@types/react@19.2.18)(react@19.2.3)
     transitivePeerDependencies:
       - supports-color
+
+  expo-crypto@57.0.4(expo@57.0.34):
+    dependencies:
+      expo: 57.0.34(f5d0b4e34539ff54648ccddaf39a3009)
 
   expo-document-picker@57.0.3(expo@57.0.34):
     dependencies:

@@ -11,6 +11,10 @@ const DYNAMIC_KEYS = [
     'greeting-morning-plain',
     'greeting-afternoon-plain',
     'greeting-evening-plain',
+    // utils/cast.ts deviceKindKey
+    'cast-kind-shared',
+    'cast-kind-personal',
+    'cast-kind-mopidy',
 ]
 
 const SOURCE_DIRS = ['app', 'components', 'hooks'].map((dir) => join(__dirname, '..', dir))

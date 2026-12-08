@@ -42,14 +42,25 @@ it('marks the own account and never offers to delete it', async () => {
     expect(screen.getAllByRole('button', { name: 'delete' })).toHaveLength(1)
 })
 
-it('does not offer to delete admins', async () => {
-    mockApi({ 'GET /api/v1/users': { json: [user('1', 'anna'), user('2', 'chef', 'admin')] } })
-
+it('lets admins delete other admins, like the web', async () => {
+    let users = [user('1', 'anna', 'admin'), user('2', 'chef', 'admin')]
+    mockApi({
+        'GET /api/v1/users': () => ({ json: users }),
+        'DELETE /api/v1/users/{username}': () => {
+            users = users.filter((u) => u.username !== 'chef')
+            return { json: {} }
+        },
+    })
     await renderWithProviders(<UsersScreen />)
 
     await screen.findByText('chef')
-    expect(within(rowOf('chef')).queryByRole('button', { name: 'delete' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'delete' })).toBeNull()
+    // Only the other admin can be deleted; the own account has no delete button.
+    expect(screen.getAllByRole('button', { name: 'delete' })).toHaveLength(1)
+    await fireEvent.press(within(rowOf('chef').parent as never).getByRole('button', { name: 'delete' }))
+    await answerAlert(alert, 'delete')
+
+    await waitFor(() => expect(screen.queryByText('chef')).toBeNull())
+    expect(requestsTo('DELETE /api/v1/users/{username}')[0].path).toBe('/api/v1/users/chef')
 })
 
 it('deletes another user after asking', async () => {

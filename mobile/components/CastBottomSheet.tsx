@@ -9,16 +9,10 @@ import { Sheet } from '@/components/ui/Sheet'
 import { useTheme } from '@/hooks/useTheme'
 import type { components } from '@/schema'
 import { useStore } from '@/store/store'
+import { deviceKindKey, guessMimeFromUrl, isAgentOnline } from '@/utils/cast'
 import { getAuthenticatedMediaUrl } from '@/utils/mediaUrl'
 
 type CastDevice = components['schemas']['CastDeviceResponse']
-
-const isOnline = (agentId?: string | null, lastSeenAt?: string | null): boolean => {
-    if (!agentId || !lastSeenAt) return false
-    const seen = Date.parse(lastSeenAt)
-    if (Number.isNaN(seen)) return false
-    return Date.now() - seen < 60_000
-}
 
 type Props = {
     visible: boolean
@@ -53,7 +47,7 @@ export const CastBottomSheet = ({ visible, onClose }: Props) => {
                         chromecast_uuid: device.chromecast_uuid,
                         episode_id: ep.episode_id,
                         url: playableUrl,
-                        mime: 'audio/mpeg',
+                        mime: guessMimeFromUrl(playableUrl),
                         title: ep.name,
                         artwork_url: ep.image_url || null,
                         duration_secs: ep.total_time || null,
@@ -119,12 +113,9 @@ export const CastBottomSheet = ({ visible, onClose }: Props) => {
                 <ScrollView contentContainerStyle={{ padding: 18 }}>
                     <ListCard>
                         {devices.map((device) => {
-                            const online = isOnline(device.agent_id, device.last_seen_at)
+                            const online = isAgentOnline(device.agent_id, device.last_seen_at)
                             const disabled = !online || startSessionMutation.isPending
-                            const kind =
-                                device.kind === 'chromecast_shared'
-                                    ? t('cast-kind-shared', { defaultValue: 'Shared' })
-                                    : t('cast-kind-personal', { defaultValue: 'Personal' })
+                            const kind = t(deviceKindKey(device))
                             return (
                                 <ListRow
                                     key={device.chromecast_uuid}

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
@@ -162,11 +163,15 @@ describe('single sign-on', () => {
         await screen.findByRole('button', { name: 'login-with-sso' })
     }
 
-    it('signs in through the browser and keeps the tokens', async () => {
-        jest.mocked(WebBrowser.openAuthSessionAsync).mockResolvedValue({
-            type: 'success',
-            url: 'podfetch://auth/callback?code=auth-code',
+    /** The identity provider sends the code back with the state it was given. */
+    const providerAnswers = (query: Record<string, string>) =>
+        jest.mocked(WebBrowser.openAuthSessionAsync).mockImplementation(async (authUrl) => {
+            const state = new URL(authUrl).searchParams.get('state') ?? ''
+            return { type: 'success', url: `podfetch://auth/callback?${new URLSearchParams({ state, ...query })}` }
         })
+
+    it('signs in through the browser with PKCE and keeps the tokens', async () => {
+        providerAnswers({ code: 'auth-code' })
         mockApi({ [TOKEN]: { json: { access_token: 'access', refresh_token: 'refresh', expires_in: 300 } } })
         await toSso()
 
@@ -182,9 +187,16 @@ describe('single sign-on', () => {
             response_type: 'code',
             // offline_access is added so the app gets a refresh token
             scope: 'openid profile offline_access',
+            code_challenge_method: 'S256',
         })
+        expect(params.get('state')).toMatch(/^[A-Za-z0-9_-]{22}$/)
         expect(redirect).toBe('podfetch://auth/callback')
-        expect(new URLSearchParams(requestsTo(TOKEN)[0].body as string).get('code')).toBe('auth-code')
+        const tokenRequest = new URLSearchParams(requestsTo(TOKEN)[0].body as string)
+        expect(tokenRequest.get('code')).toBe('auth-code')
+        // The verifier sent with the code matches the challenge sent to the provider.
+        const verifier = tokenRequest.get('code_verifier') ?? ''
+        expect(verifier).toMatch(/^[A-Za-z0-9_-]{43}$/)
+        expect(params.get('code_challenge')).toBe(createHash('sha256').update(verifier).digest('base64url'))
         expect(useStore.getState()).toMatchObject({
             serverUrl: 'https://pod.example',
             authType: 'oidc',
@@ -204,11 +216,21 @@ describe('single sign-on', () => {
         expect(useStore.getState().authType).toBe('none')
     })
 
-    it('reports a code the identity provider does not accept', async () => {
+    it('ignores a callback that belongs to another login', async () => {
         jest.mocked(WebBrowser.openAuthSessionAsync).mockResolvedValue({
-            type: 'success',
-            url: 'podfetch://auth/callback?code=stale',
-        })
+            type: WebBrowser.WebBrowserResultType.SUCCESS as never,
+            url: 'podfetch://auth/callback?code=foreign&state=not-ours',
+        } as never)
+        await toSso()
+
+        await fireEvent.press(screen.getByRole('button', { name: 'login-with-sso' }))
+
+        expect(await screen.findByText('oidc-failed')).toBeOnTheScreen()
+        expect(requestsTo(TOKEN)).toEqual([])
+    })
+
+    it('reports a code the identity provider does not accept', async () => {
+        providerAnswers({ code: 'stale' })
         mockApi({ [TOKEN]: { status: 400, json: { error: 'invalid_grant' } } })
         await toSso()
 
