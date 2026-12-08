@@ -90,6 +90,43 @@ pub async fn get_watchtime(
         .map_err(map_watchtime_error)
 }
 
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, utoipa::ToSchema)]
+pub struct EpisodePlayedRequest {
+    pub played: bool,
+}
+
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, utoipa::ToSchema)]
+pub struct EpisodePlayedResponse {
+    /// Whether the episode's state changed (false when it already was so).
+    pub changed: bool,
+}
+
+#[utoipa::path(
+put,
+path="/podcasts/episode/{id}/played",
+request_body = EpisodePlayedRequest,
+responses(
+(status = 200, description = "Marks the episode as played or unplayed for the current user, without counting listening time.", body = EpisodePlayedResponse),
+(status = 404, description = "No episode with this id.")),
+tag="watchtime"
+)]
+pub async fn set_episode_played(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Extension(requester): Extension<Principal>,
+    Json(request): Json<EpisodePlayedRequest>,
+) -> Result<Json<EpisodePlayedResponse>, CustomError> {
+    let username = requester.username.clone();
+    let changed = tokio::task::spawn_blocking(move || {
+        state
+            .watchtime_service
+            .set_episode_played(&id, &username, request.played)
+    })
+    .await
+    .map_err(|_| CustomError::from(CustomErrorInner::Unknown(Debug)))??;
+    Ok(Json(EpisodePlayedResponse { changed }))
+}
+
 fn map_watchtime_error(error: WatchtimeControllerError<CustomError>) -> CustomError {
     match error {
         WatchtimeControllerError::NotFound => CustomErrorInner::NotFound(Debug).into(),
@@ -102,6 +139,7 @@ pub fn get_watchtime_router() -> OpenApiRouter<AppState> {
         .routes(routes!(log_watchtime))
         .routes(routes!(get_last_watched))
         .routes(routes!(get_watchtime))
+        .routes(routes!(set_episode_played))
 }
 
 #[cfg(test)]
@@ -140,6 +178,18 @@ mod tests {
             .execute(&mut get_connection())
             .unwrap();
         crate::test_support::tests::episode_by_feed_id(episode_id)
+    }
+
+    fn admin_user_id() -> Uuid {
+        let username = crate::test_support::tests::ENVIRONMENT_SERVICE
+            .username
+            .clone()
+            .unwrap_or_else(|| "postgres".to_string());
+        crate::test_support::tests::app_state()
+            .user_auth_service
+            .find_by_username(&username)
+            .unwrap()
+            .id
     }
 
     fn assert_client_error_status(status: u16) {
@@ -557,6 +607,169 @@ mod tests {
         let server = handle_test_startup().await;
 
         let response = server.test_server.get("/api/v1/podcasts/episode/%").await;
+        assert_client_error_status(response.status_code().as_u16());
+    }
+
+    #[tokio::test]
+    async fn test_mark_single_episode_played_and_unplayed_again() {
+        let server = handle_test_startup().await;
+        let unique = Uuid::new_v4().to_string();
+        let podcast_slug = format!("watchtime-played-podcast-{unique}");
+        let episode_id = format!("watchtime-played-episode-{unique}");
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
+            .add_podcast_to_database(
+                &format!("Watchtime Played Podcast {unique}"),
+                &podcast_slug,
+                &format!("https://example.com/{podcast_slug}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                &podcast_slug,
+            )
+            .unwrap();
+        let other_episode_id = format!("watchtime-played-other-{unique}");
+        insert_episode(
+            &podcast.id,
+            &episode_id,
+            &format!("watchtime-played-guid-{unique}"),
+            "Played Episode",
+        );
+        insert_episode(
+            &podcast.id,
+            &other_episode_id,
+            &format!("watchtime-played-other-guid-{unique}"),
+            "Other Episode",
+        );
+        let watchtime = |server: &crate::test_support::tests::TestServerWrapper, id: String| {
+            server
+                .test_server
+                .get(&format!("/api/v1/podcasts/episode/{id}"))
+        };
+        let mark = |server: &crate::test_support::tests::TestServerWrapper, played: bool| {
+            server
+                .test_server
+                .put(&format!("/api/v1/podcasts/episode/{episode_id}/played"))
+                .json(&json!({ "played": played }))
+        };
+
+        let response = mark(&server, true).await;
+        assert_eq!(response.status_code(), 200);
+        assert_eq!(response.json::<serde_json::Value>()["changed"], json!(true));
+        let episode = watchtime(&server, episode_id.clone())
+            .await
+            .json::<EpisodeDto>();
+        assert_eq!(episode.position, Some(1800));
+        assert_eq!(episode.total, Some(1800));
+
+        // Marking again changes nothing.
+        let response = mark(&server, true).await;
+        assert_eq!(
+            response.json::<serde_json::Value>()["changed"],
+            json!(false)
+        );
+
+        let response = mark(&server, false).await;
+        assert_eq!(response.json::<serde_json::Value>()["changed"], json!(true));
+        let episode = watchtime(&server, episode_id.clone())
+            .await
+            .json::<EpisodeDto>();
+        assert_eq!(episode.position, Some(0));
+
+        // Only this episode was touched, and nothing counts as listening time.
+        assert_eq!(
+            watchtime(&server, other_episode_id).await.status_code(),
+            404
+        );
+        let events = crate::test_support::tests::app_state()
+            .listening_events
+            .get_by_user_and_range(admin_user_id(), None, None)
+            .unwrap();
+        assert!(events.is_empty());
+    }
+
+    #[tokio::test]
+    async fn test_unmark_an_episode_after_marking_the_whole_podcast_played() {
+        let server = handle_test_startup().await;
+        let unique = Uuid::new_v4().to_string();
+        let podcast_slug = format!("watchtime-bulk-podcast-{unique}");
+        let podcast = crate::test_support::tests::app_state()
+            .podcasts
+            .add_podcast_to_database(
+                &format!("Watchtime Bulk Podcast {unique}"),
+                &podcast_slug,
+                &format!("https://example.com/{podcast_slug}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                &podcast_slug,
+            )
+            .unwrap();
+        for i in 0..3 {
+            insert_episode(
+                &podcast.id,
+                &format!("watchtime-bulk-{unique}-{i}"),
+                &format!("watchtime-bulk-guid-{unique}-{i}"),
+                &format!("Bulk {i}"),
+            );
+        }
+        let unlistened = |server: &crate::test_support::tests::TestServerWrapper| {
+            server.test_server.get(&format!(
+                "/api/v1/podcasts/{}/episodes?only_unlistened=true",
+                podcast.id
+            ))
+        };
+        server
+            .test_server
+            .put(&format!("/api/v1/podcasts/{}/episodes/played", podcast.id))
+            .json(&json!({ "played": true }))
+            .await;
+        assert!(
+            unlistened(&server)
+                .await
+                .json::<serde_json::Value>()
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
+
+        let response = server
+            .test_server
+            .put(&format!(
+                "/api/v1/podcasts/episode/watchtime-bulk-{unique}-1/played"
+            ))
+            .json(&json!({ "played": false }))
+            .await;
+        assert_eq!(response.status_code(), 200);
+
+        let payload = unlistened(&server).await.json::<serde_json::Value>();
+        let still_unlistened = payload.as_array().unwrap();
+        assert_eq!(still_unlistened.len(), 1);
+        assert_eq!(
+            still_unlistened[0]["podcastEpisode"]["episode_id"],
+            json!(format!("watchtime-bulk-{unique}-1"))
+        );
+    }
+
+    #[tokio::test]
+    async fn test_mark_unknown_episode_played_returns_not_found() {
+        let server = handle_test_startup().await;
+
+        let response = server
+            .test_server
+            .put("/api/v1/podcasts/episode/never-seen-episode/played")
+            .json(&json!({ "played": true }))
+            .await;
+
+        assert_eq!(response.status_code(), 404);
+    }
+
+    #[tokio::test]
+    async fn test_mark_episode_played_requires_the_flag() {
+        let server = handle_test_startup().await;
+
+        let response = server
+            .test_server
+            .put("/api/v1/podcasts/episode/some-episode/played")
+            .json(&json!({}))
+            .await;
+
         assert_client_error_status(response.status_code().as_u16());
     }
 }

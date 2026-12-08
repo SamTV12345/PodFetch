@@ -1,17 +1,23 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { usePlaybackLogger } from '@/features/player/usePlaybackLogger'
 import { $api } from '@/lib/http'
 import { enqueueSnackbar } from '@/lib/toast'
-import { type EpisodeWithHistory, patchEpisode, updateEpisode, waitForDownload, withPlayedHistory } from '../api'
+import {
+    type EpisodeWithHistory,
+    patchEpisode,
+    updateEpisode,
+    waitForDownload,
+    withPlayedHistory,
+    withPosition,
+} from '../api'
 
-/** What can be done with an episode from a list: download it, mark it as played, favor it. */
-export const useEpisodeActions = ({ podcastEpisode: episode }: EpisodeWithHistory) => {
+/** What can be done with an episode from a list: download it, mark it as (un)played, favor it. */
+export const useEpisodeActions = ({ podcastEpisode: episode, podcastHistoryItem }: EpisodeWithHistory) => {
     const { t } = useTranslation()
     const queryClient = useQueryClient()
-    const logPlaybackTime = usePlaybackLogger()
     const download = $api.useMutation('put', '/api/v1/podcasts/{id}/episodes/download')
     const favor = $api.useMutation('put', '/api/v1/podcasts/{id}/episodes/favor')
+    const setPlayed = $api.useMutation('put', '/api/v1/podcasts/episode/{id}/played')
 
     return {
         /** Queues the download on the server and reports when the file is there. */
@@ -22,10 +28,25 @@ export const useEpisodeActions = ({ podcastEpisode: episode }: EpisodeWithHistor
                 enqueueSnackbar(t('episode-downloaded-to-server'), { variant: 'success' })
             }
         },
-        markAsPlayed: () => {
+        /**
+         * Marks the episode as played, or as unplayed again (#2439). Shown at
+         * once and undone if the server refuses; no listening time is counted.
+         */
+        setPlayed: async (played: boolean) => {
             const totalTime = episode.total_time || 0
-            logPlaybackTime(episode.episode_id, totalTime)
-            updateEpisode(queryClient, episode.episode_id, (cached) => withPlayedHistory(cached, totalTime))
+            updateEpisode(queryClient, episode.episode_id, (cached) =>
+                played ? withPlayedHistory(cached, totalTime) : withPosition(cached, 0),
+            )
+            try {
+                await setPlayed.mutateAsync({
+                    params: { path: { id: episode.episode_id } },
+                    body: { played },
+                })
+            } catch (error) {
+                updateEpisode(queryClient, episode.episode_id, (cached) => ({ ...cached, podcastHistoryItem }))
+                enqueueSnackbar(t('mark-played-failed'), { variant: 'error' })
+                throw error
+            }
         },
         toggleFavorite: async () => {
             const favored = !episode.favored

@@ -423,6 +423,8 @@
   "podcast-episode-details": "单集详情",
   "episode-numbering-explanation": "在每个单集标题前加上序号，让播放器保持正确顺序。默认适用于所有播客；单个播客也可以在自己的设置中开启。",
   "mark-as-played": "标记为已播放",
+  "mark-as-unplayed": "标记为未播放",
+  "mark-played-failed": "无法更改播放状态。",
   "add-to-favorites": "添加到收藏",
   "remove-from-favorites": "从收藏中移除",
   "refresh-podcast-episodes": "检查新单集",

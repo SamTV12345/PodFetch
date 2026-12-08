@@ -419,6 +419,8 @@
   "events-retry-queued": "Event erneut eingereiht",
   "events-next-attempt": "Nächster Versuch: {{time}}",
   "mark-as-played": "Als gehört markieren",
+  "mark-as-unplayed": "Als ungehört markieren",
+  "mark-played-failed": "Der Gehört-Status konnte nicht geändert werden.",
   "add-to-favorites": "Zu Favoriten hinzufügen",
   "remove-from-favorites": "Aus Favoriten entfernen",
   "refresh-podcast-episodes": "Nach neuen Episoden suchen",
