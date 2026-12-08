@@ -423,6 +423,8 @@
   "cast-ended-device_gone": "Chromecast zniknął z sieci.",
   "cast-ended-error": "Sesja przesyłania zakończyła się z powodu błędu.",
   "mark-as-played": "Oznacz jako odtworzone",
+  "mark-as-unplayed": "Oznacz jako nieodtworzone",
+  "mark-played-failed": "Nie udało się zmienić stanu odtworzenia.",
   "add-to-favorites": "Dodaj do ulubionych",
   "remove-from-favorites": "Usuń z ulubionych",
   "refresh-podcast-episodes": "Sprawdź nowe odcinki",

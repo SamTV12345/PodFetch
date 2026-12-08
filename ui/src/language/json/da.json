@@ -423,6 +423,8 @@
   "cast-ended-device_gone": "Chromecasten forsvandt fra netværket.",
   "cast-ended-error": "Cast-sessionen sluttede på grund af en fejl.",
   "mark-as-played": "Markér som afspillet",
+  "mark-as-unplayed": "Markér som ikke afspillet",
+  "mark-played-failed": "Afspilningsstatus kunne ikke ændres.",
   "add-to-favorites": "Føj til favoritter",
   "remove-from-favorites": "Fjern fra favoritter",
   "refresh-podcast-episodes": "Søg efter nye episoder",

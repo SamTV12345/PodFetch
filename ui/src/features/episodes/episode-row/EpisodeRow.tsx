@@ -41,7 +41,7 @@ export const EpisodeRow: FC<EpisodeRowProps> = ({
     showCover = false,
 }) => {
     const { t } = useTranslation()
-    const { downloadToServer, markAsPlayed, toggleFavorite } = useEpisodeActions(episode)
+    const { downloadToServer, setPlayed, toggleFavorite } = useEpisodeActions(episode)
     const { playList } = usePlayback()
     const controls = usePlayerControls()
     const { podcastEpisode, podcastHistoryItem } = episode
@@ -137,9 +137,13 @@ export const EpisodeRow: FC<EpisodeRowProps> = ({
                 )}
                 {transcriptionEnabled && podcastEpisode.status && <TranscriptButton episodeId={podcastEpisode.id} />}
                 <IconButton
-                    label={t('mark-as-played')}
-                    className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground active:scale-95"
-                    onClick={markAsPlayed}
+                    label={t(finished ? 'mark-as-unplayed' : 'mark-as-played')}
+                    aria-pressed={finished}
+                    className={cn(
+                        'grid h-9 w-9 place-items-center rounded-lg hover:bg-accent active:scale-95',
+                        finished ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
+                    )}
+                    onClick={() => setPlayed(!finished).catch(ignore)}
                 >
                     <Check size={18} aria-hidden="true" />
                 </IconButton>

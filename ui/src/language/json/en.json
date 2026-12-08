@@ -423,6 +423,8 @@
   "events-retry-queued": "Event queued again",
   "events-next-attempt": "Next attempt: {{time}}",
   "mark-as-played": "Mark as played",
+  "mark-as-unplayed": "Mark as unplayed",
+  "mark-played-failed": "Could not change the played state.",
   "add-to-favorites": "Add to favorites",
   "remove-from-favorites": "Remove from favorites",
   "refresh-podcast-episodes": "Check for new episodes",

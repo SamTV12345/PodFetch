@@ -423,6 +423,8 @@
   "cast-ended-device_gone": "Le Chromecast a disparu du réseau.",
   "cast-ended-error": "La session de diffusion s’est terminée à cause d’une erreur.",
   "mark-as-played": "Marquer comme écouté",
+  "mark-as-unplayed": "Marquer comme non écouté",
+  "mark-played-failed": "Impossible de modifier l'état d'écoute.",
   "add-to-favorites": "Ajouter aux favoris",
   "remove-from-favorites": "Retirer des favoris",
   "refresh-podcast-episodes": "Rechercher de nouveaux épisodes",

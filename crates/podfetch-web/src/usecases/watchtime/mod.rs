@@ -404,48 +404,88 @@ impl WatchtimeUseCase {
         let podcast = self.podcasts.get_podcast(podcast_id)?;
         let episodes = self.episodes.get_episodes_by_podcast_id(podcast_id)?;
         let now = Utc::now().naive_utc();
-        let repo = &self.actions;
         let listener = self.listener(username)?;
         let mut changed = 0;
 
-        for (index, episode) in episodes.into_iter().enumerate() {
+        for (index, episode) in episodes.iter().enumerate() {
             // Episode actions are unique per (user, device, podcast, episode
             // URL, timestamp); feeds that reuse an enclosure URL would collide
             // with one shared timestamp.
-            let now = now + chrono::Duration::microseconds(index as i64);
-            let total = episode.total_time.max(0);
-            let position = if played { total } else { 0 };
-            match self.get_watchlog_by_device_and_episode(
-                username,
-                &episode.guid,
-                DEFAULT_DEVICE,
-            )? {
-                Some(existing) => {
-                    if existing.position == Some(position) && existing.total == Some(total) {
-                        continue;
-                    }
-                    repo.update_progress(existing.id, position, total, now)
-                        .map_err(CustomError::from)?;
+            let at = now + chrono::Duration::microseconds(index as i64);
+            if self.set_played(&podcast, episode, &listener, username, played, at)? {
+                changed += 1;
+            }
+        }
+        Ok(changed)
+    }
+
+    /// Mark one episode (by its feed episode id, like the other watchtime
+    /// endpoints) as played or unplayed for the user (#2439). Returns whether
+    /// its state changed. Like marking a whole podcast, this records no
+    /// listening time.
+    pub fn set_episode_played(
+        &self,
+        podcast_episode_id: &str,
+        username: &str,
+        played: bool,
+    ) -> Result<bool, CustomError> {
+        let episode = self
+            .episodes
+            .get_podcast_episode_by_id(podcast_episode_id)?
+            .ok_or_else(|| CustomError::from(CustomErrorInner::NotFound(Warning)))?;
+        let podcast = self
+            .podcasts
+            .get_podcast(Self::parse_id(&episode.podcast_id)?)?;
+        let listener = self.listener(username)?;
+        self.set_played(
+            &podcast,
+            &episode,
+            &listener,
+            username,
+            played,
+            Utc::now().naive_utc(),
+        )
+    }
+
+    fn set_played(
+        &self,
+        podcast: &Podcast,
+        episode: &PodcastEpisode,
+        listener: &Listener,
+        username: &str,
+        played: bool,
+        at: NaiveDateTime,
+    ) -> Result<bool, CustomError> {
+        let total = episode.total_time.max(0);
+        let position = if played { total } else { 0 };
+        match self.get_watchlog_by_device_and_episode(username, &episode.guid, DEFAULT_DEVICE)? {
+            Some(existing) => {
+                if existing.position == Some(position) && existing.total == Some(total) {
+                    return Ok(false);
                 }
-                None => {
-                    if !played {
-                        // Never started on this device: nothing to reset
-                        // unless another device has progress.
-                        if self
-                            .actions
-                            .find_latest_by_guid(&listener, &episode.guid)
-                            .map_err(CustomError::from)?
-                            .is_none()
-                        {
-                            continue;
-                        }
-                    }
-                    repo.create(NewEpisode {
+                self.actions
+                    .update_progress(existing.id, position, total, at)
+                    .map_err(CustomError::from)?;
+            }
+            None => {
+                // Never started on this device: nothing to reset unless
+                // another device has progress.
+                if !played
+                    && self
+                        .actions
+                        .find_latest_by_guid(listener, &episode.guid)
+                        .map_err(CustomError::from)?
+                        .is_none()
+                {
+                    return Ok(false);
+                }
+                self.actions
+                    .create(NewEpisode {
                         listener: listener.clone(),
                         device: DEFAULT_DEVICE.to_string(),
                         podcast: podcast.rssfeed.clone(),
                         episode: episode.url.clone(),
-                        timestamp: now,
+                        timestamp: at,
                         guid: Some(episode.guid.clone()),
                         action: "play".to_string(),
                         started: Some(position),
@@ -453,11 +493,9 @@ impl WatchtimeUseCase {
                         total: Some(total),
                     })
                     .map_err(CustomError::from)?;
-                }
             }
-            changed += 1;
         }
-        Ok(changed)
+        Ok(true)
     }
 
     pub fn get_watchlog_by_device_and_episode(
