@@ -68,7 +68,7 @@ const InvitesScreen = () => {
                 role: newInviteRole,
                 explicitConsent: false,
             },
-        } as any)
+        })
     }
 
     const deleteInviteMutation = $api.useMutation('delete', '/api/v1/invites/{invite_id}', {

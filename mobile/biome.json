@@ -23,7 +23,13 @@
         "indentStyle": "space",
         "indentWidth": 4,
         "lineWidth": 120,
-        "includes": ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs", "**/*.mts"]
+        "includes": [
+            "**/*.ts",
+            "**/*.tsx",
+            "**/*.js",
+            "**/*.mjs",
+            "**/*.mts"
+        ]
     },
     "assist": {
         "enabled": true,
@@ -41,7 +47,15 @@
         "rules": {
             "preset": "recommended",
             "correctness": {
-                "useExhaustiveDependencies": "warn"
+                "useExhaustiveDependencies": "warn",
+                "noReactNativeRawText": {
+                    "level": "error",
+                    "options": {
+                        "skip": [
+                            "AppText"
+                        ]
+                    }
+                }
             },
             "suspicious": {
                 "noArrayIndexKey": "warn"
@@ -59,11 +73,18 @@
     },
     "overrides": [
         {
-            "includes": ["**/*.test.ts", "**/*.test.tsx", "test/**"],
+            "includes": [
+                "**/*.test.ts",
+                "**/*.test.tsx",
+                "test/**"
+            ],
             "linter": {
                 "rules": {
                     "style": {
                         "noNonNullAssertion": "off"
+                    },
+                    "correctness": {
+                        "noReactNativeRawText": "off"
                     }
                 }
             }

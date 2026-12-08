@@ -99,7 +99,7 @@ export const useStore = create<ZustandStore>()(
                 const audioPlayer = get().audioPlayer
                 if (
                     podcastEpisodeRecord &&
-                    podcastEpisodeRecord.podcastEpisode.local_url == e.podcastEpisode.local_url &&
+                    podcastEpisodeRecord.podcastEpisode.local_url === e.podcastEpisode.local_url &&
                     audioPlayer
                 ) {
                     // Use position from episode object (in seconds) for seeking

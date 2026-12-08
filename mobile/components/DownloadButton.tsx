@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons'
-import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Alert, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
 import { AppText } from '@/components/ui/AppText'

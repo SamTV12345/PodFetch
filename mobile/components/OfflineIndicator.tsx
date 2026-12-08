@@ -1,4 +1,4 @@
-import React from 'react'
+
 import { useTranslation } from 'react-i18next'
 import { Notice } from '@/components/ui/Feedback'
 import { useNetworkStatus } from '@/hooks/useNetworkStatus'

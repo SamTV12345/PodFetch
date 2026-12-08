@@ -321,7 +321,7 @@ const HomeScreen = () => {
                                 : inProgress.map((d) => (
                                       <PodcastEpisodeCard
                                           podcastEpisode={d}
-                                          key={'lastWatched' + d.podcastEpisode.episode_id}
+                                          key={`lastWatched${d.podcastEpisode.episode_id}`}
                                       />
                                   ))}
                         </Shelf>
@@ -338,7 +338,7 @@ const HomeScreen = () => {
                                   .map((d) => (
                                       <TimelineEpisodeCard
                                           episode={d}
-                                          key={'timeline' + d.podcast_episode.episode_id}
+                                          key={`timeline${d.podcast_episode.episode_id}`}
                                       />
                                   ))}
                     </Shelf>

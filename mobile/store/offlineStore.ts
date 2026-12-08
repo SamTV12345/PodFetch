@@ -1,5 +1,4 @@
 import * as SQLite from 'expo-sqlite'
-import { components } from '@/schema'
 
 /**
  * OfflineStore - Verwaltet lokale Persistenz für Offline-Funktionalität

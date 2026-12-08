@@ -10,7 +10,7 @@ const resources = {
 }
 
 i18n.use(initReactI18next).init({
-    lng: getLocales()[0].languageCode!,
+    lng: getLocales()[0]?.languageCode ?? 'en',
     resources,
     fallbackLng: 'en',
 })

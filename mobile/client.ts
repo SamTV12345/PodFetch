@@ -60,7 +60,7 @@ export const validatePodFetchServer = async (url: string): Promise<ServerConfigR
     try {
         let normalizedUrl = url.trim()
         if (!normalizedUrl.startsWith('http://') && !normalizedUrl.startsWith('https://')) {
-            normalizedUrl = 'http://' + normalizedUrl
+            normalizedUrl = `http://${normalizedUrl}`
         }
         normalizedUrl = normalizedUrl.replace(/\/$/, '')
 
@@ -85,7 +85,7 @@ export const validateBasicAuth = async (url: string, username: string, password:
     try {
         let normalizedUrl = url.trim().replace(/\/$/, '')
         if (!normalizedUrl.startsWith('http://') && !normalizedUrl.startsWith('https://')) {
-            normalizedUrl = 'http://' + normalizedUrl
+            normalizedUrl = `http://${normalizedUrl}`
         }
 
         const client = createAuthenticatedClient(normalizedUrl, username, password)

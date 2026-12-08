@@ -141,6 +141,7 @@ class DownloadManagerClass {
 
             if (result?.uri) {
                 const fileInfo = await FileSystem.getInfoAsync(result.uri)
+                const fileSize = fileInfo.exists ? fileInfo.size : 0
 
                 await offlineDB.saveDownloadedEpisode({
                     episodeId: episode.episode_id,
@@ -151,7 +152,7 @@ class DownloadManagerClass {
                     imageUrl: episode.image_url,
                     totalTime: episode.total_time,
                     downloadedAt: new Date().toISOString(),
-                    fileSize: (fileInfo as any).size || 0,
+                    fileSize: fileSize,
                     podcastName: podcast.name,
                     podcastImageUrl: podcast.image_url,
                 })
@@ -159,8 +160,8 @@ class DownloadManagerClass {
                 this.updateProgress(episodeId, {
                     episodeId,
                     progress: 1,
-                    totalBytes: (fileInfo as any).size || 0,
-                    downloadedBytes: (fileInfo as any).size || 0,
+                    totalBytes: fileSize,
+                    downloadedBytes: fileSize,
                     status: 'completed',
                 })
 
@@ -289,10 +290,12 @@ class DownloadManagerClass {
      * Registriert einen Callback für Download-Progress-Updates
      */
     subscribeToProgress(episodeId: string, callback: DownloadProgressCallback): () => void {
-        if (!this.progressCallbacks.has(episodeId)) {
-            this.progressCallbacks.set(episodeId, new Set())
+        let callbacks = this.progressCallbacks.get(episodeId)
+        if (!callbacks) {
+            callbacks = new Set()
+            this.progressCallbacks.set(episodeId, callbacks)
         }
-        this.progressCallbacks.get(episodeId)!.add(callback)
+        callbacks.add(callback)
 
         // Sende aktuellen Status sofort
         const currentStatus = this.downloadStatuses.get(episodeId)
@@ -325,7 +328,7 @@ class DownloadManagerClass {
 
         const callbacks = this.progressCallbacks.get(episodeId)
         if (callbacks) {
-            callbacks.forEach((cb) => cb(progress))
+            for (const cb of callbacks) cb(progress)
         }
     }
 

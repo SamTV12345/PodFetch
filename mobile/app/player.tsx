@@ -1,6 +1,6 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
 import Slider from '@react-native-community/slider'
-import { useAudioPlayerStatus } from 'expo-audio'
+import { type AudioPlayer, type AudioStatus, useAudioPlayerStatus } from 'expo-audio'
 import { router } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -79,13 +79,23 @@ const SkipButton = ({
     )
 }
 
+/**
+ * expo-audio's status hook needs a player, and hooks can't be called conditionally:
+ * this wrapper is only mounted while there is one.
+ */
+const WithLocalStatus = ({ player }: { player: AudioPlayer }) => <PlayerView status={useAudioPlayerStatus(player)} />
+
 export default function PlayerScreen() {
+    const audioPlayer = useStore((state) => state.audioPlayer)
+    return audioPlayer ? <WithLocalStatus player={audioPlayer} /> : <PlayerView status={null} />
+}
+
+/** The full player; `status` is the local player's, null while casting or before it is loaded. */
+const PlayerView = ({ status }: { status: AudioStatus | null }) => {
     const { t } = useTranslation()
     const { colors } = useTheme()
     const { width: screenWidth, height: screenHeight } = useWindowDimensions()
     const audioPlayer = useStore((state) => state.audioPlayer)
-
-    const status = audioPlayer ? useAudioPlayerStatus(audioPlayer) : null
     const {
         episodeRecord: selectedPodcastEpisode,
         isCasting,

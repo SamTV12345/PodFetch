@@ -46,7 +46,7 @@ const ServerSetupScreen = () => {
     const normalizeUrl = (inputUrl: string): string => {
         let normalized = inputUrl.trim()
         if (!normalized.startsWith('http://') && !normalized.startsWith('https://')) {
-            normalized = 'http://' + normalized
+            normalized = `http://${normalized}`
         }
         return normalized.replace(/\/$/, '')
     }
@@ -84,7 +84,7 @@ const ServerSetupScreen = () => {
             } else {
                 setError(t('server-not-found'))
             }
-        } catch (err) {
+        } catch {
             setError(t('connection-failed'))
         } finally {
             setIsValidating(false)
@@ -121,7 +121,7 @@ const ServerSetupScreen = () => {
             } else {
                 setError(t('auth-failed'))
             }
-        } catch (err) {
+        } catch {
             setError(t('auth-failed'))
         } finally {
             setIsValidating(false)
@@ -182,7 +182,7 @@ const ServerSetupScreen = () => {
             }
 
             setError(t('oidc-failed'))
-        } catch (err) {
+        } catch {
             console.error('OIDC login error:', err)
             setError(t('oidc-failed'))
         } finally {

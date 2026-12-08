@@ -77,7 +77,7 @@ export default function EpisodeDetailScreen() {
 
     // Watchtime vom Server (falls vorhanden) in lokale Daten mergen
     useEffect(() => {
-        if (onlineWatchData && onlineWatchData.position) {
+        if (onlineWatchData?.position) {
             // Server-Position in Millisekunden umrechnen (position ist in Sekunden)
             const serverProgress = onlineWatchData.position * 1000
             if (serverProgress > watchProgress) {

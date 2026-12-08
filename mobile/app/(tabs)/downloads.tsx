@@ -1,5 +1,4 @@
 import { useRouter } from 'expo-router'
-import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, FlatList, Image, Pressable, StyleSheet, View } from 'react-native'
 import { OfflineIndicator } from '@/components/OfflineIndicator'

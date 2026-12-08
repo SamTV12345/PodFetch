@@ -70,15 +70,11 @@
   "devDependencies": {
     "@babel/core": "^7.29.16",
     "@biomejs/biome": "2.6.9",
-    "@testing-library/dom": "^10.4.2",
-    "@testing-library/react": "^16.3.3",
     "@types/react": "~19.2.18",
     "babel-preset-expo": "^57.0.17",
-    "jsdom": "^31.0.1",
     "openapi-typescript": "^7.13.0",
     "sharp": "^0.35.6",
-    "typescript": "^6.0.3",
-    "vitest": "^5.1.2"
+    "typescript": "^6.0.3"
   },
   "private": true,
   "expo": {

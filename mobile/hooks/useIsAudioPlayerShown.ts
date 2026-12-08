@@ -9,6 +9,6 @@ export function useIsAudioPlayerShown() {
 
         if (segments[0] === 'player') return false
 
-        return segments[0] != '(tabs)'
+        return segments[0] !== '(tabs)'
     }, [segments])
 }

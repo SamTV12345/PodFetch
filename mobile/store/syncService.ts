@@ -36,9 +36,9 @@ class SyncServiceClass {
 
         if (state.authType === 'basic' && state.basicAuthUsername && state.basicAuthPassword) {
             const credentials = btoa(`${state.basicAuthUsername}:${state.basicAuthPassword}`)
-            headers['Authorization'] = `Basic ${credentials}`
+            headers.Authorization = `Basic ${credentials}`
         } else if (state.authType === 'oidc' && state.oidcAccessToken) {
-            headers['Authorization'] = `Bearer ${state.oidcAccessToken}`
+            headers.Authorization = `Bearer ${state.oidcAccessToken}`
         }
 
         return createFetchClient<paths>({
@@ -183,7 +183,7 @@ class SyncServiceClass {
             if (!error && serverData) {
                 const localProgress = await offlineDB.getWatchProgress(episodeId)
 
-                if (localProgress && localProgress.needsSync) {
+                if (localProgress?.needsSync) {
                     return localProgress
                 }
 
@@ -235,7 +235,7 @@ class SyncServiceClass {
             // Notify listeners on state change
             if (this.lastOnlineState !== online) {
                 this.lastOnlineState = online
-                this.listeners.forEach((listener) => listener(online))
+                for (const listener of this.listeners) listener(online)
 
                 // Sync when coming back online
                 if (online) {
