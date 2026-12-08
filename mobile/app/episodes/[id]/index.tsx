@@ -64,7 +64,8 @@ export default function EpisodeDetailScreen() {
 
                 const progress = await offlineDB.getWatchProgress(id)
                 if (progress) {
-                    setWatchProgress(progress.watchedTime)
+                    // The server answer may have arrived first; keep the furthest position.
+                    setWatchProgress((current) => Math.max(current, progress.watchedTime))
                 }
             } catch (error) {
                 console.error('Error loading offline data:', error)
@@ -80,9 +81,7 @@ export default function EpisodeDetailScreen() {
         if (onlineWatchData?.position) {
             // Server-Position in Millisekunden umrechnen (position ist in Sekunden)
             const serverProgress = onlineWatchData.position * 1000
-            if (serverProgress > watchProgress) {
-                setWatchProgress(serverProgress)
-            }
+            setWatchProgress((current) => Math.max(current, serverProgress))
         }
     }, [onlineWatchData])
 
@@ -122,12 +121,11 @@ export default function EpisodeDetailScreen() {
             status: true,
         }
 
-        // Erstelle History-Objekt mit gespeicherter Position
+        // Resume where the listener got furthest: offline listening may be ahead of the server.
         const historyItem: components['schemas']['EpisodeDto'] | undefined = onlineWatchData
             ? {
                   ...onlineWatchData,
-                  // Position von Server oder lokalem Progress (in Sekunden)
-                  position: onlineWatchData.position ?? Math.floor(watchProgress / 1000),
+                  position: Math.floor(watchProgress / 1000),
               }
             : watchProgress > 0
               ? {

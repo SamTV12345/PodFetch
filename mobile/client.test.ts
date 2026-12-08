@@ -5,6 +5,7 @@ import {
     exchangeOidcCode,
     fetchUserProfile,
     generateNewApiKey,
+    isAuthError,
     refreshOidcToken,
     updateUserProfile,
     validateBasicAuth,
@@ -77,6 +78,26 @@ describe('$api', () => {
         await runQuery('/api/v1/podcasts')
 
         expect(requests[0].headers.get('Authorization')).toBeNull()
+    })
+
+    it.each([401, 403])('turns a %p into an AuthError the screens can recognise', async (status) => {
+        mockApi({ 'GET /api/v1/podcasts': { status } })
+        useStore.setState({ serverUrl: 'https://pod.example' })
+
+        const error = await runQuery('/api/v1/podcasts').catch((e: unknown) => e)
+
+        expect(isAuthError(error)).toBe(true)
+        expect(error).toMatchObject({ status })
+    })
+
+    it('leaves other server errors to the caller', async () => {
+        mockApi({ 'GET /api/v1/podcasts': { status: 500, json: { error: 'boom' } } })
+        useStore.setState({ serverUrl: 'https://pod.example' })
+
+        const error = await runQuery('/api/v1/podcasts').catch((e: unknown) => e)
+
+        expect(isAuthError(error)).toBe(false)
+        expect(error).toEqual({ error: 'boom' })
     })
 })
 

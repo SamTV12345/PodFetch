@@ -118,6 +118,7 @@
   "minutes-remaining-short": "{{minutes}} min left",
   "podcast-delete-title": "Delete podcast",
   "podcast-delete-message": "Do you really want to delete \"{{name}}\"?",
+  "podcast-delete-failed": "Could not delete the podcast.",
   "episode-not-available": "Episode not available",
   "episode-not-found": "Episode not found",
   "episode-not-available-offline-message": "This episode was not downloaded and is not available in offline mode.",

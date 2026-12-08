@@ -92,6 +92,10 @@ export default function ManagePodcastsScreen() {
                         .then(() => {
                             podcasts.refetch()
                         })
+                        .catch((error) => {
+                            console.error('Failed to delete podcast:', error)
+                            Alert.alert(t('error'), t('podcast-delete-failed'))
+                        })
                 },
             },
         ])

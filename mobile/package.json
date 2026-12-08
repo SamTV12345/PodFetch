@@ -107,7 +107,8 @@
             "client.ts",
             "!**/*.test.{ts,tsx}",
             "!**/*.d.ts"
-        ]
+        ],
+        "resolver": "<rootDir>/test/resolver.js"
     },
     "private": true,
     "expo": {

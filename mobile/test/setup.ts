@@ -16,6 +16,20 @@ jest.mock('expo-network', () => jest.requireActual('./network'))
 
 jest.mock('expo-audio', () => ({}))
 
+// Reanimated's official mock (no worklet runtime in Node).
+jest.mock('react-native-reanimated', () => jest.requireActual('react-native-reanimated/mock'))
+
+// Native views of the skeleton shimmer: plain views are enough to test layout and content.
+jest.mock('expo-linear-gradient', () => ({ LinearGradient: jest.requireActual('react-native').View }))
+jest.mock('@react-native-masked-view/masked-view', () => jest.requireActual('react-native').View)
+
+// Screens render without a navigator or native safe-area insets.
+jest.mock('expo-router', () => jest.requireActual('./router'))
+jest.mock(
+    'react-native-safe-area-context',
+    () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+)
+
 // Every component translates; return the key so tests stay language independent.
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({
@@ -33,6 +47,7 @@ beforeEach(() => {
     jest.requireActual('./api').resetApi()
     jest.requireMock('expo-file-system/legacy').resetFileSystem()
     jest.requireMock('expo-network').setOnline(true)
+    jest.requireMock('expo-router').resetRouter?.()
     const sqlite = jest.requireMock('expo-sqlite')
     sqlite.clearDatabase('podfetch_offline.db')
 })

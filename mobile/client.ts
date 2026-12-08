@@ -11,6 +11,16 @@ const getBaseUrl = () => {
     return serverUrl ? serverUrl.replace(/\/$/, '') : ''
 }
 
+/** A request the server refused because the login is missing, wrong or expired. */
+export class AuthError extends Error {
+    constructor(readonly status: number) {
+        super(`Server answered ${status}`)
+        this.name = 'AuthError'
+    }
+}
+
+export const isAuthError = (error: unknown): error is AuthError => error instanceof AuthError
+
 const fetchClient = createFetchClient<paths>()
 
 const authMiddleware: Middleware = {
@@ -25,6 +35,14 @@ const authMiddleware: Middleware = {
         }
 
         return request
+    },
+    // openapi-fetch hands the response body to the caller as `error`, which often is empty
+    // for 401/403; throw instead so screens can tell a rejected login from other failures.
+    async onResponse({ response }) {
+        if (response.status === 401 || response.status === 403) {
+            throw new AuthError(response.status)
+        }
+        return response
     },
 }
 

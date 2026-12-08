@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router'
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
-import { $api, validatePodFetchServer } from '@/client'
+import { $api, isAuthError, validatePodFetchServer } from '@/client'
 import { PODCAST_CARD_WIDTH, PodcastCard } from '@/components/PodcastCard'
 import { CONTINUE_CARD_WIDTH, PodcastEpisodeCard } from '@/components/PodcastEpisodeCard'
 import { TimelineEpisodeCard } from '@/components/TimelineEpisodeCard'
@@ -159,9 +159,10 @@ const HomeScreen = () => {
     // Check for API errors (e.g., 401 Unauthorized)
     useEffect(() => {
         if (isError && error) {
-            // Check if it's an auth error
+            // The query error is the response body (often empty), so String(error) never
+            // showed 401/403; the client throws an AuthError for those.
             const errorMessage = String(error)
-            if (errorMessage.includes('401') || errorMessage.includes('Unauthorized') || errorMessage.includes('403')) {
+            if (isAuthError(error)) {
                 setConnectionError('auth-required')
             } else if (errorMessage.includes('Network') || errorMessage.includes('fetch')) {
                 setConnectionError('connection-failed')
