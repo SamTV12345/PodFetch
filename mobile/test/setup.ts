@@ -1,19 +1,16 @@
-import { cleanup } from '@testing-library/react'
-import { createElement } from 'react'
-import { afterEach, vi } from 'vitest'
+// Runs before every test file (jest-expo renders through the native
+// React Native preset, so components are tested as they render on a device).
 
-afterEach(() => {
-    cleanup()
-})
-
-// Icons: a plain element carrying the icon name, so tests can find it.
-vi.mock('@expo/vector-icons', () => {
-    const icon = ({ name }: { name: string }) => createElement('span', { 'data-icon': name })
+// Icons: a Text carrying the icon name in its testID, so tests can find it.
+jest.mock('@expo/vector-icons', () => {
+    const { createElement } = require('react')
+    const { Text } = require('react-native')
+    const icon = ({ name }: { name: string }) => createElement(Text, { testID: `icon-${name}` })
     return { Ionicons: icon, MaterialCommunityIcons: icon }
 })
 
 // SQLite backs the persisted store: an in-memory key/value table is enough.
-vi.mock('expo-sqlite', () => {
+jest.mock('expo-sqlite', () => {
     const rows = new Map<string, string>()
     return {
         openDatabaseSync: () => ({
@@ -27,10 +24,10 @@ vi.mock('expo-sqlite', () => {
     }
 })
 
-vi.mock('expo-audio', () => ({}))
+jest.mock('expo-audio', () => ({}))
 
 // Every component translates; return the key so tests stay language independent.
-vi.mock('react-i18next', () => ({
+jest.mock('react-i18next', () => ({
     useTranslation: () => ({
         t: (key: string, options?: Record<string, unknown>) =>
             options && 'count' in options ? `${key}:${options.count}` : key,
@@ -38,16 +35,3 @@ vi.mock('react-i18next', () => ({
     }),
     initReactI18next: { type: '3rdParty', init: () => {} },
 }))
-
-// jsdom has no matchMedia; react-native-web's useColorScheme asks for it.
-Object.defineProperty(window, 'matchMedia', {
-    writable: true,
-    value: (query: string) => ({
-        matches: false,
-        media: query,
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        addListener: () => {},
-        removeListener: () => {},
-    }),
-})

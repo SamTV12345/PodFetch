@@ -1,5 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react-native'
 import { SegmentedControl } from './SegmentedControl'
 
 const segments = [
@@ -9,27 +8,29 @@ const segments = [
 ] as const
 
 describe('SegmentedControl', () => {
-    it('marks the current value as selected', () => {
-        render(<SegmentedControl segments={segments} value="light" onChange={() => {}} />)
+    it('marks the current value as selected', async () => {
+        await render(<SegmentedControl segments={segments} value="light" onChange={() => {}} />)
 
-        expect(screen.getByRole('tab', { name: 'Light' }).getAttribute('aria-selected')).toBe('true')
-        expect(screen.getByRole('tab', { name: 'System' }).getAttribute('aria-selected')).toBe('false')
+        expect(screen.getByRole('tab', { name: 'Light' })).toBeSelected()
+        expect(screen.getByRole('tab', { name: 'System' })).not.toBeSelected()
     })
 
-    it('reports the chosen value', () => {
-        const onChange = vi.fn()
-        render(<SegmentedControl segments={segments} value="light" onChange={onChange} />)
+    it('reports the chosen value', async () => {
+        const onChange = jest.fn()
+        await render(<SegmentedControl segments={segments} value="light" onChange={onChange} />)
 
-        fireEvent.click(screen.getByRole('tab', { name: 'System' }))
+        await fireEvent.press(screen.getByRole('tab', { name: 'System' }))
 
         expect(onChange).toHaveBeenCalledWith('system')
     })
 
-    it('does not report disabled segments', () => {
-        const onChange = vi.fn()
-        render(<SegmentedControl segments={segments} value="light" onChange={onChange} />)
+    it('does not report disabled segments', async () => {
+        const onChange = jest.fn()
+        await render(<SegmentedControl segments={segments} value="light" onChange={onChange} />)
 
-        fireEvent.click(screen.getByRole('tab', { name: 'Dark' }))
+        const dark = screen.getByRole('tab', { name: 'Dark' })
+        expect(dark).toBeDisabled()
+        await fireEvent.press(dark)
 
         expect(onChange).not.toHaveBeenCalled()
     })

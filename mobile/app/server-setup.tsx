@@ -182,7 +182,7 @@ const ServerSetupScreen = () => {
             }
 
             setError(t('oidc-failed'))
-        } catch {
+        } catch (err) {
             console.error('OIDC login error:', err)
             setError(t('oidc-failed'))
         } finally {

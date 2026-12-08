@@ -1,4 +1,3 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { components } from '@/schema'
 import { useStore } from './store'
 
@@ -18,7 +17,7 @@ describe('store', () => {
 
     describe('playEpisode', () => {
         it('pauses the old player and starts the episode from its history', () => {
-            const oldPlayer = { pause: vi.fn() }
+            const oldPlayer = { pause: jest.fn() }
             useStore.setState({ audioPlayer: oldPlayer as never, isPlaying: true })
             const history = { position: 120, total: 600 } as components['schemas']['EpisodeDto']
 
@@ -47,7 +46,7 @@ describe('store', () => {
             ({ podcastEpisode: episode(id), podcast, episode: { position } }) as unknown as Record
 
         it('seeks instead of reloading when the same episode is already loaded', () => {
-            const player = { seekTo: vi.fn() }
+            const player = { seekTo: jest.fn() }
             const current = recordFor('a', 0)
             useStore.setState({ podcastEpisodeRecord: current, audioPlayer: player as never })
 
@@ -58,7 +57,7 @@ describe('store', () => {
         })
 
         it('switches to another episode', () => {
-            const player = { seekTo: vi.fn() }
+            const player = { seekTo: jest.fn() }
             useStore.setState({ podcastEpisodeRecord: recordFor('a', 0), audioPlayer: player as never })
             const next = recordFor('b', 0)
 

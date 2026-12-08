@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest'
 import { appendApiKeyToUrl, getAuthenticatedMediaUrl } from './mediaUrl'
 
 describe('appendApiKeyToUrl', () => {

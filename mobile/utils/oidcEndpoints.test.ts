@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest'
 import type { components } from '@/schema'
 import { oidcAuthorizationEndpoint, oidcTokenEndpoint } from './oidcEndpoints'
 

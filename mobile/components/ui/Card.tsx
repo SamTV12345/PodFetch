@@ -56,7 +56,7 @@ export const ListCard = ({ children, style }: { children: ReactNode; style?: Sty
         <View style={[styles.card, { overflow: 'hidden' }, style]}>
             {items.map((child, index) => (
                 <Fragment key={child.key ?? index}>
-                    {index > 0 && <View style={styles.divider} />}
+                    {index > 0 && <View testID="list-divider" style={styles.divider} />}
                     {child}
                 </Fragment>
             ))}

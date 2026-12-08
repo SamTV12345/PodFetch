@@ -1,11 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react-native'
+import { Text } from 'react-native'
 import { ListCard, ListRow } from './Card'
 
 describe('ListCard', () => {
-    it('separates its rows and skips the ones that are not rendered', () => {
+    it('separates its rows and skips the ones that are not rendered', async () => {
         const showDownload = false
-        const { container } = render(
+        await render(
             <ListCard>
                 {showDownload && <ListRow title="Download" />}
                 <ListRow title="Share" />
@@ -15,41 +15,39 @@ describe('ListCard', () => {
             </ListCard>,
         )
 
-        expect(screen.queryByText('Download')).toBeNull()
-        expect(screen.getByText('Share')).toBeTruthy()
-        // Three rows, two hairlines between them (rows render as divs with text, dividers are empty).
-        const card = container.firstElementChild as HTMLElement
-        const dividers = Array.from(card.children).filter((child) => child.textContent === '')
-        expect(dividers).toHaveLength(2)
+        expect(screen.queryByText('Download')).not.toBeOnTheScreen()
+        expect(screen.getByText('Share')).toBeOnTheScreen()
+        // Three rows, two hairlines between them.
+        expect(screen.getAllByTestId('list-divider')).toHaveLength(2)
     })
 })
 
 describe('ListRow', () => {
-    it('navigates on press and shows a chevron', () => {
-        const onPress = vi.fn()
-        const { container } = render(<ListRow title="Users" subtitle="Manage users" onPress={onPress} />)
+    it('navigates on press and shows a chevron', async () => {
+        const onPress = jest.fn()
+        await render(<ListRow title="Users" subtitle="Manage users" onPress={onPress} />)
 
-        fireEvent.click(screen.getByRole('button'))
+        await fireEvent.press(screen.getByRole('button'))
 
         expect(onPress).toHaveBeenCalledTimes(1)
-        expect(screen.getByText('Manage users')).toBeTruthy()
-        expect(container.querySelector('[data-icon="chevron-forward"]')).not.toBeNull()
+        expect(screen.getByText('Manage users')).toBeOnTheScreen()
+        expect(screen.getByTestId('icon-chevron-forward')).toBeOnTheScreen()
     })
 
-    it('shows a lock instead of the chevron and ignores presses when disabled', () => {
-        const onPress = vi.fn()
-        const { container } = render(<ListRow title="Users" onPress={onPress} disabled />)
+    it('shows a lock instead of the chevron and ignores presses when disabled', async () => {
+        const onPress = jest.fn()
+        await render(<ListRow title="Users" onPress={onPress} disabled />)
 
-        fireEvent.click(screen.getByRole('button'))
+        await fireEvent.press(screen.getByRole('button'))
 
         expect(onPress).not.toHaveBeenCalled()
-        expect(container.querySelector('[data-icon="lock-closed-outline"]')).not.toBeNull()
+        expect(screen.getByTestId('icon-lock-closed-outline')).toBeOnTheScreen()
     })
 
-    it('puts a trailing element in place of the chevron', () => {
-        const { container } = render(<ListRow title="Offline mode" onPress={() => {}} trailing={<span>switch</span>} />)
+    it('puts a trailing element in place of the chevron', async () => {
+        await render(<ListRow title="Offline mode" onPress={() => {}} trailing={<Text>switch</Text>} />)
 
-        expect(screen.getByText('switch')).toBeTruthy()
-        expect(container.querySelector('[data-icon="chevron-forward"]')).toBeNull()
+        expect(screen.getByText('switch')).toBeOnTheScreen()
+        expect(screen.queryByTestId('icon-chevron-forward')).not.toBeOnTheScreen()
     })
 })

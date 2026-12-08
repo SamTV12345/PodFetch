@@ -1,5 +1,5 @@
-/// <reference types="vite/client" />
-import { describe, expect, it } from 'vitest'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import de from './de.json'
 import en from './en.json'
 
@@ -13,16 +13,17 @@ const DYNAMIC_KEYS = [
     'greeting-evening-plain',
 ]
 
+const SOURCE_DIRS = ['app', 'components', 'hooks'].map((dir) => join(__dirname, '..', dir))
+
+const filesIn = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+        entry.isDirectory() ? filesIn(join(dir, entry.name)) : [join(dir, entry.name)],
+    )
+
 /** The app's source, without the tests. */
-const sources = Object.entries(
-    import.meta.glob<string>(['../app/**/*.{ts,tsx}', '../components/**/*.{ts,tsx}', '../hooks/**/*.{ts,tsx}'], {
-        query: '?raw',
-        import: 'default',
-        eager: true,
-    }),
-)
-    .filter(([path]) => !/\.test\.tsx?$/.test(path))
-    .map(([, source]) => source)
+const sources = SOURCE_DIRS.flatMap(filesIn)
+    .filter((path) => /\.tsx?$/.test(path) && !/\.test\.tsx?$/.test(path))
+    .map((path) => readFileSync(path, 'utf8'))
 
 /** Every literal key passed to t(), including both sides of t(cond ? 'a' : 'b'). */
 const usedKeys = () => {

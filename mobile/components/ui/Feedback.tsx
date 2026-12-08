@@ -181,6 +181,8 @@ export const ProgressBar = ({ percent, style }: { percent: number; style?: Style
     return (
         <View
             style={[styles.track, style]}
+            // Without it a screen reader skips the bar: a plain View is not an accessibility element.
+            accessible
             accessibilityRole="progressbar"
             aria-valuemin={0}
             aria-valuemax={100}

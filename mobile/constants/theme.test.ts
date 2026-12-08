@@ -1,7 +1,9 @@
-/// <reference types="vite/client" />
-import { describe, expect, it } from 'vitest'
-import webStylesheet from '../../ui/src/index.css?raw'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { palette, themeColors } from './theme'
+
+/** The web UI's stylesheet, the source of the shared colors. */
+const webStylesheet = readFileSync(join(__dirname, '../../ui/src/index.css'), 'utf8')
 
 /** --color-paper-50: #fffdf8; → { paper50: '#fffdf8' } from the web UI's stylesheet. */
 const webPalette = () => {

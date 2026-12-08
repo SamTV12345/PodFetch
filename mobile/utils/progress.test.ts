@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest'
 import { formatTime, isInProgress, listenedFraction, minutesLeft } from './progress'
 
 const history = (position: number, total: number) => ({
