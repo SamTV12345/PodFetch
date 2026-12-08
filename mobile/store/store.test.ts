@@ -82,4 +82,140 @@ describe('store', () => {
         expect(persisted).not.toHaveProperty('podcastEpisodeRecord')
         expect(persisted).not.toHaveProperty('audioPlayer')
     })
+
+    describe('player controls', () => {
+        it('plays and pauses the loaded player when toggled', () => {
+            const player = { play: jest.fn(), pause: jest.fn() }
+            useStore.setState({ audioPlayer: player as never, isPlaying: false })
+
+            useStore.getState().togglePlaying()
+            expect(player.play).toHaveBeenCalledTimes(1)
+            expect(useStore.getState().isPlaying).toBe(true)
+
+            useStore.getState().togglePlaying()
+            expect(player.pause).toHaveBeenCalledTimes(1)
+            expect(useStore.getState().isPlaying).toBe(false)
+        })
+
+        it('remembers the wish to play even before a player exists', () => {
+            useStore.getState().togglePlaying()
+
+            expect(useStore.getState().isPlaying).toBe(true)
+        })
+
+        it('pauses the previous player when a new one takes over, but not the same one', () => {
+            const first = { pause: jest.fn() }
+            const second = { pause: jest.fn() }
+            useStore.getState().setAudioPlayer(first as never)
+
+            useStore.getState().setAudioPlayer(first as never)
+            expect(first.pause).not.toHaveBeenCalled()
+
+            useStore.getState().setAudioPlayer(second as never)
+            expect(first.pause).toHaveBeenCalledTimes(1)
+            expect(useStore.getState().audioPlayer).toBe(second)
+        })
+
+        it('stops and forgets the player, even when pausing throws', () => {
+            jest.spyOn(console, 'warn').mockImplementation(() => {})
+            const broken = {
+                pause: jest.fn(() => {
+                    throw new Error('released')
+                }),
+            }
+            useStore.setState({ audioPlayer: broken as never, isPlaying: true })
+
+            useStore.getState().stopAndClearPlayer()
+
+            expect(useStore.getState()).toMatchObject({ audioPlayer: undefined, isPlaying: false })
+        })
+    })
+
+    describe('authentication', () => {
+        it('logging out forgets credentials, tokens and profile but keeps the server', () => {
+            useStore.setState({
+                serverUrl: 'https://pod.example',
+                authType: 'oidc',
+                basicAuthUsername: 'anna',
+                basicAuthPassword: 'geheim',
+                oidcAccessToken: 'a',
+                oidcRefreshToken: 'r',
+                oidcTokenExpiry: 1,
+                userApiKey: 'key',
+            })
+
+            useStore.getState().clearAuth()
+
+            expect(useStore.getState()).toMatchObject({
+                serverUrl: 'https://pod.example',
+                authType: 'none',
+                basicAuthUsername: null,
+                basicAuthPassword: null,
+                oidcAccessToken: null,
+                oidcRefreshToken: null,
+                oidcTokenExpiry: null,
+                userApiKey: null,
+                userProfile: null,
+            })
+        })
+
+        it('takes the api key from the user profile', () => {
+            useStore.getState().setUserProfile({ apiKey: 'from-profile' } as never)
+            expect(useStore.getState().userApiKey).toBe('from-profile')
+
+            useStore.getState().setUserProfile(null)
+            expect(useStore.getState().userApiKey).toBeNull()
+        })
+    })
+
+    describe('cast session', () => {
+        const session = { session_id: 's1', state: 'playing', position_secs: 42, volume: 0.5 } as never
+
+        it('derives the first status from the session', () => {
+            useStore.getState().setCastSession(session, 'Wohnzimmer')
+
+            expect(useStore.getState()).toMatchObject({
+                castDeviceName: 'Wohnzimmer',
+                castStatus: { session_id: 's1', state: 'playing', position_secs: 42, volume: 0.5 },
+            })
+        })
+
+        it('clears session, device and status together', () => {
+            useStore.getState().setCastSession(session)
+            expect(useStore.getState().castDeviceName).toBeNull()
+
+            useStore.getState().clearCastSession()
+
+            expect(useStore.getState()).toMatchObject({ castSession: null, castDeviceName: null, castStatus: null })
+        })
+    })
+
+    it('toggles offline mode', () => {
+        useStore.setState({ offlineMode: false })
+
+        useStore.getState().toggleOfflineMode()
+
+        expect(useStore.getState().offlineMode).toBe(true)
+    })
+
+    it('restores server and login after an app restart', async () => {
+        useStore.getState().setServerUrl('https://pod.example')
+        useStore.getState().setAuthType('basic')
+        useStore.getState().setBasicAuthUsername('anna')
+        useStore.getState().setBasicAuthPassword('geheim')
+        // The app is killed: memory is gone, only the SQLite row survives.
+        const storage = useStore.persist.getOptions().storage
+        const saved = await storage?.getItem('podfetch-storage')
+        useStore.setState({ serverUrl: null, authType: 'none', basicAuthUsername: null, basicAuthPassword: null })
+        if (saved) await storage?.setItem('podfetch-storage', saved)
+
+        await useStore.persist.rehydrate()
+
+        expect(useStore.getState()).toMatchObject({
+            serverUrl: 'https://pod.example',
+            authType: 'basic',
+            basicAuthUsername: 'anna',
+            basicAuthPassword: 'geheim',
+        })
+    })
 })

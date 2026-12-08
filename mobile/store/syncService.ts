@@ -121,11 +121,15 @@ class SyncServiceClass {
             return { success: false, syncedItems: 0, failedItems: 0, errors: ['Sync already in progress'] }
         }
 
+        // Claim the sync before the first await, otherwise two calls in the
+        // same tick (auto sync start + coming online) both get through.
+        this.isSyncing = true
+
         if (!(await this.isOnline())) {
+            this.isSyncing = false
             return { success: false, syncedItems: 0, failedItems: 0, errors: ['Device is offline'] }
         }
 
-        this.isSyncing = true
         const result: SyncResult = {
             success: true,
             syncedItems: 0,

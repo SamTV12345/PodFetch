@@ -9,20 +9,10 @@ jest.mock('@expo/vector-icons', () => {
     return { Ionicons: icon, MaterialCommunityIcons: icon }
 })
 
-// SQLite backs the persisted store: an in-memory key/value table is enough.
-jest.mock('expo-sqlite', () => {
-    const rows = new Map<string, string>()
-    return {
-        openDatabaseSync: () => ({
-            execSync: () => {},
-            getFirstSync: (_sql: string, [name]: [string]) => (rows.has(name) ? { value: rows.get(name) } : null),
-            runSync: (sql: string, params: string[]) => {
-                if (sql.startsWith('DELETE')) rows.delete(params[0])
-                else rows.set(params[0], params[1])
-            },
-        }),
-    }
-})
+// Real SQLite in memory (node:sqlite), an in-memory file system and a settable network.
+jest.mock('expo-sqlite', () => jest.requireActual('./sqlite'))
+jest.mock('expo-file-system/legacy', () => jest.requireActual('./fileSystem'))
+jest.mock('expo-network', () => jest.requireActual('./network'))
 
 jest.mock('expo-audio', () => ({}))
 
@@ -35,3 +25,14 @@ jest.mock('react-i18next', () => ({
     }),
     initReactI18next: { type: '3rdParty', init: () => {} },
 }))
+
+// The server: every test declares its answers with mockApi().
+global.fetch = jest.requireActual('./api').fetchMock
+
+beforeEach(() => {
+    jest.requireActual('./api').resetApi()
+    jest.requireMock('expo-file-system/legacy').resetFileSystem()
+    jest.requireMock('expo-network').setOnline(true)
+    const sqlite = jest.requireMock('expo-sqlite')
+    sqlite.clearDatabase('podfetch_offline.db')
+})

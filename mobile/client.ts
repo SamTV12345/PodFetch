@@ -4,17 +4,16 @@ import uuid from 'react-native-uuid'
 import type { components, paths } from '@/schema'
 import { useStore } from '@/store/store'
 
-// Create a function that returns the current baseUrl from store
+// The server is chosen at runtime (setup screen, server switch), so it is
+// read per request instead of once when this module loads.
 const getBaseUrl = () => {
     const serverUrl = useStore.getState().serverUrl
     return serverUrl ? serverUrl.replace(/\/$/, '') : ''
 }
 
-const fetchClient = createFetchClient<paths>({
-    baseUrl: getBaseUrl(),
-})
+const fetchClient = createFetchClient<paths>()
 
-const baseUrlMiddleware: Middleware = {
+const authMiddleware: Middleware = {
     async onRequest({ request }) {
         const state = useStore.getState()
 
@@ -27,14 +26,25 @@ const baseUrlMiddleware: Middleware = {
 
         return request
     },
-    onResponse: async ({ response }) => {
-        return response
-    },
 }
 
-fetchClient.use(baseUrlMiddleware)
+fetchClient.use(authMiddleware)
 
-export const $api = createClient(fetchClient)
+const HTTP_METHODS = new Set(['GET', 'PUT', 'POST', 'DELETE', 'OPTIONS', 'HEAD', 'PATCH', 'TRACE'])
+
+/** fetchClient, but every request goes to the server currently in the store. */
+const currentServerClient = new Proxy(fetchClient, {
+    get(target, property, receiver) {
+        const value = Reflect.get(target, property, receiver)
+        if (typeof property !== 'string' || !HTTP_METHODS.has(property) || typeof value !== 'function') {
+            return value
+        }
+        return (url: unknown, init?: Record<string, unknown>) =>
+            value.call(target, url, { ...init, baseUrl: getBaseUrl() })
+    },
+})
+
+export const $api = createClient(currentServerClient)
 
 const createAuthenticatedClient = (serverUrl: string, username: string, password: string) => {
     const client = createFetchClient<paths>({
