@@ -317,9 +317,7 @@ impl AuthFilter {
 
         match user_auth_service.find_by_username(username) {
             Ok(user) => Ok(user),
-            Err(_) if reverse_proxy_config.auto_sign_up => {
-                find_or_create_user(user_auth_service, username)
-            }
+            Err(_) if reverse_proxy_config.auto_sign_up => find_or_create_user(user_auth_service, username),
             Err(_) => Err(forbidden()),
         }
     }
@@ -329,20 +327,13 @@ impl AuthFilter {
 /// fresh login sends several requests at once; when another one created the
 /// user first, the insert fails on the unique username and the user is read
 /// back instead.
-fn find_or_create_user(
-    user_auth_service: &UserAuthService,
-    username: &str,
-) -> Result<User, CustomError> {
+fn find_or_create_user(user_auth_service: &UserAuthService, username: &str) -> Result<User, CustomError> {
     if let Ok(user) = user_auth_service.find_by_username(username) {
         return Ok(user);
     }
     user_auth_service
         .create_user(username.to_owned(), "user".to_owned(), None, false)
-        .or_else(|error| {
-            user_auth_service
-                .find_by_username(username)
-                .map_err(|_| error)
-        })
+        .or_else(|error| user_auth_service.find_by_username(username).map_err(|_| error))
 }
 
 #[cfg(test)]
