@@ -13,20 +13,9 @@ import { $api } from '@/lib/http'
 import { formatTime } from '@/lib/time'
 import type { components } from '../../../schema'
 import { EpisodeSearch } from './EpisodeSearch'
+import { snippetToSafeHtml } from './GlobalSearch'
 
 type SearchMode = 'metadata' | 'transcripts'
-
-/**
- * The backend snippet marks matches with plain `<b>`/`</b>`. Escape everything
- * else so transcript content can never inject markup, then restore only the
- * bold tags.
- */
-const snippetToSafeHtml = (snippet: string) => {
-    const escaped = snippet.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    return {
-        __html: escaped.replaceAll('&lt;b&gt;', '<b>').replaceAll('&lt;/b&gt;', '</b>'),
-    }
-}
 
 const TranscriptSearchResults = ({ query }: { query: string }) => {
     const { t } = useTranslation()

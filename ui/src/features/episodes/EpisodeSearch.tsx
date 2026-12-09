@@ -3,10 +3,10 @@ import { type FC, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CustomInput } from '@/components/CustomInput'
 import { EmptyResultIcon } from '@/components/icons/EmptyResultIcon'
-import { SafeHtml } from '@/components/SafeHtml'
 import { Spinner } from '@/components/Spinner'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { $api } from '@/lib/http'
+import { plainText } from '@/lib/plainText'
 import { formatTime } from '@/lib/time'
 import type { components } from '../../../schema'
 
@@ -88,7 +88,7 @@ export const EpisodeSearch: FC<EpisodeSearchProps> = ({
                                         className="
                                 hidden xs:block
                                 shrink-0
-                                rounded-lg w-32 transition-shadow group-hover:shadow-lifted
+                                rounded-lg size-32 object-cover transition-shadow group-hover:shadow-lifted
                             "
                                         src={episode.image_url}
                                     />
@@ -101,11 +101,9 @@ export const EpisodeSearch: FC<EpisodeSearchProps> = ({
                                         <span className="font-bold leading-tight text-foreground transition-color group-hover:text-muted-foreground break-words [overflow-wrap:anywhere]">
                                             {episode.name}
                                         </span>
-                                        <SafeHtml
-                                            as="span"
-                                            className="block leading-[1.75] line-clamp-3 text-sm text-foreground break-words [overflow-wrap:anywhere]"
-                                            html={episode.description}
-                                        />
+                                        <span className="leading-[1.75] line-clamp-3 text-sm text-foreground break-words [overflow-wrap:anywhere]">
+                                            {plainText(episode.description)}
+                                        </span>
                                     </div>
                                 </button>
                             </li>
