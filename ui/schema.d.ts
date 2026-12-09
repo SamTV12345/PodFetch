@@ -132,6 +132,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/discover/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/discover/trending": {
         parameters: {
             query?: never;
@@ -2868,6 +2884,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Feed"][];
+                };
+            };
+        };
+    };
+    get_suggestions: {
+        parameters: {
+            query: {
+                /** @description ISO-3166-1 alpha-2 country code of the charts, e.g. "de", "us". */
+                country: string;
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Apple chart podcasts in the genres of the library, without the podcasts already in it. Needs no Podcast Index key. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItunesChartEntry"][];
                 };
             };
         };

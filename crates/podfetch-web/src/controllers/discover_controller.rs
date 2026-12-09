@@ -41,6 +41,14 @@ pub struct ForYouQuery {
     pub limit: Option<u32>,
 }
 
+#[derive(Debug, Deserialize, IntoParams)]
+#[serde(rename_all = "camelCase")]
+pub struct SuggestionsQuery {
+    /// ISO-3166-1 alpha-2 country code of the charts, e.g. "de", "us".
+    pub country: String,
+    pub limit: Option<u32>,
+}
+
 #[utoipa::path(
     get,
     path = "/discover/trending",
@@ -112,6 +120,30 @@ pub async fn get_for_you(
     Ok(Json(feeds))
 }
 
+#[utoipa::path(
+    get,
+    path = "/discover/suggestions",
+    params(SuggestionsQuery),
+    responses((status = 200, description = "Apple chart podcasts in the genres of the library, without the podcasts already in it. Needs no Podcast Index key.", body = Vec<ItunesChartEntry>)),
+    tag = "discover"
+)]
+pub async fn get_suggestions(
+    State(state): State<AppState>,
+    Extension(requester): Extension<Principal>,
+    Query(query): Query<SuggestionsQuery>,
+) -> Result<Json<Vec<ItunesChartEntry>>, CustomError> {
+    let limit = query.limit.unwrap_or(50);
+    let entries = DiscoverService::suggestions(
+        &state.http,
+        &state.database,
+        &requester,
+        &query.country,
+        limit,
+    )
+    .await?;
+    Ok(Json(entries))
+}
+
 fn parse_category_ids(input: Option<&str>) -> Vec<u32> {
     input.map_or_default(|s| {
         s.split(',')
@@ -126,6 +158,7 @@ pub fn get_discover_router() -> OpenApiRouter<AppState> {
         .routes(routes!(get_charts))
         .routes(routes!(get_categories))
         .routes(routes!(get_for_you))
+        .routes(routes!(get_suggestions))
 }
 
 #[cfg(test)]
