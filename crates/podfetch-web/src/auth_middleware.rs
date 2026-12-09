@@ -537,7 +537,7 @@ mod oidc_tests {
             "aud": aud,
             "exp": chrono::Utc::now().timestamp() + 600,
         });
-        encode(&header, &claims, &EncodingKey::from_secret(secret)).unwrap()
+        encode(&header, &claims, &EncodingKey::from_secret(secret).unwrap()).unwrap()
     }
 
     #[test]
