@@ -1,0 +1,134 @@
+/* The web UI's paper/night palette (ui/src/index.css). System fonts only: nothing is loaded from the network. */
+:root {
+    color-scheme: light dark;
+    --background: #f6f2ea;
+    --card: #fffdf8;
+    --foreground: #1f1b16;
+    --muted: #5e574d;
+    --border: #e5ded2;
+    --primary: #8f6620;
+    --primary-foreground: #fffdf8;
+    --destructive: #991b1b;
+    font-family:
+        system-ui,
+        -apple-system,
+        'Segoe UI',
+        Roboto,
+        sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --background: #12100d;
+        --card: #1b1814;
+        --foreground: #f3eee4;
+        --muted: #a9a192;
+        --border: #3a342d;
+        --primary: #d2a54e;
+        --primary-foreground: #12100d;
+        --destructive: #f87171;
+    }
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: var(--background);
+    color: var(--foreground);
+}
+
+.card {
+    width: min(420px, 100%);
+    padding: 32px 28px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--card);
+    text-align: center;
+}
+
+.logo {
+    border-radius: 18px;
+}
+
+h1 {
+    margin: 16px 0 6px;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 26px;
+    font-weight: 600;
+}
+
+.hint {
+    margin: 0 0 24px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+form {
+    display: grid;
+    gap: 10px;
+    text-align: left;
+}
+
+label {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+input {
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--background);
+    color: var(--foreground);
+    font: inherit;
+}
+
+input:focus-visible,
+button:focus-visible,
+.back:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+input[aria-invalid='true'] {
+    border-color: var(--destructive);
+}
+
+.error {
+    margin: 0;
+    color: var(--destructive);
+    font-size: 13px;
+}
+
+button {
+    height: 44px;
+    margin-top: 6px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+.back {
+    display: inline-block;
+    margin-top: 18px;
+    color: var(--muted);
+    font-size: 13px;
+}

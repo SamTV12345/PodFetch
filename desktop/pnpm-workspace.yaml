@@ -1,0 +1,2 @@
+# Like mobile/: only install versions published at least a day ago.
+minimumReleaseAge: 1440
