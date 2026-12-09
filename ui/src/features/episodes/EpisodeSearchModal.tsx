@@ -15,7 +15,10 @@ export const EpisodeSearchModal = () => {
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogContent aria-label={t('search')} className="w-full min-w-0 max-w-2xl overflow-hidden p-4 sm:max-w-2xl">
+            <DialogContent
+                aria-label={t('search')}
+                className="w-full min-w-0 max-w-2xl overflow-hidden p-4 sm:max-w-2xl"
+            >
                 <DialogTitle className="sr-only">{t('search')}</DialogTitle>
                 <GlobalSearch onDone={() => setOpen(false)} />
             </DialogContent>
