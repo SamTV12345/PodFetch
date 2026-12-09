@@ -1,0 +1,24 @@
+{
+    "$schema": "https://schema.tauri.app/config/2",
+    "productName": "PodFetch",
+    "version": "6.0.1",
+    "identifier": "com.samtv12345.podfetch.desktop",
+    "build": {
+        "frontendDist": "../src"
+    },
+    "app": {
+        "withGlobalTauri": true,
+        "windows": [],
+        "security": {
+            "csp": "default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost"
+        }
+    },
+    "bundle": {
+        "active": true,
+        "targets": ["nsis", "msi", "dmg", "app", "deb", "appimage"],
+        "category": "Music",
+        "shortDescription": "PodFetch for the desktop",
+        "longDescription": "The web UI of your PodFetch server in a native window, with a tray icon and autostart.",
+        "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
+    }
+}
