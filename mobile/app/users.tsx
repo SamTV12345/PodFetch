@@ -9,6 +9,7 @@ import { Badge, EmptyState, LoadingView } from '@/components/ui/Feedback'
 import { SCREEN_PADDING } from '@/constants/theme'
 import { useTheme } from '@/hooks/useTheme'
 import { useStore } from '@/store/store'
+import { log } from '@/utils/log'
 
 const UsersScreen = () => {
     const { t, i18n } = useTranslation()
@@ -40,7 +41,7 @@ const UsersScreen = () => {
             setIsDeleting(null)
         },
         onError: (error) => {
-            console.error('Failed to delete user:', error)
+            log.error('Failed to delete user:', error)
             Alert.alert(
                 t('error', { defaultValue: 'Fehler' }),
                 t('delete-user-error', { defaultValue: 'Benutzer konnte nicht gelöscht werden.' }),

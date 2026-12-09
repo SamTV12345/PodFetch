@@ -1,6 +1,6 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Image, ScrollView, StyleSheet, View } from 'react-native'
+import { Alert, FlatList, Image, StyleSheet, View } from 'react-native'
 import { WebView, type WebViewMessageEvent } from 'react-native-webview'
 import { $api } from '@/client'
 import { AppText } from '@/components/ui/AppText'
@@ -9,6 +9,8 @@ import { Card, Divider } from '@/components/ui/Card'
 import { Badge, EmptyState, LoadingView } from '@/components/ui/Feedback'
 import { radius, SCREEN_PADDING, type ThemeColors } from '@/constants/theme'
 import { useTheme } from '@/hooks/useTheme'
+import { reportedHeight } from '@/utils/html'
+import { log } from '@/utils/log'
 
 const summaryHtml = (content: string, colors: ThemeColors) => `
   <html>
@@ -48,14 +50,10 @@ function HtmlSummary({ html }: { html: string }) {
     const { colors } = useTheme()
     const [height, setHeight] = useState(40)
 
-    const onMessage = useCallback((e: WebViewMessageEvent) => {
-        try {
-            const data = JSON.parse(e.nativeEvent.data)
-            if (data.height && typeof data.height === 'number') {
-                setHeight(Math.min(data.height, 300))
-            }
-        } catch {}
-    }, [])
+    const onMessage = (event: WebViewMessageEvent) => {
+        const reported = reportedHeight(event.nativeEvent.data)
+        if (reported !== null) setHeight(reported)
+    }
 
     return (
         <WebView
@@ -93,7 +91,7 @@ export default function ManagePodcastsScreen() {
                             podcasts.refetch()
                         })
                         .catch((error) => {
-                            console.error('Failed to delete podcast:', error)
+                            log.error('Failed to delete podcast:', error)
                             Alert.alert(t('error'), t('podcast-delete-failed'))
                         })
                 },
@@ -101,75 +99,78 @@ export default function ManagePodcastsScreen() {
         ])
     }
 
+    if (podcasts.isLoading) return <LoadingView />
+
+    const keywordsOf = (keywords: string | null | undefined) => [
+        ...new Set(
+            (keywords ?? '')
+                .split(',')
+                .map((keyword) => keyword.trim())
+                .filter(Boolean),
+        ),
+    ]
+
     return (
-        <ScrollView
+        <FlatList
             style={{ flex: 1, backgroundColor: colors.background }}
             contentContainerStyle={styles.contentContainer}
-        >
-            {podcasts.isLoading ? (
-                <LoadingView />
-            ) : (podcasts.data?.length ?? 0) === 0 ? (
+            data={podcasts.data ?? []}
+            keyExtractor={(podcast) => podcast.id}
+            ListHeaderComponent={
+                podcasts.data?.length ? (
+                    <AppText variant="caption">{t('podcasts-count', { count: podcasts.data.length })}</AppText>
+                ) : null
+            }
+            ListEmptyComponent={
                 <EmptyState icon="mic-outline" title={t('no-podcasts-title')} message={t('no-podcasts-body')} />
-            ) : (
-                <>
-                    <AppText variant="caption">{t('podcasts-count', { count: podcasts.data?.length ?? 0 })}</AppText>
+            }
+            renderItem={({ item: p }) => (
+                <Card style={{ gap: 12 }}>
+                    <View style={styles.cardHeader}>
+                        <Image
+                            source={{ uri: p.image_url }}
+                            style={[styles.cardImage, { backgroundColor: colors.muted }]}
+                        />
+                        <View style={{ flex: 1, gap: 2 }}>
+                            <AppText variant="heading" numberOfLines={2}>
+                                {p.name}
+                            </AppText>
+                            {!!p.author && (
+                                <AppText variant="caption" numberOfLines={2}>
+                                    {p.author}
+                                </AppText>
+                            )}
+                        </View>
+                        <IconButton
+                            icon="trash-outline"
+                            variant="ghost"
+                            iconSize={18}
+                            color={colors.destructive}
+                            accessibilityLabel={t('delete')}
+                            onPress={() => confirmDelete(p.id, p.name)}
+                        />
+                    </View>
 
-                    {podcasts.data?.map((p) => (
-                        <Card key={p.id} style={{ gap: 12 }}>
-                            <View style={styles.cardHeader}>
-                                <Image
-                                    source={{ uri: p.image_url }}
-                                    style={[styles.cardImage, { backgroundColor: colors.muted }]}
-                                />
-                                <View style={{ flex: 1, gap: 2 }}>
-                                    <AppText variant="heading" numberOfLines={2}>
-                                        {p.name}
-                                    </AppText>
-                                    {!!p.author && (
-                                        <AppText variant="caption" numberOfLines={2}>
-                                            {p.author}
-                                        </AppText>
-                                    )}
-                                </View>
-                                <IconButton
-                                    icon="trash-outline"
-                                    variant="ghost"
-                                    iconSize={18}
-                                    color={colors.destructive}
-                                    accessibilityLabel={t('delete')}
-                                    onPress={() => confirmDelete(p.id, p.name)}
-                                />
+                    {!!p.summary && (
+                        <>
+                            <Divider />
+                            <HtmlSummary html={p.summary} />
+                        </>
+                    )}
+
+                    {keywordsOf(p.keywords).length > 0 && (
+                        <>
+                            <Divider />
+                            <View style={styles.keywordsRow}>
+                                {keywordsOf(p.keywords).map((keyword) => (
+                                    <Badge key={keyword} label={keyword} />
+                                ))}
                             </View>
-
-                            {!!p.summary && (
-                                <>
-                                    <Divider />
-                                    <HtmlSummary html={p.summary} />
-                                </>
-                            )}
-
-                            {p.keywords && p.keywords.length > 0 && (
-                                <>
-                                    <Divider />
-                                    <View style={styles.keywordsRow}>
-                                        {[
-                                            ...new Set(
-                                                p.keywords
-                                                    .split(',')
-                                                    .map((keyword) => keyword.trim())
-                                                    .filter(Boolean),
-                                            ),
-                                        ].map((keyword) => (
-                                            <Badge key={keyword} label={keyword} />
-                                        ))}
-                                    </View>
-                                </>
-                            )}
-                        </Card>
-                    ))}
-                </>
+                        </>
+                    )}
+                </Card>
             )}
-        </ScrollView>
+        />
     )
 }
 

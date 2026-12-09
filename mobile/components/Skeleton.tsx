@@ -35,15 +35,16 @@ const SkeletonLoading: React.FC<SkeletonProps> = ({ children, background, highli
     const shared = useSharedValue(0)
 
     const animStyle = useAnimatedStyle(() => {
-        const x = interpolate(shared.value, [0, 1], [layout ? -layout.width : 0, layout ? layout.width : 0])
+        const x = interpolate(shared.get(), [0, 1], [layout ? -layout.width : 0, layout ? layout.width : 0])
         return {
             transform: [{ translateX: x }],
         }
     })
 
+    // set() instead of assigning .value: the React Compiler treats hook results as immutable.
     React.useEffect(() => {
-        shared.value = withRepeat(withTiming(1, { duration: 1000 }), Infinity)
-    }, [])
+        shared.set(withRepeat(withTiming(1, { duration: 1000 }), Infinity))
+    }, [shared])
 
     if (!layout) {
         return <View onLayout={(event) => setLayout(event.nativeEvent.layout)}>{children}</View>

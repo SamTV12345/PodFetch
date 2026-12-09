@@ -1,14 +1,7 @@
 import { useSegments } from 'expo-router'
-import { useMemo } from 'react'
 
+/** The mini player shows everywhere but on the tabs (they have their own), the full player and the setup. */
 export function useIsAudioPlayerShown() {
-    const segments = useSegments()
-
-    return useMemo(() => {
-        if (segments[0] === 'server-setup') return false
-
-        if (segments[0] === 'player') return false
-
-        return segments[0] !== '(tabs)'
-    }, [segments])
+    const [first] = useSegments()
+    return first !== 'server-setup' && first !== 'player' && first !== '(tabs)'
 }

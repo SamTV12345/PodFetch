@@ -1,6 +1,5 @@
 import * as Clipboard from 'expo-clipboard'
-import { useRouter } from 'expo-router'
-import { useCallback, useState } from 'react'
+import { router } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { $api } from '@/client'
@@ -16,10 +15,8 @@ import { deviceKindKey, isAgentOnline } from '@/utils/cast'
 const CastDevicesScreen = () => {
     const { t } = useTranslation()
     const { colors } = useTheme()
-    const router = useRouter()
     const userProfile = useStore((s) => s.userProfile)
     const userApiKey = useStore((s) => s.userApiKey)
-    const [isDiscovering, setIsDiscovering] = useState(false)
 
     const isAdmin = userProfile?.role === 'admin'
 
@@ -27,7 +24,6 @@ const CastDevicesScreen = () => {
 
     const discoverMutation = $api.useMutation('post', '/api/v1/cast/devices/discover', {
         onSuccess: (data) => {
-            setIsDiscovering(false)
             const count = data?.length ?? 0
             Alert.alert(
                 t('cast-discover-title', { defaultValue: 'Discovery complete' }),
@@ -40,7 +36,6 @@ const CastDevicesScreen = () => {
             refetch()
         },
         onError: () => {
-            setIsDiscovering(false)
             Alert.alert(
                 t('error', { defaultValue: 'Error' }),
                 t('cast-discover-failed', { defaultValue: 'Discovery failed.' }),
@@ -48,12 +43,9 @@ const CastDevicesScreen = () => {
         },
     })
 
-    const handleDiscover = useCallback(() => {
-        setIsDiscovering(true)
-        discoverMutation.mutate({})
-    }, [discoverMutation])
+    const handleDiscover = () => discoverMutation.mutate({})
 
-    const handleCopyApiKey = useCallback(async () => {
+    const handleCopyApiKey = async () => {
         if (userApiKey) {
             await Clipboard.setStringAsync(userApiKey)
             Alert.alert(
@@ -61,7 +53,7 @@ const CastDevicesScreen = () => {
                 t('api-key-copied', { defaultValue: 'API key copied.' }),
             )
         }
-    }, [userApiKey, t])
+    }
 
     return (
         <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={styles.content}>
@@ -71,7 +63,7 @@ const CastDevicesScreen = () => {
                     icon="scan-outline"
                     label={t('cast-discover', { defaultValue: "Discover devices on this server's LAN" })}
                     onPress={handleDiscover}
-                    loading={isDiscovering}
+                    loading={discoverMutation.isPending}
                 />
             )}
 

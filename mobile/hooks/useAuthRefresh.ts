@@ -1,99 +1,60 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { refreshOidcToken } from '@/client'
 import { useStore } from '@/store/store'
+import { log } from '@/utils/log'
 import { oidcTokenEndpoint } from '@/utils/oidcEndpoints'
 
+/** Tokens are renewed this long before they expire. */
+const REFRESH_BEFORE_EXPIRY_MS = 5 * 60 * 1000
+
 /**
- * Hook that automatically refreshes OIDC tokens before they expire.
- * Should be used in the root layout or a persistent component.
+ * Renews the OIDC tokens with the refresh token. Reads the store when it runs,
+ * so a timer never uses tokens from an older render. Logs out when the
+ * identity provider refuses, so the user can sign in again.
  */
-export const useAuthRefresh = () => {
-    const {
-        authType,
-        oidcAccessToken,
-        oidcRefreshToken,
-        oidcTokenExpiry,
-        serverConfig,
-        setOidcAccessToken,
-        setOidcRefreshToken,
-        setOidcTokenExpiry,
-        clearAuth,
-    } = useStore()
-
-    const refreshTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-    const performRefresh = useCallback(async () => {
-        if (!oidcRefreshToken || !serverConfig?.oidcConfig) {
-            console.warn('Cannot refresh: missing refresh token or OIDC config')
-            return false
-        }
-
-        try {
-            const tokenEndpoint = oidcTokenEndpoint(serverConfig.oidcConfig)
-            const result = await refreshOidcToken(tokenEndpoint, oidcRefreshToken, serverConfig.oidcConfig.clientId)
-
-            if (result) {
-                setOidcAccessToken(result.access_token)
-                if (result.refresh_token) {
-                    setOidcRefreshToken(result.refresh_token)
-                }
-                if (result.expires_in) {
-                    setOidcTokenExpiry(Date.now() + result.expires_in * 1000)
-                }
-                return true
-            }
-        } catch (error) {
-            console.error('Token refresh failed:', error)
-        }
-
-        // If refresh fails, clear auth and force re-login
-        clearAuth()
+export const refreshOidcSession = async (): Promise<boolean> => {
+    const { oidcRefreshToken, serverConfig } = useStore.getState()
+    if (!oidcRefreshToken || !serverConfig?.oidcConfig) {
+        log.warn('Cannot refresh: missing refresh token or OIDC config')
         return false
-    }, [oidcRefreshToken, serverConfig, setOidcAccessToken, setOidcRefreshToken, setOidcTokenExpiry, clearAuth])
+    }
+
+    const result = await refreshOidcToken(
+        oidcTokenEndpoint(serverConfig.oidcConfig),
+        oidcRefreshToken,
+        serverConfig.oidcConfig.clientId,
+    )
+    const state = useStore.getState()
+    if (!result) {
+        state.clearAuth()
+        return false
+    }
+    state.setOidcAccessToken(result.access_token)
+    if (result.refresh_token) state.setOidcRefreshToken(result.refresh_token)
+    if (result.expires_in) state.setOidcTokenExpiry(Date.now() + result.expires_in * 1000)
+    return true
+}
+
+/** Keeps an OIDC login alive by refreshing the tokens before they expire; belongs in the root layout. */
+export const useAuthRefresh = () => {
+    const authType = useStore((state) => state.authType)
+    const oidcAccessToken = useStore((state) => state.oidcAccessToken)
+    const oidcTokenExpiry = useStore((state) => state.oidcTokenExpiry)
+    const hasBasicCredentials = useStore((state) => Boolean(state.basicAuthUsername && state.basicAuthPassword))
 
     useEffect(() => {
-        // Only set up refresh for OIDC auth
-        if (authType !== 'oidc' || !oidcTokenExpiry || !oidcAccessToken) {
-            return
-        }
+        if (authType !== 'oidc' || !oidcTokenExpiry || !oidcAccessToken) return
 
-        // Clear any existing timeout
-        if (refreshTimeoutRef.current) {
-            clearTimeout(refreshTimeoutRef.current)
-        }
-
-        // Calculate time until token expires
-        const now = Date.now()
-        const timeUntilExpiry = oidcTokenExpiry - now
-
-        // Refresh 5 minutes before expiry, or immediately if already expired
-        const refreshBuffer = 5 * 60 * 1000 // 5 minutes
-        const refreshIn = Math.max(0, timeUntilExpiry - refreshBuffer)
-
-        if (refreshIn === 0 && timeUntilExpiry > 0) {
-            // Token expires soon but not yet - refresh now
-            performRefresh()
-        } else if (timeUntilExpiry <= 0) {
-            // Token already expired - try to refresh
-            performRefresh()
-        } else {
-            refreshTimeoutRef.current = setTimeout(() => {
-                performRefresh()
-            }, refreshIn)
-        }
-
-        return () => {
-            if (refreshTimeoutRef.current) {
-                clearTimeout(refreshTimeoutRef.current)
-            }
-        }
-    }, [authType, oidcTokenExpiry, oidcAccessToken, performRefresh])
+        const refreshIn = Math.max(0, oidcTokenExpiry - Date.now() - REFRESH_BEFORE_EXPIRY_MS)
+        const timer = setTimeout(() => {
+            refreshOidcSession()
+        }, refreshIn)
+        return () => clearTimeout(timer)
+    }, [authType, oidcTokenExpiry, oidcAccessToken])
 
     return {
-        performRefresh,
+        performRefresh: refreshOidcSession,
         isAuthenticated:
-            authType !== 'none' &&
-            ((authType === 'basic' && useStore.getState().basicAuthUsername && useStore.getState().basicAuthPassword) ||
-                (authType === 'oidc' && oidcAccessToken)),
+            (authType === 'basic' && hasBasicCredentials) || (authType === 'oidc' && Boolean(oidcAccessToken)),
     }
 }

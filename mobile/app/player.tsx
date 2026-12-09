@@ -1,83 +1,24 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
-import Slider from '@react-native-community/slider'
 import { type AudioPlayer, type AudioStatus, useAudioPlayerStatus } from 'expo-audio'
-import { router } from 'expo-router'
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Image, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native'
-import WebView from 'react-native-webview'
+import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { CastBottomSheet } from '@/components/CastBottomSheet'
 import { CastingPill } from '@/components/CastingPill'
-import { DownloadButton, DownloadStatusIcon } from '@/components/DownloadButton'
+import { DownloadStatusIcon } from '@/components/DownloadButton'
+import { PlayerOptionsSheet } from '@/components/player/PlayerOptionsSheet'
+import { SeekBar } from '@/components/player/SeekBar'
+import { SkipButton } from '@/components/player/SkipButton'
 import { AppText } from '@/components/ui/AppText'
 import { IconButton } from '@/components/ui/Button'
-import { ListCard, ListRow } from '@/components/ui/Card'
 import { Screen, ScreenHeader } from '@/components/ui/Screen'
-import { Sheet } from '@/components/ui/Sheet'
-import { radius, SCREEN_PADDING, type ThemeColors } from '@/constants/theme'
-import { usePlayerControls } from '@/hooks/usePlayerControls'
+import { radius, SCREEN_PADDING } from '@/constants/theme'
+import { usePlayerControls, useSeek } from '@/hooks/usePlayerControls'
 import { useTheme } from '@/hooks/useTheme'
 import { useStore } from '@/store/store'
-import { formatTime } from '@/utils/progress'
 
 const SKIP_BACK = 15
 const SKIP_FORWARD = 30
-
-/** The show notes as HTML in the theme's colors and fonts. */
-const descriptionHtml = (body: string, colors: ThemeColors) => `
-<html lang="en">
-    <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <style>
-            body {
-                color: ${colors.mutedForeground};
-                font-size: 14px;
-                line-height: 22px;
-                background-color: ${colors.popover};
-                margin: 0;
-                padding: 0;
-                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            }
-            a { color: ${colors.foreground}; text-decoration: underline; }
-            img { max-width: 100%; height: auto; border-radius: 8px; }
-        </style>
-    </head>
-    <body>${body}</body>
-</html>`
-
-/** A ±seconds button around the play button, like the web's PlayerTimeControls. */
-const SkipButton = ({
-    label,
-    seconds,
-    direction,
-    onPress,
-}: {
-    label: string
-    seconds: number
-    direction: 'back' | 'forward'
-    onPress: () => void
-}) => {
-    const { colors } = useTheme()
-    return (
-        <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            onPress={onPress}
-            hitSlop={8}
-            style={({ pressed }) => [styles.skip, pressed && { transform: [{ scale: 0.94 }] }]}
-        >
-            <Ionicons
-                name={direction === 'back' ? 'play-back-outline' : 'play-forward-outline'}
-                size={24}
-                color={colors.foreground}
-            />
-            <AppText variant="captionStrong" tone="muted">
-                {direction === 'back' ? '−' : '+'}
-                {seconds}
-            </AppText>
-        </Pressable>
-    )
-}
 
 /**
  * expo-audio's status hook needs a player, and hooks can't be called conditionally:
@@ -95,74 +36,11 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
     const { t } = useTranslation()
     const { colors } = useTheme()
     const { width: screenWidth, height: screenHeight } = useWindowDimensions()
-    const audioPlayer = useStore((state) => state.audioPlayer)
-    const {
-        episodeRecord: selectedPodcastEpisode,
-        isCasting,
-        isPlaying,
-        remotePosition,
-        togglePlay,
-        sendCommand,
-    } = usePlayerControls()
+    const { episodeRecord, isCasting, isPlaying, togglePlay } = usePlayerControls()
+    const { current, duration, seekTo, skip } = useSeek(status)
+    const [sheet, setSheet] = useState<'options' | 'cast' | null>(null)
 
-    const [isOptionsVisible, setIsOptionsVisible] = useState(false)
-    const [isCastSheetVisible, setIsCastSheetVisible] = useState(false)
-    const [isSeeking, setIsSeeking] = useState(false)
-    const [seekValue, setSeekValue] = useState(0)
-
-    const remoteDuration = selectedPodcastEpisode?.podcastEpisode.total_time || 0
-    const effectiveDuration = isCasting ? remoteDuration : status?.duration || 0
-    const effectiveCurrent = isCasting ? remotePosition : status?.currentTime || 0
-    const shownCurrent = isSeeking ? seekValue : effectiveCurrent
-
-    const isShortScreen = screenHeight < 700
-    const coverSize = Math.min(screenWidth - SCREEN_PADDING * 2, isShortScreen ? 260 : 360)
-
-    const handleSeekStart = useCallback(() => {
-        setIsSeeking(true)
-        setSeekValue(effectiveCurrent)
-    }, [effectiveCurrent])
-
-    const handleSeekComplete = useCallback(
-        (value: number) => {
-            if (isCasting) {
-                sendCommand({ cmd: 'seek', position_secs: value })
-            } else if (audioPlayer) {
-                audioPlayer.seekTo(value)
-            }
-            setIsSeeking(false)
-        },
-        [audioPlayer, isCasting, sendCommand],
-    )
-
-    const handleShare = useCallback(async () => {
-        if (selectedPodcastEpisode) {
-            try {
-                await Share.share({
-                    message: t('share-podcast', {
-                        podcast: selectedPodcastEpisode.podcastEpisode.name,
-                        url: selectedPodcastEpisode.podcastEpisode.url,
-                    }),
-                })
-            } catch (error) {
-                console.error('Error sharing:', error)
-            }
-        }
-        setIsOptionsVisible(false)
-    }, [selectedPodcastEpisode, t])
-
-    const seekBy = (delta: number) => {
-        if (isCasting) {
-            const upper = effectiveDuration || effectiveCurrent + Math.max(delta, 0)
-            sendCommand({ cmd: 'seek', position_secs: Math.min(upper, Math.max(0, effectiveCurrent + delta)) })
-            return
-        }
-        if (audioPlayer && status) {
-            audioPlayer.seekTo(Math.min(status.duration, Math.max(0, status.currentTime + delta)))
-        }
-    }
-
-    if (!selectedPodcastEpisode) {
+    if (!episodeRecord) {
         return (
             <Screen>
                 <ScreenHeader leading="close" />
@@ -173,8 +51,10 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
         )
     }
 
-    const episode = selectedPodcastEpisode.podcastEpisode
-    const podcastName = selectedPodcastEpisode.podcast?.name || ''
+    const episode = episodeRecord.podcastEpisode
+    const podcastName = episodeRecord.podcast?.name || ''
+    const isShortScreen = screenHeight < 700
+    const coverSize = Math.min(screenWidth - SCREEN_PADDING * 2, isShortScreen ? 260 : 360)
 
     return (
         <Screen edges={['top', 'bottom']}>
@@ -187,7 +67,7 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
                         <Pressable
                             accessibilityRole="button"
                             accessibilityLabel={t('cast-to')}
-                            onPress={() => setIsCastSheetVisible(true)}
+                            onPress={() => setSheet('cast')}
                             hitSlop={8}
                             style={[styles.headerIcon, { borderColor: colors.input, backgroundColor: colors.card }]}
                         >
@@ -200,7 +80,7 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
                         <IconButton
                             icon="ellipsis-horizontal"
                             accessibilityLabel={t('more')}
-                            onPress={() => setIsOptionsVisible(true)}
+                            onPress={() => setSheet('options')}
                         />
                     </>
                 }
@@ -237,35 +117,14 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
                     </AppText>
                 </View>
 
-                <View>
-                    <Slider
-                        style={{ width: '100%', height: 36, marginHorizontal: -6 }}
-                        minimumValue={0}
-                        maximumValue={effectiveDuration || 1}
-                        value={shownCurrent}
-                        onSlidingStart={handleSeekStart}
-                        onValueChange={setSeekValue}
-                        onSlidingComplete={handleSeekComplete}
-                        minimumTrackTintColor={colors.primary}
-                        maximumTrackTintColor={colors.input}
-                        thumbTintColor={colors.primary}
-                    />
-                    <View style={styles.times}>
-                        <AppText variant="caption" style={styles.tabular}>
-                            {formatTime(shownCurrent)}
-                        </AppText>
-                        <AppText variant="caption" style={styles.tabular}>
-                            −{formatTime(effectiveDuration - shownCurrent)}
-                        </AppText>
-                    </View>
-                </View>
+                <SeekBar current={current} duration={duration} onSeek={seekTo} />
 
                 <View style={styles.controls}>
                     <SkipButton
                         label={t('skip-back', { seconds: SKIP_BACK })}
                         seconds={SKIP_BACK}
                         direction="back"
-                        onPress={() => seekBy(-SKIP_BACK)}
+                        onPress={() => skip(-SKIP_BACK)}
                     />
                     <Pressable
                         accessibilityRole="button"
@@ -288,85 +147,18 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
                         label={t('skip-forward', { seconds: SKIP_FORWARD })}
                         seconds={SKIP_FORWARD}
                         direction="forward"
-                        onPress={() => seekBy(SKIP_FORWARD)}
+                        onPress={() => skip(SKIP_FORWARD)}
                     />
                 </View>
             </View>
 
-            {/* Options */}
-            <Sheet
-                visible={isOptionsVisible}
-                onClose={() => setIsOptionsVisible(false)}
-                maxHeight="90%"
-                header={
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                        <Image
-                            source={{ uri: episode.local_image_url }}
-                            style={{ width: 44, height: 44, borderRadius: radius.md }}
-                        />
-                        <View style={{ flex: 1 }}>
-                            <AppText variant="bodyStrong" numberOfLines={1}>
-                                {episode.name}
-                            </AppText>
-                            <AppText variant="caption" numberOfLines={1}>
-                                {podcastName}
-                            </AppText>
-                        </View>
-                    </View>
-                }
-            >
-                <ScrollView contentContainerStyle={{ padding: 18, gap: 18 }}>
-                    <ListCard>
-                        {selectedPodcastEpisode.podcast?.id !== undefined && (
-                            <ListRow
-                                icon="arrow-down-circle-outline"
-                                title={t('download')}
-                                trailing={
-                                    <DownloadButton
-                                        episode={episode}
-                                        podcast={selectedPodcastEpisode.podcast}
-                                        size={22}
-                                        showProgress={true}
-                                    />
-                                }
-                            />
-                        )}
-                        <ListRow icon="share-outline" title={t('share')} onPress={handleShare} chevron={false} />
-                        <ListRow
-                            icon="albums-outline"
-                            title={t('go-to-podcast')}
-                            onPress={() => {
-                                setIsOptionsVisible(false)
-                                router.back()
-                                router.push({
-                                    pathname: '/podcasts/[id]/details',
-                                    params: { id: episode.podcast_id },
-                                })
-                            }}
-                        />
-                        <ListRow
-                            icon="information-circle-outline"
-                            title={t('episode-info')}
-                            subtitle={`${t('duration')}: ${formatTime(episode.total_time)} · ${t('published')}: ${new Date(episode.date_of_recording).toLocaleDateString()}`}
-                        />
-                    </ListCard>
-
-                    <View style={{ gap: 10 }}>
-                        <AppText variant="heading">{t('description')}</AppText>
-                        <View style={{ height: 240 }}>
-                            <WebView
-                                originWhitelist={['*']}
-                                style={{ backgroundColor: 'transparent' }}
-                                source={{ html: descriptionHtml(episode.description || t('no-description'), colors) }}
-                                scrollEnabled={true}
-                                nestedScrollEnabled={true}
-                            />
-                        </View>
-                    </View>
-                </ScrollView>
-            </Sheet>
-
-            <CastBottomSheet visible={isCastSheetVisible} onClose={() => setIsCastSheetVisible(false)} />
+            <PlayerOptionsSheet
+                visible={sheet === 'options'}
+                onClose={() => setSheet(null)}
+                episode={episode}
+                podcast={episodeRecord.podcast}
+            />
+            <CastBottomSheet visible={sheet === 'cast'} onClose={() => setSheet(null)} />
         </Screen>
     )
 }
@@ -380,45 +172,8 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
     },
-    body: {
-        flex: 1,
-        paddingHorizontal: SCREEN_PADDING,
-        paddingBottom: 16,
-        gap: 18,
-        justifyContent: 'flex-end',
-    },
-    coverWrap: {
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    times: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        marginTop: -2,
-    },
-    tabular: {
-        fontVariant: ['tabular-nums'],
-    },
-    controls: {
-        flexDirection: 'row',
-        justifyContent: 'center',
-        alignItems: 'center',
-        gap: 36,
-        paddingVertical: 8,
-    },
-    skip: {
-        width: 56,
-        height: 56,
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 1,
-    },
-    play: {
-        width: 72,
-        height: 72,
-        borderRadius: 36,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
+    body: { flex: 1, paddingHorizontal: SCREEN_PADDING, paddingBottom: 16, gap: 18, justifyContent: 'flex-end' },
+    coverWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+    controls: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 36, paddingVertical: 8 },
+    play: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
 })

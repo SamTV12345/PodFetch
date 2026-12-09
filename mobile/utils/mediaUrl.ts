@@ -42,6 +42,19 @@ export const getAuthenticatedMediaUrl = (baseUrl: string, serverUrl: string | nu
 }
 
 /**
+ * Where to stream an episode from: the server's copy (with the API key) when
+ * there is one, the feed's file otherwise; '' when there is neither.
+ */
+export const remoteMediaUrl = (
+    episode: { local_url?: string | null; url?: string | null },
+    serverUrl: string | null,
+    apiKey: string | null,
+): string => {
+    if (episode.local_url && serverUrl) return getAuthenticatedMediaUrl(episode.local_url, serverUrl, apiKey)
+    return episode.url || ''
+}
+
+/**
  * Hook um die Media-URL mit Auth zu erhalten.
  */
 export const useAuthenticatedUrl = () => {

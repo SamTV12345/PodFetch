@@ -2,6 +2,7 @@ import * as FileSystem from 'expo-file-system/legacy'
 import type { components } from '@/schema'
 import { type DownloadedEpisode, offlineDB } from '@/store/offlineStore'
 import { useStore } from '@/store/store'
+import { log } from '@/utils/log'
 import { getAuthenticatedMediaUrl } from '@/utils/mediaUrl'
 
 /**
@@ -23,6 +24,7 @@ class DownloadManagerClass {
     private activeDownloads: Map<string, FileSystem.DownloadResumable> = new Map()
     private activeDownloadPaths: Map<string, string> = new Map()
     private progressCallbacks: Map<string, Set<DownloadProgressCallback>> = new Map()
+    private changeListeners = new Set<(episodeId: string) => void>()
     private downloadStatuses: Map<string, DownloadProgress> = new Map()
 
     private getEpisodeDirectory(): string {
@@ -63,14 +65,14 @@ class DownloadManagerClass {
         if (existing) {
             const fileInfo = await FileSystem.getInfoAsync(existing.localPath)
             if (fileInfo.exists) {
-                console.log(`Episode ${episodeId} already downloaded`)
+                log.debug(`Episode ${episodeId} already downloaded`)
                 return
             }
             await offlineDB.deleteDownloadedEpisode(episodeId)
         }
 
         if (this.activeDownloads.has(episodeId)) {
-            console.log(`Download for ${episodeId} already in progress`)
+            log.debug(`Download for ${episodeId} already in progress`)
             return
         }
 
@@ -165,10 +167,10 @@ class DownloadManagerClass {
                     status: 'completed',
                 })
 
-                console.log(`Episode ${episodeId} downloaded successfully`)
+                log.debug(`Episode ${episodeId} downloaded successfully`)
             }
         } catch (error) {
-            console.error(`Download failed for ${episodeId}:`, error)
+            log.error(`Download failed for ${episodeId}:`, error)
             this.updateProgress(episodeId, {
                 episodeId,
                 progress: 0,
@@ -197,7 +199,7 @@ class DownloadManagerClass {
                     await FileSystem.deleteAsync(partialPath)
                 }
             } catch (e) {
-                console.log(e)
+                log.debug(e)
             }
 
             this.updateProgress(episodeId, {
@@ -221,13 +223,14 @@ class DownloadManagerClass {
                     await FileSystem.deleteAsync(episode.localPath)
                 }
             } catch (e) {
-                console.warn(`Could not delete file for ${episodeId}:`, e)
+                log.warn(`Could not delete file for ${episodeId}:`, e)
             }
 
             await offlineDB.deleteDownloadedEpisode(episodeId)
         }
 
         this.downloadStatuses.delete(episodeId)
+        this.notifyChange(episodeId)
     }
 
     async isDownloaded(episodeId: string): Promise<boolean> {
@@ -323,6 +326,18 @@ class DownloadManagerClass {
         return this.activeDownloads.has(episodeId)
     }
 
+    /**
+     * Calls `onChange` whenever the status of any download changes, including
+     * when it is deleted. Made for useSyncExternalStore and cache invalidation:
+     * read the new state with getDownloadStatus().
+     */
+    subscribe(onChange: (episodeId: string) => void): () => void {
+        this.changeListeners.add(onChange)
+        return () => {
+            this.changeListeners.delete(onChange)
+        }
+    }
+
     private updateProgress(episodeId: string, progress: DownloadProgress): void {
         this.downloadStatuses.set(episodeId, progress)
 
@@ -330,6 +345,11 @@ class DownloadManagerClass {
         if (callbacks) {
             for (const cb of callbacks) cb(progress)
         }
+        this.notifyChange(episodeId)
+    }
+
+    private notifyChange(episodeId: string): void {
+        for (const listener of this.changeListeners) listener(episodeId)
     }
 
     async clearAllDownloads(): Promise<void> {

@@ -1,43 +1,27 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
 import { syncService } from '@/store/syncService'
+import { offlineKeys } from './offlineKeys'
 
-/**
- * Hook um den Online-Status des Geräts zu verfolgen
- */
+/** Whether the device is online, shared by every screen that asks. */
 export function useNetworkStatus() {
-    const [isOnline, setIsOnline] = useState<boolean>(true)
-    const [isChecking, setIsChecking] = useState<boolean>(true)
+    const queryClient = useQueryClient()
 
-    useEffect(() => {
-        let mounted = true
+    const query = useQuery({
+        queryKey: offlineKeys.online(),
+        queryFn: () => syncService.isOnline(),
+        // Changes arrive through the subscription below.
+        staleTime: Number.POSITIVE_INFINITY,
+    })
 
-        syncService.isOnline().then((online) => {
-            if (mounted) {
-                setIsOnline(online)
-                setIsChecking(false)
-            }
-        })
+    useEffect(
+        () => syncService.subscribeToOnlineStatus((online) => queryClient.setQueryData(offlineKeys.online(), online)),
+        [queryClient],
+    )
 
-        // Subscribe to changes
-        const unsubscribe = syncService.subscribeToOnlineStatus((online) => {
-            if (mounted) {
-                setIsOnline(online)
-            }
-        })
-
-        return () => {
-            mounted = false
-            unsubscribe()
-        }
-    }, [])
-
-    const refresh = useCallback(async () => {
-        setIsChecking(true)
-        const online = await syncService.isOnline()
-        setIsOnline(online)
-        setIsChecking(false)
-        return online
-    }, [])
-
-    return { isOnline, isChecking, refresh }
+    return {
+        isOnline: query.data ?? true,
+        isChecking: query.isPending,
+        refresh: async () => (await query.refetch()).data ?? false,
+    }
 }

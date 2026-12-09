@@ -48,7 +48,7 @@ describe('server address', () => {
 
         await fireEvent.press(screen.getByRole('button', { name: 'connect' }))
 
-        expect(screen.getByText('server-url-required')).toBeOnTheScreen()
+        expect(await screen.findByText('server-url-required')).toBeOnTheScreen()
         expect(requests).toEqual([])
     })
 
@@ -138,14 +138,14 @@ describe('basic auth', () => {
 
         await login('anna', '   ')
 
-        expect(screen.getByText('auth-failed')).toBeOnTheScreen()
+        expect(await screen.findByText('auth-failed')).toBeOnTheScreen()
         expect(requestsTo('GET /api/v1/podcasts')).toEqual([])
     })
 
     it('hides the error again while typing', async () => {
         await toLogin()
         await login('', '')
-        expect(screen.getByText('auth-failed')).toBeOnTheScreen()
+        expect(await screen.findByText('auth-failed')).toBeOnTheScreen()
 
         await fireEvent.changeText(screen.getByPlaceholderText('username-placeholder'), 'a')
 

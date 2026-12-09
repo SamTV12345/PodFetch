@@ -65,3 +65,19 @@ beforeEach(() => {
     const sqlite = jest.requireMock('expo-sqlite')
     sqlite.clearDatabase('podfetch_offline.db')
 })
+
+// TanStack Query notifies components after a fetch settles, outside of any test
+// interaction; running those notifications inside act() keeps React's
+// "not wrapped in act" warnings for real problems.
+const { notifyManager } = jest.requireActual('@tanstack/react-query')
+const { act: reactAct } = jest.requireActual('react')
+notifyManager.setNotifyFunction((notify: () => void) => {
+    const scope = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+    const previous = scope.IS_REACT_ACT_ENVIRONMENT
+    scope.IS_REACT_ACT_ENVIRONMENT = true
+    try {
+        reactAct(notify)
+    } finally {
+        scope.IS_REACT_ACT_ENVIRONMENT = previous
+    }
+})
