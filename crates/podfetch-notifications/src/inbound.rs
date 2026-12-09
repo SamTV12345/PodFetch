@@ -14,6 +14,12 @@ pub struct EpisodeDownloaded {
     pub episode_id: String,
     pub episode_name: String,
     pub podcast_name: String,
+    #[serde(default)]
+    pub podcast_id: Option<String>,
+    /// The episode's id in the catalog (the one the UI links to). Events
+    /// stored before it existed don't carry it.
+    #[serde(default)]
+    pub catalog_episode_id: Option<String>,
 }
 
 impl Event for EpisodeDownloaded {
@@ -30,6 +36,8 @@ pub struct EpisodeDownloadFailed {
     pub episode_id: String,
     pub episode_name: String,
     pub reason: String,
+    #[serde(default)]
+    pub podcast_id: Option<String>,
 }
 
 impl Event for EpisodeDownloadFailed {

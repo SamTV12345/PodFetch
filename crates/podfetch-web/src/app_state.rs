@@ -284,6 +284,7 @@ impl AppState {
                 .telegram_api
                 .clone()
                 .map(podfetch_notifications::telegram::TelegramNotifier::new),
+            podfetch_notifications::push::PushNotifier::new(environment.push.clone()),
         );
         podfetch_casting::handlers::subscribe(&event_bus, cast_orchestrator.clone());
         podfetch_listening::handlers::subscribe(

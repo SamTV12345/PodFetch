@@ -63,6 +63,12 @@ pub const POLLING_INTERVAL_DEFAULT: u32 = 300;
 pub const USER_PODCAST_LIMIT: &str = "USER_PODCAST_LIMIT";
 pub const DEFAULT_USER_PODCAST_LIMIT: u32 = 0;
 pub const TRANSCRIPTION_API_BASE_URL: &str = "TRANSCRIPTION_API_BASE_URL";
+pub const NTFY_URL: &str = "NTFY_URL";
+pub const NTFY_TOKEN: &str = "NTFY_TOKEN";
+pub const GOTIFY_URL: &str = "GOTIFY_URL";
+pub const GOTIFY_TOKEN: &str = "GOTIFY_TOKEN";
+pub const WEBHOOK_URL: &str = "WEBHOOK_URL";
+pub const PUBLIC_URL: &str = "PUBLIC_URL";
 pub const TRANSCRIPTION_API_KEY: &str = "TRANSCRIPTION_API_KEY";
 pub const TRANSCRIPTION_MODEL: &str = "TRANSCRIPTION_MODEL";
 pub const DEFAULT_TRANSCRIPTION_MODEL: &str = "whisper-1";
@@ -241,6 +247,7 @@ pub struct EnvironmentService {
     pub audiobookshelf_rotate_api_key_on_logout: bool,
     pub database_url: String,
     pub telegram_api: Option<TelegramConfig>,
+    pub push: PushConfig,
     pub any_auth_enabled: bool,
     pub sub_directory: Option<String>,
     pub proxy_url: Option<String>,
@@ -310,6 +317,68 @@ pub struct ReverseProxyConfig {
 pub struct TelegramConfig {
     pub telegram_bot_token: String,
     pub telegram_chat_id: String,
+}
+
+/// Where push notifications go. Every channel is optional; all configured
+/// channels get every notification.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PushConfig {
+    pub ntfy: Option<NtfyConfig>,
+    pub gotify: Option<GotifyConfig>,
+    pub webhook_url: Option<String>,
+    /// The address people open PodFetch at, e.g. `https://podcasts.example.com/`.
+    /// Notifications link to the episode when it is set.
+    pub public_url: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NtfyConfig {
+    /// The full topic URL, e.g. `https://ntfy.sh/my-podcasts`.
+    pub topic_url: String,
+    /// An access token for protected topics.
+    pub token: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GotifyConfig {
+    /// The server address, e.g. `https://gotify.example.com`.
+    pub url: String,
+    /// The token of the Gotify application PodFetch sends as.
+    pub token: String,
+}
+
+impl PushConfig {
+    /// Reads the push settings with `lookup` (the environment in production).
+    /// Empty values count as not set; Gotify needs both its address and token.
+    pub fn from_lookup(lookup: impl Fn(&str) -> Option<String>) -> Self {
+        let value = |name: &str| {
+            lookup(name)
+                .map(|v| v.trim().to_string())
+                .filter(|v| !v.is_empty())
+        };
+        let ntfy = value(NTFY_URL).map(|topic_url| NtfyConfig {
+            topic_url,
+            token: value(NTFY_TOKEN),
+        });
+        let gotify = match (value(GOTIFY_URL), value(GOTIFY_TOKEN)) {
+            (Some(url), Some(token)) => Some(GotifyConfig {
+                url: url.trim_end_matches('/').to_string(),
+                token,
+            }),
+            _ => None,
+        };
+        let public_url = value(PUBLIC_URL).map(|url| format!("{}/", url.trim_end_matches('/')));
+        PushConfig {
+            ntfy,
+            gotify,
+            webhook_url: value(WEBHOOK_URL),
+            public_url,
+        }
+    }
+
+    pub fn any_channel(&self) -> bool {
+        self.ntfy.is_some() || self.gotify.is_some() || self.webhook_url.is_some()
+    }
 }
 
 #[derive(Clone)]
@@ -438,6 +507,7 @@ impl EnvironmentService {
             ),
             database_url: var(DATABASE_URL).unwrap_or(DATABASE_URL_DEFAULT_SQLITE.to_string()),
             telegram_api,
+            push: PushConfig::from_lookup(|name| var(name).ok()),
             sub_directory: opt_sub_dir,
             proxy_url: var(PODFETCH_PROXY_FOR_REQUESTS).ok(),
             reverse_proxy: is_env_var_present_and_true(REVERSE_PROXY),
@@ -695,5 +765,73 @@ mod transcription_config_tests {
         assert!(env_service.transcription_config.is_some());
 
         clear_transcription_env();
+    }
+}
+
+#[cfg(test)]
+mod push_config_tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    fn read(values: &[(&str, &str)]) -> PushConfig {
+        let values: HashMap<String, String> = values
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        PushConfig::from_lookup(|name| values.get(name).cloned())
+    }
+
+    #[test]
+    fn nothing_configured_means_no_channel() {
+        let config = read(&[]);
+        assert_eq!(config, PushConfig::default());
+        assert!(!config.any_channel());
+    }
+
+    #[test]
+    fn reads_every_channel() {
+        let config = read(&[
+            (NTFY_URL, "https://ntfy.sh/my-podcasts"),
+            (NTFY_TOKEN, "tk_secret"),
+            (GOTIFY_URL, "https://gotify.example.com/"),
+            (GOTIFY_TOKEN, "app-token"),
+            (WEBHOOK_URL, "https://hooks.example.com/podfetch"),
+            (PUBLIC_URL, "https://podcasts.example.com"),
+        ]);
+        assert_eq!(
+            config.ntfy,
+            Some(NtfyConfig {
+                topic_url: "https://ntfy.sh/my-podcasts".into(),
+                token: Some("tk_secret".into()),
+            })
+        );
+        assert_eq!(
+            config.gotify,
+            Some(GotifyConfig {
+                url: "https://gotify.example.com".into(),
+                token: "app-token".into(),
+            })
+        );
+        assert_eq!(
+            config.webhook_url.as_deref(),
+            Some("https://hooks.example.com/podfetch")
+        );
+        assert_eq!(
+            config.public_url.as_deref(),
+            Some("https://podcasts.example.com/")
+        );
+        assert!(config.any_channel());
+    }
+
+    #[test]
+    fn gotify_needs_address_and_token_and_empty_values_do_not_count() {
+        let config = read(&[
+            (GOTIFY_URL, "https://gotify.example.com"),
+            (NTFY_URL, "  "),
+            (NTFY_TOKEN, "x"),
+        ]);
+        assert_eq!(config.gotify, None);
+        assert_eq!(config.ntfy, None);
+        assert!(!config.any_channel());
     }
 }
