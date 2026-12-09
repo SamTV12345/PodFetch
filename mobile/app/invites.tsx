@@ -11,6 +11,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { SCREEN_PADDING } from '@/constants/theme'
 import { useTheme } from '@/hooks/useTheme'
 import { useStore } from '@/store/store'
+import { log } from '@/utils/log'
 
 const InvitesScreen = () => {
     const { t, i18n } = useTranslation()
@@ -52,7 +53,7 @@ const InvitesScreen = () => {
             setIsCreating(false)
         },
         onError: (error) => {
-            console.error('Failed to create invite:', error)
+            log.error('Failed to create invite:', error)
             Alert.alert(
                 t('error', { defaultValue: 'Fehler' }),
                 t('create-invite-error', { defaultValue: 'Einladung konnte nicht erstellt werden.' }),
@@ -81,7 +82,7 @@ const InvitesScreen = () => {
             setIsDeleting(null)
         },
         onError: (error) => {
-            console.error('Failed to delete invite:', error)
+            log.error('Failed to delete invite:', error)
             Alert.alert(
                 t('error', { defaultValue: 'Fehler' }),
                 t('delete-invite-error', { defaultValue: 'Einladung konnte nicht gelöscht werden.' }),

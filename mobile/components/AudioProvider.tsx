@@ -1,151 +1,75 @@
+import { useQuery } from '@tanstack/react-query'
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
+import { offlineKeys } from '@/hooks/offlineKeys'
 import { downloadManager } from '@/store/downloadManager'
 import { useStore } from '@/store/store'
 import { syncService } from '@/store/syncService'
-import { getAuthenticatedMediaUrl } from '@/utils/mediaUrl'
+import { log } from '@/utils/log'
+import { remoteMediaUrl } from '@/utils/mediaUrl'
+
+/** Progress is saved (and synced when online) at most this often while playing. */
+const SAVE_INTERVAL_MS = 10_000
+/** expo-audio needs a moment after loading a source before it can seek and play. */
+const START_DELAY_MS = 100
 
 /**
- * Globaler Audio-Provider - wird nur einmal im Root-Layout gemountet.
- * Verwaltet den einzigen Audio-Player in der App.
- * Speichert automatisch den Watch-Progress lokal und synchronisiert mit dem Server.
+ * The app's single audio player, mounted once in the root layout. Plays the
+ * selected episode - the downloaded file if there is one - from where it was
+ * left, and saves the progress on the device and the server.
  */
-export const AudioProvider = ({ children }: { children: React.ReactNode }) => {
-    const selectedPodcastEpisode = useStore((state) => state.podcastEpisodeRecord)
+export const AudioProvider = ({ children }: { children: ReactNode }) => {
+    const episode = useStore((state) => state.podcastEpisodeRecord?.podcastEpisode)
     const setAudioPlayer = useStore((state) => state.setAudioPlayer)
     const setAudioProgress = useStore((state) => state.setAudioProgress)
     const setIsPlaying = useStore((state) => state.setIsPlaying)
     const serverUrl = useStore((state) => state.serverUrl)
-    const authType = useStore((state) => state.authType)
-    const userApiKey = useStore((state) => state.userApiKey)
+    const apiKey = useStore((state) => (state.authType === 'basic' ? state.userApiKey : null))
+    const lastStartedUrl = useRef<string | null>(null)
+    const lastSave = useRef(0)
 
-    const lastPlayedUrlRef = useRef<string | null>(null)
-    const isInitializingRef = useRef(false)
-    const hasRegisteredPlayerRef = useRef(false)
-    const lastSaveTimeRef = useRef<number>(0)
-
-    const [effectiveUrl, setEffectiveUrl] = useState<string>('')
-
-    useEffect(() => {
-        const determineUrl = async () => {
-            if (!selectedPodcastEpisode?.podcastEpisode) {
-                setEffectiveUrl('')
-                return
-            }
-
-            const episode = selectedPodcastEpisode.podcastEpisode
-
+    // Keyed by episode: switching quickly can't let an older lookup win.
+    const { data: audioUrl = '' } = useQuery({
+        queryKey: [...offlineKeys.all, 'playback-url', episode?.episode_id, episode?.local_url, serverUrl, apiKey],
+        queryFn: async () => {
+            if (!episode) return ''
             const localPath = await downloadManager.getLocalPath(episode.episode_id)
-            if (localPath) {
-                console.log('Using local downloaded file:', localPath)
-                setEffectiveUrl(localPath)
-                return
-            }
-
-            const apiKey = authType === 'basic' ? userApiKey : null
-
-            if (episode.local_url && serverUrl) {
-                const fullUrl = getAuthenticatedMediaUrl(episode.local_url, serverUrl, apiKey)
-                setEffectiveUrl(fullUrl)
-            } else if (episode.url) {
-                setEffectiveUrl(episode.url)
-            } else {
-                setEffectiveUrl('')
-            }
-        }
-
-        determineUrl()
-    }, [
-        selectedPodcastEpisode?.podcastEpisode?.episode_id,
-        selectedPodcastEpisode?.podcastEpisode?.local_url,
-        serverUrl,
-        authType,
-        userApiKey,
-    ])
-
-    const audioUrl = effectiveUrl
+            if (localPath) log.debug('Using local downloaded file:', localPath)
+            return localPath ?? remoteMediaUrl(episode, serverUrl, apiKey)
+        },
+        enabled: Boolean(episode),
+    })
 
     const player = useAudioPlayer(audioUrl)
     const status = useAudioPlayerStatus(player)
 
-    // Register player in store - nur einmal pro Player-Instanz
+    // The store hands the player to the controls; it pauses a previous one.
     useEffect(() => {
-        if (player && audioUrl && !hasRegisteredPlayerRef.current) {
-            hasRegisteredPlayerRef.current = true
-            setAudioPlayer(player)
-        }
+        if (audioUrl) setAudioPlayer(player)
+    }, [audioUrl, player, setAudioPlayer])
 
-        // Reset wenn URL sich ändert
-        if (!audioUrl) {
-            hasRegisteredPlayerRef.current = false
-        }
-    }, [player, audioUrl, setAudioPlayer])
-
-    // Update player reference when URL changes
+    // Start each new source once, at the saved position.
     useEffect(() => {
-        if (player && audioUrl) {
-            hasRegisteredPlayerRef.current = false // Reset für neue URL
-            setAudioPlayer(player)
-            hasRegisteredPlayerRef.current = true
-        }
-    }, [audioUrl])
+        if (!audioUrl || lastStartedUrl.current === audioUrl) return
+        const timer = setTimeout(() => {
+            lastStartedUrl.current = audioUrl
+            const position = useStore.getState().podcastEpisodeRecord?.episode?.position ?? 0
+            if (position > 0) player.seekTo(position)
+            player.play()
+            setIsPlaying(true)
+        }, START_DELAY_MS)
+        return () => clearTimeout(timer)
+    }, [audioUrl, player, setIsPlaying])
 
-    // Update progress based on status and save to offline store
     useEffect(() => {
-        if (status.duration > 0) {
-            const progress = (status.currentTime / status.duration) * 100
-            setAudioProgress(progress)
+        if (status.duration <= 0) return
+        setAudioProgress((status.currentTime / status.duration) * 100)
 
-            // Speichere Progress alle 10 Sekunden lokal (und sync mit Server wenn online)
-            const now = Date.now()
-            if (now - lastSaveTimeRef.current >= 10000 && selectedPodcastEpisode?.podcastEpisode) {
-                lastSaveTimeRef.current = now
-
-                // Speichere asynchron - blockiert nicht die UI
-                syncService
-                    .saveWatchProgress(
-                        selectedPodcastEpisode.podcastEpisode,
-                        status.currentTime * 1000, // Konvertiere zu Millisekunden
-                        status.duration * 1000,
-                    )
-                    .catch(console.error)
-            }
-        }
-    }, [status.currentTime, status.duration, setAudioProgress, selectedPodcastEpisode?.podcastEpisode])
-
-    // Auto-play when episode changes - aber nur einmal pro URL
-    useEffect(() => {
-        if (
-            selectedPodcastEpisode &&
-            player &&
-            audioUrl &&
-            audioUrl !== lastPlayedUrlRef.current &&
-            !isInitializingRef.current
-        ) {
-            isInitializingRef.current = true
-            lastPlayedUrlRef.current = audioUrl
-
-            // Hole die gespeicherte Position (vom Server in Sekunden)
-            const savedPosition = selectedPodcastEpisode.episode?.position ?? 0
-
-            // Kurze Verzögerung um sicherzustellen, dass der Player bereit ist
-            const timeout = setTimeout(() => {
-                // Springe zur gespeicherten Position wenn vorhanden
-                if (savedPosition > 0) {
-                    console.log('Seeking to saved position:', savedPosition, 'seconds')
-                    player.seekTo(savedPosition)
-                }
-                player.play()
-                setIsPlaying(true)
-                isInitializingRef.current = false
-            }, 100)
-
-            return () => {
-                clearTimeout(timeout)
-                isInitializingRef.current = false
-            }
-        }
-    }, [audioUrl, player, selectedPodcastEpisode, setIsPlaying])
+        const now = Date.now()
+        if (!episode || now - lastSave.current < SAVE_INTERVAL_MS) return
+        lastSave.current = now
+        syncService.saveWatchProgress(episode, status.currentTime * 1000, status.duration * 1000).catch(log.error)
+    }, [status.currentTime, status.duration, episode, setAudioProgress])
 
     return <>{children}</>
 }

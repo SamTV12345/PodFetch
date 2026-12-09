@@ -3,6 +3,7 @@ import createFetchClient from 'openapi-fetch'
 import type { components, paths } from '@/schema'
 import { type LocalWatchProgress, offlineDB } from '@/store/offlineStore'
 import { useStore } from '@/store/store'
+import { log } from '@/utils/log'
 
 /**
  * SyncService - Synchronisiert lokale Daten mit dem PodFetch-Server
@@ -55,7 +56,7 @@ class SyncServiceClass {
             const networkState = await Network.getNetworkStateAsync()
             return networkState.isConnected === true && networkState.isInternetReachable === true
         } catch (e) {
-            console.warn('Could not check network state:', e)
+            log.warn('Could not check network state:', e)
             return false
         }
     }
@@ -81,7 +82,7 @@ class SyncServiceClass {
         await offlineDB.saveWatchProgress(progress)
 
         if (await this.isOnline()) {
-            this.syncProgressToServer(episode.episode_id, watchedTimeMs).catch(console.error)
+            this.syncProgressToServer(episode.episode_id, watchedTimeMs).catch(log.error)
         }
     }
 
@@ -104,11 +105,11 @@ class SyncServiceClass {
                 await offlineDB.markProgressSynced(episodeId)
                 return true
             } else {
-                console.warn(`Failed to sync progress for ${episodeId}:`, error)
+                log.warn(`Failed to sync progress for ${episodeId}:`, error)
                 return false
             }
         } catch (error) {
-            console.error(`Error syncing progress for ${episodeId}:`, error)
+            log.error(`Error syncing progress for ${episodeId}:`, error)
             return false
         }
     }
@@ -209,7 +210,7 @@ class SyncServiceClass {
                 }
             }
         } catch (error) {
-            console.error('Error pulling progress from server:', error)
+            log.error('Error pulling progress from server:', error)
         }
 
         // Fallback auf lokalen Stand
@@ -230,7 +231,7 @@ class SyncServiceClass {
         this.stopAutoSync()
 
         // Initial sync
-        this.syncAllProgress().catch(console.error)
+        this.syncAllProgress().catch(log.error)
 
         // Periodic sync
         this.syncInterval = setInterval(async () => {
@@ -243,8 +244,8 @@ class SyncServiceClass {
 
                 // Sync when coming back online
                 if (online) {
-                    console.log('Device came online, syncing...')
-                    this.syncAllProgress().catch(console.error)
+                    log.debug('Device came online, syncing...')
+                    this.syncAllProgress().catch(log.error)
                 }
             }
         }, intervalMs)

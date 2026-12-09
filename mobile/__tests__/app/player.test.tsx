@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { Share } from 'react-native'
 import PlayerScreen from '@/app/player'
 import { useStore } from '@/store/store'
@@ -6,8 +6,18 @@ import { mockApi, requestsTo } from '@/test/api'
 import { anEpisode, aPodcast } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
 
-const mockStatus = { currentTime: 100, duration: 1800, playing: true }
-jest.mock('expo-audio', () => ({ useAudioPlayerStatus: () => mockStatus }))
+// expo-audio's status as a state the test moves, like the real player reporting its position.
+const mockStatus = {
+    initial: { currentTime: 100, duration: 1800, playing: true },
+    set: (_: { currentTime: number; duration: number; playing: boolean }) => {},
+}
+jest.mock('expo-audio', () => ({
+    useAudioPlayerStatus: () => {
+        const [status, setStatus] = require('react').useState(mockStatus.initial)
+        mockStatus.set = setStatus
+        return status
+    },
+}))
 jest.mock('react-native-webview', () => () => null)
 jest.mock('@react-native-community/slider', () => {
     const { View } = require('react-native')
@@ -32,7 +42,7 @@ const playing = (audioPlayer: ReturnType<typeof player> | undefined = player()) 
 }
 
 beforeEach(() => {
-    Object.assign(mockStatus, { currentTime: 100, duration: 1800 })
+    mockStatus.initial = { currentTime: 100, duration: 1800, playing: true }
     useStore.setState({ serverUrl: 'https://pod.example', authType: 'none' })
     useStore.getState().clearCastSession()
 })
@@ -75,9 +85,9 @@ it('skips 15 seconds back and 30 forward, never past start or end', async () => 
     await fireEvent.press(screen.getByRole('button', { name: 'skip-forward' }))
     expect(audio.seekTo.mock.calls).toEqual([[85], [130]])
 
-    mockStatus.currentTime = 5
+    await act(async () => mockStatus.set({ currentTime: 5, duration: 1800, playing: true }))
     await fireEvent.press(screen.getByRole('button', { name: 'skip-back' }))
-    mockStatus.currentTime = 1790
+    await act(async () => mockStatus.set({ currentTime: 1790, duration: 1800, playing: true }))
     await fireEvent.press(screen.getByRole('button', { name: 'skip-forward' }))
     expect(audio.seekTo.mock.calls.slice(2)).toEqual([[0], [1800]])
 })

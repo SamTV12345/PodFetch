@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
 import { router } from 'expo-router'
-import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { DownloadButton, DownloadStatusIcon } from '@/components/DownloadButton'
@@ -56,7 +55,7 @@ export const PodcastEpisodeSlide = ({ episode, podcast }: PodcastEpisodeSlidePro
     const finished = played >= 0.98
     const minutes = Math.round(episode.podcastEpisode.total_time / 60)
 
-    const handlePlay = useCallback(() => {
+    const handlePlay = () => {
         // Wenn diese Episode bereits geladen ist, nur Play/Pause toggeln
         if (isCurrentEpisode && audioPlayer) {
             if (isPlaying) {
@@ -70,7 +69,7 @@ export const PodcastEpisodeSlide = ({ episode, podcast }: PodcastEpisodeSlidePro
             // Neue Episode starten - mit History für die gespeicherte Position
             playEpisode(episode.podcastEpisode, podcast, episode.podcastHistoryItem)
         }
-    }, [episode, podcast, playEpisode, isCurrentEpisode, audioPlayer, isPlaying, setIsPlaying])
+    }
 
     const meta = [
         new Date(episode.podcastEpisode.date_of_recording).toLocaleDateString(i18n.language),

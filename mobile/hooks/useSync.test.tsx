@@ -5,6 +5,7 @@ import { syncService } from '@/store/syncService'
 import { mockApi, requestsTo } from '@/test/api'
 import { anEpisode } from '@/test/fixtures'
 import { setOnline } from '@/test/network'
+import { queryWrapper } from '@/test/render'
 import { useAutoSync, useSync, useWatchProgress } from './useSync'
 
 // Hooks on top of the real sync service, SQLite and a fake server.
@@ -38,7 +39,7 @@ describe('useWatchProgress', () => {
     it('loads the progress stored on the device', async () => {
         await pending('e1', 15_000)
 
-        const { result } = await renderHook(() => useWatchProgress('e1'))
+        const { result } = await renderHook(() => useWatchProgress('e1'), { wrapper: queryWrapper() })
 
         await waitFor(() => expect(result.current.isLoading).toBe(false))
         expect(result.current.watchedTimeMs).toBe(15_000)
@@ -46,7 +47,7 @@ describe('useWatchProgress', () => {
     })
 
     it('has nothing to load without an episode', async () => {
-        const { result } = await renderHook(() => useWatchProgress(undefined))
+        const { result } = await renderHook(() => useWatchProgress(undefined), { wrapper: queryWrapper() })
 
         expect(result.current).toMatchObject({ isLoading: false, progress: null, progressPercent: 0 })
     })
@@ -54,7 +55,7 @@ describe('useWatchProgress', () => {
     it('saves at most every five seconds while playing', async () => {
         jest.useFakeTimers({ now: new Date('2026-06-01T12:00:00Z') })
         const episode = anEpisode({ episode_id: 'e1' })
-        const { result } = await renderHook(() => useWatchProgress('e1'))
+        const { result } = await renderHook(() => useWatchProgress('e1'), { wrapper: queryWrapper() })
 
         await act(() => result.current.saveProgress(episode, 1000, 60_000))
         await act(() => result.current.saveProgress(episode, 2000, 60_000))
@@ -69,7 +70,7 @@ describe('useWatchProgress', () => {
 
     it('pulls the position from the server', async () => {
         mockApi({ 'GET /api/v1/podcasts/episode/{id}': { json: { position: 30, total: 60 } } })
-        const { result } = await renderHook(() => useWatchProgress('e1'))
+        const { result } = await renderHook(() => useWatchProgress('e1'), { wrapper: queryWrapper() })
 
         await act(async () => {
             await result.current.pullProgress()
@@ -84,7 +85,7 @@ describe('useSync', () => {
     it('shows what is pending and uploads it on demand', async () => {
         await pending('e1', 1000)
         await pending('e2', 2000)
-        const { result } = await renderHook(() => useSync())
+        const { result } = await renderHook(() => useSync(), { wrapper: queryWrapper() })
         await waitFor(() => expect(result.current.pendingCount).toBe(2))
 
         await act(async () => {
@@ -99,23 +100,23 @@ describe('useSync', () => {
     it('reports why nothing was synced while offline', async () => {
         await pending('e1', 1000)
         setOnline(false)
-        const { result } = await renderHook(() => useSync())
+        const { result } = await renderHook(() => useSync(), { wrapper: queryWrapper() })
 
         await act(async () => {
             await result.current.syncAll()
         })
 
-        expect(result.current.lastResult?.errors).toEqual(['Device is offline'])
+        await waitFor(() => expect(result.current.lastResult?.errors).toEqual(['Device is offline']))
         expect(result.current.pendingCount).toBe(1)
     })
 
     it('picks up progress saved elsewhere on refresh', async () => {
-        const { result } = await renderHook(() => useSync())
+        const { result } = await renderHook(() => useSync(), { wrapper: queryWrapper() })
         await pending('e1', 1000)
 
         await act(() => result.current.refresh())
 
-        expect(result.current.pendingCount).toBe(1)
+        await waitFor(() => expect(result.current.pendingCount).toBe(1))
     })
 })
 
@@ -123,7 +124,7 @@ it('useAutoSync syncs while mounted and stops when unmounted', async () => {
     const start = jest.spyOn(syncService, 'startAutoSync')
     const stop = jest.spyOn(syncService, 'stopAutoSync')
 
-    const { unmount } = await renderHook(() => useAutoSync(10_000))
+    const { unmount } = await renderHook(() => useAutoSync(10_000), { wrapper: queryWrapper() })
     expect(start).toHaveBeenCalledWith(10_000)
 
     await unmount()

@@ -1,12 +1,12 @@
 import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold } from '@expo-google-fonts/geist'
 import { SourceSerif4_600SemiBold } from '@expo-google-fonts/source-serif-4'
 import { useFonts } from 'expo-font'
-import { Stack, useRouter, useSegments } from 'expo-router'
+import { router, Stack, useSegments } from 'expo-router'
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import * as SystemUI from 'expo-system-ui'
-import { useEffect, useMemo } from 'react'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import '../i18n/i18n'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -33,7 +33,6 @@ const CastSessionWatcher = () => {
 }
 
 export default function RootLayout() {
-    const router = useRouter()
     const isAudioPlayerShown = useIsAudioPlayerShown()
     const segments = useSegments()
     const serverUrl = useStore((state) => state.serverUrl)
@@ -76,35 +75,30 @@ export default function RootLayout() {
         }
     }, [serverUrl, segments, loaded])
 
-    const navigationTheme = useMemo(() => {
-        const base = theme.scheme === 'dark' ? DarkTheme : DefaultTheme
-        return {
-            ...base,
-            dark: theme.scheme === 'dark',
-            colors: {
-                ...base.colors,
-                primary: colors.primary,
-                background: colors.background,
-                card: colors.background,
-                text: colors.foreground,
-                border: colors.border,
-                notification: colors.primary,
-            },
-        }
-    }, [theme, colors])
+    const baseTheme = theme.scheme === 'dark' ? DarkTheme : DefaultTheme
+    const navigationTheme = {
+        ...baseTheme,
+        dark: theme.scheme === 'dark',
+        colors: {
+            ...baseTheme.colors,
+            primary: colors.primary,
+            background: colors.background,
+            card: colors.background,
+            text: colors.foreground,
+            border: colors.border,
+            notification: colors.primary,
+        },
+    }
 
     // Native headers of the settings sub-pages: flat, on the page background, serif title.
-    const subPageOptions = useMemo(
-        () => ({
-            headerBackTitle: t('settings'),
-            headerStyle: { backgroundColor: colors.background },
-            headerShadowVisible: false,
-            headerTintColor: colors.foreground,
-            headerTitleStyle: { fontFamily: fonts.heading, fontSize: 18, color: colors.foreground },
-            contentStyle: { backgroundColor: colors.background },
-        }),
-        [t, colors],
-    )
+    const subPageOptions = {
+        headerBackTitle: t('settings'),
+        headerStyle: { backgroundColor: colors.background },
+        headerShadowVisible: false,
+        headerTintColor: colors.foreground,
+        headerTitleStyle: { fontFamily: fonts.heading, fontSize: 18, color: colors.foreground },
+        contentStyle: { backgroundColor: colors.background },
+    }
 
     if (!loaded) {
         return null

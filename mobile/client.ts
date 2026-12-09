@@ -3,6 +3,7 @@ import createClient from 'openapi-react-query'
 import uuid from 'react-native-uuid'
 import type { components, paths } from '@/schema'
 import { useStore } from '@/store/store'
+import { log } from './utils/log'
 
 // The server is chosen at runtime (setup screen, server switch), so it is
 // read per request instead of once when this module loads.
@@ -104,7 +105,7 @@ export const validatePodFetchServer = async (url: string): Promise<ServerConfigR
 
         return { success: false, error: error ? String(error) : 'Server returned an error' }
     } catch (error) {
-        console.error('Server validation failed:', error)
+        log.error('Server validation failed:', error)
         return { success: false, error: 'Connection failed' }
     }
 }
@@ -121,7 +122,7 @@ export const validateBasicAuth = async (url: string, username: string, password:
 
         return !error && !!data
     } catch (error) {
-        console.error('Basic auth validation failed:', error)
+        log.error('Basic auth validation failed:', error)
         return false
     }
 }
@@ -142,13 +143,13 @@ export const fetchUserProfile = async (
         })
 
         if (error) {
-            console.error('Failed to fetch user profile:', error)
+            log.error('Failed to fetch user profile:', error)
             return null
         }
 
         return data ?? null
     } catch (error) {
-        console.error('Failed to fetch user profile:', error)
+        log.error('Failed to fetch user profile:', error)
         return null
     }
 }
@@ -186,7 +187,7 @@ export const exchangeOidcCode = async (
         }
         return null
     } catch (error) {
-        console.error('OIDC token exchange failed:', error)
+        log.error('OIDC token exchange failed:', error)
         return null
     }
 }
@@ -220,7 +221,7 @@ export const refreshOidcToken = async (
         }
         return null
     } catch (error) {
-        console.error('OIDC token refresh failed:', error)
+        log.error('OIDC token refresh failed:', error)
         return null
     }
 }
@@ -243,13 +244,13 @@ export const updateUserProfile = async (
         })
 
         if (error) {
-            console.error('Failed to update user profile:', error)
+            log.error('Failed to update user profile:', error)
             return null
         }
 
         return data ?? null
     } catch (error) {
-        console.error('Failed to update user profile:', error)
+        log.error('Failed to update user profile:', error)
         return null
     }
 }

@@ -192,6 +192,9 @@ importers:
       '@types/react':
         specifier: ~19.2.18
         version: 19.2.18
+      babel-plugin-react-compiler:
+        specifier: ^1.0.0
+        version: 1.0.0
       babel-preset-expo:
         specifier: ^57.0.17
         version: 57.0.17(@babel/core@7.29.16)(@babel/runtime@7.29.7)(expo@57.0.34)(react-refresh@0.14.2)

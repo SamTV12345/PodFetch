@@ -1,41 +1,18 @@
 import { useLocalSearchParams } from 'expo-router'
-import { useEffect } from 'react'
 import { $api } from '@/client'
-import { useStore } from '@/store/store'
 
+/** The podcast of the current route with its episodes, and marking it as favorite. */
 export const useDetailsPodcast = () => {
-    const { id } = useLocalSearchParams()
+    const { id = '' } = useLocalSearchParams<{ id: string }>()
+    const params = { params: { path: { id } } }
 
-    const podcastDetailedData = $api.useQuery('get', '/api/v1/podcasts/{id}', {
-        params: {
-            path: {
-                id: id as string,
-            },
-        },
-    })
-    const dataEpisodes = $api.useQuery('get', '/api/v1/podcasts/{id}/episodes', {
-        params: {
-            path: {
-                id: id as string,
-            },
-        },
-    })
+    const podcastDetailedData = $api.useQuery('get', '/api/v1/podcasts/{id}', params)
+    const dataEpisodes = $api.useQuery('get', '/api/v1/podcasts/{id}/episodes', params)
 
     const updateFavored = $api.useMutation('put', '/api/v1/podcasts/favored', {
-        onSuccess: () => {
-            podcastDetailedData.refetch()
-        },
+        // Waiting for the reload keeps an optimistic favorite from flickering back.
+        onSuccess: () => podcastDetailedData.refetch(),
     })
 
-    useEffect(() => {
-        if (podcastDetailedData.data) {
-            useStore.getState().savePodcast(podcastDetailedData.data.id.toString(), podcastDetailedData.data)
-        }
-    }, [podcastDetailedData])
-
-    return {
-        podcastDetailedData,
-        dataEpisodes,
-        updateFavored,
-    }
+    return { podcastDetailedData, dataEpisodes, updateFavored }
 }
