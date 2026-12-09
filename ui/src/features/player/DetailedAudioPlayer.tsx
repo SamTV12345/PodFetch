@@ -63,10 +63,13 @@ export const DetailedAudioPlayer = () => {
                         </p>
                     </div>
                     <PlayerProgressBar layout="stacked" />
-                    <div className="flex items-center justify-between gap-2">
-                        <SpeedButton className="h-9" />
-                        <PlayerTimeControls size="large" />
-                        <SleepTimerButton className="h-9" />
+                    {/* Phones: the time controls get their own row, speed and sleep timer go below. */}
+                    <div className="grid grid-cols-2 items-center gap-x-2 gap-y-4 sm:flex sm:justify-between">
+                        <SpeedButton className="h-9 justify-self-start" />
+                        <div className="order-first col-span-2 flex justify-center sm:order-none">
+                            <PlayerTimeControls size="large" />
+                        </div>
+                        <SleepTimerButton className="h-9 justify-self-end" />
                     </div>
                     <PlayerVolumeSlider className="w-full" />
                 </div>

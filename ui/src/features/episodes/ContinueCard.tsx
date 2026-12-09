@@ -19,7 +19,7 @@ export const ContinueCard = ({ podcast, podcastEpisode, history }: ContinueCardP
         <button
             type="button"
             onClick={() => void playEpisode({ podcastEpisode, podcastHistoryItem: history })}
-            className="flex items-center gap-3.5 rounded-xl border border-border bg-card p-3.5 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex w-full min-w-0 items-center gap-3.5 rounded-xl border border-border bg-card p-3.5 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
             <img
                 src={podcastEpisode.local_image_url}

@@ -22,7 +22,7 @@ export const Root = () => {
                 <Sidebar />
                 <MainContentPanel>
                     <Header />
-                    <div className="grid w-full max-w-[70rem] grid-rows-[1fr_auto] px-4 py-8 xs:px-8">
+                    <div className="grid w-full max-w-[70rem] grid-cols-[minmax(0,1fr)] grid-rows-[1fr_auto] px-4 py-8 xs:px-8">
                         {/* For pages that suspend while their data loads (useSuspenseQuery). */}
                         <Suspense fallback={<Loading />}>
                             <Outlet />
