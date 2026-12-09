@@ -13,6 +13,11 @@ import { CategoriesTab, ChartsTab, chartCountry, ForYouTab, TrendingTab } from '
 
 const categories = [{ podindexId: 9, itunesGenreId: 1301, name: 'Arts' }]
 
+const Location = () => {
+    const { pathname, search } = useLocation()
+    return <span data-testid="location">{pathname + search}</span>
+}
+
 describe('Discover', () => {
     it('shows trending podcasts of the category in the URL, in the user language', async () => {
         const requests: URLSearchParams[] = []
@@ -63,7 +68,6 @@ describe('Discover', () => {
 
     describe('without a Podcast Index key', () => {
         const chart = (id: string, name: string) => ({ id, name, artist: 'Someone', image: null, genre: 'Technology' })
-        const Location = () => <span data-testid="location">{useLocation().pathname + useLocation().search}</span>
 
         it('suggests chart podcasts of the user country and adds them through iTunes', async () => {
             const suggestionRequests: URLSearchParams[] = []
