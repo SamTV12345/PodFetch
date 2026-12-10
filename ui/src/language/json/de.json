@@ -622,6 +622,7 @@
   "totp-reset-title": "Zweiten Faktor für {{name}} ausschalten?",
   "totp-reset-body": "Für ein verlorenes Handy: Dann reicht wieder das Passwort, und der zweite Faktor kann neu eingerichtet werden.",
   "totp-reset-done": "Zweiter Faktor für {{name}} ist aus",
+  "feed-url-youtube-hint": "Geht auch mit dem Link eines YouTube-Kanals oder einer Playlist, z. B. youtube.com/@name.",
   "picture-in-picture": "Bild im Bild",
   "fullscreen": "Vollbild",
   "playlist-manual": "Episoden auswählen",

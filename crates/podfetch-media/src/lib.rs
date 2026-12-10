@@ -25,3 +25,4 @@ pub mod rescan;
 pub mod rules;
 pub mod settings;
 pub mod sponsorblock;
+pub mod youtube;

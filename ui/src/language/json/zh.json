@@ -614,6 +614,7 @@
   "totp-reset-title": "为 {{name}} 关闭两步验证？",
   "totp-reset-body": "用于手机丢失的情况：之后仅凭密码即可登录，并可重新开启两步验证。",
   "totp-reset-done": "已为 {{name}} 关闭两步验证",
+  "feed-url-youtube-hint": "也可以使用 YouTube 频道或播放列表的链接，例如 youtube.com/@name。",
   "picture-in-picture": "画中画",
   "fullscreen": "全屏",
   "playlist-manual": "选择单集",

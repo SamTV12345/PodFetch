@@ -18,18 +18,21 @@ export const FeedURLComponent = () => {
     }
 
     return (
-        <form className="flex items-center gap-4" onSubmit={submit}>
-            <input
-                type="url"
-                aria-label={t('rss-feed-url')}
-                placeholder={t('rss-feed-url')}
-                value={feedUrl}
-                onChange={(event) => setFeedUrl(event.target.value)}
-                className="bg-field border border-input w-full px-4 py-2 rounded-lg text-sm text-foreground placeholder:text-subtle-foreground"
-            />
-            <CustomButtonPrimary disabled={!isFeedUrl(feedUrl)} type="submit">
-                {t('add')}
-            </CustomButtonPrimary>
+        <form className="flex flex-col gap-2" onSubmit={submit}>
+            <div className="flex items-center gap-4">
+                <input
+                    type="url"
+                    aria-label={t('rss-feed-url')}
+                    placeholder={t('rss-feed-url')}
+                    value={feedUrl}
+                    onChange={(event) => setFeedUrl(event.target.value)}
+                    className="bg-field border border-input w-full px-4 py-2 rounded-lg text-sm text-foreground placeholder:text-subtle-foreground"
+                />
+                <CustomButtonPrimary disabled={!isFeedUrl(feedUrl)} type="submit">
+                    {t('add')}
+                </CustomButtonPrimary>
+            </div>
+            <p className="text-xs text-muted-foreground">{t('feed-url-youtube-hint')}</p>
         </form>
     )
 }

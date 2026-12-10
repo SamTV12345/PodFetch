@@ -89,11 +89,20 @@ impl Downloader {
             .no_zstd()
             .build()
             .map_err(map_reqwest_error)?;
-        let mut podcast_data = crate::images::fetch_with_suffix(
-            &self.environment,
-            determine_file_extension(&episode.url, &client, FileType::Audio),
-            &episode.url,
-        )?;
+        let mut podcast_data = if crate::youtube::is_youtube_episode(&episode.url) {
+            // A YouTube video: its watch page is the enclosure, yt-dlp gets the audio.
+            tracing::info!(
+                "Episode {} is a YouTube video, downloading its audio via yt-dlp",
+                episode.episode_id
+            );
+            crate::youtube::download_audio(&self.environment, &episode.url)?
+        } else {
+            crate::images::fetch_with_suffix(
+                &self.environment,
+                determine_file_extension(&episode.url, &client, FileType::Audio),
+                &episode.url,
+            )?
+        };
         if crate::audio::convert::is_hls_playlist(&podcast_data.1) {
             tracing::info!(
                 "Episode {} is served as an HLS playlist, downloading via ffmpeg",

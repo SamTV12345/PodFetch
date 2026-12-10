@@ -631,6 +631,7 @@
   "totp-reset-title": "¿Desactivar el inicio de sesión en dos pasos de {{name}}?",
   "totp-reset-body": "Para un móvil perdido: la contraseña volverá a bastar y se podrá activar de nuevo.",
   "totp-reset-done": "El inicio de sesión en dos pasos de {{name}} está desactivado",
+  "feed-url-youtube-hint": "También sirve el enlace de un canal o una lista de YouTube, p. ej. youtube.com/@nombre.",
   "picture-in-picture": "Imagen en imagen",
   "fullscreen": "Pantalla completa",
   "playlist-manual": "Elegir episodios",

@@ -641,6 +641,7 @@
   "totp-reset-title": "Wyłączyć logowanie dwuskładnikowe dla {{name}}?",
   "totp-reset-body": "Przy zgubionym telefonie: znów wystarczy samo hasło, a logowanie dwuskładnikowe można włączyć ponownie.",
   "totp-reset-done": "Logowanie dwuskładnikowe dla {{name}} jest wyłączone",
+  "feed-url-youtube-hint": "Działa też z linkiem do kanału lub playlisty YouTube, np. youtube.com/@nazwa.",
   "picture-in-picture": "Obraz w obrazie",
   "fullscreen": "Pełny ekran",
   "playlist-manual": "Wybierz odcinki",

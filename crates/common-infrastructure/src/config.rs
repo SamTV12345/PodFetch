@@ -50,6 +50,10 @@ pub const REVERSE_PROXY: &str = "REVERSE_PROXY";
 pub const REVERSE_PROXY_HEADER: &str = "REVERSE_PROXY_HEADER";
 pub const REVERSE_PROXY_AUTO_SIGN_UP: &str = "REVERSE_PROXY_AUTO_SIGN_UP";
 pub const PODFETCH_PROXY_FOR_REQUESTS: &str = "PODFETCH_PROXY";
+/// The yt-dlp program, for YouTube channels and playlists (default: `yt-dlp` on the PATH).
+pub const YT_DLP_PATH: &str = "YT_DLP_PATH";
+/// A cookies.txt for YouTube, for servers YouTube asks to sign in ("not a bot").
+pub const YT_DLP_COOKIES: &str = "YT_DLP_COOKIES";
 #[cfg(feature = "postgresql")]
 pub const CONNECTION_NUMBERS: &str = "DB_CONNECTIONS";
 pub const S3_URL: &str = "S3_URL";
@@ -244,6 +248,10 @@ pub struct EnvironmentService {
     pub any_auth_enabled: bool,
     pub sub_directory: Option<String>,
     pub proxy_url: Option<String>,
+    /// The yt-dlp program that fetches the audio of YouTube videos.
+    pub yt_dlp_path: String,
+    /// A cookies.txt yt-dlp passes to YouTube.
+    pub yt_dlp_cookies: Option<String>,
     #[cfg(feature = "postgresql")]
     pub conn_number: i16,
     pub api_key_admin: Option<String>,
@@ -440,6 +448,13 @@ impl EnvironmentService {
             telegram_api,
             sub_directory: opt_sub_dir,
             proxy_url: var(PODFETCH_PROXY_FOR_REQUESTS).ok(),
+            yt_dlp_path: var(YT_DLP_PATH)
+                .ok()
+                .filter(|path| !path.trim().is_empty())
+                .unwrap_or_else(|| "yt-dlp".to_string()),
+            yt_dlp_cookies: var(YT_DLP_COOKIES)
+                .ok()
+                .filter(|path| !path.trim().is_empty()),
             reverse_proxy: is_env_var_present_and_true(REVERSE_PROXY),
             any_auth_enabled: is_env_var_present_and_true(BASIC_AUTH)
                 || is_env_var_present_and_true(OIDC_AUTH)

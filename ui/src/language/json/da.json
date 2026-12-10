@@ -621,6 +621,7 @@
   "totp-reset-title": "Slå login med to faktorer fra for {{name}}?",
   "totp-reset-body": "Ved en mistet telefon: adgangskoden er så nok igen, og det kan slås til på ny.",
   "totp-reset-done": "Login med to faktorer er slået fra for {{name}}",
+  "feed-url-youtube-hint": "Virker også med et link til en YouTube-kanal eller -playliste, f.eks. youtube.com/@navn.",
   "picture-in-picture": "Billede i billede",
   "fullscreen": "Fuld skærm",
   "playlist-manual": "Vælg episoder",
