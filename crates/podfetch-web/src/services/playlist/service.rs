@@ -22,6 +22,23 @@ fn parse_episode_id(episode: &str) -> Result<Uuid, CustomError> {
     })
 }
 
+/// The rules of a smart playlist as stored.
+fn rules_json(playlist: &PlaylistDtoPost) -> Result<Option<String>, CustomError> {
+    playlist
+        .rules
+        .as_ref()
+        .map(|rules| {
+            serde_json::to_string(rules).map_err(|error| {
+                common_infrastructure::error::CustomErrorInner::BadRequest(
+                    error.to_string(),
+                    common_infrastructure::error::ErrorSeverity::Info,
+                )
+                .into()
+            })
+        })
+        .transpose()
+}
+
 #[derive(Clone)]
 pub struct PlaylistService {
     repository: Arc<dyn PlaylistRepository<Error = CustomError>>,
@@ -70,6 +87,10 @@ impl PlaylistService {
             .collect();
 
         PlaylistDto {
+            rules: playlist
+                .rules
+                .as_deref()
+                .and_then(|rules| serde_json::from_str(rules).ok()),
             id: playlist.id,
             name: playlist.name,
             items,
@@ -137,9 +158,16 @@ impl PlaylistService {
             id: Uuid::new_v4().to_string(),
             name: playlist.name.clone(),
             user_id: user.id.into(),
+            rules: rules_json(&playlist)?,
         })?;
 
-        for (position, item) in playlist.items.iter().enumerate() {
+        // A smart playlist picks its episodes itself.
+        let items = if playlist.rules.is_some() {
+            &[][..]
+        } else {
+            &playlist.items[..]
+        };
+        for (position, item) in items.iter().enumerate() {
             self.repository.insert_playlist_item(PlaylistItem {
                 playlist_id: inserted.id.clone(),
                 episode: parse_episode_id(&item.episode)?,
@@ -188,8 +216,18 @@ impl PlaylistApplicationService for PlaylistService {
 
         self.repository
             .update_playlist_name(&playlist_id, user.id.into(), &playlist.name)?;
+        self.repository.update_playlist_rules(
+            &playlist_id,
+            user.id.into(),
+            rules_json(&playlist)?.as_deref(),
+        )?;
         self.repository.delete_items_by_playlist_id(&playlist_id)?;
-        for (position, item) in playlist.items.iter().enumerate() {
+        let items = if playlist.rules.is_some() {
+            &[][..]
+        } else {
+            &playlist.items[..]
+        };
+        for (position, item) in items.iter().enumerate() {
             self.repository.insert_playlist_item(PlaylistItem {
                 playlist_id: playlist_id.clone(),
                 episode: parse_episode_id(&item.episode)?,
@@ -256,6 +294,13 @@ impl PlaylistApplicationService for PlaylistService {
             .into());
         }
 
+        if playlist.rules.is_some() {
+            return Err(common_infrastructure::error::CustomErrorInner::BadRequest(
+                "A smart playlist picks its episodes by its rules".to_string(),
+                common_infrastructure::error::ErrorSeverity::Info,
+            )
+            .into());
+        }
         self.repository
             .delete_playlist_item(&playlist_id, episode_id)?;
         Ok(())

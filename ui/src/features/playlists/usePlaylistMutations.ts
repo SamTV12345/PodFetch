@@ -11,6 +11,8 @@ export type PlaylistEpisode = components['schemas']['PodcastEpisodeWithHistory']
 export type PlaylistDraft = {
     name: string
     items: PlaylistEpisode[]
+    /** Set for a smart playlist, which picks its episodes by these rules. */
+    rules?: components['schemas']['SmartPlaylistRules'] | null
 }
 
 const useInvalidatePlaylists = () => {
@@ -35,11 +37,10 @@ export const useSavePlaylist = (playlistId: string | undefined) => {
     const invalidatePlaylists = useInvalidatePlaylists()
 
     return useMutation({
-        mutationFn: async ({ name, items }: PlaylistDraft) => {
-            const body = {
-                name: name.trim(),
-                items: items.map((item) => ({ episode: item.podcastEpisode.id })),
-            }
+        mutationFn: async ({ name, items, rules }: PlaylistDraft) => {
+            const body = rules
+                ? { name: name.trim(), items: [], rules }
+                : { name: name.trim(), items: items.map((item) => ({ episode: item.podcastEpisode.id })) }
             const { data } = playlistId
                 ? await client.PUT('/api/v1/playlist/{playlist_id}', {
                       params: { path: { playlist_id: playlistId } },

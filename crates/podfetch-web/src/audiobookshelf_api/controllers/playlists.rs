@@ -122,6 +122,7 @@ pub async fn create_playlist(
         id: Uuid::new_v4().to_string(),
         name: name.to_string(),
         user_id: user.id,
+        rules: None,
     })?;
     let mut seen = HashSet::new();
     for (idx, item) in body.items.iter().enumerate() {

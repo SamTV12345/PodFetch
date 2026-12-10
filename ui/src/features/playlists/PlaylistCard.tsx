@@ -7,6 +7,7 @@ import { usePlayback } from '@/features/player/usePlayback'
 import type { components } from '../../../schema'
 import { PlaylistCover } from './PlaylistCover'
 import { playlistSummary } from './playlistStats'
+import { SmartBadge } from './SmartRulesEditor'
 
 type PlaylistCardProps = {
     playlist: components['schemas']['PlaylistDto']
@@ -50,6 +51,11 @@ export const PlaylistCard = ({ playlist, onEdit, onDelete }: PlaylistCardProps) 
                     <span className="mt-0.5 block text-xs text-muted-foreground">
                         {items.length > 0 ? playlistSummary(t, items) : t('playlist-empty-short')}
                     </span>
+                    {playlist.rules && (
+                        <span className="mt-1 block">
+                            <SmartBadge rules={playlist.rules} />
+                        </span>
+                    )}
                 </div>
                 <CustomDropdownMenu
                     label={t('playlist-actions', { name: playlist.name })}

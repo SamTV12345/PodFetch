@@ -5,6 +5,7 @@ use crate::controllers::podcast_episode_controller::resolve_episode_uuid;
 use crate::playlist;
 use crate::playlist::PlaylistDto as WebPlaylistDto;
 pub use crate::playlist::PlaylistDtoPost;
+use crate::usecases::smart_playlist::{SmartPlaylistRules, smart_playlist_items};
 use axum::extract::{Path, State};
 use axum::{Extension, Json};
 use common_infrastructure::error::CustomError;
@@ -14,6 +15,19 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
 pub type PlaylistDto = WebPlaylistDto<PodcastEpisodeWithHistory>;
+
+/// A smart playlist's episodes are picked by its rules each time it is read.
+fn with_smart_items(
+    state: &AppState,
+    requester: &Principal,
+    api_key: Option<&str>,
+    mut playlist: PlaylistDto,
+) -> Result<PlaylistDto, CustomError> {
+    if let Some(rules) = &playlist.rules {
+        playlist.items = smart_playlist_items(state, requester, api_key, rules)?;
+    }
+    Ok(playlist)
+}
 
 #[utoipa::path(
 post,
@@ -28,13 +42,13 @@ pub async fn add_playlist(
     Extension(api_key): Extension<FeedApiKey>,
     Json(playlist): Json<PlaylistDtoPost>,
 ) -> Result<Json<PlaylistDto>, CustomError> {
-    playlist::add_playlist(
+    let created = playlist::add_playlist(
         state.playlist_service.as_ref(),
-        requester,
+        requester.clone(),
         api_key.as_deref(),
         playlist,
-    )
-    .map(Json)
+    )?;
+    with_smart_items(&state, &requester, api_key.as_deref(), created).map(Json)
 }
 
 #[utoipa::path(
@@ -51,14 +65,14 @@ pub async fn update_playlist(
     Path(playlist_id): Path<String>,
     Json(playlist): Json<PlaylistDtoPost>,
 ) -> Result<Json<PlaylistDto>, CustomError> {
-    playlist::update_playlist(
+    let updated = playlist::update_playlist(
         state.playlist_service.as_ref(),
-        requester,
+        requester.clone(),
         api_key.as_deref(),
         playlist_id,
         playlist,
-    )
-    .map(Json)
+    )?;
+    with_smart_items(&state, &requester, api_key.as_deref(), updated).map(Json)
 }
 
 #[utoipa::path(
@@ -75,9 +89,12 @@ pub async fn get_all_playlists(
 ) -> Result<Json<Vec<PlaylistDto>>, CustomError> {
     playlist::get_all_playlists(
         state.playlist_service.as_ref(),
-        requester,
+        requester.clone(),
         api_key.as_deref(),
-    )
+    )?
+    .into_iter()
+    .map(|playlist| with_smart_items(&state, &requester, api_key.as_deref(), playlist))
+    .collect::<Result<Vec<_>, _>>()
     .map(Json)
 }
 
@@ -94,13 +111,30 @@ pub async fn get_playlist_by_id(
     Extension(api_key): Extension<FeedApiKey>,
     Path(playlist_id): Path<String>,
 ) -> Result<Json<PlaylistDto>, CustomError> {
-    playlist::get_playlist_by_id(
+    let found = playlist::get_playlist_by_id(
         state.playlist_service.as_ref(),
-        requester,
+        requester.clone(),
         api_key.as_deref(),
         playlist_id,
-    )
-    .map(Json)
+    )?;
+    with_smart_items(&state, &requester, api_key.as_deref(), found).map(Json)
+}
+
+#[utoipa::path(
+post,
+path="/playlist/preview",
+request_body = SmartPlaylistRules,
+responses(
+(status = 200, description = "The episodes these smart playlist rules would pick right now", body = Vec<PodcastEpisodeWithHistory>)),
+tag="playlist"
+)]
+pub async fn preview_smart_playlist(
+    State(state): State<AppState>,
+    Extension(requester): Extension<Principal>,
+    Extension(api_key): Extension<FeedApiKey>,
+    Json(rules): Json<SmartPlaylistRules>,
+) -> Result<Json<Vec<PodcastEpisodeWithHistory>>, CustomError> {
+    smart_playlist_items(&state, &requester, api_key.as_deref(), &rules).map(Json)
 }
 
 #[utoipa::path(
@@ -153,6 +187,7 @@ pub fn get_playlist_router() -> OpenApiRouter<AppState> {
         .routes(routes!(update_playlist))
         .routes(routes!(delete_playlist_by_id))
         .routes(routes!(delete_playlist_item))
+        .routes(routes!(preview_smart_playlist))
 }
 
 #[cfg(test)]
@@ -353,6 +388,7 @@ mod tests {
             Json(PlaylistDtoPost {
                 name: "Hacker Rename".to_string(),
                 items: vec![],
+                rules: None,
             }),
         )
         .await;
@@ -1117,5 +1153,145 @@ mod tests {
             .get_result::<i64>(&mut get_connection())
             .unwrap();
         assert_eq!(rows_after, 0);
+    }
+
+    fn insert_timed_episode(
+        podcast_id: &str,
+        key: &str,
+        minutes: i32,
+        date: &str,
+    ) -> PodcastEpisode {
+        diesel::insert_into(pe_dsl::podcast_episodes)
+            .values((
+                pe_dsl::id.eq(podfetch_domain::ids::new_id().to_string()),
+                pe_dsl::podcast_id.eq(podcast_id.to_string()),
+                pe_dsl::episode_id.eq(key.to_string()),
+                pe_dsl::name.eq(key.to_string()),
+                pe_dsl::url.eq(format!("https://example.com/{key}.mp3")),
+                pe_dsl::date_of_recording.eq(date.to_string()),
+                pe_dsl::image_url.eq("http://localhost:8080/ui/default.jpg".to_string()),
+                pe_dsl::total_time.eq(minutes * 60),
+                pe_dsl::description.eq("smart playlist test".to_string()),
+                pe_dsl::guid.eq(format!("guid-{key}")),
+                pe_dsl::episode_numbering_processed.eq(false),
+            ))
+            .execute(&mut get_connection())
+            .unwrap();
+        crate::test_support::tests::episode_by_feed_id(key)
+    }
+
+    #[tokio::test]
+    async fn smart_playlist_picks_unheard_short_episodes_of_tagged_podcasts() {
+        let server = handle_test_startup().await;
+        let unique = Uuid::new_v4().simple().to_string();
+        let add_podcast = |name: &str| {
+            let slug = format!("{name}-{unique}");
+            app_state()
+                .podcasts
+                .add_podcast_to_database(
+                    &slug,
+                    &slug,
+                    &format!("https://example.com/{slug}.xml"),
+                    "http://localhost:8080/ui/default.jpg",
+                    &slug,
+                )
+                .unwrap()
+        };
+        let tech = add_podcast("tech");
+        let other = add_podcast("other");
+        let key = |name: &str| format!("{name}-{unique}");
+        let short_new =
+            insert_timed_episode(&tech.id, &key("short-new"), 20, "2026-12-09T08:00:00Z");
+        let short_old =
+            insert_timed_episode(&tech.id, &key("short-old"), 10, "2026-12-01T08:00:00Z");
+        insert_timed_episode(&tech.id, &key("long"), 45, "2026-12-08T08:00:00Z");
+        let heard = insert_timed_episode(&tech.id, &key("heard"), 15, "2026-12-07T08:00:00Z");
+        insert_timed_episode(&other.id, &key("untagged"), 5, "2026-12-09T09:00:00Z");
+
+        let tag = server
+            .test_server
+            .post("/api/v1/tags")
+            .json(&json!({"name": format!("Tech {unique}"), "color": "Blue"}))
+            .await
+            .json::<serde_json::Value>();
+        let tag_id = tag["id"].as_str().unwrap();
+        let tagged = server
+            .test_server
+            .post(&format!("/api/v1/tags/{tag_id}/{}", tech.id))
+            .await;
+        assert_eq!(tagged.status_code(), 200);
+        let listened = server
+            .test_server
+            .post("/api/v1/podcasts/episode")
+            .json(&json!({"podcastEpisodeId": heard.episode_id, "time": 60}))
+            .await;
+        assert_eq!(listened.status_code(), 200);
+
+        let created = server
+            .test_server
+            .post("/api/v1/playlist")
+            .json(&json!({
+                "name": unique_name("Short tech"),
+                "items": [],
+                "rules": {"tagIds": [tag_id], "unplayedOnly": true, "maxMinutes": 30}
+            }))
+            .await;
+        assert_eq!(created.status_code(), 200);
+        let created = created.json::<serde_json::Value>();
+        let names = |playlist: &serde_json::Value| -> Vec<String> {
+            playlist["items"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|item| item["podcastEpisode"]["name"].as_str().unwrap().to_string())
+                .collect()
+        };
+        assert_eq!(names(&created), vec![key("short-new"), key("short-old")]);
+        // The editor's preview picks the same.
+        let preview = server
+            .test_server
+            .post("/api/v1/playlist/preview")
+            .json(&json!({"tagIds": [tag_id], "unplayedOnly": true, "maxMinutes": 30}))
+            .await
+            .json::<serde_json::Value>();
+        assert_eq!(names(&json!({ "items": preview })), names(&created));
+        assert_eq!(created["rules"]["maxMinutes"], json!(30));
+
+        // Read again it picks anew: shortest first now, after a change of order.
+        let id = created["id"].as_str().unwrap();
+        let updated = server
+            .test_server
+            .put(&format!("/api/v1/playlist/{id}"))
+            .json(&json!({
+                "name": "Short tech",
+                "items": [{"episode": short_new.id}],
+                "rules": {"tagIds": [tag_id], "unplayedOnly": true, "maxMinutes": 30, "sort": "shortest"}
+            }))
+            .await
+            .json::<serde_json::Value>();
+        assert_eq!(names(&updated), vec![key("short-old"), key("short-new")]);
+        let fetched = server
+            .test_server
+            .get(&format!("/api/v1/playlist/{id}"))
+            .await
+            .json::<serde_json::Value>();
+        assert_eq!(names(&fetched), names(&updated));
+
+        // Removing a single episode makes no sense for a smart playlist.
+        let removed = server
+            .test_server
+            .delete(&format!("/api/v1/playlist/{id}/episode/{}", short_old.id))
+            .await;
+        assert_eq!(removed.status_code(), 400);
+
+        // Without rules it is an ordinary playlist again, with its fixed list.
+        let plain = server
+            .test_server
+            .put(&format!("/api/v1/playlist/{id}"))
+            .json(&json!({"name": "Plain", "items": [{"episode": short_new.id}]}))
+            .await
+            .json::<serde_json::Value>();
+        assert_eq!(names(&plain), vec![key("short-new")]);
+        assert!(plain.get("rules").is_none());
     }
 }

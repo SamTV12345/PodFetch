@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils'
 import type { components } from '../../../schema'
 import { PlaylistCover } from './PlaylistCover'
 import { playlistSummary } from './playlistStats'
+import { DEFAULT_RULES, SmartRulesEditor } from './SmartRulesEditor'
 import { type PlaylistDraft, type PlaylistEpisode, useSavePlaylist } from './usePlaylistMutations'
 
 type Source = 'search' | 'waiting' | 'latest'
@@ -296,10 +297,14 @@ export const PlaylistEditor = ({ playlist, onDone }: PlaylistEditorProps) => {
     const { t } = useTranslation()
     const [draft, setDraft] = useState<PlaylistDraft>({
         name: playlist?.name ?? '',
-        items: playlist?.items ?? [],
+        items: playlist?.rules ? [] : (playlist?.items ?? []),
+        rules: playlist?.rules ?? null,
     })
+    // The rules picked last, so switching back and forth keeps them.
+    const [lastRules, setLastRules] = useState(playlist?.rules ?? DEFAULT_RULES)
+    const smart = Boolean(draft.rules)
     const savePlaylist = useSavePlaylist(playlist?.id)
-    const canSave = draft.name.trim().length > 0 && draft.items.length > 0
+    const canSave = draft.name.trim().length > 0 && (smart || draft.items.length > 0)
     const addedIds = new Set(draft.items.map((item) => item.podcastEpisode.id))
 
     const toggle = (item: PlaylistEpisode) =>
@@ -336,13 +341,37 @@ export const PlaylistEditor = ({ playlist, onDone }: PlaylistEditorProps) => {
                 />
             </div>
 
-            <div className="grid min-h-0 flex-1 grid-cols-1 gap-5 overflow-y-auto md:h-[26rem] md:flex-none md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:overflow-visible">
-                <EpisodeSources isAdded={(item) => addedIds.has(item.podcastEpisode.id)} onToggle={toggle} />
-                <DraftList items={draft.items} onChange={(items) => setDraft({ ...draft, items })} />
+            <div className="flex flex-col gap-1.5">
+                <TabButtons
+                    variant="pill"
+                    value={smart ? 'smart' : 'manual'}
+                    onChange={(mode) => {
+                        if (draft.rules) setLastRules(draft.rules)
+                        setDraft({ ...draft, rules: mode === 'smart' ? lastRules : null })
+                    }}
+                    tabs={[
+                        { value: 'manual', label: t('playlist-manual') },
+                        { value: 'smart', label: t('playlist-smart') },
+                    ]}
+                />
+                {smart && <p className="text-xs text-muted-foreground">{t('playlist-smart-hint')}</p>}
             </div>
 
+            {draft.rules ? (
+                <SmartRulesEditor rules={draft.rules} onChange={(rules) => setDraft({ ...draft, rules })} />
+            ) : (
+                <div className="grid min-h-0 flex-1 grid-cols-1 gap-5 overflow-y-auto md:h-[26rem] md:flex-none md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:overflow-visible">
+                    <EpisodeSources isAdded={(item) => addedIds.has(item.podcastEpisode.id)} onToggle={toggle} />
+                    <DraftList items={draft.items} onChange={(items) => setDraft({ ...draft, items })} />
+                </div>
+            )}
+
             <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
-                {!canSave && <span className="mr-auto text-xs text-muted-foreground">{t('playlist-save-hint')}</span>}
+                {!canSave && (
+                    <span className="mr-auto text-xs text-muted-foreground">
+                        {t(smart ? 'playlist-smart-save-hint' : 'playlist-save-hint')}
+                    </span>
+                )}
                 <CustomButtonSecondary type="button" onClick={onDone}>
                     {t('cancel')}
                 </CustomButtonSecondary>
