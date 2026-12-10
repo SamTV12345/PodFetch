@@ -11,12 +11,16 @@ use crate::app_state::AppState;
 use crate::audiobookshelf_api::auth_middleware::AuthenticatedUser;
 use crate::audiobookshelf_api::id_resolution::{resolve_episode, resolve_podcast_library_item};
 use crate::audiobookshelf_api::mapping::podcast::{map_episode, map_podcast_without_episodes};
+use crate::usecases::smart_playlist::{SmartPlaylistRules, smart_playlist_items};
 use axum::Json;
 use axum::extract::{Path, State};
 use chrono::Utc;
 use common_infrastructure::error::ErrorSeverity::{Debug, Warning};
 use common_infrastructure::error::{CustomError, CustomErrorInner};
+use podfetch_audiobooks::account::Account;
 use podfetch_audiobooks::domain::library_item_id::{EpisodeId, LibraryItemId};
+use podfetch_identity::api::Principal;
+use podfetch_identity::role::Role;
 use podfetch_library::domain::playlist::{Playlist, PlaylistItem, PlaylistRepository};
 use podfetch_library::persistence::PlaylistRepositoryImpl;
 use serde::Deserialize;
@@ -79,7 +83,7 @@ pub async fn list_playlists(
     let playlists = repo(&state).list_by_user(user.id)?;
     let dtos: Vec<Value> = playlists
         .into_iter()
-        .map(|p| expand_playlist(&state, &p, &library_id))
+        .map(|p| expand_playlist(&state, &p, &library_id, &user))
         .collect::<Result<_, _>>()?;
     Ok(Json(json!({ "playlists": dtos })))
 }
@@ -98,7 +102,12 @@ pub async fn get_playlist(
 ) -> Result<Json<Value>, CustomError> {
     let playlist = ensure_owned(&state, &id, user.id)?;
     let library_id = library_id(&state)?;
-    Ok(Json(expand_playlist(&state, &playlist, &library_id)?))
+    Ok(Json(expand_playlist(
+        &state,
+        &playlist,
+        &library_id,
+        &user,
+    )?))
 }
 
 #[utoipa::path(
@@ -136,7 +145,12 @@ pub async fn create_playlist(
             position: idx as i32,
         })?;
     }
-    Ok(Json(expand_playlist(&state, &playlist, &library_id)?))
+    Ok(Json(expand_playlist(
+        &state,
+        &playlist,
+        &library_id,
+        &user,
+    )?))
 }
 
 #[utoipa::path(
@@ -174,7 +188,12 @@ pub async fn update_playlist(
         }
     }
     let playlist = ensure_owned(&state, &id, user.id)?;
-    Ok(Json(expand_playlist(&state, &playlist, &library_id)?))
+    Ok(Json(expand_playlist(
+        &state,
+        &playlist,
+        &library_id,
+        &user,
+    )?))
 }
 
 #[utoipa::path(
@@ -210,6 +229,7 @@ pub async fn add_item(
     Json(item): Json<PlaylistItemInput>,
 ) -> Result<Json<Value>, CustomError> {
     let playlist = ensure_owned(&state, &id, user.id)?;
+    ensure_editable(&playlist)?;
     let library_id = library_id(&state)?;
     let episode_id = require_episode_id(&state.episodes, &item)?;
     let existing = repo(&state).list_items_by_playlist_id(&playlist.id)?;
@@ -221,7 +241,12 @@ pub async fn add_item(
         episode: episode_id,
         position: existing.len() as i32,
     })?;
-    Ok(Json(expand_playlist(&state, &playlist, &library_id)?))
+    Ok(Json(expand_playlist(
+        &state,
+        &playlist,
+        &library_id,
+        &user,
+    )?))
 }
 
 #[utoipa::path(
@@ -255,8 +280,14 @@ pub async fn remove_item_by_library_item(
             .collect()
     })?;
     let playlist = ensure_owned(&state, &id, user.id)?;
+    ensure_editable(&playlist)?;
     let library_id = library_id(&state)?;
-    Ok(Json(expand_playlist(&state, &playlist, &library_id)?))
+    Ok(Json(expand_playlist(
+        &state,
+        &playlist,
+        &library_id,
+        &user,
+    )?))
 }
 
 #[utoipa::path(
@@ -279,8 +310,14 @@ pub async fn remove_item_by_episode(
     let ep = resolve_episode(&state.episodes, &episode_id)?;
     remove_items_in(&state, &id, user.id, |_| vec![ep])?;
     let playlist = ensure_owned(&state, &id, user.id)?;
+    ensure_editable(&playlist)?;
     let library_id = library_id(&state)?;
-    Ok(Json(expand_playlist(&state, &playlist, &library_id)?))
+    Ok(Json(expand_playlist(
+        &state,
+        &playlist,
+        &library_id,
+        &user,
+    )?))
 }
 
 #[utoipa::path(
@@ -298,6 +335,7 @@ pub async fn batch_add(
     Json(body): Json<BatchItemsRequest>,
 ) -> Result<Json<Value>, CustomError> {
     let playlist = ensure_owned(&state, &id, user.id)?;
+    ensure_editable(&playlist)?;
     let library_id = library_id(&state)?;
     let mut existing = repo(&state).list_items_by_playlist_id(&playlist.id)?;
     let mut next_pos = existing.iter().map(|i| i.position).max().unwrap_or(-1) + 1;
@@ -315,7 +353,12 @@ pub async fn batch_add(
         existing.push(new_item);
         next_pos += 1;
     }
-    Ok(Json(expand_playlist(&state, &playlist, &library_id)?))
+    Ok(Json(expand_playlist(
+        &state,
+        &playlist,
+        &library_id,
+        &user,
+    )?))
 }
 
 #[utoipa::path(
@@ -346,8 +389,14 @@ pub async fn batch_remove(
     }
     remove_items_in(&state, &id, user.id, |_| to_remove.clone())?;
     let playlist = ensure_owned(&state, &id, user.id)?;
+    ensure_editable(&playlist)?;
     let library_id = library_id(&state)?;
-    Ok(Json(expand_playlist(&state, &playlist, &library_id)?))
+    Ok(Json(expand_playlist(
+        &state,
+        &playlist,
+        &library_id,
+        &user,
+    )?))
 }
 
 // ── helpers ─────────────────────────────────────────────────────────────────
@@ -420,18 +469,59 @@ fn remove_items_in(
     Ok(())
 }
 
+/// The rules of a smart playlist, if it is one.
+fn smart_rules(playlist: &Playlist) -> Option<SmartPlaylistRules> {
+    playlist
+        .rules
+        .as_deref()
+        .and_then(|rules| serde_json::from_str(rules).ok())
+}
+
+/// The account as the rest of PodFetch knows a user.
+fn principal(user: &Account) -> Principal {
+    Principal {
+        id: user.id.into(),
+        username: user.username.clone(),
+        role: Role::try_from(user.role.clone()).unwrap_or(Role::User),
+    }
+}
+
+/// A smart playlist picks its episodes by its rules: nothing to add or remove.
+fn ensure_editable(playlist: &Playlist) -> Result<(), CustomError> {
+    if playlist.rules.is_some() {
+        return Err(CustomErrorInner::BadRequest(
+            "A smart playlist picks its episodes by its rules".into(),
+            Warning,
+        )
+        .into());
+    }
+    Ok(())
+}
+
 pub fn expand_playlist(
     state: &AppState,
     playlist: &Playlist,
     library_id: &str,
+    user: &Account,
 ) -> Result<Value, CustomError> {
-    let items = repo(state).list_items_by_playlist_id(&playlist.id)?;
+    // A smart playlist's episodes are picked by its rules, as in PodFetch itself.
+    let episodes: Vec<Uuid> = match smart_rules(playlist) {
+        Some(rules) => smart_playlist_items(state, &principal(user), None, &rules)?
+            .into_iter()
+            .filter_map(|item| Uuid::parse_str(&item.podcast_episode.id).ok())
+            .collect(),
+        None => repo(state)
+            .list_items_by_playlist_id(&playlist.id)?
+            .into_iter()
+            .map(|item| item.episode)
+            .collect(),
+    };
     let now_ms = Utc::now().naive_utc().and_utc().timestamp_millis();
-    let mut item_values: Vec<Value> = Vec::with_capacity(items.len());
-    for (idx, pmi) in items.iter().enumerate() {
+    let mut item_values: Vec<Value> = Vec::with_capacity(episodes.len());
+    for (idx, episode_id) in episodes.iter().enumerate() {
         let Some(episode) = state
             .episodes
-            .get_podcast_episode_by_internal_id(pmi.episode)?
+            .get_podcast_episode_by_internal_id(*episode_id)?
         else {
             continue;
         };

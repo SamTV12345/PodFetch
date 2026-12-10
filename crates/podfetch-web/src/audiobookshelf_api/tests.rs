@@ -2932,6 +2932,67 @@ async fn batch_add_and_remove_round_trip() {
 }
 
 #[tokio::test]
+async fn smart_playlists_show_what_their_rules_pick_and_stay_read_only() {
+    use podfetch_library::domain::playlist::{Playlist, PlaylistRepository};
+    let mut server = handle_test_startup().await;
+    let state = crate::test_support::tests::app_state();
+    let user = create_user_for_audiobookshelf(&state);
+    let podcast = insert_test_podcast("Smart Podcast", &state, user.id);
+    let ep1 = insert_test_episode(&podcast.id, "Smart Episode 1");
+    let ep2 = insert_test_episode(&podcast.id, "Smart Episode 2");
+    // Made in PodFetch: a smart playlist of everything from this podcast.
+    let playlist_id = uuid::Uuid::new_v4().to_string();
+    podfetch_library::persistence::PlaylistRepositoryImpl::new(state.database.clone())
+        .insert_playlist(Playlist {
+            id: playlist_id.clone(),
+            name: "Smart".into(),
+            user_id: user.id,
+            rules: Some(json!({ "podcastIds": [podcast.id.clone()] }).to_string()),
+        })
+        .unwrap();
+    login_audiobookshelf(&mut server, &user).await;
+
+    let fetched: Value = server
+        .test_server
+        .get(&format!("/api/playlists/{playlist_id}"))
+        .await
+        .json();
+    let mut episode_ids: Vec<String> = fetched["items"]
+        .as_array()
+        .expect("items")
+        .iter()
+        .map(|item| item["episodeId"].as_str().unwrap().to_string())
+        .collect();
+    episode_ids.sort();
+    let mut expected = vec![format!("ep_{}", ep1.id), format!("ep_{}", ep2.id)];
+    expected.sort();
+    assert_eq!(episode_ids, expected);
+
+    let listed: Value = server.test_server.get("/api/playlists").await.json();
+    let smart = listed["playlists"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|playlist| playlist["id"] == json!(playlist_id))
+        .expect("listed");
+    assert_eq!(smart["items"].as_array().map(Vec::len), Some(2));
+
+    let add = server
+        .test_server
+        .post(&format!("/api/playlists/{playlist_id}/batch/add"))
+        .json(
+            &json!({ "items": [{ "libraryItemId": format!("li_pod_{}", podcast.id),
+                                   "episodeId": format!("ep_{}", ep1.id) }] }),
+        )
+        .await;
+    assert!(
+        add.status_code().is_client_error(),
+        "got {}",
+        add.status_code()
+    );
+}
+
+#[tokio::test]
 async fn delete_playlist_removes_it() {
     let mut server = handle_test_startup().await;
     let state = crate::test_support::tests::app_state();

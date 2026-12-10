@@ -224,7 +224,7 @@ pub async fn list_library_playlists(
     };
     let expanded: Vec<Value> = slice
         .iter()
-        .map(|p| expand_playlist(&state, p, &library.id))
+        .map(|p| expand_playlist(&state, p, &library.id, &user))
         .collect::<Result<_, _>>()?;
     Ok(Json(json!({
         "results": expanded,
