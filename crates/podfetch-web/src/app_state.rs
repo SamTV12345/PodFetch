@@ -58,7 +58,10 @@ use podfetch_library::services::filter::FilterService;
 use podfetch_library::services::tag::TagService;
 use podfetch_listening::persistence::ListeningEventRepositoryImpl;
 use podfetch_listening::services::stats::StatsService;
-use podfetch_notifications::persistence::NotificationRepositoryImpl;
+use podfetch_notifications::channels::ChannelService;
+use podfetch_notifications::persistence::{
+    DieselNotificationChannelRepository, NotificationRepositoryImpl,
+};
 use podfetch_notifications::service::NotificationService;
 use podfetch_persistence::adapters::PodcastSettingsRepositoryImpl;
 use podfetch_persistence::adapters::SettingsRepositoryImpl;
@@ -94,6 +97,7 @@ pub struct AppState {
     pub invite_service: Arc<InviteService>,
     pub login_service: Arc<LoginService>,
     pub notification_service: Arc<NotificationService>,
+    pub notification_channels: Arc<ChannelService>,
     pub playlist_service: Arc<PlaylistService>,
     pub podcast_episode_chapter_service: Arc<PodcastEpisodeChapterService>,
     pub podcast_settings_service: Arc<PodcastSettingsService>,
@@ -277,13 +281,28 @@ impl AppState {
             Arc::new(podfetch_identity::api::Identity::new(Arc::new(
                 UserAdminRepositoryImpl::new(database.clone()),
             )));
+        let notification_channels = Arc::new(ChannelService::new(
+            Arc::new(DieselNotificationChannelRepository::new(database.clone())),
+            podfetch_notifications::push::Sender::new(),
+        ));
+        if let Some(telegram) = &environment.telegram_api {
+            match notification_channels
+                .import_telegram(&telegram.telegram_bot_token, &telegram.telegram_chat_id)
+            {
+                Ok(true) => tracing::warn!(
+                    "Telegram is now a notification channel in Settings → Notifications. \
+                     The TELEGRAM_* environment variables were imported and can be removed."
+                ),
+                Ok(false) => {}
+                Err(error) => {
+                    tracing::error!("Could not import the Telegram environment variables: {error}");
+                }
+            }
+        }
         podfetch_notifications::handlers::subscribe(
             &event_bus,
             notification_service.clone(),
-            environment
-                .telegram_api
-                .clone()
-                .map(podfetch_notifications::telegram::TelegramNotifier::new),
+            notification_channels.clone(),
         );
         podfetch_casting::handlers::subscribe(&event_bus, cast_orchestrator.clone());
         podfetch_listening::handlers::subscribe(
@@ -420,6 +439,7 @@ impl AppState {
             invite_service,
             login_service,
             notification_service,
+            notification_channels,
             playlist_service,
             podcast_episode_chapter_service,
             podcast_settings_service,

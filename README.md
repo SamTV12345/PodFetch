@@ -52,7 +52,8 @@ PodFetch reads the transcripts that feeds publish (Podcasting 2.0) and can creat
 - Subscribe by search (iTunes, [Podcast Index](https://podfetch-docs.samtv.fyi/podindex.html)), feed URL or OPML import, and export everything to OPML again
 - Automatic downloads, retention rules, your own file naming and `.nfo` files for media centres
 - Files on disk or in [S3-compatible storage](https://podfetch-docs.samtv.fyi/S3.html)
-- Tags, a timeline, listening statistics and notifications (also via Telegram)
+- Tags, a timeline and listening statistics
+- Notifications to ntfy, Gotify, Telegram and webhooks, set up in the settings
 - Your own [RSS feeds](https://podfetch-docs.samtv.fyi/rss_feed.html) of everything PodFetch downloaded
 
 **Works with the apps you have**

@@ -1,8 +1,9 @@
+use crate::channel::{ChannelConfig, NotificationChannel, NotificationChannelRepository};
 use crate::domain::{Notification, NotificationRepository};
 use common_infrastructure::db::{Database, PersistenceError};
 use common_infrastructure::error::CustomError;
 use diesel::prelude::{AsChangeset, Insertable, Queryable};
-use diesel::{ExpressionMethods, QueryDsl, RunQueryDsl};
+use diesel::{ExpressionMethods, OptionalExtension, QueryDsl, RunQueryDsl};
 use uuid::Uuid;
 
 diesel::table! {
@@ -135,5 +136,139 @@ impl NotificationRepository for NotificationRepositoryImpl {
         self.inner
             .update_status_of_all_unread(status)
             .map_err(Into::into)
+    }
+}
+
+diesel::table! {
+    notification_channels (id) {
+        id -> Text,
+        name -> Text,
+        kind -> Text,
+        config -> Text,
+        link_base_url -> Nullable<Text>,
+        enabled -> Bool,
+        on_new_episode -> Bool,
+        on_download_failed -> Bool,
+        created_at -> Timestamp,
+    }
+}
+
+#[derive(Queryable, Insertable, AsChangeset, Debug, Clone)]
+#[diesel(table_name = notification_channels)]
+#[diesel(treat_none_as_null = true)]
+struct NotificationChannelEntity {
+    id: String,
+    name: String,
+    kind: String,
+    config: String,
+    link_base_url: Option<String>,
+    enabled: bool,
+    on_new_episode: bool,
+    on_download_failed: bool,
+    created_at: chrono::NaiveDateTime,
+}
+
+impl NotificationChannelEntity {
+    fn from_domain(channel: &NotificationChannel) -> Self {
+        Self {
+            id: channel.id.to_string(),
+            name: channel.name.clone(),
+            kind: channel.config.kind().to_string(),
+            // Plain strings in an enum: serialising cannot fail.
+            config: serde_json::to_string(&channel.config).expect("channel config serialises"),
+            link_base_url: channel.link_base_url.clone(),
+            enabled: channel.enabled,
+            on_new_episode: channel.on_new_episode,
+            on_download_failed: channel.on_download_failed,
+            created_at: channel.created_at,
+        }
+    }
+
+    /// `None` for rows that cannot be read (a hand-edited config); they are
+    /// logged and skipped instead of breaking every notification.
+    fn into_domain(self) -> Option<NotificationChannel> {
+        let id = Uuid::parse_str(&self.id).ok()?;
+        let config = match serde_json::from_str::<ChannelConfig>(&self.config) {
+            Ok(config) => config,
+            Err(error) => {
+                tracing::error!(
+                    "Notification channel {} has an unreadable config: {error}",
+                    self.id
+                );
+                return None;
+            }
+        };
+        Some(NotificationChannel {
+            id,
+            name: self.name,
+            config,
+            link_base_url: self.link_base_url,
+            enabled: self.enabled,
+            on_new_episode: self.on_new_episode,
+            on_download_failed: self.on_download_failed,
+            created_at: self.created_at,
+        })
+    }
+}
+
+pub struct DieselNotificationChannelRepository {
+    database: Database,
+}
+
+impl DieselNotificationChannelRepository {
+    pub fn new(database: Database) -> Self {
+        Self { database }
+    }
+}
+
+impl NotificationChannelRepository for DieselNotificationChannelRepository {
+    type Error = CustomError;
+
+    fn all(&self) -> Result<Vec<NotificationChannel>, Self::Error> {
+        use self::notification_channels::dsl::*;
+        let rows = notification_channels
+            .order(created_at.asc())
+            .load::<NotificationChannelEntity>(&mut self.database.connection()?)
+            .map_err(PersistenceError::from)?;
+        Ok(rows
+            .into_iter()
+            .filter_map(NotificationChannelEntity::into_domain)
+            .collect())
+    }
+
+    fn get(&self, channel_id: Uuid) -> Result<Option<NotificationChannel>, Self::Error> {
+        use self::notification_channels::dsl::*;
+        let row = notification_channels
+            .filter(id.eq(channel_id.to_string()))
+            .first::<NotificationChannelEntity>(&mut self.database.connection()?)
+            .optional()
+            .map_err(PersistenceError::from)?;
+        Ok(row.and_then(NotificationChannelEntity::into_domain))
+    }
+
+    fn insert(&self, channel: &NotificationChannel) -> Result<(), Self::Error> {
+        use self::notification_channels::dsl::*;
+        diesel::insert_into(notification_channels)
+            .values(NotificationChannelEntity::from_domain(channel))
+            .execute(&mut self.database.connection()?)
+            .map(|_| ())
+            .map_err(|e| PersistenceError::from(e).into())
+    }
+
+    fn update(&self, channel: &NotificationChannel) -> Result<(), Self::Error> {
+        use self::notification_channels::dsl::*;
+        diesel::update(notification_channels.filter(id.eq(channel.id.to_string())))
+            .set(NotificationChannelEntity::from_domain(channel))
+            .execute(&mut self.database.connection()?)
+            .map(|_| ())
+            .map_err(|e| PersistenceError::from(e).into())
+    }
+
+    fn delete(&self, channel_id: Uuid) -> Result<bool, Self::Error> {
+        use self::notification_channels::dsl::*;
+        diesel::delete(notification_channels.filter(id.eq(channel_id.to_string())))
+            .execute(&mut self.database.connection()?)
+            .map(|deleted| deleted > 0)
+            .map_err(|e| PersistenceError::from(e).into())
     }
 }

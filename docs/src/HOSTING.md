@@ -15,23 +15,53 @@ The websocket protocol is determined from the forwarded protocol:
 - https => Secured Websocket (wss)
 - http => Unsecured Websocket (ws)
 
-# Telegram
+# Notifications (ntfy, Gotify, Telegram, webhooks)
 
-PodFetch can also send messages via Telegram if a new episode was downloaded.
+PodFetch can tell you about new episodes and failed downloads on your phone or
+in other apps. Admins add the channels under **Settings → Notifications**, as
+many as they like, and choose for each one which events it gets. **Send test**
+checks a channel right away.
 
-To enable it you need to set the following variables:
+| Channel  | What you need                                                                                   |
+|----------|-------------------------------------------------------------------------------------------------|
+| ntfy     | The full topic URL, e.g. `https://ntfy.sh/my-podcasts-x7f2`, and a token for protected topics |
+| Gotify   | The server address and the token of an application created for PodFetch                         |
+| Telegram | A bot token from [@BotFather](https://t.me/BotFather) and the chat id (see below)               |
+| Webhook  | Any URL that accepts a JSON `POST` (Home Assistant, n8n …)                                      |
 
-| Variable             | Description                                                    | example                          |
-|----------------------|----------------------------------------------------------------|----------------------------------|
-| TELEGRAM_BOT_TOKEN   | The Bot token that you can acquire from Botfather with /newbot | asdj23:hsifuhi234klerlf...sadasd |
-| TELEGRAM_BOT_CHAT_ID | The chat id of the chat where the bot should send the messages | 123456789                        |
-| TELEGRAM_API_ENABLED | If the telegram api should be enabled.                         | true                             |
+Anyone who knows a public ntfy topic can read it, so pick a name that is hard
+to guess or use a token.
 
-You can acquire the Telegram Bot chat id with the following steps:
-1. Write a message to the bot
-2. Open the following url in your browser: [Telegram API page](https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/getUpdates)
-3. Search for the chat id in the response
+**PodFetch address**: with it, notifications link to the episode. The settings
+fill in the address you opened PodFetch at.
 
+To find the Telegram chat id, write a message to your bot once, then open
+`https://api.telegram.org/bot<bot token>/getUpdates` and copy `chat.id`.
+
+A webhook receives:
+
+```json
+{
+  "event": "episode_downloaded",
+  "title": "New episode of Darknet Diaries",
+  "message": "180: Conti",
+  "podcast": { "id": "01a25bbf-0df3-71c4-b1f4-2da8b168d28d", "name": "Darknet Diaries" },
+  "episode": { "id": "01a25bbf-1251-76a0-8c25-875a4697e389", "name": "180: Conti" },
+  "url": "https://podcasts.example.com/ui/podcasts/01a25bbf-0df3-71c4-b1f4-2da8b168d28d/episodes/01a25bbf-1251-76a0-8c25-875a4697e389"
+}
+```
+
+For a failed download `event` is `episode_download_failed` and the payload has
+a `reason`; a test from the settings sends `"event": "test"`. Each channel is
+delivered on its own: when one is down it is retried later without notifying
+the others twice. A rejected token or a wrong address is logged and not retried.
+
+## Upgrading from the Telegram environment variables
+
+Older versions configured Telegram with `TELEGRAM_API_ENABLED`,
+`TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_CHAT_ID`. If they are still set,
+PodFetch turns them into a Telegram channel on the next start (once) and logs a
+note. After that you can remove them and manage the channel in the settings.
 
 # Proxying requests to the podcast servers
 

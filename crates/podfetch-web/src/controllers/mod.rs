@@ -9,6 +9,7 @@ pub mod gpodder_device_controller;
 pub mod id_resolver;
 pub mod manifest_controller;
 pub mod mopidy_controller;
+pub mod notification_channel_controller;
 pub mod notification_controller;
 pub mod playlist_controller;
 pub mod podcast_controller;

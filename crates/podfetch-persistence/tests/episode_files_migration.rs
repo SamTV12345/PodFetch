@@ -71,7 +71,8 @@ SELECT id, CAST(download_time AS TEXT) AS download_time, file_episode_path,
 FROM podcast_episodes ORDER BY id";
 
 /// Runs the scenario on `conn`: migrate up to just before `MIGRATION`,
-/// seed, migrate up, check, revert, check, migrate up again.
+/// seed, migrate up, check, revert (with every later migration), check,
+/// migrate up again.
 macro_rules! scenario {
     ($conn:expr, $migrations:expr) => {{
         use diesel::connection::SimpleConnection;
@@ -102,7 +103,17 @@ macro_rules! scenario {
             "the columns are gone from podcast_episodes"
         );
 
-        conn.revert_last_migration($migrations).unwrap();
+        // Revert down to and including our migration; migrations added
+        // after it are reverted first and come back with the next up.
+        loop {
+            let reverted = conn.revert_last_migration($migrations).unwrap();
+            if reverted
+                .to_string()
+                .starts_with(&MIGRATION.replace('-', ""))
+            {
+                break;
+            }
+        }
         let restored = diesel::sql_query(AFTER_DOWN)
             .load::<FileState>(conn)
             .unwrap();

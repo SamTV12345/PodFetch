@@ -14,6 +14,7 @@ export const SettingsPage = () => {
         { to: 'retention', label: t('data-retention') },
         { to: 'opml', label: t('opml-export') },
         { to: 'naming', label: t('podcast-naming') },
+        { to: 'notifications', label: t('notification-channels') },
         { to: 'podcasts', label: t('manage-podcasts') },
         { to: 'rescan', label: t('rescan-audio-files') },
         { to: 'gpodder', label: t('manage-gpodder-podcasts') },

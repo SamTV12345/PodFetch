@@ -11,6 +11,7 @@ use crate::controllers::file_hosting::podcast_serving;
 use crate::controllers::gpodder_device_controller::get_gpodder_device_router;
 use crate::controllers::manifest_controller::get_manifest_router;
 use crate::controllers::mopidy_controller::get_mopidy_router;
+use crate::controllers::notification_channel_controller::get_notification_channel_router;
 use crate::controllers::notification_controller::get_notification_router;
 use crate::controllers::playlist_controller::get_playlist_router;
 use crate::controllers::podcast_controller::{get_podcast_router, proxy_podcast};
@@ -315,6 +316,7 @@ fn get_private_api(state: AppState) -> OpenApiRouter {
         .merge(get_watchtime_router().with_state(state.clone()))
         .merge(get_stats_router().with_state(state.clone()))
         .merge(get_notification_router().with_state(state.clone()))
+        .merge(get_notification_channel_router().with_state(state.clone()))
         .merge(get_event_router().with_state(state.clone()))
         .merge(get_podcast_episode_router().with_state(state.clone()))
         .merge(get_episode_triage_router().with_state(state.clone()))
