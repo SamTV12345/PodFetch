@@ -1,15 +1,15 @@
 import { Menu as MenuIcon, Mic, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { $api } from '@/lib/http'
 import useCommon from '../CommonSlice'
 import { LanguageDropdown } from './I18nDropdown'
 import { SidebarGroup, SidebarItem } from './SidebarItem'
 import { ThemeSelector } from './ThemeSelector'
+import { useInboxCount } from './useInboxCount'
 
 /** How many episodes wait in the inbox; nothing while it is empty. */
 const InboxCount = () => {
     const { t } = useTranslation()
-    const count = $api.useQuery('get', '/api/v1/episodes/inbox/count').data?.count ?? 0
+    const count = useInboxCount()
     if (count === 0) return null
     return (
         <span className="text-xs tabular-nums text-muted-foreground">
