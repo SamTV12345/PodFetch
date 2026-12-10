@@ -6,8 +6,8 @@ use crate::services::user_auth::service::SecondFactor;
 use chrono::{Duration, NaiveDateTime, Utc};
 use common_infrastructure::error::ErrorSeverity::{Info, Warning};
 use common_infrastructure::error::{CustomError, CustomErrorInner};
-use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration as StdDuration, Instant};
 use uuid::Uuid;
 
@@ -44,13 +44,59 @@ pub enum CodeCheck {
 pub struct TwoFactorService {
     repository: Arc<dyn TwoFactorRepository<Error = CustomError>>,
     failures: Mutex<HashMap<Uuid, Vec<Instant>>>,
+    /// Who has two-factor on, loaded at startup, so the check on every
+    /// request costs nothing for everyone else. `None` if it could not be
+    /// loaded: then every check asks the database.
+    enabled_users: RwLock<Option<HashSet<Uuid>>>,
 }
 
 impl TwoFactorService {
     pub fn new(repository: Arc<dyn TwoFactorRepository<Error = CustomError>>) -> Self {
+        let enabled_users = match repository.enabled_user_ids() {
+            Ok(ids) => Some(ids.into_iter().collect()),
+            Err(error) => {
+                tracing::warn!("could not load who has two-factor login on: {error}");
+                None
+            }
+        };
         Self {
             repository,
             failures: Mutex::new(HashMap::new()),
+            enabled_users: RwLock::new(enabled_users),
+        }
+    }
+
+    /// Whether the user has two-factor on. Free for users without it; for
+    /// users with it, the database confirms, so a reset from the command
+    /// line takes effect at once.
+    pub fn is_enabled(&self, user_id: Uuid) -> Result<bool, CustomError> {
+        let maybe = self
+            .enabled_users
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .as_ref()
+            .is_none_or(|enabled| enabled.contains(&user_id));
+        if !maybe {
+            return Ok(false);
+        }
+        let enabled = self.status(user_id)?.enabled;
+        if !enabled {
+            self.remember(user_id, false);
+        }
+        Ok(enabled)
+    }
+
+    fn remember(&self, user_id: Uuid, enabled: bool) {
+        let mut users = self
+            .enabled_users
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(users) = users.as_mut() {
+            if enabled {
+                users.insert(user_id);
+            } else {
+                users.remove(&user_id);
+            }
         }
     }
 
@@ -116,6 +162,7 @@ impl TwoFactorService {
             recovery_codes: codes.iter().map(|code| recovery_code_hash(code)).collect(),
             ..pending
         })?;
+        self.remember(user_id, true);
         Ok(codes)
     }
 
@@ -123,7 +170,11 @@ impl TwoFactorService {
     /// the user's login sessions; they log in with their password again.
     pub fn disable(&self, user_id: Uuid, code: &str) -> Result<(), CustomError> {
         match self.check_code(user_id, code)? {
-            CodeCheck::Valid => self.repository.delete(user_id),
+            CodeCheck::Valid => {
+                self.repository.delete(user_id)?;
+                self.remember(user_id, false);
+                Ok(())
+            }
             CodeCheck::Invalid => Err(bad_request("The code is not right")),
             CodeCheck::TooManyAttempts => Err(too_many_attempts()),
         }
@@ -132,7 +183,9 @@ impl TwoFactorService {
     /// Turns two-factor off without a code: for admins helping a user who
     /// lost their phone, and for the command line.
     pub fn reset(&self, user_id: Uuid) -> Result<(), CustomError> {
-        self.repository.delete(user_id)
+        self.repository.delete(user_id)?;
+        self.remember(user_id, false);
+        Ok(())
     }
 
     /// New recovery codes in place of the old ones, with a code as proof.
@@ -277,7 +330,7 @@ impl TwoFactorService {
 
 impl SecondFactor for TwoFactorService {
     fn is_enabled(&self, user_id: Uuid) -> Result<bool, CustomError> {
-        Ok(self.status(user_id)?.enabled)
+        TwoFactorService::is_enabled(self, user_id)
     }
 
     fn accepts_session(&self, user_id: Uuid, token: &str) -> Result<bool, CustomError> {
@@ -312,6 +365,16 @@ mod tests {
         type Error = CustomError;
         fn find(&self, user_id: Uuid) -> Result<Option<TwoFactor>, CustomError> {
             Ok(self.rows.lock().unwrap().get(&user_id).cloned())
+        }
+        fn enabled_user_ids(&self) -> Result<Vec<Uuid>, CustomError> {
+            Ok(self
+                .rows
+                .lock()
+                .unwrap()
+                .values()
+                .filter(|row| row.enabled)
+                .map(|row| row.user_id)
+                .collect())
         }
         fn save(&self, two_factor: TwoFactor) -> Result<(), CustomError> {
             self.rows
@@ -443,12 +506,30 @@ mod tests {
     }
 
     #[test]
+    fn sees_a_reset_made_elsewhere_and_skips_the_database_for_users_without_it() {
+        let repository = Arc::new(Memory::default());
+        let user = Uuid::now_v7();
+        let first = TwoFactorService::new(repository.clone());
+        let setup = first.begin_setup(user, "alex").unwrap();
+        first.enable(user, &current_code(&setup.secret)).unwrap();
+
+        // Another process (the command line) starts with the user enabled and resets it.
+        let other = TwoFactorService::new(repository.clone());
+        assert!(other.is_enabled(user).unwrap());
+        TwoFactorService::new(repository).reset(user).unwrap();
+        assert!(!first.is_enabled(user).unwrap());
+        assert!(!first.is_enabled(Uuid::now_v7()).unwrap());
+    }
+
+    #[test]
     fn disabling_ends_the_sessions() {
         let (service, user, _, codes) = enabled_service();
         let token = service.create_session(user).unwrap();
         assert!(service.disable(user, "wrong").is_err());
+        assert!(service.is_enabled(user).unwrap());
         service.disable(user, &codes[2]).unwrap();
         assert!(!service.status(user).unwrap().enabled);
+        assert!(!service.is_enabled(user).unwrap());
         assert!(!service.session_belongs_to(user, &token).unwrap());
     }
 }

@@ -118,6 +118,17 @@ impl TwoFactorRepository for DieselTwoFactorRepository {
             .map_err(Into::into)
     }
 
+    fn enabled_user_ids(&self) -> Result<Vec<Uuid>, Self::Error> {
+        let ids = user_totp::table
+            .filter(user_totp::enabled.eq(true))
+            .select(user_totp::user_id)
+            .load::<String>(&mut self.database.connection()?)?;
+        Ok(ids
+            .iter()
+            .filter_map(|id| Uuid::parse_str(id).ok())
+            .collect())
+    }
+
     fn save(&self, two_factor: TwoFactor) -> Result<(), Self::Error> {
         let entity = TwoFactorEntity::from(two_factor);
         let conn = &mut self.database.connection()?;

@@ -52,6 +52,8 @@ pub trait TwoFactorRepository: Send + Sync {
     type Error;
 
     fn find(&self, user_id: Uuid) -> Result<Option<TwoFactor>, Self::Error>;
+    /// The users who have two-factor login on.
+    fn enabled_user_ids(&self) -> Result<Vec<Uuid>, Self::Error>;
     /// Inserts or replaces the user's two-factor row.
     fn save(&self, two_factor: TwoFactor) -> Result<(), Self::Error>;
     /// Turns two-factor off and ends the user's login sessions.

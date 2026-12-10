@@ -269,11 +269,8 @@ mod tests {
             true,
         );
         user.api_key = Some(format!("key-{}", Uuid::new_v4().simple()));
-        app_state()
-            .user_admin_service
-            .create_user(user.clone())
-            .unwrap();
-        user
+        // The stored user: the database gives it its own id, the one requests come with.
+        app_state().user_admin_service.create_user(user).unwrap()
     }
 
     fn current_code(secret: &str) -> String {

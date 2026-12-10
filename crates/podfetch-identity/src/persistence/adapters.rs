@@ -162,6 +162,10 @@ impl TwoFactorRepository for TwoFactorRepositoryImpl {
         self.inner.find(user_id).map_err(Into::into)
     }
 
+    fn enabled_user_ids(&self) -> Result<Vec<Uuid>, Self::Error> {
+        self.inner.enabled_user_ids().map_err(Into::into)
+    }
+
     fn save(&self, two_factor: TwoFactor) -> Result<(), Self::Error> {
         self.inner.save(two_factor).map_err(Into::into)
     }
