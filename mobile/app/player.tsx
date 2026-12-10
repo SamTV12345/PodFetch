@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { CastBottomSheet } from '@/components/CastBottomSheet'
 import { CastingPill } from '@/components/CastingPill'
 import { DownloadStatusIcon } from '@/components/DownloadButton'
+import { EpisodeVideo } from '@/components/player/EpisodeVideo'
 import { PlayerOptionsSheet } from '@/components/player/PlayerOptionsSheet'
 import { SeekBar } from '@/components/player/SeekBar'
 import { SkipButton } from '@/components/player/SkipButton'
@@ -95,15 +96,30 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
 
             <View style={styles.body}>
                 <View style={styles.coverWrap}>
-                    <Cover
-                        sources={[episode.local_image_url, episodeRecord?.podcast?.image_url]}
-                        style={{
-                            width: coverSize,
-                            height: coverSize,
-                            borderRadius: radius.xxl,
-                            backgroundColor: colors.muted,
-                        }}
-                    />
+                    {/* A video episode shows its picture where the cover would be (not while casting). */}
+                    {episode.is_video && !isCasting ? (
+                        <EpisodeVideo
+                            position={current}
+                            playing={isPlaying}
+                            style={{
+                                width: coverSize,
+                                height: (coverSize * 9) / 16,
+                                borderRadius: radius.xxl,
+                                overflow: 'hidden',
+                                backgroundColor: '#000',
+                            }}
+                        />
+                    ) : (
+                        <Cover
+                            sources={[episode.local_image_url, episodeRecord?.podcast?.image_url]}
+                            style={{
+                                width: coverSize,
+                                height: coverSize,
+                                borderRadius: radius.xxl,
+                                backgroundColor: colors.muted,
+                            }}
+                        />
+                    )}
                 </View>
 
                 <View style={{ gap: 6 }}>

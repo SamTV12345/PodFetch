@@ -1,13 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
 import { type ReactNode, useEffect, useRef } from 'react'
-import { offlineKeys } from '@/hooks/offlineKeys'
+import { usePlaybackUrl } from '@/hooks/usePlaybackUrl'
 import { useSkipSegments } from '@/hooks/useSkipSegments'
-import { downloadManager } from '@/store/downloadManager'
 import { useStore } from '@/store/store'
 import { syncService } from '@/store/syncService'
 import { log } from '@/utils/log'
-import { remoteMediaUrl } from '@/utils/mediaUrl'
 
 /** Progress is saved (and synced when online) at most this often while playing. */
 const SAVE_INTERVAL_MS = 10_000
@@ -25,22 +22,10 @@ export const AudioProvider = ({ children }: { children: ReactNode }) => {
     const setAudioPlayer = useStore((state) => state.setAudioPlayer)
     const setAudioProgress = useStore((state) => state.setAudioProgress)
     const setIsPlaying = useStore((state) => state.setIsPlaying)
-    const serverUrl = useStore((state) => state.serverUrl)
-    const apiKey = useStore((state) => (state.authType === 'basic' ? state.userApiKey : null))
     const lastStartedUrl = useRef<string | null>(null)
     const lastSave = useRef(0)
 
-    // Keyed by episode: switching quickly can't let an older lookup win.
-    const { data: audioUrl = '' } = useQuery({
-        queryKey: [...offlineKeys.all, 'playback-url', episode?.episode_id, episode?.local_url, serverUrl, apiKey],
-        queryFn: async () => {
-            if (!episode) return ''
-            const localPath = await downloadManager.getLocalPath(episode.episode_id)
-            if (localPath) log.debug('Using local downloaded file:', localPath)
-            return localPath ?? remoteMediaUrl(episode, serverUrl, apiKey)
-        },
-        enabled: Boolean(episode),
-    })
+    const audioUrl = usePlaybackUrl()
 
     const player = useAudioPlayer(audioUrl)
     const status = useAudioPlayerStatus(player)

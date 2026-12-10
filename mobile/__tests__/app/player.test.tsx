@@ -67,6 +67,37 @@ it('shows the episode with elapsed and remaining time', async () => {
     expect(screen.getByText('−28:20')).toBeOnTheScreen()
 })
 
+it('shows the picture of a video episode, muted and in step with the sound', async () => {
+    playing()
+    useStore.setState((state) => ({
+        podcastEpisodeRecord: {
+            ...state.podcastEpisodeRecord!,
+            podcastEpisode: { ...state.podcastEpisodeRecord!.podcastEpisode, is_video: true },
+        },
+    }))
+
+    await renderWithProviders(<PlayerScreen />)
+
+    const video = await screen.findByTestId('episode-video')
+    const player = video.props.player
+    expect(player.muted).toBe(true)
+    expect(player.currentTime).toBe(100)
+    expect(player.play).toHaveBeenCalled()
+    expect(screen.queryByTestId('cover')).toBeNull()
+
+    // The sound pauses: the picture too.
+    await act(() => mockStatus.set({ currentTime: 101, duration: 1800, playing: false }))
+    await fireEvent.press(screen.getByRole('button', { name: 'pause' }))
+    expect(player.pause).toHaveBeenCalled()
+})
+
+it('shows the cover for an audio episode', async () => {
+    playing()
+    await renderWithProviders(<PlayerScreen />)
+    expect(screen.getByTestId('cover')).toBeOnTheScreen()
+    expect(screen.queryByTestId('episode-video')).toBeNull()
+})
+
 it('pauses the local player', async () => {
     const audio = playing()
     await renderWithProviders(<PlayerScreen />)

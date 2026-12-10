@@ -258,5 +258,6 @@
   "totp-code": "Code from the authenticator app",
   "totp-code-hint": "Lost your phone? A recovery code works here too.",
   "TOTP_INVALID": "The code is not right",
-  "TOTP_TOO_MANY_ATTEMPTS": "Too many wrong codes, please wait a few minutes"
+  "TOTP_TOO_MANY_ATTEMPTS": "Too many wrong codes, please wait a few minutes",
+  "video": "Video"
 }

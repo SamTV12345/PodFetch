@@ -47,6 +47,7 @@
         "expo-status-bar": "~57.0.1",
         "expo-symbols": "~57.0.3",
         "expo-system-ui": "~57.0.4",
+        "expo-video": "~57.0.5",
         "expo-web-browser": "~57.0.3",
         "i18next": "^26.7.2",
         "openapi-fetch": "^0.17.0",

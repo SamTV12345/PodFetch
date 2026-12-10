@@ -261,7 +261,10 @@ impl AuthFilter {
                     // With two-factor on, a login session token or the API key
                     // stands in for the password; the password alone is refused.
                     if user_auth_service.verify_secret(&found_user, &password)? {
-                        Ok(found_user)
+                        // Stream and feed URLs carry the user's api key; a user
+                        // without one (e.g. the admin from the environment)
+                        // couldn't play episodes that aren't downloaded.
+                        user_auth_service.ensure_api_key(found_user)
                     } else {
                         Err(CustomErrorInner::Forbidden(Warning).into())
                     }
@@ -312,11 +315,13 @@ impl AuthFilter {
         };
         let username = header.to_str().map_err(|_| forbidden())?;
 
-        match user_auth_service.find_by_username(username) {
-            Ok(user) => Ok(user),
-            Err(_) if reverse_proxy_config.auto_sign_up => find_or_create_user(user_auth_service, username),
-            Err(_) => Err(forbidden()),
-        }
+        let user = match user_auth_service.find_by_username(username) {
+            Ok(user) => user,
+            Err(_) if reverse_proxy_config.auto_sign_up => find_or_create_user(user_auth_service, username)?,
+            Err(_) => return Err(forbidden()),
+        };
+        // Stream and feed URLs carry the user's api key.
+        user_auth_service.ensure_api_key(user)
     }
 }
 
@@ -483,6 +488,53 @@ mod test {
 
         // then
         assert!(result.is_err());
+    }
+
+    #[tokio::test]
+    async fn basic_auth_gives_a_user_without_api_key_one_for_stream_urls() {
+        let _router = handle_test_startup().await;
+        let state = app_state();
+        let created = state
+            .user_admin_service
+            .create_user(create_random_user())
+            .unwrap();
+        assert!(created.api_key.is_none());
+
+        // testuser:testuser
+        let req = Request::builder()
+            .header("Authorization", "Basic dGVzdHVzZXI6dGVzdHVzZXI=")
+            .body("".into())
+            .unwrap();
+        let user =
+            AuthFilter::handle_basic_auth_internal(&req, state.user_auth_service.as_ref()).unwrap();
+
+        let key = user.api_key.clone().expect("an api key");
+        assert!(!key.is_empty());
+        // Kept: the next request gets the same key.
+        let again =
+            AuthFilter::handle_basic_auth_internal(&req, state.user_auth_service.as_ref()).unwrap();
+        assert_eq!(again.api_key, Some(key));
+    }
+
+    #[tokio::test]
+    async fn proxy_auth_gives_its_user_an_api_key() {
+        let _server = handle_test_startup().await;
+        let rv_config = ReverseProxyConfig {
+            header_name: "X-Auth".to_string(),
+            auto_sign_up: true,
+        };
+        let req = Request::builder()
+            .header("X-Auth", "proxied-user")
+            .body("".into())
+            .unwrap();
+        let state = app_state();
+        let user = AuthFilter::handle_proxy_auth_internal(
+            &req,
+            &rv_config,
+            state.user_auth_service.as_ref(),
+        )
+        .unwrap();
+        assert!(user.api_key.is_some_and(|key| !key.is_empty()));
     }
 
     #[tokio::test]

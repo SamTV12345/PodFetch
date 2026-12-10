@@ -1731,6 +1731,8 @@ export interface components {
             guid: string;
             id: string;
             image_url: string;
+            /** @description A video episode (by the feed's enclosure type, or the file's extension). */
+            is_video?: boolean;
             /** Format: int64 */
             legacyId?: number | null;
             local_image_url: string;
