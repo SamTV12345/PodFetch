@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { Image, Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { SkipNotice } from '@/components/player/SkipNotice'
 import { AppText } from '@/components/ui/AppText'
 import { radius, type Theme } from '@/constants/theme'
 import { usePlayerControls } from '@/hooks/usePlayerControls'
@@ -33,6 +34,7 @@ const makeStyles = ({ colors }: Theme) =>
         text: { flex: 1, minWidth: 0, gap: 6 },
         track: { height: 2, borderRadius: 1, backgroundColor: 'rgba(127,127,127,0.35)' },
         fill: { height: 2, borderRadius: 1, backgroundColor: colors.primary },
+        notice: { position: 'absolute', left: 0, right: 0, bottom: AUDIO_PLAYER_HEIGHT + 8 },
         play: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
     })
 
@@ -47,40 +49,50 @@ export const MiniPlayer = () => {
     const onCard = colors.background
 
     return (
-        <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('now-playing')}
-            onPress={() => router.push('/player')}
-            style={({ pressed }) => [styles.card, pressed && { opacity: 0.95 }]}
-        >
-            <Image source={{ uri: episodeRecord.podcastEpisode.local_image_url }} style={styles.cover} />
-            <View style={styles.text}>
-                <AppText variant="bodyStrong" style={{ color: onCard, fontSize: 13, lineHeight: 17 }} numberOfLines={1}>
-                    {episodeRecord.podcastEpisode.name}
-                </AppText>
-                <View style={styles.track}>
-                    <View style={[styles.fill, { width: `${Math.max(0, Math.min(100, percent))}%` }]} />
-                </View>
+        <View>
+            {/* Above the card, so it never changes the space the player takes. */}
+            <View pointerEvents="box-none" style={styles.notice}>
+                <SkipNotice />
             </View>
-            {isCasting && <MaterialCommunityIcons name="cast-connected" size={18} color={colors.primary} />}
             <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={t(isPlaying ? 'pause' : 'play')}
-                onPress={(e) => {
-                    e.stopPropagation()
-                    togglePlay()
-                }}
-                hitSlop={6}
-                style={styles.play}
+                accessibilityLabel={t('now-playing')}
+                onPress={() => router.push('/player')}
+                style={({ pressed }) => [styles.card, pressed && { opacity: 0.95 }]}
             >
-                <Ionicons
-                    name={isPlaying ? 'pause' : 'play'}
-                    size={22}
-                    color={onCard}
-                    style={!isPlaying && { marginLeft: 2 }}
-                />
+                <Image source={{ uri: episodeRecord.podcastEpisode.local_image_url }} style={styles.cover} />
+                <View style={styles.text}>
+                    <AppText
+                        variant="bodyStrong"
+                        style={{ color: onCard, fontSize: 13, lineHeight: 17 }}
+                        numberOfLines={1}
+                    >
+                        {episodeRecord.podcastEpisode.name}
+                    </AppText>
+                    <View style={styles.track}>
+                        <View style={[styles.fill, { width: `${Math.max(0, Math.min(100, percent))}%` }]} />
+                    </View>
+                </View>
+                {isCasting && <MaterialCommunityIcons name="cast-connected" size={18} color={colors.primary} />}
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t(isPlaying ? 'pause' : 'play')}
+                    onPress={(e) => {
+                        e.stopPropagation()
+                        togglePlay()
+                    }}
+                    hitSlop={6}
+                    style={styles.play}
+                >
+                    <Ionicons
+                        name={isPlaying ? 'pause' : 'play'}
+                        size={22}
+                        color={onCard}
+                        style={!isPlaying && { marginLeft: 2 }}
+                    />
+                </Pressable>
             </Pressable>
-        </Pressable>
+        </View>
     )
 }
 
