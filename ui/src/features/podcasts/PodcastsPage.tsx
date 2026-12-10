@@ -18,7 +18,7 @@ import { ORDER_OPTIONS, Order, orderOptionValue, type PodcastOrder, toPodcastOrd
 const ALL_TAGS = 'all'
 
 const PodcastGrid = ({ children }: { children: React.ReactNode }) => (
-    <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-x-4.5 gap-y-8">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-x-3 gap-y-6 sm:gap-x-4.5 sm:gap-y-8">
         {children}
     </div>
 )

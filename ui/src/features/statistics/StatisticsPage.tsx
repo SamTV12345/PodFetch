@@ -13,7 +13,7 @@ const WEEKDAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'satur
 const Tile = ({ label, value }: { label: string; value: ReactNode }) => (
     <div className="rounded-xl border border-border bg-card p-4">
         <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="mt-2 text-3xl font-semibold text-foreground">{value}</p>
+        <p className="mt-2 text-2xl font-semibold text-foreground sm:text-3xl">{value}</p>
     </div>
 )
 
@@ -40,13 +40,13 @@ const Panel = ({
 }
 
 const DateField = ({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) => (
-    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+    <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
         {label}
         <input
             type="date"
             value={value}
             onChange={(event) => onChange(event.target.value)}
-            className="date-input h-10 rounded-lg border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            className="date-input h-10 w-full min-w-0 rounded-lg border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
         />
     </label>
 )
@@ -103,13 +103,13 @@ export const StatisticsPage = () => {
                 title={t('stats-title')}
                 description={t('stats-subtitle')}
                 actions={
-                    <div className="grid grid-cols-1 gap-3 xs:grid-cols-2">
+                    <div className="grid grid-cols-2 gap-3">
                         <DateField label={t('stats-from')} value={from} onChange={setFrom} />
                         <DateField label={t('stats-to')} value={to} onChange={setTo} />
                     </div>
                 }
             />
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-8">
                 <Tile label={t('stats-listened-podcasts')} value={data?.listenedPodcasts ?? 0} />
                 <Tile label={t('stats-listened-episodes')} value={data?.listenedEpisodes ?? 0} />
                 <Tile label={t('stats-total-listening-time')} value={formatDuration(data?.totalListenedSeconds ?? 0)} />
