@@ -4,9 +4,24 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 #[derive(Debug, Serialize, Deserialize, Clone, ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct LoginRequest {
     pub username: String,
+    /// The password, or the session token of an earlier login with a code.
     pub password: String,
+    /// The code from the authenticator app, or a recovery code; needed when
+    /// the user turned two-factor login on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub totp_code: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Default, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct LoginResponse {
+    /// For users with two-factor login: send this in place of the password
+    /// from now on. Absent for everyone else.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session_token: Option<String>,
 }
 
 pub enum LoginDecision {

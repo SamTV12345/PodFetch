@@ -14,7 +14,6 @@ use podfetch_identity::api::Principal;
 use podfetch_identity::domain::user::User;
 use podfetch_identity::services::user_auth::service::UserAuthService;
 use serde_json::Value;
-use sha256::digest;
 use std::fmt::Display;
 use std::sync::{Arc, PoisonError, RwLock};
 use tracing::info;
@@ -259,12 +258,10 @@ impl AuthFilter {
                         .find_by_username(&user)
                         .map_err(|_| CustomErrorInner::Forbidden(Warning))?;
 
-                    if let Some(password_from_user) = &found_user.password {
-                        if password_from_user == &digest(password) {
-                            Ok(found_user)
-                        } else {
-                            Err(CustomErrorInner::Forbidden(Warning).into())
-                        }
+                    // With two-factor on, a login session token or the API key
+                    // stands in for the password; the password alone is refused.
+                    if user_auth_service.verify_secret(&found_user, &password)? {
+                        Ok(found_user)
                     } else {
                         Err(CustomErrorInner::Forbidden(Warning).into())
                     }

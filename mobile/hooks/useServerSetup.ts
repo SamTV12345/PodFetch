@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { fetchUserProfile, validateBasicAuth, validatePodFetchServer } from '@/client'
+import { fetchUserProfile, logInWithPassword, validateBasicAuth, validatePodFetchServer } from '@/client'
 import type { components } from '@/schema'
 import { useStore } from '@/store/store'
 import { signInWithOidc } from '@/utils/oidcLogin'
@@ -50,19 +50,33 @@ export function useFindServer(onFound: (server: FoundServer) => void) {
 /** Logs in with username and password and keeps the API key from the profile. */
 export function useBasicLogin(server: FoundServer) {
     return useMutation({
-        mutationFn: async ({ username, password }: { username: string; password: string }) => {
+        mutationFn: async ({
+            username,
+            password,
+            totpCode,
+        }: {
+            username: string
+            password: string
+            totpCode?: string
+        }) => {
             if (!username.trim() || !password.trim()) throw new SetupError('auth-failed')
-            if (!(await validateBasicAuth(server.url, username, password))) throw new SetupError('auth-failed')
-            const profile = await fetchUserProfile(server.url, username, password)
-            return { username, password, profile }
+            const login = await logInWithPassword(server.url, username, password, totpCode)
+            if (login.status === 'totp-required') throw new SetupError('totp-required')
+            if (login.status === 'totp-invalid') throw new SetupError('TOTP_INVALID')
+            if (login.status === 'totp-too-many') throw new SetupError('TOTP_TOO_MANY_ATTEMPTS')
+            // With two-factor on, the session token stands in for the password.
+            const secret = login.status === 'ok' ? login.secret : password
+            if (!(await validateBasicAuth(server.url, username, secret))) throw new SetupError('auth-failed')
+            const profile = await fetchUserProfile(server.url, username, secret)
+            return { username, secret, profile }
         },
-        onSuccess: ({ username, password, profile }) =>
+        onSuccess: ({ username, secret, profile }) =>
             finishSetup({
                 serverUrl: server.url,
                 serverConfig: server.config,
                 authType: 'basic',
                 basicAuthUsername: username,
-                basicAuthPassword: password,
+                basicAuthPassword: secret,
                 userProfile: profile,
                 userApiKey: profile?.apiKey ?? null,
             }),

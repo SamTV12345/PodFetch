@@ -1,18 +1,21 @@
-import { Pencil, Trash2 } from 'lucide-react'
+import { Pencil, ShieldOff, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ConfirmModal } from '@/components/ConfirmModal'
 import { HorizontalScroll } from '@/components/HorizontalScroll'
 import { ErrorIcon } from '@/components/icons/ErrorIcon'
 import { Loading } from '@/components/Loading'
 import { formatTime } from '@/lib/time'
 import { ChangeRoleDialog } from './ChangeRoleDialog'
-import { type User, useDeleteUser, useUsers } from './useUsers'
+import { type User, useDeleteUser, useResetTwoFactor, useUsers } from './useUsers'
 
 export const UserAdminUsers = () => {
     const { t } = useTranslation()
     const usersQuery = useUsers()
     const deleteUser = useDeleteUser()
     const [userToEdit, setUserToEdit] = useState<User>()
+    const resetTwoFactor = useResetTwoFactor()
+    const [userToReset, setUserToReset] = useState<User>()
 
     if (usersQuery.isPending) {
         return <Loading />
@@ -28,6 +31,18 @@ export const UserAdminUsers = () => {
     return (
         <div>
             <ChangeRoleDialog user={userToEdit} onClose={() => setUserToEdit(undefined)} />
+            <ConfirmModal
+                open={userToReset !== undefined}
+                onOpenChange={(open) => !open && setUserToReset(undefined)}
+                headerText={t('totp-reset-title', { name: userToReset?.username ?? '' })}
+                bodyText={t('totp-reset-body')}
+                acceptText={t('totp-turn-off')}
+                rejectText={t('cancel')}
+                onAccept={() => {
+                    if (userToReset) resetTwoFactor.mutate(userToReset.username)
+                    setUserToReset(undefined)
+                }}
+            />
             <HorizontalScroll className="rounded-xl border border-border bg-card px-4">
                 <table className="text-left text-sm text-foreground w-full">
                     <thead>
@@ -66,11 +81,20 @@ export const UserAdminUsers = () => {
                                 <td className="pl-2 py-4">
                                     <button
                                         type="button"
-                                        className="flex items-center float-right text-destructive hover:text-destructive/80"
+                                        className="flex items-center float-right ml-4 text-destructive hover:text-destructive/80"
                                         onClick={() => deleteUser.mutate(user.username)}
                                     >
                                         <Trash2 size={16} className="mr-1" aria-hidden="true" />
                                         {t('delete')}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="flex items-center float-right text-foreground hover:text-muted-foreground"
+                                        onClick={() => setUserToReset(user)}
+                                        aria-label={t('totp-reset-title', { name: user.username })}
+                                        title={t('totp-reset-title', { name: user.username })}
+                                    >
+                                        <ShieldOff size={16} aria-hidden="true" />
                                     </button>
                                 </td>
                             </tr>

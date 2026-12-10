@@ -237,5 +237,9 @@
   "not-found-title": "Seite nicht gefunden",
   "not-found-body": "Diesen Bildschirm gibt es nicht.",
   "show-password": "Passwort anzeigen",
-  "hide-password": "Passwort verbergen"
+  "hide-password": "Passwort verbergen",
+  "totp-code": "Code aus der Authenticator-App",
+  "totp-code-hint": "Handy verloren? Hier geht auch ein Wiederherstellungscode.",
+  "TOTP_INVALID": "Der Code stimmt nicht",
+  "TOTP_TOO_MANY_ATTEMPTS": "Zu viele falsche Codes, bitte warte ein paar Minuten"
 }

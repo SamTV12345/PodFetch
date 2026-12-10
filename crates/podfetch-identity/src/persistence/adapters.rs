@@ -137,3 +137,60 @@ impl InviteRepository for InviteRepositoryImpl {
         self.inner.delete(invite_id).map_err(Into::into)
     }
 }
+
+// ── Two-factor ──────────────────────────────────────────────────────────────
+
+use crate::domain::two_factor::{LoginSession, TwoFactor, TwoFactorRepository};
+use crate::persistence::two_factor::DieselTwoFactorRepository;
+
+pub struct TwoFactorRepositoryImpl {
+    inner: DieselTwoFactorRepository,
+}
+
+impl TwoFactorRepositoryImpl {
+    pub fn new(database: Database) -> Self {
+        Self {
+            inner: DieselTwoFactorRepository::new(database),
+        }
+    }
+}
+
+impl TwoFactorRepository for TwoFactorRepositoryImpl {
+    type Error = CustomError;
+
+    fn find(&self, user_id: Uuid) -> Result<Option<TwoFactor>, Self::Error> {
+        self.inner.find(user_id).map_err(Into::into)
+    }
+
+    fn save(&self, two_factor: TwoFactor) -> Result<(), Self::Error> {
+        self.inner.save(two_factor).map_err(Into::into)
+    }
+
+    fn delete(&self, user_id: Uuid) -> Result<(), Self::Error> {
+        self.inner.delete(user_id).map_err(Into::into)
+    }
+
+    fn create_session(&self, session: LoginSession) -> Result<(), Self::Error> {
+        self.inner.create_session(session).map_err(Into::into)
+    }
+
+    fn find_session(&self, token_hash: &str) -> Result<Option<LoginSession>, Self::Error> {
+        self.inner.find_session(token_hash).map_err(Into::into)
+    }
+
+    fn touch_session(&self, token_hash: &str, now: NaiveDateTime) -> Result<(), Self::Error> {
+        self.inner
+            .touch_session(token_hash, now)
+            .map_err(Into::into)
+    }
+
+    fn delete_session(&self, token_hash: &str) -> Result<(), Self::Error> {
+        self.inner.delete_session(token_hash).map_err(Into::into)
+    }
+
+    fn delete_sessions_idle_since(&self, cutoff: NaiveDateTime) -> Result<usize, Self::Error> {
+        self.inner
+            .delete_sessions_idle_since(cutoff)
+            .map_err(Into::into)
+    }
+}

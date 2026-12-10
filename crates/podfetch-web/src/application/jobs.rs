@@ -67,6 +67,7 @@ fn spawn_scheduler(state: &AppState, config: &EnvironmentService, running: Arc<A
     let settings_for_polling = state.settings_service.clone();
     let settings_for_cleanup = state.settings_service.clone();
     let sessions = state.session_service.clone();
+    let login_sessions = state.two_factor_service.clone();
     let state_for_cleanup = state.clone();
     let bus = state.event_bus.clone();
     let podcasts_for_polling = state.podcasts.clone();
@@ -97,6 +98,9 @@ fn spawn_scheduler(state: &AppState, config: &EnvironmentService, running: Arc<A
             scheduler.every(1.day()).run(move || {
                 if let Err(e) = sessions.cleanup_expired() {
                     tracing::error!("Error clearing old sessions: {e}");
+                }
+                if let Err(e) = login_sessions.cleanup_sessions() {
+                    tracing::error!("Error clearing idle login sessions: {e}");
                 }
                 match settings_for_cleanup.get_settings() {
                     Ok(Some(settings)) if settings.auto_cleanup => {

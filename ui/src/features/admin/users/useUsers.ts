@@ -30,6 +30,17 @@ export const useDeleteUser = () => {
     })
 }
 
+/** Turns a user's two-factor login off, for a lost phone. */
+export const useResetTwoFactor = () => {
+    const { t } = useTranslation()
+    return useMutation({
+        mutationFn: (username: string) =>
+            client.DELETE('/api/v1/users/{username}/two-factor', { params: { path: { username } } }),
+        onSuccess: (_data, username) =>
+            enqueueSnackbar(t('totp-reset-done', { name: username }), { variant: 'success' }),
+    })
+}
+
 export const useChangeRole = () => {
     const { t } = useTranslation()
     const updateUsers = useUsersCache()

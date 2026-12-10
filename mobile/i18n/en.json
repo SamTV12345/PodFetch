@@ -237,5 +237,9 @@
   "not-found-title": "Page not found",
   "not-found-body": "This screen doesn't exist.",
   "show-password": "Show password",
-  "hide-password": "Hide password"
+  "hide-password": "Hide password",
+  "totp-code": "Code from the authenticator app",
+  "totp-code-hint": "Lost your phone? A recovery code works here too.",
+  "TOTP_INVALID": "The code is not right",
+  "TOTP_TOO_MANY_ATTEMPTS": "Too many wrong codes, please wait a few minutes"
 }
