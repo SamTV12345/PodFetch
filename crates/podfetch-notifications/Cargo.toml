@@ -2,7 +2,7 @@
 name = "podfetch-notifications"
 version = "0.1.0"
 edition = "2024"
-description = "Notifications bounded context: in-app notifications, Telegram and push (ntfy, Gotify, webhooks), driven by events"
+description = "Notifications bounded context: in-app notifications and notification channels (ntfy, Gotify, Telegram, webhooks), driven by events"
 
 [lints]
 workspace = true
@@ -17,7 +17,6 @@ common-infrastructure = { workspace = true }
 podfetch-events = { workspace = true }
 chrono = { workspace = true }
 diesel = { workspace = true }
-frankenstein = { workspace = true }
 reqwest = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

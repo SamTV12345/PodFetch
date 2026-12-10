@@ -169,6 +169,13 @@ export const routes: RouteObject[] = [
                                 ),
                             },
                             {
+                                path: 'notifications',
+                                lazy: page(
+                                    () => import('@/features/settings/notifications/SettingsNotifications'),
+                                    (module) => module.SettingsNotifications,
+                                ),
+                            },
+                            {
                                 path: 'podcasts',
                                 lazy: page(
                                     () => import('@/features/settings/SettingsPodcastDelete'),

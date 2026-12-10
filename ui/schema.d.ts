@@ -486,6 +486,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_channels"];
+        put?: never;
+        post: operations["create_channel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/channels/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update_channel"];
+        post?: never;
+        delete: operations["delete_channel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/channels/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["test_channel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/dismiss": {
         parameters: {
             query?: never;
@@ -1726,6 +1774,36 @@ export interface components {
             /** Format: int32 */
             podindexId: number;
         };
+        /**
+         * @description A channel's kind and settings. Stored as JSON, so field names are a
+         *     contract: add fields with defaults, never rename.
+         */
+        ChannelConfig: {
+            /** @enum {string} */
+            kind: "ntfy";
+            token?: string | null;
+            topicUrl: string;
+        } | {
+            /** @enum {string} */
+            kind: "gotify";
+            token: string;
+            url: string;
+        } | {
+            botToken: string;
+            chatId: string;
+            /** @enum {string} */
+            kind: "telegram";
+        } | {
+            /** @enum {string} */
+            kind: "webhook";
+            url: string;
+        };
+        /** @description The outcome of a test notification. */
+        ChannelTestResult: {
+            /** @description Why it failed, as the channel's server said it. */
+            error?: string | null;
+            success: boolean;
+        };
         ClearInboxResponse: {
             dismissed: number;
         };
@@ -1991,6 +2069,29 @@ export interface components {
             message: string;
             status: string;
             typeOfMessage: string;
+        };
+        /** @description A channel as the settings page sees it: secrets are masked. */
+        NotificationChannelDto: {
+            config: components["schemas"]["ChannelConfig"];
+            createdAt: string;
+            enabled: boolean;
+            id: string;
+            linkBaseUrl?: string | null;
+            name: string;
+            onDownloadFailed: boolean;
+            onNewEpisode: boolean;
+        };
+        /**
+         * @description What the settings page sends to add or change a channel. Secrets sent
+         *     back masked keep their stored value.
+         */
+        NotificationChannelInput: {
+            config: components["schemas"]["ChannelConfig"];
+            enabled?: boolean;
+            linkBaseUrl?: string | null;
+            name: string;
+            onDownloadFailed?: boolean;
+            onNewEpisode?: boolean;
         };
         NotificationId: {
             id: string;
@@ -3372,6 +3473,121 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list_channels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description All notification channels; secrets are masked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationChannelDto"][];
+                };
+            };
+        };
+    };
+    create_channel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationChannelInput"];
+            };
+        };
+        responses: {
+            /** @description Adds a notification channel */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationChannelDto"];
+                };
+            };
+        };
+    };
+    update_channel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The channel's id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationChannelInput"];
+            };
+        };
+        responses: {
+            /** @description Changes a notification channel. Masked secrets keep their stored value. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationChannelDto"];
+                };
+            };
+        };
+    };
+    delete_channel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The channel's id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deletes a notification channel */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    test_channel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The channel's id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sends a test notification right away */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelTestResult"];
+                };
             };
         };
     };

@@ -1,75 +1,46 @@
 //! Event handlers of the notifications context.
 //!
 //! Each reaction is its own handler, so the event bus retries them
-//! independently: a Telegram outage is retried without creating the in-app
-//! notification a second time.
+//! independently. For the channels a download event is fanned out into one
+//! [`ChannelNotification`] per channel: a channel that is down is retried on
+//! its own, without notifying the others twice.
 
+use crate::channel::ChannelEvent;
+use crate::channels::ChannelService;
 use crate::inbound::{EpisodeDownloadFailed, EpisodeDownloaded};
-use crate::push::{self, PushError, PushMessage, PushNotifier};
+use crate::push::{Notice, PushError};
 use crate::service::{NotificationKind, NotificationService};
-use crate::telegram::{TelegramNotifier, new_episode_message};
-use podfetch_events::{EventBus, HandlerError};
+use podfetch_events::{Event, EventBus, EventBusError, EventMeta, HandlerError};
+use serde::{Deserialize, Serialize};
 use std::sync::Arc;
+use uuid::Uuid;
 
 pub const INBOX_ON_DOWNLOAD: &str = "notifications.inbox_on_download";
 pub const INBOX_ON_DOWNLOAD_FAILED: &str = "notifications.inbox_on_download_failed";
-pub const TELEGRAM_ON_DOWNLOAD: &str = "notifications.telegram_on_download";
-pub const NTFY_ON_DOWNLOAD: &str = "notifications.ntfy_on_download";
-pub const NTFY_ON_DOWNLOAD_FAILED: &str = "notifications.ntfy_on_download_failed";
-pub const GOTIFY_ON_DOWNLOAD: &str = "notifications.gotify_on_download";
-pub const GOTIFY_ON_DOWNLOAD_FAILED: &str = "notifications.gotify_on_download_failed";
-pub const WEBHOOK_ON_DOWNLOAD: &str = "notifications.webhook_on_download";
-pub const WEBHOOK_ON_DOWNLOAD_FAILED: &str = "notifications.webhook_on_download_failed";
+pub const CHANNELS_ON_DOWNLOAD: &str = "notifications.channels_on_download";
+pub const CHANNELS_ON_DOWNLOAD_FAILED: &str = "notifications.channels_on_download_failed";
+pub const DELIVER_TO_CHANNEL: &str = "notifications.deliver_to_channel";
 
-/// The push channels; each gets its own handlers so they retry independently.
-#[derive(Clone, Copy)]
-enum Channel {
-    Ntfy,
-    Gotify,
-    Webhook,
+/// One notification for one channel. Owned by this context.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ChannelNotification {
+    pub channel_id: Uuid,
+    pub notice: Notice,
 }
 
-impl Channel {
-    fn configured(push: &PushNotifier) -> Vec<Self> {
-        let config = push.config();
-        [
-            (config.ntfy.is_some(), Self::Ntfy),
-            (config.gotify.is_some(), Self::Gotify),
-            (config.webhook_url.is_some(), Self::Webhook),
-        ]
-        .into_iter()
-        .filter_map(|(on, channel)| on.then_some(channel))
-        .collect()
-    }
+impl Event for ChannelNotification {
+    const TYPE: &'static str = "notifications.channel_notification";
 
-    fn handler_names(self) -> (&'static str, &'static str) {
-        match self {
-            Self::Ntfy => (NTFY_ON_DOWNLOAD, NTFY_ON_DOWNLOAD_FAILED),
-            Self::Gotify => (GOTIFY_ON_DOWNLOAD, GOTIFY_ON_DOWNLOAD_FAILED),
-            Self::Webhook => (WEBHOOK_ON_DOWNLOAD, WEBHOOK_ON_DOWNLOAD_FAILED),
-        }
-    }
-
-    async fn send(self, push: &PushNotifier, message: &PushMessage) -> Result<(), HandlerError> {
-        let sent = match self {
-            Self::Ntfy => push.send_ntfy(message).await,
-            Self::Gotify => push.send_gotify(message).await,
-            Self::Webhook => push.send_webhook(message).await,
-        };
-        sent.map_err(|error| match error {
-            PushError::Retry(message) => HandlerError::retry(message),
-            PushError::Permanent(message) => HandlerError::permanent(message),
-        })
+    fn aggregate_id(&self) -> String {
+        self.channel_id.to_string()
     }
 }
 
-/// Registers the handlers of this context. Telegram and the push channels
-/// are only subscribed when they are configured.
+/// Registers the handlers of this context.
 pub fn subscribe(
-    bus: &EventBus,
+    bus: &Arc<EventBus>,
     service: Arc<NotificationService>,
-    telegram: Option<TelegramNotifier>,
-    push: Option<PushNotifier>,
+    channels: Arc<ChannelService>,
 ) {
     let inbox = service.clone();
     bus.subscribe::<EpisodeDownloaded, _, _>(INBOX_ON_DOWNLOAD, move |event, _| {
@@ -96,55 +67,77 @@ pub fn subscribe(
         }
     });
 
-    if let Some(telegram) = telegram {
-        bus.subscribe::<EpisodeDownloaded, _, _>(TELEGRAM_ON_DOWNLOAD, move |event, _| {
-            let telegram = telegram.clone();
-            async move {
-                let text = new_episode_message(&event.episode_name, &event.podcast_name);
-                tokio::task::spawn_blocking(move || telegram.send_html(text))
-                    .await
-                    .map_err(|e| HandlerError::retry(e.to_string()))?
-                    .map_err(HandlerError::retry)
-            }
-        });
-    }
+    let (fan_out, publisher) = (channels.clone(), bus.clone());
+    bus.subscribe::<EpisodeDownloaded, _, _>(CHANNELS_ON_DOWNLOAD, move |event, meta| {
+        let (channels, bus) = (fan_out.clone(), publisher.clone());
+        async move {
+            let notice = Notice::NewEpisode {
+                podcast_id: event.podcast_id,
+                podcast_name: event.podcast_name,
+                episode_id: event.catalog_episode_id,
+                episode_name: event.episode_name,
+            };
+            notify_channels(&bus, &channels, ChannelEvent::NewEpisode, notice, &meta)
+        }
+    });
 
-    if let Some(push) = push {
-        subscribe_push(bus, push);
-    }
+    let (fan_out, publisher) = (channels.clone(), bus.clone());
+    bus.subscribe::<EpisodeDownloadFailed, _, _>(
+        CHANNELS_ON_DOWNLOAD_FAILED,
+        move |event, meta| {
+            let (channels, bus) = (fan_out.clone(), publisher.clone());
+            async move {
+                let notice = Notice::DownloadFailed {
+                    podcast_id: event.podcast_id,
+                    episode_name: event.episode_name,
+                    reason: event.reason,
+                };
+                notify_channels(&bus, &channels, ChannelEvent::DownloadFailed, notice, &meta)
+            }
+        },
+    );
+
+    bus.subscribe::<ChannelNotification, _, _>(DELIVER_TO_CHANNEL, move |event, _| {
+        let channels = channels.clone();
+        async move {
+            channels
+                .deliver(event.channel_id, &event.notice)
+                .await
+                .map_err(|error| match error {
+                    PushError::Retry(message) => HandlerError::retry(message),
+                    PushError::Permanent(message) => HandlerError::permanent(message),
+                })
+        }
+    });
 }
 
-fn subscribe_push(bus: &EventBus, push: PushNotifier) {
-    for channel in Channel::configured(&push) {
-        let (on_download, on_failure) = channel.handler_names();
-
-        let notifier = push.clone();
-        bus.subscribe::<EpisodeDownloaded, _, _>(on_download, move |event, _| {
-            let notifier = notifier.clone();
-            async move {
-                let message = push::new_episode(
-                    notifier.config().public_url.as_deref(),
-                    event.podcast_id.as_deref(),
-                    &event.podcast_name,
-                    event.catalog_episode_id.as_deref(),
-                    &event.episode_name,
-                );
-                channel.send(&notifier, &message).await
-            }
-        });
-
-        let notifier = push.clone();
-        bus.subscribe::<EpisodeDownloadFailed, _, _>(on_failure, move |event, _| {
-            let notifier = notifier.clone();
-            async move {
-                let message = push::download_failed(
-                    notifier.config().public_url.as_deref(),
-                    event.podcast_id.as_deref(),
-                    &event.episode_name,
-                    &event.reason,
-                );
-                channel.send(&notifier, &message).await
-            }
-        });
+/// Publishes one [`ChannelNotification`] per interested channel, all in one
+/// transaction: a retry of this handler cannot notify a channel twice.
+fn notify_channels(
+    bus: &EventBus,
+    channels: &ChannelService,
+    event: ChannelEvent,
+    notice: Notice,
+    meta: &EventMeta,
+) -> Result<(), HandlerError> {
+    let ids = channels
+        .channels_for(event)
+        .map_err(|e| HandlerError::retry(e.to_string()))?;
+    if ids.is_empty() {
+        return Ok(());
     }
+    let correlation = meta.correlation_id.unwrap_or(meta.id);
+    bus.transaction::<_, EventBusError>(|tx| {
+        for channel_id in ids {
+            tx.publish_correlated(
+                &ChannelNotification {
+                    channel_id,
+                    notice: notice.clone(),
+                },
+                Some(correlation),
+            )?;
+        }
+        Ok(())
+    })
+    .map_err(|e| HandlerError::retry(e.to_string()))
 }
