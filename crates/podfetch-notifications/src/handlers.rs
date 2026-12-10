@@ -12,7 +12,7 @@ use crate::push::{Notice, PushError};
 use crate::service::{NotificationKind, NotificationService};
 use podfetch_events::{Event, EventBus, EventBusError, EventMeta, HandlerError};
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 use uuid::Uuid;
 
 pub const INBOX_ON_DOWNLOAD: &str = "notifications.inbox_on_download";
@@ -67,7 +67,9 @@ pub fn subscribe(
         }
     });
 
-    let (fan_out, publisher) = (channels.clone(), bus.clone());
+    // The bus owns its handlers: holding it strongly here would be a cycle
+    // that keeps the bus and its database pool alive for ever.
+    let (fan_out, publisher) = (channels.clone(), Arc::downgrade(bus));
     bus.subscribe::<EpisodeDownloaded, _, _>(CHANNELS_ON_DOWNLOAD, move |event, meta| {
         let (channels, bus) = (fan_out.clone(), publisher.clone());
         async move {
@@ -81,7 +83,7 @@ pub fn subscribe(
         }
     });
 
-    let (fan_out, publisher) = (channels.clone(), bus.clone());
+    let (fan_out, publisher) = (channels.clone(), Arc::downgrade(bus));
     bus.subscribe::<EpisodeDownloadFailed, _, _>(
         CHANNELS_ON_DOWNLOAD_FAILED,
         move |event, meta| {
@@ -114,7 +116,7 @@ pub fn subscribe(
 /// Publishes one [`ChannelNotification`] per interested channel, all in one
 /// transaction: a retry of this handler cannot notify a channel twice.
 fn notify_channels(
-    bus: &EventBus,
+    bus: &Weak<EventBus>,
     channels: &ChannelService,
     event: ChannelEvent,
     notice: Notice,
@@ -126,6 +128,10 @@ fn notify_channels(
     if ids.is_empty() {
         return Ok(());
     }
+    let Some(bus) = bus.upgrade() else {
+        // The application is shutting down; the event is retried after the next start.
+        return Err(HandlerError::retry("the event bus is shutting down"));
+    };
     let correlation = meta.correlation_id.unwrap_or(meta.id);
     bus.transaction::<_, EventBusError>(|tx| {
         for channel_id in ids {
