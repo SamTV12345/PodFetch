@@ -33,6 +33,7 @@ diesel::table! {
         skip_preview -> Bool,
         skip_filler -> Bool,
         skip_music_offtopic -> Bool,
+        skip_detected_ads -> Bool,
     }
 }
 
@@ -99,6 +100,7 @@ struct PreferencesRow {
     skip_preview: bool,
     skip_filler: bool,
     skip_music_offtopic: bool,
+    skip_detected_ads: bool,
 }
 
 impl PreferencesRow {
@@ -114,6 +116,7 @@ impl PreferencesRow {
             skip_preview: p.skip_preview,
             skip_filler: p.skip_filler,
             skip_music_offtopic: p.skip_music_offtopic,
+            skip_detected_ads: p.skip_detected_ads,
         }
     }
 }
@@ -130,6 +133,7 @@ impl From<PreferencesRow> for SkipPreferences {
             skip_preview: row.skip_preview,
             skip_filler: row.skip_filler,
             skip_music_offtopic: row.skip_music_offtopic,
+            skip_detected_ads: row.skip_detected_ads,
         }
     }
 }

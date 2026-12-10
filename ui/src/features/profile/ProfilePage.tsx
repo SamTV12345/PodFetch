@@ -12,6 +12,7 @@ import { $api } from '@/lib/http'
 import { getKey } from '@/lib/queryKeys'
 import type { components } from '../../../schema'
 import { ProfileCastDevices } from './cast/ProfileCastDevices'
+import { SkipSettings } from './SkipSettings'
 import { SyncGroupsSection } from './sync-groups/SyncGroupsSection'
 import { TwoFactorSettings } from './TwoFactorSettings'
 
@@ -105,6 +106,9 @@ export const UserManagementPage = () => {
             <Panel>{user ? <ProfileForm user={user} /> : <Loading />}</Panel>
             <Panel title={t('totp-title')}>
                 <TwoFactorSettings />
+            </Panel>
+            <Panel title={t('skip-title')} description={t('skip-description')}>
+                <SkipSettings />
             </Panel>
             <Panel title={t('cast-devices')}>
                 <ProfileCastDevices />
