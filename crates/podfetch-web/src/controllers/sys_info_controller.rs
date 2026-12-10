@@ -28,8 +28,8 @@ fn get_size(path: &str) -> Result<u64, std::io::Error> {
 }
 use crate::sys::{self, SysExtraInfo, VersionInfo};
 use crate::url_rewriting::resolve_server_url_from_headers;
-use podfetch_identity::login::{self, LoginControllerError, LoginRequest};
-use reqwest::StatusCode;
+use podfetch_identity::login::{self, LoginControllerError, LoginRequest, LoginResponse};
+use podfetch_identity::services::two_factor::service::CodeCheck;
 use sysinfo::{Disks, System};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
@@ -102,17 +102,57 @@ path="/login",
 operation_id="sys_login",
 request_body=LoginRequest,
 responses(
-(status = 200, description = "Performs a login if basic auth is enabled",
-body=String)),
+(status = 200, description = "Checks username and password (and, with two-factor login on, the code). \
+Users with two-factor login get a session token to send in place of the password.", body=LoginResponse),
+(status = 401, description = "Wrong user or password (WRONG_USER_OR_PASSWORD), or a code is needed \
+(TOTP_REQUIRED) or wrong (TOTP_INVALID)"),
+(status = 429, description = "Too many wrong codes (TOTP_TOO_MANY_ATTEMPTS)")),
 tag="sys"
 )]
 pub async fn login(
     State(state): State<AppState>,
     auth: Json<LoginRequest>,
-) -> Result<StatusCode, ErrorType> {
-    login::login(state.login_service.as_ref(), &auth.0)
-        .map(|_| StatusCode::OK)
-        .map_err(map_login_error)
+) -> Result<Json<LoginResponse>, ErrorType> {
+    let request = auth.0;
+    let users = state.user_auth_service.as_ref();
+    // A client that logged in with a code checks its session token here.
+    if let Ok(user) = users.find_by_username(&request.username)
+        && users.has_second_factor(&user).map_err(CustomErrorType)?
+        && state
+            .two_factor_service
+            .session_belongs_to(user.id, &request.password)
+            .map_err(CustomErrorType)?
+    {
+        return Ok(Json(LoginResponse::default()));
+    }
+
+    login::login(state.login_service.as_ref(), &request).map_err(map_login_error)?;
+
+    let user = users
+        .find_by_username(&request.username)
+        .map_err(CustomErrorType)?;
+    if !users.has_second_factor(&user).map_err(CustomErrorType)? {
+        return Ok(Json(LoginResponse::default()));
+    }
+    let Some(code) = request.totp_code.filter(|code| !code.trim().is_empty()) else {
+        return Err(ApiError::totp_required().into());
+    };
+    match state
+        .two_factor_service
+        .check_code(user.id, &code)
+        .map_err(CustomErrorType)?
+    {
+        CodeCheck::Valid => Ok(Json(LoginResponse {
+            session_token: Some(
+                state
+                    .two_factor_service
+                    .create_session(user.id)
+                    .map_err(CustomErrorType)?,
+            ),
+        })),
+        CodeCheck::Invalid => Err(ApiError::totp_invalid().into()),
+        CodeCheck::TooManyAttempts => Err(ApiError::totp_too_many_attempts().into()),
+    }
 }
 
 fn map_login_error(error: LoginControllerError<CustomError>) -> ErrorType {
@@ -505,6 +545,7 @@ mod tests {
             axum::Json(super::LoginRequest {
                 username,
                 password: "wrong-password".to_string(),
+                totp_code: None,
             }),
         )
         .await;

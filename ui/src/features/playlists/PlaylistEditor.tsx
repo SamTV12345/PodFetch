@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Check, GripVertical, Plus, Search, X } from 'lucide-react'
 import { type DragEvent, type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Artwork } from '@/components/Artwork'
 import { CustomButtonPrimary } from '@/components/CustomButtonPrimary'
 import { CustomButtonSecondary } from '@/components/CustomButtonSecondary'
 import { CustomInput } from '@/components/CustomInput'
@@ -47,7 +48,7 @@ const PickerRow = ({ item, added, onToggle }: PickerRowProps) => {
     const episode = item.podcastEpisode
     return (
         <li className="flex items-center gap-3 border-b border-border px-3 py-2.5 last:border-b-0">
-            <img src={episode.local_image_url} alt="" className="h-10 w-10 flex-none rounded-md object-cover" />
+            <Artwork sources={[episode.local_image_url]} className="h-10 w-10 flex-none rounded-md object-cover" />
             <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-foreground">{episode.name}</span>
                 <EpisodeMeta episode={episode} />

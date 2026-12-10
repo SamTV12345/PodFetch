@@ -76,7 +76,8 @@ describe('useWatchProgress', () => {
             await result.current.pullProgress()
         })
 
-        expect(result.current.watchedTimeMs).toBe(30_000)
+        // The pulled position reaches the hook with its next render.
+        await waitFor(() => expect(result.current.watchedTimeMs).toBe(30_000))
         expect(result.current.progressPercent).toBe(50)
     })
 })

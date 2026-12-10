@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { Artwork } from '@/components/Artwork'
 import { usePlayback } from '@/features/player/usePlayback'
 import type { components } from '../../../schema'
 import { listenedFraction, minutesLeft } from './progress'
@@ -21,9 +22,8 @@ export const ContinueCard = ({ podcast, podcastEpisode, history }: ContinueCardP
             onClick={() => void playEpisode({ podcastEpisode, podcastHistoryItem: history })}
             className="flex w-full min-w-0 items-center gap-3.5 rounded-xl border border-border bg-card p-3.5 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-            <img
-                src={podcastEpisode.local_image_url}
-                alt=""
+            <Artwork
+                sources={[podcastEpisode.local_image_url, podcast.image_url]}
                 className="h-16 w-16 flex-none rounded-lg bg-muted object-cover"
             />
             <span className="flex min-w-0 flex-1 flex-col gap-1.5">

@@ -98,7 +98,7 @@ const UpNext = () => {
         <section aria-labelledby="home-up-next" className="flex flex-col gap-3.5">
             <div className="flex items-baseline gap-3">
                 <Heading2 id="home-up-next">{t('waiting-list')}</Heading2>
-                {items.length > UP_NEXT && (
+                {items.length > 0 && (
                     <Link
                         className="text-sm text-foreground underline underline-offset-2 hover:text-primary"
                         to="/waiting-list"

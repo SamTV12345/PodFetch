@@ -1,6 +1,7 @@
 import { CirclePlay } from 'lucide-react'
 import type { FC } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Artwork } from '@/components/Artwork'
 import { usePlayback } from '@/features/player/usePlayback'
 import type { components } from '../../../schema'
 import { listenedFraction } from './progress'
@@ -28,7 +29,10 @@ export const EpisodeCard: FC<EpisodeCardProps> = ({ podcast, podcastEpisode, pod
             }}
         >
             <span className="relative block aspect-square w-full overflow-hidden rounded-xl bg-muted">
-                <img src={podcastEpisode.local_image_url} alt="" className="h-full w-full object-cover" />
+                <Artwork
+                    sources={[podcastEpisode.local_image_url, podcast.image_url]}
+                    className="h-full w-full object-cover"
+                />
                 <span className="absolute inset-0 grid place-items-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
                     <CirclePlay
                         size={56}

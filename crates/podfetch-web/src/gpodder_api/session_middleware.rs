@@ -1,8 +1,7 @@
 use crate::app_state::AppState;
 use crate::auth_middleware::AuthFilter;
 use crate::gpodder::{
-    extract_session_cookie_value, map_gpodder_error, require_password_match,
-    require_present_header_value,
+    extract_session_cookie_value, map_gpodder_error, require_present_header_value,
 };
 use axum::extract::{Request, State};
 use axum::middleware::Next;
@@ -11,7 +10,6 @@ use common_infrastructure::error::CustomError;
 use common_infrastructure::error::CustomErrorInner;
 use common_infrastructure::error::ErrorSeverity::Warning;
 use podfetch_identity::domain::session::Session;
-use sha256::digest;
 
 pub async fn handle_cookie_session(
     State(state): State<AppState>,
@@ -52,8 +50,10 @@ pub async fn handle_cookie_session(
                 .user_auth_service
                 .find_by_username(&username)
                 .map_err(|_| CustomError::from(CustomErrorInner::Forbidden(Warning)))?;
-            require_password_match::<CustomError>(user.password.as_deref(), &digest(password))
-                .map_err(map_gpodder_error)?;
+            // With two-factor on, apps log in with the API key.
+            if !state.user_auth_service.verify_secret(&user, &password)? {
+                return Err(CustomErrorInner::Forbidden(Warning).into());
+            }
             Session::new(user.username, user.id)
         };
 
