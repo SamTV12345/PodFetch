@@ -19,6 +19,7 @@ import { $api } from '@/lib/http'
 import { PlaylistCover } from './PlaylistCover'
 import { PlaylistEditorDialog, usePlaylistEditor } from './PlaylistEditorDialog'
 import { formatDuration, playlistSummary, remainingSeconds, shuffled, totalSeconds } from './playlistStats'
+import { SmartBadge } from './SmartRulesEditor'
 import { useDeletePlaylist } from './usePlaylistMutations'
 
 /** A playlist: cover, how long it runs and how much is left, play/shuffle, and its episodes in order. */
@@ -74,6 +75,7 @@ export const PlaylistDetailPage = () => {
                     <h1 className="font-heading text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-foreground sm:text-4xl">
                         {playlist.name}
                     </h1>
+                    {playlist.rules && <SmartBadge rules={playlist.rules} />}
                     {items.length > 0 && (
                         <div className="flex max-w-155 flex-col gap-2 text-[0.9375rem] text-muted-foreground">
                             <span>
@@ -148,11 +150,11 @@ export const PlaylistDetailPage = () => {
             {items.length === 0 ? (
                 <EmptyState
                     icon={<ListMusic size={22} aria-hidden="true" />}
-                    title={t('playlist-empty-title')}
-                    description={t('playlist-draft-hint')}
+                    title={t(playlist.rules ? 'smart-preview-empty' : 'playlist-empty-title')}
+                    description={t(playlist.rules ? 'playlist-smart-hint' : 'playlist-draft-hint')}
                     action={
                         <CustomButtonSecondary onClick={() => void editor.openEdit(playlist.id)}>
-                            {t('playlist-add-episodes')}
+                            {t(playlist.rules ? 'playlist-edit-rules' : 'playlist-add-episodes')}
                         </CustomButtonSecondary>
                     }
                 />

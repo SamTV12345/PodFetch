@@ -9,6 +9,7 @@ diesel::table! {
         id -> Text,
         name -> Text,
         user_id -> Text,
+        rules -> Nullable<Text>,
     }
 }
 
@@ -26,6 +27,7 @@ struct PlaylistEntity {
     id: String,
     name: String,
     user_id: String,
+    rules: Option<String>,
 }
 
 #[derive(Insertable, Clone)]
@@ -34,6 +36,7 @@ struct PlaylistInsertEntity {
     id: String,
     name: String,
     user_id: String,
+    rules: Option<String>,
 }
 
 #[derive(Queryable, Selectable, Clone)]
@@ -58,6 +61,7 @@ impl From<PlaylistEntity> for Playlist {
             id: value.id,
             name: value.name,
             user_id: Uuid::parse_str(&value.user_id).expect("valid uuid in db"),
+            rules: value.rules,
         }
     }
 }
@@ -68,6 +72,7 @@ impl From<Playlist> for PlaylistInsertEntity {
             id: value.id,
             name: value.name,
             user_id: value.user_id.to_string(),
+            rules: value.rules,
         }
     }
 }
@@ -182,6 +187,25 @@ impl PlaylistRepository for DieselPlaylistRepository {
                 .filter(p_dsl::user_id.eq(playlist_user_id.to_string())),
         )
         .set(p_dsl::name.eq(new_name))
+        .execute(&mut self.database.connection()?)
+        .map_err(Into::into)
+    }
+
+    fn update_playlist_rules(
+        &self,
+        playlist_id_to_update: &str,
+        playlist_user_id: Uuid,
+        new_rules: Option<&str>,
+    ) -> Result<usize, Self::Error> {
+        use self::playlists::dsl as p_dsl;
+        use self::playlists::table as p_table;
+
+        diesel::update(
+            p_table
+                .filter(p_dsl::id.eq(playlist_id_to_update))
+                .filter(p_dsl::user_id.eq(playlist_user_id.to_string())),
+        )
+        .set(p_dsl::rules.eq(new_rules))
         .execute(&mut self.database.connection()?)
         .map_err(Into::into)
     }

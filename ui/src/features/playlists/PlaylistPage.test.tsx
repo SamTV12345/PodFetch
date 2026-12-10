@@ -71,6 +71,59 @@ describe('PlaylistPage', () => {
         ])
     })
 
+    it('creates a smart playlist from rules, with a preview of what they pick', async () => {
+        const { requests } = setup([])
+        const previews: unknown[] = []
+        server.use(
+            apiGet('/api/v1/tags', [
+                { id: 'tag-tech', name: 'Tech', color: 'Blue', created_at: '2026-01-01T00:00:00', user_id: 'u' },
+            ]),
+            apiGet('/api/v1/podcasts', []),
+            http.post(`${API}/api/v1/playlist/preview`, async ({ request }) => {
+                previews.push(await request.json())
+                return HttpResponse.json([anEpisode({ episode_id: 's', name: 'Short tech episode', total_time: 1200 })])
+            }),
+        )
+        await userEvent.click(await screen.findByRole('button', { name: 'Create playlist' }))
+        const dialog = await screen.findByRole('dialog')
+        await userEvent.type(within(dialog).getByLabelText('Playlist name'), 'Quick tech')
+        await userEvent.click(within(dialog).getByRole('tab', { name: 'Smart' }))
+
+        await userEvent.click(await within(dialog).findByRole('button', { name: '# Tech' }))
+        await userEvent.type(within(dialog).getByLabelText('At most (minutes)'), '30')
+        const preview = await within(dialog).findByRole('list', { name: 'Picked right now' })
+        expect(await within(preview).findByText('Short tech episode')).toBeInTheDocument()
+        await waitFor(() =>
+            expect(previews.at(-1)).toEqual({
+                unplayedOnly: true,
+                sort: 'newest',
+                limit: 50,
+                tagIds: ['tag-tech'],
+                maxMinutes: 30,
+            }),
+        )
+
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Create playlist' }))
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+        expect(requests).toEqual([
+            {
+                method: 'POST',
+                path: '/api/v1/playlist',
+                body: {
+                    name: 'Quick tech',
+                    items: [],
+                    rules: { unplayedOnly: true, sort: 'newest', limit: 50, tagIds: ['tag-tech'], maxMinutes: 30 },
+                },
+            },
+        ])
+    })
+
+    it('marks a smart playlist and says what it picks', async () => {
+        setup([{ ...morning, rules: { unplayedOnly: true, maxMinutes: 30 } }])
+        expect(await screen.findByText('Smart')).toBeInTheDocument()
+        expect(screen.getByText('Unheard · up to 30 min')).toBeInTheDocument()
+    })
+
     it('edits an existing playlist starting from its saved state, order included', async () => {
         const { requests } = setup([
             {

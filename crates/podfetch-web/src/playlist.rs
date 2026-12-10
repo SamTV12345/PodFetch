@@ -3,6 +3,8 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
+pub use crate::usecases::smart_playlist::SmartPlaylistRules;
+
 #[derive(Debug, Serialize, Deserialize, Clone, ToSchema)]
 pub struct PlaylistItem {
     pub episode: String,
@@ -11,7 +13,12 @@ pub struct PlaylistItem {
 #[derive(Debug, Serialize, Deserialize, Clone, ToSchema)]
 pub struct PlaylistDtoPost {
     pub name: String,
+    /// The episodes of an ordinary playlist; ignored for a smart one.
+    #[serde(default)]
     pub items: Vec<PlaylistItem>,
+    /// Makes it a smart playlist: its episodes are picked by these rules.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rules: Option<SmartPlaylistRules>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, ToSchema)]
@@ -19,6 +26,9 @@ pub struct PlaylistDto<T> {
     pub id: String,
     pub name: String,
     pub items: Vec<T>,
+    /// Set for a smart playlist, whose `items` the rules picked just now.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rules: Option<SmartPlaylistRules>,
 }
 
 pub trait PlaylistApplicationService {

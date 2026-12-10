@@ -5,6 +5,9 @@ pub struct Playlist {
     pub id: String,
     pub name: String,
     pub user_id: Uuid,
+    /// The rules of a smart playlist (JSON), whose episodes are picked
+    /// anew each time; `None` for a playlist with a fixed list.
+    pub rules: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,6 +34,12 @@ pub trait PlaylistRepository: Send + Sync {
         playlist_id: &str,
         user_id: Uuid,
         name: &str,
+    ) -> Result<usize, Self::Error>;
+    fn update_playlist_rules(
+        &self,
+        playlist_id: &str,
+        user_id: Uuid,
+        rules: Option<&str>,
     ) -> Result<usize, Self::Error>;
     fn delete_playlist(&self, playlist_id: &str, user_id: Uuid) -> Result<usize, Self::Error>;
     fn insert_playlist_item(&self, item: PlaylistItem) -> Result<PlaylistItem, Self::Error>;

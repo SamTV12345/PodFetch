@@ -125,6 +125,7 @@ diesel::table! {
         id -> Text,
         name -> Text,
         user_id -> Text,
+        rules -> Nullable<Text>,
     }
 }
 

@@ -1704,6 +1704,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/playlist/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preview_smart_playlist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2162,10 +2178,13 @@ export interface components {
             id: string;
             items: components["schemas"]["PodcastEpisodeWithHistory"][];
             name: string;
+            rules?: components["schemas"]["SmartPlaylistRules"] | null;
         };
         PlaylistDtoPost: {
-            items: components["schemas"]["PlaylistItem"][];
+            /** @description The episodes of an ordinary playlist; ignored for a smart one. */
+            items?: components["schemas"]["PlaylistItem"][];
             name: string;
+            rules?: components["schemas"]["SmartPlaylistRules"] | null;
         };
         PlaylistItem: {
             episode: string;
@@ -2602,6 +2621,35 @@ export interface components {
             listenedSeconds: number;
             weekday: string;
         };
+        SmartPlaylistRules: {
+            /** @description Only episodes downloaded to the server. */
+            downloadedOnly?: boolean;
+            /**
+             * Format: int32
+             * @description How many episodes at most (default 50, at most 500).
+             */
+            limit?: number | null;
+            /** Format: int32 */
+            maxMinutes?: number | null;
+            /** Format: int32 */
+            minMinutes?: number | null;
+            /** @description Only these podcasts (ids). */
+            podcastIds?: string[];
+            /**
+             * Format: int32
+             * @description Only episodes published in the last this many days.
+             */
+            publishedWithinDays?: number | null;
+            sort?: components["schemas"]["SmartPlaylistSort"];
+            /**
+             * @description Only podcasts with one of these tags (ids); combined with
+             *     `podcastIds`, either one is enough.
+             */
+            tagIds?: string[];
+            /** @description Leave out episodes the user started or finished. */
+            unplayedOnly?: boolean;
+        };
+        SmartPlaylistSort: "newest" | "oldest" | "shortest" | "longest";
     };
     responses: never;
     parameters: never;
@@ -5534,5 +5582,29 @@ export interface operations {
         };
         requestBody?: never;
         responses: never;
+    };
+    preview_smart_playlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SmartPlaylistRules"];
+            };
+        };
+        responses: {
+            /** @description The episodes these smart playlist rules would pick right now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PodcastEpisodeWithHistory"][];
+                };
+            };
+        };
     };
 }

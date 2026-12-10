@@ -217,6 +217,17 @@ impl PlaylistRepository for PlaylistRepositoryImpl {
             .map_err(Into::into)
     }
 
+    fn update_playlist_rules(
+        &self,
+        playlist_id: &str,
+        user_id: Uuid,
+        rules: Option<&str>,
+    ) -> Result<usize, Self::Error> {
+        self.inner
+            .update_playlist_rules(playlist_id, user_id, rules)
+            .map_err(Into::into)
+    }
+
     fn delete_playlist(&self, playlist_id: &str, user_id: Uuid) -> Result<usize, Self::Error> {
         self.inner
             .delete_playlist(playlist_id, user_id)
