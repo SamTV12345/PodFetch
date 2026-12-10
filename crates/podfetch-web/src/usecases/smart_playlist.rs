@@ -300,6 +300,7 @@ mod tests {
             guid: format!("g{id}"),
             episode_numbering_processed: false,
             youtube_video_id: None,
+            media_type: None,
         }
     }
 
