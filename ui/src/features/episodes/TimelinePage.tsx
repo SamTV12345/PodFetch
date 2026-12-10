@@ -38,7 +38,10 @@ const TimelineContent = ({ saved }: { saved: SavedFilter }) => {
             <PageHeader
                 title={t('timeline')}
                 actions={toggles.map((toggle) => (
-                    <span key={toggle.label} className="flex h-10 items-center gap-2 px-1 text-sm text-foreground">
+                    <span
+                        key={toggle.label}
+                        className="flex h-8 items-center gap-2 px-1 text-sm text-foreground sm:h-10"
+                    >
                         <Switcher aria-label={toggle.label} checked={toggle.checked} onChange={toggle.onChange} />
                         <span aria-hidden="true">{toggle.label}</span>
                     </span>
@@ -51,7 +54,9 @@ const TimelineContent = ({ saved }: { saved: SavedFilter }) => {
                 // but doesn't fall behind <body>'s background (which made it
                 // disappear entirely). `border-color` is bumped from the
                 // muted token to the accent so the timeline rail is visible.
-                className="relative isolate z-0 grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-x-4.5 gap-y-10 pl-6"
+                // Two columns already on phones: one cover as wide as the screen
+                // per episode made the page endless to scroll.
+                className="relative isolate z-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-x-3 gap-y-6 pl-5 sm:gap-x-4.5 sm:gap-y-10 sm:pl-6"
             >
                 {items.map((e, index) => (
                     <Fragment key={e.podcast_episode.episode_id}>
@@ -62,7 +67,7 @@ const TimelineContent = ({ saved }: { saved: SavedFilter }) => {
                                 formatTime(items[index - 1]?.podcast_episode.date_of_recording ?? '') ? (
                                 <>
                                     {/* Date */}
-                                    <span className="col-span-full bg-background -mb-4 -ml-6 py-2">
+                                    <span className="col-span-full bg-background -mb-3 -ml-5 py-2 sm:-mb-4 sm:-ml-6">
                                         <span className="inline-block bg-primary mr-4 outline-2 outline-offset-2 outline-primary h-2 w-2 rounded-full"></span>
                                         <span className="text-xs font-semibold text-foreground">
                                             {formatTime(e.podcast_episode.date_of_recording)}
