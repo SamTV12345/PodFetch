@@ -562,19 +562,19 @@ mod test {
 
         // The test server logs in as the admin; with a key the key's user counts.
         assert_eq!(
-            server.test_server.get("/api/v1/users/").await.status_code(),
+            server.test_server.get("/api/v1/users").await.status_code(),
             200
         );
         let as_key_user = server
             .test_server
-            .get("/api/v1/users/")
+            .get("/api/v1/users")
             .add_header(API_KEY_HEADER, key.as_str())
             .await;
         assert_eq!(as_key_user.status_code(), 403);
 
         let own = server
             .test_server
-            .get(&format!("/api/v1/users/{}", user.username))
+            .get("/api/v1/users/me")
             .add_header(API_KEY_HEADER, key.as_str())
             .await;
         assert_eq!(own.status_code(), 200);
@@ -585,7 +585,7 @@ mod test {
 
         let wrong = server
             .test_server
-            .get(&format!("/api/v1/users/{}", user.username))
+            .get("/api/v1/users/me")
             .add_header(API_KEY_HEADER, "not-a-key")
             .await;
         assert_eq!(wrong.status_code(), 403);
