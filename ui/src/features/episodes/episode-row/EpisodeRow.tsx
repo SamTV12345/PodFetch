@@ -1,4 +1,4 @@
-import { Check, CloudDownload, Heart, Pause, Play } from 'lucide-react'
+import { Check, CloudDownload, Heart, Pause, Play, Video } from 'lucide-react'
 import { type FC, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconButton } from '@/components/IconButton'
@@ -119,6 +119,13 @@ export const EpisodeRow: FC<EpisodeRowProps> = ({
                 )}
             </div>
 
+            {podcastEpisode.is_video && (
+                <span className="flex flex-none items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                    <Video size={12} aria-hidden="true" />
+                    <span className="hidden md:inline">{t('video')}</span>
+                    <span className="sr-only md:hidden">{t('video')}</span>
+                </span>
+            )}
             {podcastEpisode.status && (
                 <span className="hidden rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground md:inline">
                     {t('downloaded')}

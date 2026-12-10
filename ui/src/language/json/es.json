@@ -603,5 +603,7 @@
   "skip-category-music-offtopic": "Partes sin música en vídeos musicales",
   "skipped-ad": "Anuncio saltado ({{length}})",
   "skipped-segment": "Segmento saltado ({{length}})",
-  "skip-undo": "Escuchar"
+  "skip-undo": "Escuchar",
+  "picture-in-picture": "Imagen en imagen",
+  "fullscreen": "Pantalla completa"
 }

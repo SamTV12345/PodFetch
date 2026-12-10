@@ -588,5 +588,7 @@
   "skip-category-music-offtopic": "音乐视频中的非音乐部分",
   "skipped-ad": "已跳过广告（{{length}}）",
   "skipped-segment": "已跳过片段（{{length}}）",
-  "skip-undo": "收听"
+  "skip-undo": "收听",
+  "picture-in-picture": "画中画",
+  "fullscreen": "全屏"
 }

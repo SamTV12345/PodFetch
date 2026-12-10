@@ -594,5 +594,7 @@
   "skip-category-music-offtopic": "Ikke-musikdele i musikvideoer",
   "skipped-ad": "Reklame sprunget over ({{length}})",
   "skipped-segment": "Segment sprunget over ({{length}})",
-  "skip-undo": "Lyt"
+  "skip-undo": "Lyt",
+  "picture-in-picture": "Billede i billede",
+  "fullscreen": "Fuld skærm"
 }

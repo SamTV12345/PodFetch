@@ -594,5 +594,7 @@
   "skip-category-music-offtopic": "Non-music parts in music videos",
   "skipped-ad": "Skipped an ad ({{length}})",
   "skipped-segment": "Skipped a segment ({{length}})",
-  "skip-undo": "Listen"
+  "skip-undo": "Listen",
+  "picture-in-picture": "Picture in picture",
+  "fullscreen": "Full screen"
 }

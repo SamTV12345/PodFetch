@@ -31,6 +31,9 @@ pub struct PodcastEpisodeDto {
     pub deleted: bool,
     pub episode_numbering_processed: bool,
     pub favored: Option<bool>,
+    /// A video episode (by the feed's enclosure type, or the file's extension).
+    #[serde(default)]
+    pub is_video: bool,
 }
 
 pub enum FileType {
@@ -87,6 +90,7 @@ impl PodcastEpisodeDto {
             deleted: episode.deleted,
             episode_numbering_processed: episode.episode_numbering_processed,
             favored: favorite.map(|f| f.favorite),
+            is_video: episode.is_video(),
             status: episode.is_downloaded(),
         }
     }
@@ -135,6 +139,7 @@ impl PodcastEpisodeDto {
             deleted: episode.deleted,
             episode_numbering_processed: episode.episode_numbering_processed,
             favored: favorite.map(|f| f.favorite),
+            is_video: episode.is_video(),
             status: episode.is_downloaded(),
         }
     }

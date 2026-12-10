@@ -13,6 +13,7 @@ import { PlayerVolumeSlider } from './PlayerVolumeSlider'
 import { useCurrentEpisode } from './queue'
 import { SleepTimerButton } from './SleepTimerButton'
 import { usePlayingPodcast } from './usePlayingPodcast'
+import { useIsVideo, VideoView } from './VideoView'
 
 /** The full-screen player: cover and controls on the left, the episode's details on the right. */
 export const DetailedAudioPlayer = () => {
@@ -22,6 +23,7 @@ export const DetailedAudioPlayer = () => {
     const podcast = usePlayingPodcast()
     const currentTime = useAudioPlayer((state) => state.metadata?.currentTime ?? 0)
     const chapter = chapterAt(usePlayingChapters(), currentTime)
+    const isVideo = useIsVideo(episode)
 
     return createPortal(
         // biome-ignore lint/a11y/noNoninteractiveElementInteractions lint/a11y/useKeyWithClickEvents: only stops clicks inside the player from reaching the page behind it
@@ -47,13 +49,20 @@ export const DetailedAudioPlayer = () => {
                 <CastButton />
             </header>
 
-            <div className="grid flex-1 grid-cols-1 gap-10 px-4 pb-10 sm:px-14 md:grid-cols-[minmax(0,28.75rem)_1fr] md:gap-14">
+            <div
+                className={`grid flex-1 grid-cols-1 gap-10 px-4 pb-10 sm:px-14 md:gap-14 ${isVideo ? 'md:grid-cols-[minmax(0,44rem)_1fr]' : 'md:grid-cols-[minmax(0,28.75rem)_1fr]'}`}
+            >
                 <div className="flex flex-col gap-5 md:sticky md:top-0 md:self-start">
-                    <img
-                        src={episode?.local_image_url}
-                        alt=""
-                        className="mx-auto aspect-square w-full max-w-115 rounded-[1.25rem] bg-muted object-cover"
-                    />
+                    {/* A video episode shows its picture where the cover would be. */}
+                    {isVideo ? (
+                        <VideoView />
+                    ) : (
+                        <img
+                            src={episode?.local_image_url}
+                            alt=""
+                            className="mx-auto aspect-square w-full max-w-115 rounded-[1.25rem] bg-muted object-cover"
+                        />
+                    )}
                     <div>
                         <h2 className="font-heading text-2xl font-semibold leading-tight text-foreground sm:text-[1.625rem]">
                             {episode?.name}

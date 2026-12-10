@@ -16,6 +16,8 @@ pub struct PodcastEpisode {
     pub guid: String,
     pub episode_numbering_processed: bool,
     pub youtube_video_id: Option<String>,
+    /// The enclosure's type from the feed, e.g. `audio/mpeg` or `video/mp4`.
+    pub media_type: Option<String>,
 }
 
 /// Data for creating a new podcast episode.
@@ -31,6 +33,8 @@ pub struct NewPodcastEpisode {
     pub description: String,
     pub guid: String,
     pub youtube_video_id: Option<String>,
+    /// The enclosure's type from the feed, e.g. `audio/mpeg` or `video/mp4`.
+    pub media_type: Option<String>,
 }
 
 /// Which episodes a cross-podcast listing (the timeline) shows.
