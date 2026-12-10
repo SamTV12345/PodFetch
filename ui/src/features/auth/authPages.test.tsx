@@ -43,6 +43,38 @@ describe('Login', () => {
         expect(localStorage.getItem('auth')).toBe(btoa('alice:se:cret'))
     })
 
+    it('asks for the code when the account has two-factor login and keeps the session token', async () => {
+        const bodies: unknown[] = []
+        server.use(
+            apiGet('/api/v1/sys/config', aConfig({ basicAuth: true })),
+            http.post(`${API}/api/v1/login`, async ({ request }) => {
+                const body = (await request.json()) as { totpCode?: string }
+                bodies.push(body)
+                return body.totpCode
+                    ? HttpResponse.json({ sessionToken: 'session-1' })
+                    : HttpResponse.json({ errorCode: 'TOTP_REQUIRED', arguments: {} }, { status: 401 })
+            }),
+        )
+        renderWithProviders(
+            <Routes>
+                <Route path="/login" element={<Login />} />
+                <Route path="/" element={<p>Home</p>} />
+            </Routes>,
+            { route: '/login' },
+        )
+
+        await userEvent.type(await screen.findByLabelText('Username'), 'alice')
+        await userEvent.type(screen.getByLabelText('Password'), 'se:cret')
+        await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+        await userEvent.type(await screen.findByLabelText('Code from the authenticator app'), '123456')
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+        await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+
+        expect(await screen.findByText('Home')).toBeInTheDocument()
+        expect(bodies[1]).toEqual({ username: 'alice', password: 'se:cret', totpCode: '123456' })
+        expect(sessionStorage.getItem('auth')).toBe(btoa('alice:session-1'))
+    })
+
     it('shows why signing in failed', async () => {
         server.use(
             apiGet('/api/v1/sys/config', aConfig({ basicAuth: true })),

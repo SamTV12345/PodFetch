@@ -17,8 +17,12 @@ common-infrastructure = { workspace = true }
 podfetch-events = { workspace = true }
 podfetch-kernel = { workspace = true }
 chrono = { workspace = true, features = ["serde"] }
+data-encoding = { workspace = true }
 diesel = { workspace = true }
+hmac = { workspace = true }
+rand = { workspace = true }
 serde = { workspace = true }
+sha1 = { workspace = true }
 sha256 = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }

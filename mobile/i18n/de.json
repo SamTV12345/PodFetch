@@ -254,5 +254,9 @@
   "skip-category-music-offtopic": "Nicht-Musik-Teile in Musikvideos",
   "skipped-ad": "Werbung übersprungen ({{length}})",
   "skipped-segment": "Abschnitt übersprungen ({{length}})",
-  "skip-undo": "Anhören"
+  "skip-undo": "Anhören",
+  "totp-code": "Code aus der Authenticator-App",
+  "totp-code-hint": "Handy verloren? Hier geht auch ein Wiederherstellungscode.",
+  "TOTP_INVALID": "Der Code stimmt nicht",
+  "TOTP_TOO_MANY_ATTEMPTS": "Zu viele falsche Codes, bitte warte ein paar Minuten"
 }

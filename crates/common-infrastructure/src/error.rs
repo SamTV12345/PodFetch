@@ -54,6 +54,29 @@ impl ApiError {
         }
     }
 
+    fn code(error_code: &str, status: StatusCode) -> Self {
+        ApiError {
+            value: ApiErrorValue {
+                error_code: error_code.into(),
+                arguments: HashMap::new(),
+            },
+            status,
+        }
+    }
+
+    /// The password was right; the user has two-factor login on and sent no code.
+    pub fn totp_required() -> Self {
+        Self::code("TOTP_REQUIRED", StatusCode::UNAUTHORIZED)
+    }
+
+    pub fn totp_invalid() -> Self {
+        Self::code("TOTP_INVALID", StatusCode::UNAUTHORIZED)
+    }
+
+    pub fn totp_too_many_attempts() -> Self {
+        Self::code("TOTP_TOO_MANY_ATTEMPTS", StatusCode::TOO_MANY_REQUESTS)
+    }
+
     pub fn transcription_job_already_exists() -> Self {
         ApiError {
             value: ApiErrorValue {

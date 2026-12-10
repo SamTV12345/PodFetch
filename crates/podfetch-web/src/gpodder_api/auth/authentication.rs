@@ -1,9 +1,7 @@
 use crate::app_state::AppState;
 use crate::auth::require_equal_user;
 use crate::auth_middleware::AuthFilter;
-use crate::gpodder::{
-    ensure_session_user, map_gpodder_error, require_password_match, require_present_header_value,
-};
+use crate::gpodder::{ensure_session_user, map_gpodder_error, require_present_header_value};
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum_extra::extract::CookieJar;
@@ -12,7 +10,6 @@ use common_infrastructure::config::EnvironmentService;
 use common_infrastructure::error::ErrorSeverity::Warning;
 use common_infrastructure::error::{CustomError, CustomErrorInner};
 use podfetch_identity::domain::session::Session;
-use sha256::digest;
 
 #[utoipa::path(
 post,
@@ -192,12 +189,11 @@ fn handle_gpodder_basic_auth(
 
     match user_auth_service.find_by_username(username) {
         Ok(user) => {
-            let password_hash = digest(&password);
-            if user.password.as_deref() != Some(password_hash.as_str()) {
+            // With two-factor on, apps log in with the API key.
+            if !user_auth_service.verify_secret(&user, &password)? {
                 tracing::warn!("GPodder basic auth: password mismatch for user '{username}'");
+                return Err(CustomErrorInner::Forbidden(Warning).into());
             }
-            require_password_match::<CustomError>(user.password.as_deref(), &password_hash)
-                .map_err(map_gpodder_error)?;
 
             let session = session_service.create_session(user.username, user.id)?;
             tracing::info!("GPodder basic auth: login successful for user '{username}'");

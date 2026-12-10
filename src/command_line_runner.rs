@@ -223,6 +223,22 @@ pub async fn start_command_line(state: &AppState, mut args: Args) -> Result<(), 
                     list_users(state)?;
                     Ok(())
                 }
+                "disable-two-factor" => {
+                    // For a lost phone with no recovery codes left, when no
+                    // other admin can turn it off in the web UI.
+                    let mut username = String::new();
+                    list_users(state)?;
+                    retry_read(
+                        "Please enter the username whose two-factor login should be turned off",
+                        &mut username,
+                    );
+                    let user = state
+                        .user_auth_service
+                        .find_by_username(trim_string(&username).as_str())?;
+                    state.two_factor_service.reset(user.id)?;
+                    println!("Two-factor login is off for {}", user.username);
+                    Ok(())
+                }
                 "help" | "--help" => {
                     println!(
                         r" The following commands are available:
@@ -230,6 +246,7 @@ pub async fn start_command_line(state: &AppState, mut args: Args) -> Result<(), 
                     remove => Removes a user
                     update => Updates a user
                     list => Lists all users
+                    disable-two-factor => Turns a user's two-factor login off
                     "
                     );
                     Ok(())

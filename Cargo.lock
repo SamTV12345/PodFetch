@@ -1935,7 +1935,7 @@ dependencies = [
  "js-sys",
  "log",
  "wasm-bindgen",
- "windows-core 0.61.2",
+ "windows-core 0.62.2",
 ]
 
 [[package]]
@@ -3096,10 +3096,14 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "common-infrastructure",
+ "data-encoding",
  "diesel",
+ "hmac 0.13.0",
  "podfetch-events",
  "podfetch-kernel",
+ "rand 0.10.4",
  "serde",
+ "sha1 0.11.0",
  "sha256",
  "thiserror 2.0.21",
  "tracing",
@@ -3292,6 +3296,7 @@ dependencies = [
  "podfetch-persistence",
  "podfetch-storage",
  "podfetch-transcripts",
+ "qrcode",
  "quick-xml 0.42.0",
  "r2d2",
  "rand 0.10.4",
@@ -3514,6 +3519,12 @@ checksum = "3e36c2f31e0a47f9280fb347ef5e461ffcd2c52dd520d8e216b52f93b0b0d7d6"
 dependencies = [
  "thiserror 1.0.69",
 ]
+
+[[package]]
+name = "qrcode"
+version = "0.14.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d68782463e408eb1e668cf6152704bd856c78c5b6417adaee3203d8f4c1fc9ec"
 
 [[package]]
 name = "quick-xml"

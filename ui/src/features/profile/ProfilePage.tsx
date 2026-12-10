@@ -14,6 +14,7 @@ import type { components } from '../../../schema'
 import { ProfileCastDevices } from './cast/ProfileCastDevices'
 import { SkipSettings } from './SkipSettings'
 import { SyncGroupsSection } from './sync-groups/SyncGroupsSection'
+import { TwoFactorSettings } from './TwoFactorSettings'
 
 type User = components['schemas']['UserWithApiKey']
 type ProfileUpdate = components['schemas']['UserCoreUpdateModel']
@@ -103,6 +104,9 @@ export const UserManagementPage = () => {
         <div className="flex max-w-3xl flex-col gap-6">
             <PageHeader title={t('profile')} className="mb-1" />
             <Panel>{user ? <ProfileForm user={user} /> : <Loading />}</Panel>
+            <Panel title={t('totp-title')}>
+                <TwoFactorSettings />
+            </Panel>
             <Panel title={t('skip-title')} description={t('skip-description')}>
                 <SkipSettings />
             </Panel>

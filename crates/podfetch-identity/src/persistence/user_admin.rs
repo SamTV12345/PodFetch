@@ -209,6 +209,7 @@ pub fn delete_by_username_on(
     else {
         return Ok(None);
     };
+    crate::persistence::two_factor::delete_for_user_on(conn, &found)?;
     diesel::delete(users.filter(id.eq(&found))).execute(conn)?;
     Ok(Uuid::parse_str(&found).ok())
 }
