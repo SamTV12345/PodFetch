@@ -31,12 +31,15 @@ pub struct SkipPreferences {
     pub skip_preview: bool,
     pub skip_filler: bool,
     pub skip_music_offtopic: bool,
+    /// Ads PodFetch finds itself, in chapters and transcripts of any podcast.
+    pub skip_detected_ads: bool,
 }
 
 impl Default for SkipPreferences {
     /// What a user gets before saving preferences. Matches the column
-    /// defaults of the `2026-06-05-120000_sponsorblock` migration: enabled,
-    /// skipping sponsors and self-promotion only.
+    /// defaults of the `2026-06-05-120000_sponsorblock` and
+    /// `2026-12-10-180000_skip_detected_ads` migrations: enabled, skipping
+    /// sponsors, self-promotion and the ads PodFetch detects.
     fn default() -> Self {
         Self {
             enabled: true,
@@ -48,6 +51,7 @@ impl Default for SkipPreferences {
             skip_preview: false,
             skip_filler: false,
             skip_music_offtopic: false,
+            skip_detected_ads: true,
         }
     }
 }

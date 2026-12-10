@@ -1,4 +1,5 @@
 import { useCurrentEpisode } from './queue'
+import { useSkipSegments } from './skipSegments'
 import { useSleepTimerPause } from './sleepTimer'
 import { useMediaElementSync } from './useMediaElementSync'
 import { useMediaSession } from './useMediaSession'
@@ -8,7 +9,7 @@ import { usePlayingPodcast } from './usePlayingPodcast'
 
 /**
  * Wires the media element to the store, the OS media controls and the
- * keyboard. Mounted once, so shortcuts never fire twice.
+ * keyboard, and skips the segments the user doesn't want to hear. Mounted once, so shortcuts never fire twice.
  */
 export const MediaEngine = () => {
     const episode = useCurrentEpisode()?.podcastEpisode
@@ -16,6 +17,7 @@ export const MediaEngine = () => {
     const controls = usePlayerControls()
 
     useMediaElementSync()
+    useSkipSegments()
     usePlayerShortcuts(controls)
     useSleepTimerPause(controls.pause)
     useMediaSession(controls, {

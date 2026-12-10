@@ -1,8 +1,9 @@
-//! SponsorBlock: community-submitted segments (sponsors, intros, …) of
-//! YouTube videos, fetched when an episode is downloaded, and each user's
-//! choice of which segments the player skips.
+//! Skippable segments: SponsorBlock's community-submitted segments of
+//! YouTube videos, ads PodFetch detects in chapters and transcripts of any
+//! podcast, and each user's choice of which segments the player skips.
 
 pub mod client;
+pub mod detect;
 pub mod domain;
 pub mod service;
 
