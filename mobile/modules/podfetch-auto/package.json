@@ -1,0 +1,7 @@
+{
+  "name": "podfetch-auto",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android Auto for PodFetch: a media library the car can browse and play",
+  "main": "index.ts"
+}

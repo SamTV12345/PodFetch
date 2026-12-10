@@ -124,6 +124,16 @@ following variables:
 | REVERSE_PROXY_HEADER       | The url of the reverse proxy.                       | `X-FORWARDED-FOR` |
 | REVERSE_PROXY_AUTO_SIGN_UP | Flag if PodFetch should automatically sign up users | `true`            |
 
+## API key
+
+Every user has an API key (shown in the settings). Apps that can't do your login, for example because it runs through OIDC or asks for a second factor, can send it instead, whichever of the methods above you use:
+
+```
+curl -H "X-API-Key: <your api key>" https://your-server/api/v1/podcasts
+```
+
+The request then counts as that user's. A wrong key is refused with 403. Feeds, stream links, gPodder and the Audiobookshelf API take the key as well. The Android app uses it for Android Auto.
+
 # User Creation
 
 You can create an admin, user, or uploader either through [CLI](docs/CLI.md) or via invites.
