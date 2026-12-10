@@ -304,7 +304,8 @@ mod tests {
             created.link_base_url.as_deref(),
             Some("https://podcasts.example.com/")
         );
-        let stored = &repository.0.lock().unwrap()[0];
+        // Cloned, so the lock is released before `list` takes it again.
+        let stored = repository.0.lock().unwrap()[0].clone();
         assert_eq!(
             stored.config,
             ChannelConfig::Gotify {
