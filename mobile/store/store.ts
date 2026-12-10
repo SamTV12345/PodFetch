@@ -3,6 +3,7 @@ import * as SQLite from 'expo-sqlite'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import type { components } from '@/schema'
+import { log } from '@/utils/log'
 
 export type AuthType = 'none' | 'basic' | 'oidc'
 export type ThemePreference = 'system' | 'light' | 'dark'
@@ -23,7 +24,6 @@ type ZustandStore = {
     togglePlaying: () => void
     audioProgress: number
     setAudioProgress: (progress: number) => void
-    savePodcast: (id: string, podcast: components['schemas']['PodcastDto']) => void
     // Server URL configuration
     serverUrl: string | null
     setServerUrl: (url: string) => void
@@ -117,7 +117,7 @@ export const useStore = create<ZustandStore>()(
                     try {
                         oldPlayer.pause()
                     } catch (e) {
-                        console.warn('Error stopping old player:', e)
+                        log.warn('Error stopping old player:', e)
                     }
                 }
 
@@ -145,7 +145,7 @@ export const useStore = create<ZustandStore>()(
                     try {
                         oldPlayer.pause()
                     } catch (e) {
-                        console.warn('Error stopping old player:', e)
+                        log.warn('Error stopping old player:', e)
                     }
                 }
                 set({ audioPlayer: player })
@@ -156,7 +156,7 @@ export const useStore = create<ZustandStore>()(
                     try {
                         player.pause()
                     } catch (e) {
-                        console.warn('Error stopping player:', e)
+                        log.warn('Error stopping player:', e)
                     }
                 }
                 set({ audioPlayer: undefined, isPlaying: false })
@@ -175,12 +175,6 @@ export const useStore = create<ZustandStore>()(
             },
             audioProgress: 0,
             setAudioProgress: (progress) => set({ audioProgress: progress }),
-            savePodcast: (id, podcast) => {
-                set((state) => ({
-                    ...state,
-                    [id]: podcast,
-                }))
-            },
             serverUrl: null,
             setServerUrl: (url) => set({ serverUrl: url }),
             clearServerUrl: () => set({ serverUrl: null }),

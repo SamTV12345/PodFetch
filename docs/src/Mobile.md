@@ -2,6 +2,8 @@
 
 Podfetch also has a mobile app for Android and iOS. For Android you can download it directly from Obtainium. There is no iOS version because Apple requires a paid developer account to publish apps on the App Store, and Podfetch is a free and open source project. However if someone is willing to pay the 100€ fee I can publish it also for iOS.
 
+On iOS you can use the official Audiobookshelf app instead: PodFetch speaks its protocol, see [Audiobookshelf API](./audiobookshelf.md).
+
 
 ## Downloading and installing for Android
 

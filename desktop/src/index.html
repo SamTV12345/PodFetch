@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>PodFetch</title>
+        <link rel="stylesheet" href="styles.css" />
+        <script src="main.js" defer></script>
+    </head>
+    <body>
+        <main class="card">
+            <img class="logo" src="logo.png" alt="" width="72" height="72" />
+            <h1>Connect to PodFetch</h1>
+            <p class="hint">Enter the address of your PodFetch server, like you open it in the browser.</p>
+
+            <form id="connect-form" novalidate>
+                <label for="server-url">Server address</label>
+                <input
+                    id="server-url"
+                    name="server-url"
+                    type="url"
+                    inputmode="url"
+                    autocomplete="url"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    placeholder="http://192.168.1.10:8000"
+                    required
+                    autofocus
+                />
+                <p id="error" class="error" role="alert" hidden></p>
+                <button id="connect" type="submit">Connect</button>
+            </form>
+
+            <a id="back" class="back" href="#" hidden>Back to <span id="back-server"></span></a>
+        </main>
+    </body>
+</html>

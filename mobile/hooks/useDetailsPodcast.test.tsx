@@ -11,7 +11,7 @@ beforeEach(() => {
     useStore.setState({ serverUrl: 'https://pod.example', authType: 'none' })
 })
 
-it('loads podcast and episodes for the id in the route and caches the podcast', async () => {
+it('loads podcast and episodes for the id in the route', async () => {
     mockApi({
         'GET /api/v1/podcasts/42': { json: aPodcast({ id: '42', name: 'Lage der Nation' }) },
         'GET /api/v1/podcasts/42/episodes': { json: [{ podcastEpisode: anEpisode() }] },
@@ -21,7 +21,6 @@ it('loads podcast and episodes for the id in the route and caches the podcast', 
 
     await waitFor(() => expect(result.current.podcastDetailedData.data?.name).toBe('Lage der Nation'))
     await waitFor(() => expect(result.current.dataEpisodes.data).toHaveLength(1))
-    expect((useStore.getState() as unknown as Record<string, { name: string }>)['42'].name).toBe('Lage der Nation')
 })
 
 it('reloads the podcast after it was marked as favorite', async () => {

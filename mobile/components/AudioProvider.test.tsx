@@ -1,9 +1,10 @@
-import { act, render } from '@testing-library/react-native'
+import { act } from '@testing-library/react-native'
 import { offlineDB } from '@/store/offlineStore'
 import { useStore } from '@/store/store'
 import { mockApi, requestsTo } from '@/test/api'
 import { files, flush } from '@/test/fileSystem'
 import { anEpisode, aPodcast } from '@/test/fixtures'
+import { renderWithProviders } from '@/test/render'
 import { AudioProvider } from './AudioProvider'
 
 // expo-audio replaced by a player per source and a status the test moves forward.
@@ -66,7 +67,7 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks())
 
 it('plays the copy on the server with the api key and resumes at the saved position', async () => {
-    await render(<AudioProvider>{null}</AudioProvider>)
+    await renderWithProviders(<AudioProvider>{null}</AudioProvider>)
 
     await play(anEpisode({ local_url: '/podcasts/folge.mp3' }), 120)
     await started()
@@ -94,7 +95,7 @@ it('prefers a downloaded file, so episodes play without network', async () => {
         podcastName: '',
         podcastImageUrl: '',
     })
-    await render(<AudioProvider>{null}</AudioProvider>)
+    await renderWithProviders(<AudioProvider>{null}</AudioProvider>)
 
     await play(anEpisode({ episode_id: 'ep-1', local_url: '/podcasts/folge.mp3' }))
     await started()
@@ -104,7 +105,7 @@ it('prefers a downloaded file, so episodes play without network', async () => {
 })
 
 it('streams from the feed when the server has no copy, without the api key', async () => {
-    await render(<AudioProvider>{null}</AudioProvider>)
+    await renderWithProviders(<AudioProvider>{null}</AudioProvider>)
 
     await play(anEpisode({ local_url: '', url: 'https://cdn.example/original.mp3' }))
     await started()
@@ -113,7 +114,7 @@ it('streams from the feed when the server has no copy, without the api key', asy
 })
 
 it('switches to the next episode and starts it once', async () => {
-    await render(<AudioProvider>{null}</AudioProvider>)
+    await renderWithProviders(<AudioProvider>{null}</AudioProvider>)
 
     await play(anEpisode({ episode_id: 'a', local_url: '/a.mp3' }))
     await started()
@@ -129,7 +130,7 @@ it('switches to the next episode and starts it once', async () => {
 it('saves the progress at most every ten seconds while playing', async () => {
     let now = 1_000_000
     jest.spyOn(Date, 'now').mockImplementation(() => now)
-    await render(<AudioProvider>{null}</AudioProvider>)
+    await renderWithProviders(<AudioProvider>{null}</AudioProvider>)
     await play(anEpisode({ episode_id: 'ep-1', local_url: '/a.mp3' }))
     await started()
 

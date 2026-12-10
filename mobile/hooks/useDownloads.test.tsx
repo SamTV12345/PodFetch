@@ -3,6 +3,7 @@ import { downloadManager } from '@/store/downloadManager'
 import { useStore } from '@/store/store'
 import { downloads, files, flush } from '@/test/fileSystem'
 import { anEpisode, aPodcast } from '@/test/fixtures'
+import { queryWrapper } from '@/test/render'
 import { formatBytes, useDownloadedEpisodes, useEpisodeDownload, usePodcastDownloads } from './useDownloads'
 
 // The hooks drive the real download manager; the file system decides when a download finishes.
@@ -35,7 +36,7 @@ describe('useEpisodeDownload', () => {
     it('knows an episode that is already on the device', async () => {
         const episode = await downloadCompletely()
 
-        const { result } = await renderHook(() => useEpisodeDownload(episode.episode_id))
+        const { result } = await renderHook(() => useEpisodeDownload(episode.episode_id), { wrapper: queryWrapper() })
 
         await waitFor(() => expect(result.current.isLoading).toBe(false))
         expect(result.current).toMatchObject({ isDownloaded: true, isDownloading: false })
@@ -44,7 +45,7 @@ describe('useEpisodeDownload', () => {
 
     it('follows a download from start to finish', async () => {
         const episode = freshEpisode()
-        const { result } = await renderHook(() => useEpisodeDownload(episode.episode_id))
+        const { result } = await renderHook(() => useEpisodeDownload(episode.episode_id), { wrapper: queryWrapper() })
         await waitFor(() => expect(result.current.isLoading).toBe(false))
         expect(result.current.isDownloaded).toBe(false)
 
@@ -69,7 +70,7 @@ describe('useEpisodeDownload', () => {
 
     it('stops showing a download when it fails and passes the error on', async () => {
         const episode = freshEpisode()
-        const { result } = await renderHook(() => useEpisodeDownload(episode.episode_id))
+        const { result } = await renderHook(() => useEpisodeDownload(episode.episode_id), { wrapper: queryWrapper() })
         await waitFor(() => expect(result.current.isLoading).toBe(false))
 
         let failed: Promise<unknown> = Promise.resolve()
@@ -86,7 +87,7 @@ describe('useEpisodeDownload', () => {
 
     it('cancels a running download', async () => {
         const episode = freshEpisode()
-        const { result } = await renderHook(() => useEpisodeDownload(episode.episode_id))
+        const { result } = await renderHook(() => useEpisodeDownload(episode.episode_id), { wrapper: queryWrapper() })
         await waitFor(() => expect(result.current.isLoading).toBe(false))
         let done: Promise<void> = Promise.resolve()
         await act(async () => {
@@ -104,24 +105,24 @@ describe('useEpisodeDownload', () => {
 
     it('deletes a downloaded episode', async () => {
         const episode = await downloadCompletely()
-        const { result } = await renderHook(() => useEpisodeDownload(episode.episode_id))
+        const { result } = await renderHook(() => useEpisodeDownload(episode.episode_id), { wrapper: queryWrapper() })
         await waitFor(() => expect(result.current.isDownloaded).toBe(true))
 
         await act(() => result.current.deleteDownload())
 
-        expect(result.current).toMatchObject({ isDownloaded: false, localPath: null })
+        await waitFor(() => expect(result.current).toMatchObject({ isDownloaded: false, localPath: null }))
         expect(files.size).toBe(0)
     })
 
     it('notices on refresh that the file is gone', async () => {
         const episode = await downloadCompletely()
-        const { result } = await renderHook(() => useEpisodeDownload(episode.episode_id))
+        const { result } = await renderHook(() => useEpisodeDownload(episode.episode_id), { wrapper: queryWrapper() })
         await waitFor(() => expect(result.current.isDownloaded).toBe(true))
         files.clear()
 
         await act(() => result.current.refresh())
 
-        expect(result.current).toMatchObject({ isDownloaded: false, localPath: null })
+        await waitFor(() => expect(result.current).toMatchObject({ isDownloaded: false, localPath: null }))
     })
 })
 
@@ -130,7 +131,7 @@ describe('useDownloadedEpisodes', () => {
         await downloadCompletely(freshEpisode(), 1024)
         await downloadCompletely(freshEpisode(), 2048)
 
-        const { result } = await renderHook(() => useDownloadedEpisodes())
+        const { result } = await renderHook(() => useDownloadedEpisodes(), { wrapper: queryWrapper() })
 
         await waitFor(() => expect(result.current.isLoading).toBe(false))
         expect(result.current.episodes).toHaveLength(2)
@@ -140,23 +141,23 @@ describe('useDownloadedEpisodes', () => {
     it('deletes one download and refreshes the list', async () => {
         const keep = await downloadCompletely()
         const remove = await downloadCompletely()
-        const { result } = await renderHook(() => useDownloadedEpisodes())
+        const { result } = await renderHook(() => useDownloadedEpisodes(), { wrapper: queryWrapper() })
         await waitFor(() => expect(result.current.episodes).toHaveLength(2))
 
         await act(() => result.current.deleteEpisode(remove.episode_id))
 
-        expect(result.current.episodes.map((e) => e.episodeId)).toEqual([keep.episode_id])
+        await waitFor(() => expect(result.current.episodes.map((e) => e.episodeId)).toEqual([keep.episode_id]))
     })
 
     it('clears everything', async () => {
         await downloadCompletely()
         await downloadCompletely()
-        const { result } = await renderHook(() => useDownloadedEpisodes())
+        const { result } = await renderHook(() => useDownloadedEpisodes(), { wrapper: queryWrapper() })
         await waitFor(() => expect(result.current.episodes).toHaveLength(2))
 
         await act(() => result.current.clearAll())
 
-        expect(result.current).toMatchObject({ episodes: [], totalSize: 0 })
+        await waitFor(() => expect(result.current).toMatchObject({ episodes: [], totalSize: 0 }))
     })
 })
 
@@ -164,7 +165,7 @@ it('usePodcastDownloads only lists episodes of that podcast', async () => {
     await downloadCompletely(freshEpisode({ podcast_id: 'mine' }))
     await downloadCompletely(freshEpisode({ podcast_id: 'other' }))
 
-    const { result } = await renderHook(() => usePodcastDownloads('mine'))
+    const { result } = await renderHook(() => usePodcastDownloads('mine'), { wrapper: queryWrapper() })
 
     await waitFor(() => expect(result.current.isLoading).toBe(false))
     expect(result.current.episodes.map((e) => e.podcastId)).toEqual(['mine'])

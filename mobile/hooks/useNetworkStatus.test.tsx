@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import { syncService } from '@/store/syncService'
 import { setOnline } from '@/test/network'
+import { queryWrapper } from '@/test/render'
 import { useNetworkStatus } from './useNetworkStatus'
 
 beforeEach(() => jest.spyOn(console, 'log').mockImplementation(() => {}))
@@ -14,7 +15,7 @@ afterEach(() => {
 it('reports the connection once it has been checked', async () => {
     setOnline(false)
 
-    const { result } = await renderHook(() => useNetworkStatus())
+    const { result } = await renderHook(() => useNetworkStatus(), { wrapper: queryWrapper() })
 
     await waitFor(() => expect(result.current.isChecking).toBe(false))
     expect(result.current.isOnline).toBe(false)
@@ -22,7 +23,7 @@ it('reports the connection once it has been checked', async () => {
 
 it('follows changes the auto sync notices', async () => {
     jest.useFakeTimers()
-    const { result } = await renderHook(() => useNetworkStatus())
+    const { result } = await renderHook(() => useNetworkStatus(), { wrapper: queryWrapper() })
     syncService.startAutoSync(1000)
     await act(() => jest.advanceTimersByTimeAsync(1000))
     expect(result.current.isOnline).toBe(true)
@@ -30,11 +31,11 @@ it('follows changes the auto sync notices', async () => {
     setOnline(false)
     await act(() => jest.advanceTimersByTimeAsync(1000))
 
-    expect(result.current.isOnline).toBe(false)
+    await waitFor(() => expect(result.current.isOnline).toBe(false))
 })
 
 it('checks again on refresh', async () => {
-    const { result } = await renderHook(() => useNetworkStatus())
+    const { result } = await renderHook(() => useNetworkStatus(), { wrapper: queryWrapper() })
     await waitFor(() => expect(result.current.isOnline).toBe(true))
     setOnline(false)
 
@@ -44,5 +45,5 @@ it('checks again on refresh', async () => {
     })
 
     expect(online).toBe(false)
-    expect(result.current.isOnline).toBe(false)
+    await waitFor(() => expect(result.current.isOnline).toBe(false))
 })

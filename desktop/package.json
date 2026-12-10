@@ -1,0 +1,14 @@
+{
+    "name": "podfetch-desktop",
+    "private": true,
+    "version": "6.0.1",
+    "description": "PodFetch for the desktop (Tauri shell around the server's web UI)",
+    "scripts": {
+        "tauri": "tauri",
+        "dev": "tauri dev",
+        "build": "tauri build"
+    },
+    "devDependencies": {
+        "@tauri-apps/cli": "2.13.0"
+    }
+}

@@ -96,6 +96,18 @@ it('marks the podcast as favorite', async () => {
     expect(requestsTo('PUT /api/v1/podcasts/favored')[0].body).toEqual({ id: '42', favored: true })
 })
 
+it('shows the favorite at once and takes it back when saving fails', async () => {
+    server()
+    mockApi({ 'PUT /api/v1/podcasts/favored': { status: 500, json: {} } })
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    await renderWithProviders(<PodcastDetailScreen />)
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'add-to-favorites' }))
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'add-to-favorites' })).toBeOnTheScreen())
+    expect(requestsTo('PUT /api/v1/podcasts/favored')).toHaveLength(1)
+})
+
 it('shares the podcast with its name and feed', async () => {
     server()
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' })

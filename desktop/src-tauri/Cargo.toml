@@ -1,0 +1,41 @@
+[package]
+name = "podfetch-desktop"
+version = "6.0.1"
+description = "PodFetch for the desktop: your PodFetch server's web UI in a native window"
+authors = ["SamTV12345"]
+license = "Apache-2.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "podfetch_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.8.0", features = [] }
+
+[dependencies]
+tauri = { version = "2.13.0", features = ["tray-icon"] }
+tauri-plugin-autostart = "2.7.0"
+tauri-plugin-dialog = "2.9.0"
+tauri-plugin-opener = "2.7.3"
+tauri-plugin-single-instance = "2.5.5"
+tauri-plugin-window-state = "2.5.1"
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
+semver = "1.0.28"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1.0.157"
+url = "2.5.9"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
+
+# Built on its own, not part of the server workspace in the repository root.
+[workspace]

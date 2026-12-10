@@ -132,6 +132,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/discover/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/discover/trending": {
         parameters: {
             query?: never;
@@ -719,6 +735,22 @@ export interface paths {
         };
         get: operations["get_watchtime"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/podcasts/episode/{id}/played": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["set_episode_played"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1871,6 +1903,13 @@ export interface components {
             /** Format: int32 */
             total?: number | null;
         };
+        EpisodePlayedRequest: {
+            played: boolean;
+        };
+        EpisodePlayedResponse: {
+            /** @description Whether the episode's state changed (false when it already was so). */
+            changed: boolean;
+        };
         EpisodeFormatDto: {
             content: string;
         };
@@ -2950,6 +2989,30 @@ export interface operations {
             };
         };
     };
+    get_suggestions: {
+        parameters: {
+            query: {
+                /** @description ISO-3166-1 alpha-2 country code of the charts, e.g. "de", "us". */
+                country: string;
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Apple chart podcasts in the genres of the library, without the podcasts already in it. Needs no Podcast Index key. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItunesChartEntry"][];
+                };
+            };
+        };
+    };
     get_trending: {
         parameters: {
             query?: {
@@ -3894,6 +3957,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EpisodeDto"];
                 };
+            };
+        };
+    };
+    set_episode_played: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EpisodePlayedRequest"];
+            };
+        };
+        responses: {
+            /** @description Marks the episode as played or unplayed for the current user, without counting listening time. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EpisodePlayedResponse"];
+                };
+            };
+            /** @description No episode with this id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
