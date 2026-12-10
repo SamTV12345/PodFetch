@@ -2,6 +2,7 @@ import { ChevronDown } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import useCommon from '@/app/CommonSlice'
+import { Artwork } from '@/components/Artwork'
 import { IconButton } from '@/components/IconButton'
 import useAudioPlayer from './AudioPlayerSlice'
 import { CastButton } from './CastButton'
@@ -49,9 +50,8 @@ export const DetailedAudioPlayer = () => {
 
             <div className="grid flex-1 grid-cols-1 gap-10 px-4 pb-10 sm:px-14 md:grid-cols-[minmax(0,28.75rem)_1fr] md:gap-14">
                 <div className="flex flex-col gap-5 md:sticky md:top-0 md:self-start">
-                    <img
-                        src={episode?.local_image_url}
-                        alt=""
+                    <Artwork
+                        sources={[episode?.local_image_url, podcast?.image_url]}
                         className="mx-auto aspect-square w-full max-w-115 rounded-[1.25rem] bg-muted object-cover"
                     />
                     <div>
