@@ -3,6 +3,26 @@ RUN apk add -U --no-cache ca-certificates
 
 FROM mwader/static-ffmpeg:8.1.1 AS ffmpeg
 
+# yt-dlp, for YouTube channels and playlists as podcasts. Its musl build
+# needs the musl loader and zlib, which scratch lacks: they come along from
+# Alpine of the same architecture. QuickJS is the JavaScript runtime yt-dlp
+# needs for YouTube (it needs nothing but musl). Always the newest yt-dlp,
+# as YouTube changes often.
+FROM alpine:3 AS ytdlp
+ARG TARGETARCH
+RUN apk add -U --no-cache zlib ca-certificates quickjs \
+ && case "$TARGETARCH" in \
+      arm64) asset=yt-dlp_musllinux_aarch64 ;; \
+      *) asset=yt-dlp_musllinux ;; \
+    esac \
+ && mkdir -p /out/lib /out/usr/local/bin \
+ && wget -qO /out/usr/local/bin/yt-dlp "https://github.com/yt-dlp/yt-dlp/releases/latest/download/$asset" \
+ && chmod +x /out/usr/local/bin/yt-dlp \
+ && cp /usr/bin/qjs /out/usr/local/bin/qjs \
+ && cp -L /lib/ld-musl-*.so.1 /out/lib/ \
+ && for lib in /lib/ld-musl-*.so.1; do ln -sf "$(basename "$lib")" "/out/lib/libc.musl-$(uname -m).so.1"; done \
+ && cp -L "$(find / -name 'libz.so.1' -not -path '/proc/*' -not -path '/out/*' | head -n1)" /out/lib/
+
 FROM scratch as base
 # scratch has no /tmp. SQLite spills large transactions (statement journal,
 # sorter) to temp files there; without it a migration on a big database fails
@@ -11,6 +31,7 @@ COPY --from=cache --chmod=777 /tmp /tmp
 COPY ./static/ /app/static
 COPY ./migrations /app/migrations
 COPY ./db /app/db
+COPY --from=ytdlp /out/ /
 WORKDIR /app/
 ENV PATH=/usr/local/bin
 

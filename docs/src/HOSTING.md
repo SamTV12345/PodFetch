@@ -66,3 +66,14 @@ note. After that you can remove them and manage the channel in the settings.
 # Proxying requests to the podcast servers
 
 In some cases you also need to proxy the traffic from the PodFetch server via a proxy. For that exists the `PODFETCH_PROXY` variable. You set it to the address of your proxy.
+
+# YouTube channels and playlists
+
+PodFetch subscribes to YouTube channels and playlists like to any podcast: paste the link of the channel (`https://www.youtube.com/@name`, `…/channel/UC…`) or playlist (`…/playlist?list=…`) where you would paste a feed URL. PodFetch follows the channel's feed (YouTube lists the newest 15 videos in it), and fetches the audio with [yt-dlp](https://github.com/yt-dlp/yt-dlp), which the Docker image contains together with QuickJS, the JavaScript runtime yt-dlp needs for YouTube.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `YT_DLP_PATH` | `yt-dlp` | The yt-dlp program, when it isn't on the `PATH` (outside Docker). |
+| `YT_DLP_COOKIES` | – | A `cookies.txt` exported from a browser that is logged in to YouTube. YouTube asks servers in data centres to "sign in to confirm you're not a bot"; at home this is rarely needed. |
+
+Episodes that aren't downloaded play through PodFetch's stream proxy, which asks yt-dlp for the audio stream (once an hour per video).

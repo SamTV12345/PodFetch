@@ -3029,6 +3029,7 @@ dependencies = [
 name = "podfetch-catalog"
 version = "0.1.0"
 dependencies = [
+ "atom_syndication",
  "axum",
  "chrono",
  "common-infrastructure",
@@ -3036,6 +3037,7 @@ dependencies = [
  "opml",
  "podfetch-events",
  "rand 0.10.4",
+ "regex",
  "reqwest 0.13.5",
  "rss",
  "serde",
@@ -3043,6 +3045,7 @@ dependencies = [
  "sha1 0.11.0",
  "tokio",
  "tracing",
+ "url",
  "uuid",
 ]
 

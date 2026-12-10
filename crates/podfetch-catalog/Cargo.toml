@@ -19,6 +19,9 @@ chrono = { workspace = true, features = ["serde"] }
 diesel = { workspace = true }
 reqwest = { workspace = true }
 rss = { workspace = true }
+atom_syndication = { workspace = true }
+regex = { workspace = true }
+url = { workspace = true }
 opml = { workspace = true }
 rand = { workspace = true }
 serde_json = { workspace = true }

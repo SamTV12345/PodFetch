@@ -594,5 +594,6 @@
   "skip-category-music-offtopic": "Non-music parts in music videos",
   "skipped-ad": "Skipped an ad ({{length}})",
   "skipped-segment": "Skipped a segment ({{length}})",
-  "skip-undo": "Listen"
+  "skip-undo": "Listen",
+  "feed-url-youtube-hint": "Also works with a YouTube channel or playlist link, e.g. youtube.com/@name."
 }

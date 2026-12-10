@@ -145,7 +145,11 @@ impl Subscriptions {
     /// Adds the podcast behind a feed. The feed must be valid; a feed the
     /// catalog has already is a conflict. Its episodes come with the first
     /// refresh.
-    pub fn subscribe(&self, request: SubscribeRequest) -> Result<Podcast, CustomError> {
+    pub fn subscribe(&self, mut request: SubscribeRequest) -> Result<Podcast, CustomError> {
+        // A YouTube channel or playlist link becomes its feed.
+        let resolved = self.feeds.resolve(&request.feed_url)?;
+        request.feed_url = resolved.url;
+        request.image_url = request.image_url.or(resolved.image_url);
         if self.podcasts.find_by_rss_feed(&request.feed_url)?.is_some() {
             return Err(CustomErrorInner::Conflict(
                 format!("Podcast with feed url {} already exists", request.feed_url),

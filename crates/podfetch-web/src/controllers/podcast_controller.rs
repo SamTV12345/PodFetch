@@ -692,7 +692,20 @@ pub(crate) async fn proxy_podcast(
             ErrorSeverity::Warning,
         ))
     };
-    *req.uri_mut() = episode.url.parse().map_err(invalid_url)?;
+    // A YouTube episode's enclosure is its watch page; yt-dlp knows the
+    // audio stream behind it.
+    let upstream = if podfetch_media::youtube::is_youtube_episode(&episode.url) {
+        let environment = state.environment.clone();
+        let watch_url = episode.url.clone();
+        tokio::task::spawn_blocking(move || {
+            podfetch_media::youtube::stream_url(&environment, &watch_url)
+        })
+        .await
+        .map_err(|_| CustomError::from(CustomErrorInner::Unknown(ErrorSeverity::Error)))??
+    } else {
+        episode.url.clone()
+    };
+    *req.uri_mut() = upstream.parse().map_err(invalid_url)?;
     let upstream_request = reqwest::Request::try_from(req).map_err(map_reqwest_error)?;
 
     let client = &state.proxy_http;

@@ -2,6 +2,7 @@
 
 pub mod read;
 pub mod sync;
+pub mod youtube;
 
 pub use read::{FeedTranscript, channel_image_url};
 pub use sync::{FeedFetcher, FeedSync, FetchedFeed, HttpFeedFetcher, SyncReport};

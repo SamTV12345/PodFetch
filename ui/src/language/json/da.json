@@ -594,5 +594,6 @@
   "skip-category-music-offtopic": "Ikke-musikdele i musikvideoer",
   "skipped-ad": "Reklame sprunget over ({{length}})",
   "skipped-segment": "Segment sprunget over ({{length}})",
-  "skip-undo": "Lyt"
+  "skip-undo": "Lyt",
+  "feed-url-youtube-hint": "Virker også med et link til en YouTube-kanal eller -playliste, f.eks. youtube.com/@navn."
 }

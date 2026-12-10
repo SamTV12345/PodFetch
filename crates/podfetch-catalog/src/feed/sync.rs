@@ -8,6 +8,7 @@
 use super::read::{self, FeedTranscript};
 use crate::domain::podcast::{Podcast, PodcastRepository};
 use crate::domain::podcast_episode::{NewPodcastEpisode, PodcastEpisode, PodcastEpisodeRepository};
+use crate::feed::youtube::{self, YoutubeLink};
 use crate::persistence::podcast::DieselPodcastRepository;
 use crate::persistence::podcast_episode::DieselPodcastEpisodeRepository;
 use common_infrastructure::config::EnvironmentService;
@@ -33,9 +34,26 @@ pub struct FetchedFeed {
     pub moved_permanently: bool,
 }
 
+/// A link someone wants to subscribe to, as the feed to subscribe.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResolvedFeed {
+    pub url: String,
+    /// The cover, when the feed itself has none (a YouTube channel's avatar).
+    pub image_url: Option<String>,
+}
+
 /// Port to the network: fetches a feed.
 pub trait FeedFetcher: Send + Sync {
     fn fetch(&self, feed_url: &str) -> Result<FetchedFeed, CustomError>;
+
+    /// The feed behind a link: for most links the link itself, for a
+    /// YouTube channel or playlist its feed.
+    fn resolve(&self, url: &str) -> Result<ResolvedFeed, CustomError> {
+        Ok(ResolvedFeed {
+            url: url.to_string(),
+            image_url: None,
+        })
+    }
 }
 
 /// Fetches feeds over HTTP, following redirects.
@@ -76,13 +94,75 @@ impl FeedFetcher for HttpFeedFetcher {
             .send()
             .map_err(map_reqwest_error)?;
         let url = response.url().to_string();
-        let content = response.text().map_err(map_reqwest_error)?;
+        let mut content = response.text().map_err(map_reqwest_error)?;
+        // YouTube's feeds are Atom: read on as RSS like any podcast.
+        if youtube::is_youtube_feed(feed_url) {
+            content = youtube::atom_to_rss(&content, youtube::is_playlist_feed(feed_url)).map_err(
+                |error| {
+                    CustomError::from(CustomErrorInner::BadRequest(
+                        format!("Invalid YouTube feed: {error}"),
+                        ErrorSeverity::Info,
+                    ))
+                },
+            )?;
+        }
         let hops = hops.lock().map_or_else(|_| Vec::new(), |h| h.clone());
         Ok(FetchedFeed {
             url,
             content,
             moved_permanently: moved_permanently(&hops),
         })
+    }
+
+    fn resolve(&self, url: &str) -> Result<ResolvedFeed, CustomError> {
+        let feed = |url: String, image_url: Option<String>| ResolvedFeed { url, image_url };
+        match youtube::classify(url) {
+            None | Some(YoutubeLink::Feed(_)) => Ok(feed(url.to_string(), None)),
+            Some(YoutubeLink::Playlist(id)) => Ok(feed(youtube::playlist_feed(&id), None)),
+            Some(YoutubeLink::Channel(id)) => {
+                let page = self
+                    .youtube_page(&format!("https://www.youtube.com/channel/{id}"))
+                    .ok();
+                let image = page.as_deref().and_then(youtube::image_in_page);
+                Ok(feed(youtube::channel_feed(&id), image))
+            }
+            Some(YoutubeLink::Page(page_url)) => {
+                let page = self.youtube_page(&page_url).ok();
+                let id = match page.as_deref().and_then(youtube::channel_id_in_page) {
+                    Some(id) => id,
+                    // The page may be a consent wall; yt-dlp knows its way.
+                    None => common_infrastructure::ytdlp::YtDlp::from(self.environment.as_ref())
+                        .channel_id(&page_url)?,
+                };
+                let image = page.as_deref().and_then(youtube::image_in_page);
+                Ok(feed(youtube::channel_feed(&id), image))
+            }
+        }
+    }
+}
+
+impl HttpFeedFetcher {
+    /// A YouTube page's HTML, past the cookie consent wall EU visitors get.
+    fn youtube_page(&self, url: &str) -> Result<String, CustomError> {
+        let client = get_sync_client(&self.environment)
+            .build()
+            .map_err(map_reqwest_error)?;
+        let mut headers = HeaderMap::new();
+        headers.append(USER_AGENT, HeaderValue::from_static(COMMON_USER_AGENT));
+        headers.append(
+            reqwest::header::COOKIE,
+            HeaderValue::from_static("SOCS=CAI; CONSENT=YES+cb"),
+        );
+        headers.append(
+            reqwest::header::ACCEPT_LANGUAGE,
+            HeaderValue::from_static("en"),
+        );
+        client
+            .get(url)
+            .headers(headers)
+            .send()
+            .and_then(reqwest::blocking::Response::text)
+            .map_err(map_reqwest_error)
     }
 }
 

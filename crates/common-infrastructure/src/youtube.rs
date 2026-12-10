@@ -72,6 +72,26 @@ fn valid_id(candidate: &str) -> Option<String> {
     }
 }
 
+/// The video a watch URL plays.
+pub fn video_of_watch_url(url: &str) -> Option<String> {
+    let parsed = url::Url::parse(url).ok()?;
+    let host = parsed.host_str()?;
+    if host == "youtu.be" {
+        return parsed.path_segments()?.next().map(str::to_string);
+    }
+    if !matches!(
+        host.trim_start_matches("www.").trim_start_matches("m."),
+        "youtube.com" | "music.youtube.com"
+    ) || parsed.path() != "/watch"
+    {
+        return None;
+    }
+    parsed
+        .query_pairs()
+        .find(|(name, _)| name == "v")
+        .map(|(_, value)| value.into_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

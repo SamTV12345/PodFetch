@@ -612,5 +612,6 @@
   "skip-category-music-offtopic": "Fragmenty bez muzyki w teledyskach",
   "skipped-ad": "Pominięto reklamę ({{length}})",
   "skipped-segment": "Pominięto fragment ({{length}})",
-  "skip-undo": "Posłuchaj"
+  "skip-undo": "Posłuchaj",
+  "feed-url-youtube-hint": "Działa też z linkiem do kanału lub playlisty YouTube, np. youtube.com/@nazwa."
 }

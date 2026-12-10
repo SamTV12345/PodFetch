@@ -603,5 +603,6 @@
   "skip-category-music-offtopic": "Parties non musicales des clips",
   "skipped-ad": "Publicité passée ({{length}})",
   "skipped-segment": "Segment passé ({{length}})",
-  "skip-undo": "Écouter"
+  "skip-undo": "Écouter",
+  "feed-url-youtube-hint": "Fonctionne aussi avec le lien d'une chaîne ou d'une playlist YouTube, p. ex. youtube.com/@nom."
 }

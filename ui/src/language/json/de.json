@@ -595,5 +595,6 @@
   "skip-category-music-offtopic": "Nicht-Musik-Teile in Musikvideos",
   "skipped-ad": "Werbung übersprungen ({{length}})",
   "skipped-segment": "Abschnitt übersprungen ({{length}})",
-  "skip-undo": "Anhören"
+  "skip-undo": "Anhören",
+  "feed-url-youtube-hint": "Geht auch mit dem Link eines YouTube-Kanals oder einer Playlist, z. B. youtube.com/@name."
 }

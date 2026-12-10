@@ -603,5 +603,6 @@
   "skip-category-music-offtopic": "Partes sin música en vídeos musicales",
   "skipped-ad": "Anuncio saltado ({{length}})",
   "skipped-segment": "Segmento saltado ({{length}})",
-  "skip-undo": "Escuchar"
+  "skip-undo": "Escuchar",
+  "feed-url-youtube-hint": "También sirve el enlace de un canal o una lista de YouTube, p. ej. youtube.com/@nombre."
 }
