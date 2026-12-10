@@ -40,11 +40,12 @@ use podfetch_gpodder::services::device_sync_group::DeviceSyncGroupService;
 use podfetch_gpodder::services::gpodder_setting::GpodderSettingService;
 use podfetch_gpodder::services::subscription::SubscriptionService;
 use podfetch_identity::persistence::adapters::{
-    InviteRepositoryImpl, SessionRepositoryImpl, UserAdminRepositoryImpl,
+    InviteRepositoryImpl, SessionRepositoryImpl, TwoFactorRepositoryImpl, UserAdminRepositoryImpl,
 };
 use podfetch_identity::services::invite::service::InviteService;
 use podfetch_identity::services::login::service::LoginService;
 use podfetch_identity::services::session::service::SessionService;
+use podfetch_identity::services::two_factor::service::TwoFactorService;
 use podfetch_identity::services::user_admin::service::UserAdminService;
 use podfetch_identity::services::user_auth::service::UserAuthService;
 use podfetch_identity::services::user_onboarding::service::UserOnboardingService;
@@ -102,6 +103,7 @@ pub struct AppState {
     pub podcast_episode_chapter_service: Arc<PodcastEpisodeChapterService>,
     pub podcast_settings_service: Arc<PodcastSettingsService>,
     pub session_service: Arc<SessionService>,
+    pub two_factor_service: Arc<TwoFactorService>,
     pub settings_service: Arc<SettingsService>,
     pub media: crate::media::MediaServices,
     /// The database pool, for building repositories in the composition root.
@@ -173,10 +175,16 @@ impl AppState {
         let invite_service = Arc::new(InviteService::new(Arc::new(InviteRepositoryImpl::new(
             database.clone(),
         ))));
-        let user_auth_service = Arc::new(UserAuthService::new(
-            Arc::new(UserAdminRepositoryImpl::new(database.clone())),
-            environment.clone(),
-        ));
+        let two_factor_service = Arc::new(TwoFactorService::new(Arc::new(
+            TwoFactorRepositoryImpl::new(database.clone()),
+        )));
+        let user_auth_service = Arc::new(
+            UserAuthService::new(
+                Arc::new(UserAdminRepositoryImpl::new(database.clone())),
+                environment.clone(),
+            )
+            .with_second_factor(two_factor_service.clone()),
+        );
         let login_service = Arc::new(LoginService::new(
             environment.clone(),
             user_auth_service.clone(),
@@ -465,6 +473,7 @@ impl AppState {
             transcript_service,
             user_admin_service,
             user_auth_service,
+            two_factor_service,
             user_onboarding_service,
             watchtime_service,
             feeds,

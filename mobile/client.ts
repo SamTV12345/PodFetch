@@ -127,6 +127,38 @@ export const validateBasicAuth = async (url: string, username: string, password:
     }
 }
 
+/** How a login with password (and maybe a code) went. */
+export type PasswordLogin =
+    /** `secret` is what to send as the password from now on: a session token with two-factor on. */
+    { status: 'ok'; secret: string } | { status: 'totp-required' | 'totp-invalid' | 'totp-too-many' | 'failed' }
+
+/**
+ * Logs in at `/api/v1/login`. Accounts with two-factor login need a code
+ * and get a session token that stands in for the password.
+ */
+export const logInWithPassword = async (
+    url: string,
+    username: string,
+    password: string,
+    totpCode?: string,
+): Promise<PasswordLogin> => {
+    try {
+        const client = createFetchClient<paths>({ baseUrl: url.replace(/\/$/, '') })
+        const { data, error } = await client.POST('/api/v1/login', {
+            body: totpCode ? { username, password, totpCode } : { username, password },
+        })
+        if (!error) return { status: 'ok', secret: data?.sessionToken ?? password }
+        const code = (error as { errorCode?: string } | undefined)?.errorCode
+        if (code === 'TOTP_REQUIRED') return { status: 'totp-required' }
+        if (code === 'TOTP_INVALID') return { status: 'totp-invalid' }
+        if (code === 'TOTP_TOO_MANY_ATTEMPTS') return { status: 'totp-too-many' }
+        return { status: 'failed' }
+    } catch (error) {
+        log.error('Login failed:', error)
+        return { status: 'failed' }
+    }
+}
+
 export const fetchUserProfile = async (
     serverUrl: string,
     username: string,

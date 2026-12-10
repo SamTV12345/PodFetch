@@ -1,6 +1,7 @@
 import { Maximize2, Pause, Play } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import useCommon from '@/app/CommonSlice'
+import { Artwork } from '@/components/Artwork'
 import { CastButton } from './CastButton'
 import { PlayerProgressBar } from './PlayerProgressBar'
 import { PlayerTimeControls, SpeedButton } from './PlayerTimeControls'
@@ -26,7 +27,12 @@ const NowPlayingInfo = () => {
                 onClick={() => setDetailedAudioPlayerOpen(true)}
                 className="group relative h-11 w-11 flex-none overflow-hidden rounded-md bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-                {episode && <img src={episode.local_image_url} alt="" className="h-full w-full object-cover" />}
+                {episode && (
+                    <Artwork
+                        sources={[episode.local_image_url, podcast?.image_url]}
+                        className="h-full w-full object-cover"
+                    />
+                )}
                 <span className="absolute inset-0 grid place-items-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                     <Maximize2 size={16} className="text-white" aria-hidden="true" />
                 </span>
@@ -44,6 +50,7 @@ const MiniPlayer = () => {
     const { t } = useTranslation()
     const setDetailedAudioPlayerOpen = useCommon((state) => state.setDetailedAudioPlayerOpen)
     const episode = useCurrentEpisode()?.podcastEpisode
+    const podcast = usePlayingPodcast()
     const controls = usePlayerControls()
 
     return (
@@ -55,7 +62,10 @@ const MiniPlayer = () => {
                 className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
             >
                 {episode && (
-                    <img src={episode.local_image_url} alt="" className="h-10 w-10 flex-none rounded-md object-cover" />
+                    <Artwork
+                        sources={[episode.local_image_url, podcast?.image_url]}
+                        className="h-10 w-10 flex-none rounded-md object-cover"
+                    />
                 )}
                 <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <span className="truncate text-[0.8125rem] font-semibold">{episode?.name}</span>

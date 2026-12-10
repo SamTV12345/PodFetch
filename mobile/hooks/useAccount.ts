@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { fetchUserProfile, generateNewApiKey, updateUserProfile } from '@/client'
+import { fetchUserProfile, generateNewApiKey, updateUserProfile, validateBasicAuth } from '@/client'
 import { useStore } from '@/store/store'
 
 /** Credentials of the basic-auth login, read when a request runs. */
@@ -29,13 +29,16 @@ export function useChangePassword() {
             const { serverUrl, username, password } = credentials()
             const profile = await updateUserProfile(serverUrl, username, password, { username, password: newPassword })
             if (!profile) throw new Error('Password could not be changed')
-            return { profile, newPassword }
+            // With two-factor login on, the app logs in with a session token,
+            // which stays valid; the new password alone would be refused.
+            const secret = (await validateBasicAuth(serverUrl, username, newPassword)) ? newPassword : password
+            return { profile, secret }
         },
-        onSuccess: ({ profile, newPassword }) =>
+        onSuccess: ({ profile, secret }) =>
             useStore.setState({
                 userProfile: profile,
                 userApiKey: profile.apiKey ?? null,
-                basicAuthPassword: newPassword,
+                basicAuthPassword: secret,
             }),
     })
 }

@@ -156,6 +156,8 @@ serial_test = "4.0.1"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.150"
 sha1 = "0.11.0"
+hmac = "0.13.0"
+data-encoding = "2.11.1"
 sha256 = "1.6.0"
 socketioxide = "0.18.3"
 strfmt = "0.2.5"

@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { CustomDropdownMenu, type MenuItem } from '@/components/CustomDropdownMenu'
 import { removeLogin } from '@/features/auth/loginStorage'
 import { useCurrentUser, useIsAdmin } from '@/features/auth/useCurrentUser'
-import { $api } from '@/lib/http'
+import { $api, client } from '@/lib/http'
 
-const logout = () => {
+const logout = async () => {
+    // Ends a two-factor login session on the server; a password needs nothing.
+    await client.POST('/api/v1/logout').catch(() => {})
     removeLogin()
     window.location.reload()
 }

@@ -16,6 +16,7 @@ sqlite = ["common-infrastructure/sqlite", "podfetch-persistence/sqlite", "podfet
 postgresql = ["common-infrastructure/postgresql", "podfetch-persistence/postgresql", "podfetch-events/postgresql", "podfetch-identity/postgresql", "podfetch-notifications/postgresql", "podfetch-casting/postgresql", "podfetch-library/postgresql", "podfetch-listening/postgresql", "podfetch-gpodder/postgresql", "podfetch-audiobooks/postgresql", "podfetch-media/postgresql", "podfetch-catalog/postgresql", "podfetch-transcripts/postgresql"]
 
 [dependencies]
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 common-infrastructure = { workspace = true }
 podfetch-agent-protocol = { workspace = true }
 podfetch-cast = { workspace = true }

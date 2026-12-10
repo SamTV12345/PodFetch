@@ -7,10 +7,18 @@ use common_infrastructure::error::{CustomError, CustomErrorInner};
 use std::sync::Arc;
 use uuid::Uuid;
 
+/// The second factor: with it on, the password alone opens nothing.
+pub trait SecondFactor: Send + Sync {
+    fn is_enabled(&self, user_id: Uuid) -> Result<bool, CustomError>;
+    /// Whether `token` is a live login session of the user.
+    fn accepts_session(&self, user_id: Uuid, token: &str) -> Result<bool, CustomError>;
+}
+
 #[derive(Clone)]
 pub struct UserAuthService {
     repository: Arc<dyn UserAdminRepository<Error = CustomError>>,
     environment: Arc<EnvironmentService>,
+    second_factor: Option<Arc<dyn SecondFactor>>,
 }
 
 impl UserAuthService {
@@ -21,7 +29,45 @@ impl UserAuthService {
         Self {
             repository,
             environment,
+            second_factor: None,
         }
+    }
+
+    /// Asks for the second factor of users who turned it on.
+    pub fn with_second_factor(mut self, second_factor: Arc<dyn SecondFactor>) -> Self {
+        self.second_factor = Some(second_factor);
+        self
+    }
+
+    /// Whether the user turned two-factor login on.
+    pub fn has_second_factor(&self, user: &User) -> Result<bool, CustomError> {
+        match &self.second_factor {
+            Some(second_factor) => second_factor.is_enabled(user.id),
+            None => Ok(false),
+        }
+    }
+
+    /// Checks what a client sends as the password. Without two-factor that is
+    /// the password. With it, the password alone is refused: clients send the
+    /// token of a login made with password and code, and sync apps that
+    /// cannot ask for a code (gPodder, Audiobookshelf) send the API key.
+    pub fn verify_secret(&self, user: &User, secret: &str) -> Result<bool, CustomError> {
+        if secret.is_empty() {
+            return Ok(false);
+        }
+        if let Some(second_factor) = &self.second_factor
+            && second_factor.is_enabled(user.id)?
+        {
+            let api_key_matches = user
+                .api_key
+                .as_deref()
+                .is_some_and(|key| !key.is_empty() && key == secret);
+            return Ok(api_key_matches || second_factor.accepts_session(user.id, secret)?);
+        }
+        Ok(user
+            .password
+            .as_deref()
+            .is_some_and(|stored| stored == sha256::digest(secret)))
     }
 
     pub fn find_by_username(&self, username: &str) -> Result<User, CustomError> {
@@ -62,18 +108,20 @@ impl UserAuthService {
         })
     }
 
-    /// Checks a username and local password. Users without a local password
+    /// Checks a username and local password (or, with two-factor on, the
+    /// API key or a login session token; see [`Self::verify_secret`]).
+    /// Users without a local password
     /// (OIDC or proxy login) cannot authenticate this way. Every failure is
     /// `Forbidden`, so callers cannot tell unknown users from wrong
     /// passwords.
     pub fn authenticate(&self, username: &str, password: &str) -> Result<User, CustomError> {
         let forbidden = || CustomError::from(CustomErrorInner::Forbidden(Warning));
         let user = self.find_by_username(username).map_err(|_| forbidden())?;
-        let Some(stored_hash) = user.password.as_deref() else {
+        if user.password.is_none() {
             tracing::warn!("login: user '{username}' has no local password (likely OIDC/proxy)");
             return Err(forbidden());
-        };
-        if stored_hash != sha256::digest(password) {
+        }
+        if !self.verify_secret(&user, password)? {
             tracing::warn!("login: password mismatch for user '{username}'");
             return Err(forbidden());
         }

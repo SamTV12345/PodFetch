@@ -70,7 +70,7 @@ describe('changing the password', () => {
     }
 
     it('saves the new password on the server and for the next requests', async () => {
-        mockApi({ [USER]: { json: profile() } })
+        mockApi({ [USER]: { json: profile() }, 'GET /api/v1/podcasts': { json: [] } })
         await openForm()
 
         await submit('neu-und-lang', 'neu-und-lang')
@@ -81,6 +81,18 @@ describe('changing the password', () => {
         expect(request.headers.get('Authorization')).toBe(`Basic ${btoa('anna:geheim')}`)
         expect(useStore.getState().basicAuthPassword).toBe('neu-und-lang')
         expect(screen.queryByPlaceholderText('new-password')).toBeNull()
+    })
+
+    it('keeps the session token when the account has two-factor login', async () => {
+        useStore.setState({ basicAuthPassword: 'session-1' })
+        // The new password alone is refused while two-factor login is on.
+        mockApi({ [USER]: { json: profile() }, 'GET /api/v1/podcasts': { status: 403, json: {} } })
+        await openForm()
+
+        await submit('neu-und-lang', 'neu-und-lang')
+
+        await waitFor(() => expect(alert).toHaveBeenCalledWith('success', 'password-changed'))
+        expect(useStore.getState().basicAuthPassword).toBe('session-1')
     })
 
     it('refuses passwords that do not match', async () => {
