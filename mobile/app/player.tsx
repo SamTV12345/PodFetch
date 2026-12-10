@@ -2,7 +2,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
 import { type AudioPlayer, type AudioStatus, useAudioPlayerStatus } from 'expo-audio'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { CastBottomSheet } from '@/components/CastBottomSheet'
 import { CastingPill } from '@/components/CastingPill'
 import { DownloadStatusIcon } from '@/components/DownloadButton'
@@ -12,6 +12,7 @@ import { SkipButton } from '@/components/player/SkipButton'
 import { SkipNotice } from '@/components/player/SkipNotice'
 import { AppText } from '@/components/ui/AppText'
 import { IconButton } from '@/components/ui/Button'
+import { Cover } from '@/components/ui/Cover'
 import { Screen, ScreenHeader } from '@/components/ui/Screen'
 import { radius, SCREEN_PADDING } from '@/constants/theme'
 import { usePlayerControls, useSeek } from '@/hooks/usePlayerControls'
@@ -94,8 +95,8 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
 
             <View style={styles.body}>
                 <View style={styles.coverWrap}>
-                    <Image
-                        source={{ uri: episode.local_image_url }}
+                    <Cover
+                        sources={[episode.local_image_url, episodeRecord?.podcast?.image_url]}
                         style={{
                             width: coverSize,
                             height: coverSize,

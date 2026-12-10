@@ -1,10 +1,11 @@
 import { router } from 'expo-router'
 import { useTranslation } from 'react-i18next'
-import { Image, ScrollView, Share, View } from 'react-native'
+import { ScrollView, Share, View } from 'react-native'
 import WebView from 'react-native-webview'
 import { DownloadButton } from '@/components/DownloadButton'
 import { AppText } from '@/components/ui/AppText'
 import { ListCard, ListRow } from '@/components/ui/Card'
+import { Cover } from '@/components/ui/Cover'
 import { Sheet } from '@/components/ui/Sheet'
 import { radius, type ThemeColors } from '@/constants/theme'
 import { useTheme } from '@/hooks/useTheme'
@@ -67,8 +68,8 @@ export const PlayerOptionsSheet = ({ visible, onClose, episode, podcast }: Props
             maxHeight="90%"
             header={
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    <Image
-                        source={{ uri: episode.local_image_url }}
+                    <Cover
+                        sources={[episode.local_image_url]}
                         style={{ width: 44, height: 44, borderRadius: radius.md }}
                     />
                     <View style={{ flex: 1 }}>
