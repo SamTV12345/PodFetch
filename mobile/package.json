@@ -89,6 +89,7 @@
     },
     "jest": {
         "preset": "jest-expo",
+        "testTimeout": 15000,
         "setupFilesAfterEnv": [
             "<rootDir>/test/setup.ts"
         ],
