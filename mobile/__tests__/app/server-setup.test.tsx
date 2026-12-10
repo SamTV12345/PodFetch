@@ -122,6 +122,52 @@ describe('basic auth', () => {
         expect(requestsTo('GET /api/v1/users/{username}')[0].path).toBe('/api/v1/users/anna')
     })
 
+    it('asks for the code with two-factor login on and keeps the session token instead of the password', async () => {
+        await toLogin()
+        mockApi({
+            'POST /api/v1/login': (request) =>
+                (request.body as { totpCode?: string }).totpCode === '123456'
+                    ? { json: { sessionToken: 'session-1' } }
+                    : { status: 401, json: { errorCode: 'TOTP_REQUIRED', arguments: {} } },
+            'GET /api/v1/podcasts': { json: [] },
+            'GET /api/v1/users/{username}': { json: { username: 'anna', role: 'user', apiKey: 'api-key-1' } },
+        })
+
+        await login('anna', 'geheim')
+        const code = await screen.findByPlaceholderText('123456')
+        expect(screen.queryByText('auth-failed')).toBeNull()
+        await fireEvent.changeText(code, '123456')
+        await fireEvent.press(screen.getByRole('button', { name: 'login' }))
+
+        await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/(tabs)'))
+        expect(requestsTo('POST /api/v1/login')[1].body).toEqual({
+            username: 'anna',
+            password: 'geheim',
+            totpCode: '123456',
+        })
+        expect(useStore.getState().basicAuthPassword).toBe('session-1')
+        expect(requestsTo('GET /api/v1/podcasts')[0].headers.get('Authorization')).toBe(
+            `Basic ${btoa('anna:session-1')}`,
+        )
+    })
+
+    it('says when the code is wrong', async () => {
+        await toLogin()
+        mockApi({
+            'POST /api/v1/login': (request) =>
+                (request.body as { totpCode?: string }).totpCode
+                    ? { status: 401, json: { errorCode: 'TOTP_INVALID', arguments: {} } }
+                    : { status: 401, json: { errorCode: 'TOTP_REQUIRED', arguments: {} } },
+        })
+
+        await login('anna', 'geheim')
+        await fireEvent.changeText(await screen.findByPlaceholderText('123456'), '000000')
+        await fireEvent.press(screen.getByRole('button', { name: 'login' }))
+
+        expect(await screen.findByText('TOTP_INVALID')).toBeOnTheScreen()
+        expect(useStore.getState().authType).toBe('none')
+    })
+
     it('rejects wrong credentials and keeps the user on the login', async () => {
         await toLogin()
         mockApi({ 'GET /api/v1/podcasts': { status: 401, json: {} } })

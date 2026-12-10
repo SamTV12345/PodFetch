@@ -66,6 +66,7 @@ PodFetch reads the transcripts that feeds publish (Podcasting 2.0) and can creat
 **For households and admins**
 - Several users with roles and invite links
 - Basic auth, [OIDC / SSO](https://podfetch-docs.samtv.fyi/tutorials/OIDC.html) or your reverse proxy's login
+- Two-factor login with an authenticator app (TOTP) and recovery codes
 - Runs under a sub path behind a reverse proxy, images for `amd64` and `arm64`
 - In English, German, French, Spanish, Danish, Polish and Chinese. [Help translate](https://podfetch-docs.samtv.fyi/I18n.html)
 

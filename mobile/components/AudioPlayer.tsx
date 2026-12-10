@@ -1,10 +1,11 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
 import { router } from 'expo-router'
 import { useTranslation } from 'react-i18next'
-import { Image, Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { SkipNotice } from '@/components/player/SkipNotice'
 import { AppText } from '@/components/ui/AppText'
+import { Cover } from '@/components/ui/Cover'
 import { radius, type Theme } from '@/constants/theme'
 import { usePlayerControls } from '@/hooks/usePlayerControls'
 import { useTheme, useThemedStyles } from '@/hooks/useTheme'
@@ -60,7 +61,10 @@ export const MiniPlayer = () => {
                 onPress={() => router.push('/player')}
                 style={({ pressed }) => [styles.card, pressed && { opacity: 0.95 }]}
             >
-                <Image source={{ uri: episodeRecord.podcastEpisode.local_image_url }} style={styles.cover} />
+                <Cover
+                    sources={[episodeRecord.podcastEpisode.local_image_url, episodeRecord.podcast?.image_url]}
+                    style={styles.cover}
+                />
                 <View style={styles.text}>
                     <AppText
                         variant="bodyStrong"

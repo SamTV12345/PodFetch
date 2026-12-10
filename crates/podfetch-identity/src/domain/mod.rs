@@ -3,5 +3,6 @@
 
 pub mod invite;
 pub mod session;
+pub mod two_factor;
 pub mod user;
 pub mod user_admin;

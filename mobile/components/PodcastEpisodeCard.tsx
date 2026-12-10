@@ -1,8 +1,9 @@
 import type { FC } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Image, Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { DownloadStatusIcon } from '@/components/DownloadButton'
 import { AppText } from '@/components/ui/AppText'
+import { Cover } from '@/components/ui/Cover'
 import { ProgressBar } from '@/components/ui/Feedback'
 import { radius, type Theme } from '@/constants/theme'
 import { useTheme, useThemedStyles } from '@/hooks/useTheme'
@@ -48,7 +49,10 @@ export const PodcastEpisodeCard: FC<{
             onPress={() => useStore.getState().setPodcastEpisodeRecord(podcastEpisode)}
             style={({ pressed }) => [styles.card, pressed && { backgroundColor: colors.accent }]}
         >
-            <Image style={styles.cover} source={{ uri: podcastEpisode.podcastEpisode.local_image_url }} />
+            <Cover
+                style={styles.cover}
+                sources={[podcastEpisode.podcastEpisode.local_image_url, podcastEpisode.podcast?.image_url]}
+            />
             <View style={styles.text}>
                 <AppText variant="bodyStrong" style={{ fontSize: 14, lineHeight: 18 }} numberOfLines={2}>
                     {podcastEpisode.podcastEpisode.name}

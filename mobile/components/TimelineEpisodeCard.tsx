@@ -1,8 +1,9 @@
 import type { FC } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Image, Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { DownloadStatusIcon } from '@/components/DownloadButton'
 import { AppText } from '@/components/ui/AppText'
+import { Cover } from '@/components/ui/Cover'
 import { radius, type Theme } from '@/constants/theme'
 import { useThemedStyles } from '@/hooks/useTheme'
 import type { components } from '@/schema'
@@ -73,9 +74,9 @@ export const TimelineEpisodeCard: FC<TimelineEpisodeCardProps> = ({ episode }) =
             style={({ pressed }) => [styles.card, pressed && { opacity: 0.8 }]}
         >
             <View style={styles.coverWrap}>
-                <Image
+                <Cover
                     style={styles.cover}
-                    source={{ uri: episode.podcast_episode.local_image_url || episode.podcast?.image_url }}
+                    sources={[episode.podcast_episode.local_image_url, episode.podcast?.image_url]}
                 />
                 {percent > 0 && (
                     <View style={styles.track}>

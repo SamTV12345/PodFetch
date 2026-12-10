@@ -25,6 +25,9 @@ const authorization = () => {
     return undefined
 }
 
+/** Answers callers handle themselves, without a toast. */
+const QUIET_ERRORS = new Set(['TOTP_REQUIRED'])
+
 const parseJson = (text: string): unknown => {
     try {
         return JSON.parse(text)
@@ -54,7 +57,10 @@ const authMiddleware: Middleware = {
         const text = await response.text()
         const error = parseJson(text) as ErrorDetails | undefined
         if (error?.errorCode) {
-            enqueueSnackbar(i18n.t(error.errorCode, error.arguments ?? {}), { variant: 'error' })
+            // The login page asks for the code itself instead of showing an error.
+            if (!QUIET_ERRORS.has(error.errorCode)) {
+                enqueueSnackbar(i18n.t(error.errorCode, error.arguments ?? {}), { variant: 'error' })
+            }
             throw new APIError(error)
         }
         throw new Error(`Request failed: ${text || response.statusText}`)
