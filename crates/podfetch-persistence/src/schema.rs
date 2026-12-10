@@ -317,6 +317,7 @@ diesel::table! {
         skip_preview -> Bool,
         skip_filler -> Bool,
         skip_music_offtopic -> Bool,
+        skip_detected_ads -> Bool,
     }
 }
 

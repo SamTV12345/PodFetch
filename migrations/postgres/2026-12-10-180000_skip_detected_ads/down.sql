@@ -1,0 +1,1 @@
+ALTER TABLE sponsorblock_user_settings DROP COLUMN skip_detected_ads;

@@ -5,6 +5,7 @@ import { AdminSection } from '@/components/settings/AdminSection'
 import { Group } from '@/components/settings/Group'
 import { OfflineSection } from '@/components/settings/OfflineSection'
 import { ServerSection } from '@/components/settings/ServerSection'
+import { SkipSection } from '@/components/settings/SkipSection'
 import { AppText } from '@/components/ui/AppText'
 import { Screen } from '@/components/ui/Screen'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
@@ -44,6 +45,8 @@ export default function SettingsScreen() {
                         ]}
                     />
                 </Group>
+
+                <SkipSection />
 
                 <OfflineSection />
 

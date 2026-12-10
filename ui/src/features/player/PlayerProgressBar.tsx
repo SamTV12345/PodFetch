@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { chapterMarks, usePlayingChapters } from './chapters'
 import { formatPlaybackTime, pointerPercentage } from './playerTime'
+import { segmentRanges, usePlayingSkipSegments } from './skipSegments'
 import { usePlayerControls } from './usePlayerControls'
 
 /**
@@ -19,6 +20,7 @@ export const PlayerProgressBar = ({ layout = 'inline', className }: PlayerProgre
     const { t } = useTranslation()
     const { position, seekTo } = usePlayerControls()
     const chapters = usePlayingChapters()
+    const skipped = usePlayingSkipSegments()
     // Where the thumb is while dragging; the readout follows it, the audio only seeks on release.
     const [dragPercentage, setDragPercentage] = useState<number | null>(null)
     const duration = position?.duration ?? 0
@@ -74,6 +76,16 @@ export const PlayerProgressBar = ({ layout = 'inline', className }: PlayerProgre
             onKeyDown={onKeyDown}
         >
             <span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-border" />
+            {/* Ads and other segments the player skips: a lighter stretch of the track. */}
+            {segmentRanges(skipped, duration).map((range) => (
+                <span
+                    key={range.uuid}
+                    aria-hidden="true"
+                    data-testid="skipped-segment"
+                    className="absolute top-1/2 h-1 -translate-y-1/2 bg-muted-foreground/40"
+                    style={{ left: `${range.left}%`, width: `${range.width}%` }}
+                />
+            ))}
             <span
                 className="absolute left-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-primary"
                 style={{ width: `${percentage}%` }}

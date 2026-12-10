@@ -1763,6 +1763,8 @@ export interface components {
             votes: number;
             locked: boolean;
             durationMismatch: boolean;
+            /** @description Where the segment comes from: `sponsorblock`, `chapters` or `transcript`. */
+            source: string;
         };
         SponsorblockEpisodeResponse: {
             segments: components["schemas"]["SponsorSegmentDto"][];
@@ -1770,6 +1772,8 @@ export interface components {
         };
         SponsorblockUserSettingsDto: {
             enabled: boolean;
+            /** @description Skip the ads PodFetch finds in chapters and transcripts. */
+            skipDetectedAds?: boolean;
             skipSponsor: boolean;
             skipSelfpromo: boolean;
             skipInteraction: boolean;

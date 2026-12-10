@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { offlineKeys } from '@/hooks/offlineKeys'
+import { useSkipSegments } from '@/hooks/useSkipSegments'
 import { downloadManager } from '@/store/downloadManager'
 import { useStore } from '@/store/store'
 import { syncService } from '@/store/syncService'
@@ -16,7 +17,8 @@ const START_DELAY_MS = 100
 /**
  * The app's single audio player, mounted once in the root layout. Plays the
  * selected episode - the downloaded file if there is one - from where it was
- * left, and saves the progress on the device and the server.
+ * left, skips ads and other segments the user doesn't want to hear, and
+ * saves the progress on the device and the server.
  */
 export const AudioProvider = ({ children }: { children: ReactNode }) => {
     const episode = useStore((state) => state.podcastEpisodeRecord?.podcastEpisode)
@@ -42,6 +44,8 @@ export const AudioProvider = ({ children }: { children: ReactNode }) => {
 
     const player = useAudioPlayer(audioUrl)
     const status = useAudioPlayerStatus(player)
+
+    useSkipSegments(player, status.currentTime, episode?.id)
 
     // The store hands the player to the controls; it pauses a previous one.
     useEffect(() => {

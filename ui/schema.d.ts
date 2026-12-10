@@ -2387,6 +2387,11 @@ export interface components {
             /** Format: int64 */
             endMs: number;
             locked: boolean;
+            /**
+             * @description Where the segment comes from: `sponsorblock`, or the ads PodFetch
+             *     found itself in `chapters` or the `transcript`.
+             */
+            source: string;
             /** Format: int64 */
             startMs: number;
             uuid: string;
@@ -2399,6 +2404,11 @@ export interface components {
         };
         SponsorblockUserSettingsDto: {
             enabled: boolean;
+            /**
+             * @description Skip the ads PodFetch finds in chapters and transcripts. Older
+             *     clients don't send it; they keep the default (on).
+             */
+            skipDetectedAds?: boolean;
             skipFiller: boolean;
             skipInteraction: boolean;
             skipIntro: boolean;
@@ -4026,7 +4036,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description SponsorBlock segments + caller preferences */
+            /** @description Skippable segments (SponsorBlock and the ads PodFetch detects in chapters and transcripts) + caller preferences */
             200: {
                 headers: {
                     [name: string]: unknown;

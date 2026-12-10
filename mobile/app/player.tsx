@@ -9,13 +9,16 @@ import { DownloadStatusIcon } from '@/components/DownloadButton'
 import { PlayerOptionsSheet } from '@/components/player/PlayerOptionsSheet'
 import { SeekBar } from '@/components/player/SeekBar'
 import { SkipButton } from '@/components/player/SkipButton'
+import { SkipNotice } from '@/components/player/SkipNotice'
 import { AppText } from '@/components/ui/AppText'
 import { IconButton } from '@/components/ui/Button'
 import { Screen, ScreenHeader } from '@/components/ui/Screen'
 import { radius, SCREEN_PADDING } from '@/constants/theme'
 import { usePlayerControls, useSeek } from '@/hooks/usePlayerControls'
+import { usePlayingSkipSegments } from '@/hooks/useSkipSegments'
 import { useTheme } from '@/hooks/useTheme'
 import { useStore } from '@/store/store'
+import { segmentRanges } from '@/utils/skipSegments'
 
 const SKIP_BACK = 15
 const SKIP_FORWARD = 30
@@ -37,6 +40,7 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
     const { colors } = useTheme()
     const { width: screenWidth, height: screenHeight } = useWindowDimensions()
     const { episodeRecord, isCasting, isPlaying, togglePlay } = usePlayerControls()
+    const skipSegments = usePlayingSkipSegments()
     const { current, duration, seekTo, skip } = useSeek(status)
     const [sheet, setSheet] = useState<'options' | 'cast' | null>(null)
 
@@ -117,7 +121,18 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
                     </AppText>
                 </View>
 
-                <SeekBar current={current} duration={duration} onSeek={seekTo} />
+                <View>
+                    {/* Over the title, so the controls don't move when it shows. */}
+                    <View pointerEvents="box-none" style={styles.skipNotice}>
+                        <SkipNotice />
+                    </View>
+                    <SeekBar
+                        current={current}
+                        duration={duration}
+                        onSeek={seekTo}
+                        skipped={isCasting ? [] : segmentRanges(skipSegments, duration)}
+                    />
+                </View>
 
                 <View style={styles.controls}>
                     <SkipButton
@@ -164,6 +179,7 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
 }
 
 const styles = StyleSheet.create({
+    skipNotice: { position: 'absolute', left: 0, right: 0, bottom: '100%', marginBottom: 8, zIndex: 1 },
     headerIcon: {
         width: 40,
         height: 40,

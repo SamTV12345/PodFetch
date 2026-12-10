@@ -45,7 +45,7 @@ PodFetch reads the transcripts that feeds publish (Podcasting 2.0) and can creat
 - Inbox for new episodes, a waiting list for what you picked, playlists and favourites
 - Continue where you stopped, on every device
 - Chromecast, also from a hosted server through a small [relay agent](https://podfetch-docs.samtv.fyi/Chromecast.html)
-- Skips sponsor segments of YouTube-based podcasts via SponsorBlock
+- Skips ads in any podcast: finds sponsor reads in the transcript and ad chapters, and uses SponsorBlock for YouTube-based podcasts
 - Installable as a PWA with lock screen controls
 
 **Your library**
