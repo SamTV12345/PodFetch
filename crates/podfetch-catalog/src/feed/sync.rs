@@ -208,6 +208,9 @@ impl FeedSync {
             updated.name.clone_from(title);
         }
         updated.url = enclosure_url.to_owned();
+        if let Some(media_type) = enclosure_type(item) {
+            updated.media_type = Some(media_type);
+        }
         if let Some(description) = &item.description {
             updated.description.clone_from(description);
         }
@@ -227,6 +230,7 @@ impl FeedSync {
             || updated.url != episode.url
             || updated.description != episode.description
             || updated.image_url != episode.image_url
+            || updated.media_type != episode.media_type
         {
             self.episodes.update(&updated)?;
         }
@@ -278,6 +282,7 @@ impl FeedSync {
             description: item.description.clone().unwrap_or_default(),
             guid,
             youtube_video_id,
+            media_type: enclosure_type(item),
         })?)
     }
 
@@ -335,9 +340,17 @@ impl FeedSync {
     }
 }
 
+/// The enclosure's type as the feed states it (`video/mp4`), if it does.
+fn enclosure_type(item: &Item) -> Option<String> {
+    item.enclosure
+        .as_ref()
+        .map(|enclosure| enclosure.mime_type.trim().to_ascii_lowercase())
+        .filter(|mime| !mime.is_empty())
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{FeedFetcher, HttpFeedFetcher, moved_permanently};
+    use super::{FeedFetcher, HttpFeedFetcher, enclosure_type, moved_permanently};
     use common_infrastructure::config::EnvironmentService;
     use reqwest::StatusCode;
     use std::sync::Arc;
@@ -404,6 +417,20 @@ mod tests {
         let tracked = fetch("/tracked");
         assert_eq!(tracked.url, format!("{base}/feed.xml"));
         assert!(!tracked.moved_permanently);
+    }
+
+    #[test]
+    fn keeps_the_enclosure_type_the_feed_states() {
+        let channel = rss::Channel::read_from(
+            br#"<rss version="2.0"><channel><title>t</title><link>l</link><description>d</description>
+            <item><title>Video</title><enclosure url="https://x.example/e/1" length="1" type="Video/MP4 "/></item>
+            <item><title>Untyped</title><enclosure url="https://x.example/e/2" length="1" type=""/></item>
+            <item><title>None</title></item>
+            </channel></rss>"# as &[u8],
+        )
+        .unwrap();
+        let types: Vec<_> = channel.items().iter().map(enclosure_type).collect();
+        assert_eq!(types, vec![Some("video/mp4".to_string()), None, None]);
     }
 
     #[test]

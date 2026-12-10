@@ -631,6 +631,8 @@
   "totp-reset-title": "¿Desactivar el inicio de sesión en dos pasos de {{name}}?",
   "totp-reset-body": "Para un móvil perdido: la contraseña volverá a bastar y se podrá activar de nuevo.",
   "totp-reset-done": "El inicio de sesión en dos pasos de {{name}} está desactivado",
+  "picture-in-picture": "Imagen en imagen",
+  "fullscreen": "Pantalla completa",
   "playlist-manual": "Elegir episodios",
   "playlist-smart": "Inteligente",
   "playlist-smart-hint": "Elige sus episodios por reglas, de nuevo cada vez que la abres: entran los nuevos y salen los escuchados.",

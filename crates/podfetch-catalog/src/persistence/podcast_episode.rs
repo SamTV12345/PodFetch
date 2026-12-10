@@ -24,6 +24,7 @@ diesel::table! {
         guid -> Text,
         episode_numbering_processed -> Bool,
         youtube_video_id -> Nullable<Text>,
+        media_type -> Nullable<Text>,
     }
 }
 
@@ -70,6 +71,7 @@ struct EpisodeRow {
     guid: String,
     episode_numbering_processed: bool,
     youtube_video_id: Option<String>,
+    media_type: Option<String>,
 }
 
 /// The catalog columns of an episode, for updates.
@@ -88,6 +90,7 @@ struct CatalogChangeset {
     guid: String,
     episode_numbering_processed: bool,
     youtube_video_id: Option<String>,
+    media_type: Option<String>,
 }
 
 impl From<&PodcastEpisode> for CatalogChangeset {
@@ -105,6 +108,7 @@ impl From<&PodcastEpisode> for CatalogChangeset {
             guid: entity.guid.clone(),
             episode_numbering_processed: entity.episode_numbering_processed,
             youtube_video_id: entity.youtube_video_id.clone(),
+            media_type: entity.media_type.clone(),
         }
     }
 }
@@ -124,6 +128,7 @@ struct NewEpisodeRow {
     description: String,
     guid: String,
     youtube_video_id: Option<String>,
+    media_type: Option<String>,
 }
 
 impl From<EpisodeRow> for PodcastEpisode {
@@ -142,6 +147,7 @@ impl From<EpisodeRow> for PodcastEpisode {
             guid: row.guid,
             episode_numbering_processed: row.episode_numbering_processed,
             youtube_video_id: row.youtube_video_id,
+            media_type: row.media_type,
         }
     }
 }
@@ -161,6 +167,7 @@ impl From<NewPodcastEpisode> for NewEpisodeRow {
             description: episode.description,
             guid: episode.guid,
             youtube_video_id: episode.youtube_video_id,
+            media_type: episode.media_type,
         }
     }
 }

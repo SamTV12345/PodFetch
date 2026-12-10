@@ -621,6 +621,8 @@
   "totp-reset-title": "Slå login med to faktorer fra for {{name}}?",
   "totp-reset-body": "Ved en mistet telefon: adgangskoden er så nok igen, og det kan slås til på ny.",
   "totp-reset-done": "Login med to faktorer er slået fra for {{name}}",
+  "picture-in-picture": "Billede i billede",
+  "fullscreen": "Fuld skærm",
   "playlist-manual": "Vælg episoder",
   "playlist-smart": "Smart",
   "playlist-smart-hint": "Vælger sine episoder efter regler, på ny hver gang du åbner den: nye episoder kommer til, hørte falder fra.",

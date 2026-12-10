@@ -622,6 +622,8 @@
   "totp-reset-title": "Zweiten Faktor für {{name}} ausschalten?",
   "totp-reset-body": "Für ein verlorenes Handy: Dann reicht wieder das Passwort, und der zweite Faktor kann neu eingerichtet werden.",
   "totp-reset-done": "Zweiter Faktor für {{name}} ist aus",
+  "picture-in-picture": "Bild im Bild",
+  "fullscreen": "Vollbild",
   "playlist-manual": "Episoden auswählen",
   "playlist-smart": "Smart",
   "playlist-smart-hint": "Wählt seine Episoden nach Regeln aus, bei jedem Öffnen neu: Neue Episoden kommen dazu, gehörte fallen heraus.",

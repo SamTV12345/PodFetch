@@ -1,4 +1,4 @@
-import { CirclePlay } from 'lucide-react'
+import { CirclePlay, Video } from 'lucide-react'
 import type { FC } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Artwork } from '@/components/Artwork'
@@ -33,6 +33,12 @@ export const EpisodeCard: FC<EpisodeCardProps> = ({ podcast, podcastEpisode, pod
                     sources={[podcastEpisode.local_image_url, podcast.image_url]}
                     className="h-full w-full object-cover"
                 />
+                {podcastEpisode.is_video && (
+                    <span className="absolute left-2 top-2 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[0.6875rem] font-medium text-white">
+                        <Video size={12} aria-hidden="true" />
+                        {t('video')}
+                    </span>
+                )}
                 <span className="absolute inset-0 grid place-items-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
                     <CirclePlay
                         size={56}

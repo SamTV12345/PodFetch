@@ -621,6 +621,8 @@
   "totp-reset-title": "Turn off two-factor login for {{name}}?",
   "totp-reset-body": "For a lost phone: the password then works alone again, and two-factor login can be set up anew.",
   "totp-reset-done": "Two-factor login is off for {{name}}",
+  "picture-in-picture": "Picture in picture",
+  "fullscreen": "Full screen",
   "playlist-manual": "Pick episodes",
   "playlist-smart": "Smart",
   "playlist-smart-hint": "Picks its episodes by rules, anew every time you open it: new episodes join, heard ones drop out.",

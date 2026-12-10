@@ -614,6 +614,8 @@
   "totp-reset-title": "为 {{name}} 关闭两步验证？",
   "totp-reset-body": "用于手机丢失的情况：之后仅凭密码即可登录，并可重新开启两步验证。",
   "totp-reset-done": "已为 {{name}} 关闭两步验证",
+  "picture-in-picture": "画中画",
+  "fullscreen": "全屏",
   "playlist-manual": "选择单集",
   "playlist-smart": "智能",
   "playlist-smart-hint": "按规则挑选单集，每次打开都重新挑选：新单集加入，已听过的移出。",

@@ -631,6 +631,8 @@
   "totp-reset-title": "Désactiver la connexion à deux facteurs pour {{name}} ?",
   "totp-reset-body": "En cas de téléphone perdu : le mot de passe suffira de nouveau et la double authentification pourra être réactivée.",
   "totp-reset-done": "La connexion à deux facteurs est désactivée pour {{name}}",
+  "picture-in-picture": "Image dans l'image",
+  "fullscreen": "Plein écran",
   "playlist-manual": "Choisir les épisodes",
   "playlist-smart": "Intelligente",
   "playlist-smart-hint": "Choisit ses épisodes selon des règles, à chaque ouverture : les nouveaux épisodes arrivent, ceux écoutés partent.",

@@ -799,6 +799,7 @@ fn insert_test_episode_with_path(
         description: format!("description of {title}"),
         guid: format!("guid-{}", uuid::Uuid::new_v4().simple()),
         youtube_video_id: None,
+        media_type: None,
     };
     let created: podfetch_catalog::domain::podcast_episode::PodcastEpisode =
         repo.create(new).expect("create episode");

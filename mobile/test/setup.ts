@@ -16,6 +16,33 @@ jest.mock('expo-network', () => jest.requireActual('./network'))
 
 jest.mock('expo-audio', () => ({}))
 
+// expo-video: a player that only keeps its state, shown as a plain view.
+jest.mock('expo-video', () => {
+    const { createElement } = require('react')
+    const { View } = require('react-native')
+    return {
+        useVideoPlayer: (source: unknown, setup?: (player: object) => void) => {
+            const { useState } = require('react')
+            const [player] = useState(() => {
+                const state = { source, muted: false, loop: true, currentTime: 0, playing: false }
+                const fake = {
+                    ...state,
+                    play: jest.fn(() => {
+                        fake.playing = true
+                    }),
+                    pause: jest.fn(() => {
+                        fake.playing = false
+                    }),
+                }
+                setup?.(fake)
+                return fake
+            })
+            return player
+        },
+        VideoView: (props: object) => createElement(View, props),
+    }
+})
+
 // expo-crypto on Node's crypto, so PKCE values are real.
 jest.mock('expo-crypto', () => {
     const { createHash, randomBytes } = jest.requireActual('node:crypto')

@@ -158,6 +158,7 @@ diesel::table! {
         guid -> Text,
         episode_numbering_processed -> Bool,
         youtube_video_id -> Nullable<Text>,
+        media_type -> Nullable<Text>,
     }
 }
 

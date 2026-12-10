@@ -36,11 +36,22 @@ pub struct PodcastEpisodeEntity {
     pub episode_numbering_processed: bool,
     pub download_location: Option<String>,
     pub youtube_video_id: Option<String>,
+    /// The enclosure's type from the feed, e.g. `video/mp4`.
+    pub media_type: Option<String>,
 }
 
 impl PodcastEpisodeEntity {
     pub fn is_downloaded(&self) -> bool {
         self.download_location.is_some()
+    }
+
+    /// Whether the episode is a video: by the feed's enclosure type, or
+    /// else by the file's extension.
+    pub fn is_video(&self) -> bool {
+        is_video(
+            self.media_type.as_deref(),
+            [self.file_episode_path.as_deref(), Some(self.url.as_str())],
+        )
     }
 
     /// The episode's id as a UUID (nil for an id that isn't one, which
@@ -79,7 +90,27 @@ pub fn compose(episode: CatalogEpisode, file: EpisodeFile) -> PodcastEpisodeEnti
         episode_numbering_processed: episode.episode_numbering_processed,
         download_location: file.download_location,
         youtube_video_id: episode.youtube_video_id,
+        media_type: episode.media_type,
     }
+}
+
+const VIDEO_EXTENSIONS: [&str; 4] = ["mp4", "m4v", "mov", "webm"];
+
+/// Whether a media type or one of the file names says video. A stated
+/// audio type wins over the extension (`.mp4` is also used for audio).
+pub fn is_video<'a>(
+    media_type: Option<&str>,
+    files: impl IntoIterator<Item = Option<&'a str>>,
+) -> bool {
+    if let Some(media_type) = media_type.filter(|mime| !mime.is_empty()) {
+        return media_type.starts_with("video/");
+    }
+    files.into_iter().flatten().any(|file| {
+        let path = file.split(['?', '#']).next().unwrap_or(file);
+        path.rsplit_once('.').is_some_and(|(_, extension)| {
+            VIDEO_EXTENSIONS.contains(&extension.to_ascii_lowercase().as_str())
+        })
+    })
 }
 
 /// Percent-encodes the last path segment (the file name) of `url`.
@@ -117,6 +148,7 @@ impl From<&PodcastEpisodeEntity> for CatalogEpisode {
             guid: entity.guid.clone(),
             episode_numbering_processed: entity.episode_numbering_processed,
             youtube_video_id: entity.youtube_video_id.clone(),
+            media_type: entity.media_type.clone(),
         }
     }
 }
@@ -619,6 +651,30 @@ impl Episodes {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn tells_video_by_the_stated_type_or_else_the_extension() {
+        use super::is_video;
+        assert!(is_video(Some("video/mp4"), [Some("https://x.example/e/1")]));
+        // A stated audio type wins over the extension: .mp4 also holds audio.
+        assert!(!is_video(
+            Some("audio/mp4"),
+            [Some("https://x.example/e.mp4")]
+        ));
+        assert!(is_video(
+            None,
+            [None, Some("https://x.example/e.M4V?token=1")]
+        ));
+        assert!(is_video(Some(""), [Some("/podcasts/show/episode.webm")]));
+        assert!(!is_video(
+            None,
+            [
+                Some("https://x.example/e.mp3"),
+                Some("https://x.example/mp4")
+            ]
+        ));
+    }
+
     #[test]
     fn local_url_encodes_only_the_file_name() {
         assert_eq!(
