@@ -38,6 +38,10 @@ pub struct EpisodeDownloadFailed {
     pub reason: String,
     #[serde(default)]
     pub podcast_id: Option<String>,
+    /// The episode's id in the catalog. Events stored before it existed
+    /// don't carry it.
+    #[serde(default)]
+    pub catalog_episode_id: Option<String>,
 }
 
 impl Event for EpisodeDownloadFailed {

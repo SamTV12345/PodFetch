@@ -566,6 +566,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_notifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/dismiss-all": {
         parameters: {
             query?: never;
@@ -575,6 +591,22 @@ export interface paths {
         };
         get?: never;
         put: operations["dismiss_all_notifications"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["mark_all_notifications_read"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2244,8 +2276,31 @@ export interface components {
         };
         Notification: {
             createdAt: string;
+            /** @description More about it, e.g. why a download failed. */
+            detail?: string | null;
+            /** @description The catalog id of the episode it is about, if any. */
+            episodeId?: string | null;
             id: string;
             message: string;
+            podcastId?: string | null;
+            /** @description "unread", "read" or "dismissed". */
+            status: string;
+            typeOfMessage: string;
+        };
+        /** @description A notification with what it is about, as the list shows it. */
+        NotificationView: {
+            createdAt: string;
+            /** @description E.g. why a download failed. */
+            detail?: string | null;
+            /** @description The episode, to open or play it; none when it is gone or unknown. */
+            episode?: null | components["schemas"]["PodcastEpisodeDto"];
+            id: string;
+            /** @description The episode's name (for older failed downloads: name and reason). */
+            message: string;
+            podcastId?: string | null;
+            podcastImageUrl?: string | null;
+            podcastName?: string | null;
+            /** @description "unread" or "read". */
             status: string;
             typeOfMessage: string;
         };
@@ -2838,6 +2893,44 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_notifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The newest notifications that aren't dismissed, read or not, newest first, with their episode and podcast. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationView"][];
+                };
+            };
+        };
+    };
+    mark_all_notifications_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marks every unread notification read; they stay in the list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     dismiss_all_notifications: {
         parameters: {
             query?: never;
@@ -2847,7 +2940,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Dismisses all unread notifications at once */
+            /** @description Dismisses all notifications in the list at once, read or not */
             200: {
                 headers: {
                     [name: string]: unknown;

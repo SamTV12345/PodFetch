@@ -13,6 +13,9 @@ diesel::table! {
         message -> Text,
         created_at -> Text,
         status -> Text,
+        episode_id -> Nullable<Text>,
+        podcast_id -> Nullable<Text>,
+        detail -> Nullable<Text>,
     }
 }
 
@@ -24,6 +27,9 @@ struct NotificationEntity {
     message: String,
     created_at: String,
     status: String,
+    episode_id: Option<String>,
+    podcast_id: Option<String>,
+    detail: Option<String>,
 }
 
 impl From<NotificationEntity> for Notification {
@@ -34,6 +40,9 @@ impl From<NotificationEntity> for Notification {
             message: value.message,
             created_at: value.created_at,
             status: value.status,
+            episode_id: value.episode_id,
+            podcast_id: value.podcast_id,
+            detail: value.detail,
         }
     }
 }
@@ -61,6 +70,9 @@ impl NotificationRepository for DieselNotificationRepository {
                 message.eq(notification.message),
                 created_at.eq(notification.created_at),
                 status.eq(notification.status),
+                episode_id.eq(notification.episode_id),
+                podcast_id.eq(notification.podcast_id),
+                detail.eq(notification.detail),
             ))
             .get_result::<NotificationEntity>(&mut self.database.connection()?)
             .map(Into::into)
@@ -73,6 +85,18 @@ impl NotificationRepository for DieselNotificationRepository {
         notifications
             .filter(status.eq("unread"))
             .order(created_at.desc())
+            .load::<NotificationEntity>(&mut self.database.connection()?)
+            .map(|items| items.into_iter().map(Into::into).collect())
+            .map_err(Into::into)
+    }
+
+    fn get_recent_notifications(&self, limit: i64) -> Result<Vec<Notification>, Self::Error> {
+        use self::notifications::dsl::*;
+
+        notifications
+            .filter(status.ne(crate::service::DISMISSED))
+            .order(created_at.desc())
+            .limit(limit)
             .load::<NotificationEntity>(&mut self.database.connection()?)
             .map(|items| items.into_iter().map(Into::into).collect())
             .map_err(Into::into)
@@ -92,10 +116,14 @@ impl NotificationRepository for DieselNotificationRepository {
             .map_err(Into::into)
     }
 
-    fn update_status_of_all_unread(&self, status_update: &str) -> Result<usize, Self::Error> {
+    fn update_status_of_all(
+        &self,
+        from: &[&str],
+        status_update: &str,
+    ) -> Result<usize, Self::Error> {
         use self::notifications::dsl::*;
 
-        diesel::update(notifications.filter(status.eq("unread")))
+        diesel::update(notifications.filter(status.eq_any(from)))
             .set(status.eq(status_update))
             .execute(&mut self.database.connection()?)
             .map_err(Into::into)
@@ -132,9 +160,15 @@ impl NotificationRepository for NotificationRepositoryImpl {
             .map_err(Into::into)
     }
 
-    fn update_status_of_all_unread(&self, status: &str) -> Result<usize, Self::Error> {
+    fn get_recent_notifications(&self, limit: i64) -> Result<Vec<Notification>, Self::Error> {
         self.inner
-            .update_status_of_all_unread(status)
+            .get_recent_notifications(limit)
+            .map_err(Into::into)
+    }
+
+    fn update_status_of_all(&self, from: &[&str], status: &str) -> Result<usize, Self::Error> {
+        self.inner
+            .update_status_of_all(from, status)
             .map_err(Into::into)
     }
 }

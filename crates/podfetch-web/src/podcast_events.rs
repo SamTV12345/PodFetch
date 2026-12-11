@@ -52,6 +52,7 @@ mod tests {
             episode_name: "Episode 1".into(),
             podcast_id: "p1".into(),
             reason: "timeout".into(),
+            catalog_episode_id: Some("c1".into()),
         };
         let read: inbound::EpisodeDownloadFailed =
             serde_json::from_value(serde_json::to_value(&published).unwrap()).unwrap();
@@ -64,6 +65,7 @@ mod tests {
             inbound::EpisodeDownloadFailed::VERSION
         );
         assert_eq!(read.reason, "timeout");
+        assert_eq!(read.catalog_episode_id.as_deref(), Some("c1"));
     }
 
     /// The transcripts context reads `episode_downloaded` with its own type.
@@ -128,7 +130,7 @@ mod tests {
                 episode_name: "Fresh Episode".into(),
                 podcast_id: "p1".into(),
                 podcast_name: "Podcast".into(),
-                catalog_episode_id: None,
+                catalog_episode_id: Some("c-ok".into()),
             },
         );
         publish(
@@ -138,6 +140,7 @@ mod tests {
                 episode_name: "Broken Episode".into(),
                 podcast_id: "p1".into(),
                 reason: "404".into(),
+                catalog_episode_id: Some("c-broken".into()),
             },
         );
 
@@ -161,7 +164,13 @@ mod tests {
                 .unwrap_or_else(|| panic!("no {kind} notification in {unread:?}"))
         };
         assert_eq!(find("Download").message, "Fresh Episode");
-        assert_eq!(find("DownloadFailed").message, "Broken Episode (404)");
+        assert_eq!(find("Download").episode_id.as_deref(), Some("c-ok"));
+        assert_eq!(find("Download").podcast_id.as_deref(), Some("p1"));
+        // The reason apart from the name, so the list can show both.
+        let failed = find("DownloadFailed");
+        assert_eq!(failed.message, "Broken Episode");
+        assert_eq!(failed.detail.as_deref(), Some("404"));
+        assert_eq!(failed.episode_id.as_deref(), Some("c-broken"));
         assert_eq!(unread.len(), 2);
     }
 }
