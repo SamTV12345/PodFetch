@@ -15,12 +15,15 @@ export const EpisodeSearchModal = () => {
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
+            {/* Anchored near the top like a command palette, so it doesn't jump
+                while results come in; full screen on phones. */}
             <DialogContent
                 aria-label={t('search')}
-                className="w-full min-w-0 max-w-2xl overflow-hidden p-4 sm:max-w-2xl"
+                showCloseButton={false}
+                className="flex max-h-[min(40rem,80dvh)] w-full min-w-0 max-w-2xl flex-col gap-0 overflow-hidden p-0 top-[12dvh] translate-y-0 sm:max-w-2xl max-sm:inset-0 max-sm:max-h-none max-sm:max-w-none max-sm:translate-x-0 max-sm:rounded-none max-sm:ring-0"
             >
                 <DialogTitle className="sr-only">{t('search')}</DialogTitle>
-                <GlobalSearch onDone={() => setOpen(false)} />
+                <GlobalSearch onDone={() => setOpen(false)} onCancel={() => setOpen(false)} />
             </DialogContent>
         </Dialog>
     )

@@ -53,7 +53,7 @@ export const PodcastHeader: FC<PodcastHeaderProps> = ({ podcast, filter }) => {
     }
 
     return (
-        <section className="mb-7 flex flex-wrap items-end gap-7">
+        <section className="mb-7 flex flex-wrap items-start gap-7">
             <img
                 className="h-32 w-32 flex-none rounded-xl bg-muted object-cover sm:h-42 sm:w-42"
                 src={podcast.image_url}
