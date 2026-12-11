@@ -19,6 +19,7 @@ pub mod podcast_events;
 pub mod podcast_removal;
 pub mod podcast_settings;
 pub mod podcast_view;
+pub mod polling;
 pub mod rss;
 pub mod settings;
 pub mod subscriptions;

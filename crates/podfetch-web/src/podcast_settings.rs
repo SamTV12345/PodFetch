@@ -26,6 +26,10 @@ pub struct PodcastSetting {
     pub cover_filename: String,
     #[serde(default)]
     pub auto_transcribe: bool,
+    /// How often this podcast's feed is checked, in minutes; null: the
+    /// instance-wide interval.
+    #[serde(default)]
+    pub polling_interval: Option<i32>,
 }
 
 impl From<podfetch_domain::podcast_settings::PodcastSetting> for PodcastSetting {
@@ -49,6 +53,7 @@ impl From<podfetch_domain::podcast_settings::PodcastSetting> for PodcastSetting 
             nfo_format: value.nfo_format,
             cover_filename: value.cover_filename,
             auto_transcribe: value.auto_transcribe,
+            polling_interval: value.polling_interval,
         }
     }
 }
@@ -74,6 +79,7 @@ impl From<PodcastSetting> for podfetch_domain::podcast_settings::PodcastSetting 
             nfo_format: value.nfo_format,
             cover_filename: value.cover_filename,
             auto_transcribe: value.auto_transcribe,
+            polling_interval: value.polling_interval,
         }
     }
 }

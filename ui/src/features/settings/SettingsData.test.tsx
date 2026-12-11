@@ -56,4 +56,28 @@ describe('SettingsData', () => {
             ).toBe(false),
         )
     })
+
+    it('sets how often feeds are checked, with Standard meaning POLLING_INTERVAL', async () => {
+        let saved: Setting | undefined
+        server.use(
+            apiGet('/api/v1/settings', settings),
+            http.put(`${API}/api/v1/settings`, async ({ request }) => {
+                saved = (await request.json()) as Setting
+                return HttpResponse.json(saved)
+            }),
+        )
+        renderWithProviders(<SettingsData />)
+
+        const interval = await screen.findByRole('combobox', { name: 'Check for new episodes every' })
+        expect(interval).toHaveTextContent('Standard (5 hours)')
+        await userEvent.click(interval)
+        await userEvent.click(await screen.findByRole('option', { name: '1 hour' }))
+        await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+        await waitFor(() => expect(saved?.pollingInterval).toBe(60))
+
+        await userEvent.click(interval)
+        await userEvent.click(await screen.findByRole('option', { name: 'Standard (5 hours)' }))
+        await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+        await waitFor(() => expect(saved?.pollingInterval).toBeNull())
+    })
 })

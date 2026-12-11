@@ -520,6 +520,51 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn the_polling_interval_is_set_in_the_settings_and_null_means_the_default() {
+        let server = handle_test_startup().await;
+        let body = |interval: serde_json::Value| {
+            json!({
+                "id": uuid::Uuid::nil().to_string(),
+                "autoDownload": true,
+                "autoUpdate": true,
+                "autoCleanup": true,
+                "autoCleanupDays": 30,
+                "podcastPrefill": 5,
+                "replaceInvalidCharacters": false,
+                "useExistingFilename": false,
+                "replacementStrategy": "replace-with-dash",
+                "episodeFormat": "{episodeTitle}",
+                "podcastFormat": "{podcastTitle}",
+                "directPaths": false,
+                "autoTranscodeOpus": false,
+                "useOneCoverForAllEpisodes": false,
+                "pollingInterval": interval
+            })
+        };
+
+        let fresh = server.test_server.get("/api/v1/settings").await;
+        assert_eq!(fresh.json::<Setting>().polling_interval, None);
+
+        let set = server
+            .test_server
+            .put("/api/v1/settings")
+            .json(&body(json!(60)))
+            .await;
+        assert_eq!(set.status_code(), 200);
+        let read = server.test_server.get("/api/v1/settings").await;
+        assert_eq!(read.json::<Setting>().polling_interval, Some(60));
+
+        let reset = server
+            .test_server
+            .put("/api/v1/settings")
+            .json(&body(json!(null)))
+            .await;
+        assert_eq!(reset.status_code(), 200);
+        let read = server.test_server.get("/api/v1/settings").await;
+        assert_eq!(read.json::<Setting>().polling_interval, None);
+    }
+
+    #[tokio::test]
     async fn test_update_settings_rejects_invalid_payload() {
         let server = handle_test_startup().await;
 
@@ -639,6 +684,7 @@ mod tests {
                 sponsorblock_enabled: true,
                 nfo_format: "off".to_string(),
                 cover_filename: "image".to_string(),
+                polling_interval: None,
             }),
         )
         .await;

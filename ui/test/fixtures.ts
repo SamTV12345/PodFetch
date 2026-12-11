@@ -21,6 +21,7 @@ export const aConfig = (overrides: Partial<Config> = {}): Config => ({
     podindexConfigured: false,
     reverseProxy: false,
     transcriptionEnabled: false,
+    pollingIntervalDefault: 300,
     rssFeed: 'http://localhost:3000/rss',
     serverUrl: 'http://localhost:3000/',
     wsUrl: 'ws://localhost:3000/',

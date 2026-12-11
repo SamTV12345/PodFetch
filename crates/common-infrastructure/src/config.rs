@@ -221,6 +221,9 @@ pub struct ConfigModel {
     pub reverse_proxy: bool,
     pub mopidy_integration_enabled: bool,
     pub transcription_enabled: bool,
+    /// Minutes between feed checks when the settings don't say
+    /// (`POLLING_INTERVAL`).
+    pub polling_interval_default: u32,
 }
 
 #[derive(Clone)]
@@ -590,6 +593,7 @@ impl EnvironmentService {
             ws_url: String::new(),
             mopidy_integration_enabled: self.mopidy_integration_enabled,
             transcription_enabled: self.transcription_config.is_some(),
+            polling_interval_default: self.polling_interval,
         }
     }
 

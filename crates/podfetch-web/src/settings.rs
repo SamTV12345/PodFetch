@@ -40,6 +40,10 @@ pub struct Setting {
     /// Defaulted on deserialize so older clients that omit it keep working.
     #[serde(default = "default_cover_filename")]
     pub cover_filename: String,
+    /// How often feeds are checked, in minutes; null: the server's default
+    /// (`POLLING_INTERVAL`).
+    #[serde(default)]
+    pub polling_interval: Option<i32>,
 }
 
 fn default_max_parallel_downloads() -> i32 {
@@ -80,6 +84,7 @@ impl From<podfetch_domain::settings::Setting> for Setting {
             sponsorblock_enabled: value.sponsorblock_enabled,
             nfo_format: value.nfo_format,
             cover_filename: value.cover_filename,
+            polling_interval: value.polling_interval,
         }
     }
 }
@@ -106,6 +111,7 @@ impl From<Setting> for podfetch_domain::settings::Setting {
             sponsorblock_enabled: value.sponsorblock_enabled,
             nfo_format: value.nfo_format,
             cover_filename: value.cover_filename,
+            polling_interval: value.polling_interval,
         }
     }
 }

@@ -30,5 +30,6 @@ export const generatePodcastDefaultSettings = (
         nfoFormat: globalSettings?.nfoFormat ?? 'off',
         coverFilename: globalSettings?.coverFilename ?? 'image',
         autoTranscribe: false,
+        pollingInterval: null,
     } satisfies components['schemas']['PodcastSetting']
 }
