@@ -3,20 +3,18 @@ import { BellOff, CircleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Skeleton } from '@/components/ui/skeleton'
 import { placeholderKeys } from '@/lib/placeholderKeys'
-import { NotificationItem } from './NotificationItem'
+import { groupNotifications } from './grouping'
+import { FailureGroup, type ItemActions, NotificationItem } from './NotificationItem'
 import type { Notification } from './useNotifications'
 
-// Rendering tens of thousands of entries freezes the popover.
-const MAX_RENDERED = 200
-
 const LoadingState = () => (
-    <div className="p-4 space-y-3">
+    <div className="space-y-3 p-4">
         {placeholderKeys(3).map((key) => (
             <div className="grid grid-cols-[auto_1fr] items-center gap-3" key={key}>
-                <Skeleton className="h-8 w-8 rounded-full" />
+                <Skeleton className="size-11 rounded-md" />
                 <div className="space-y-2">
                     <Skeleton className="h-3 w-full max-w-[14rem]" />
-                    <Skeleton className="h-3 w-16" />
+                    <Skeleton className="h-3 w-24" />
                 </div>
             </div>
         ))}
@@ -25,10 +23,13 @@ const LoadingState = () => (
 
 type NotificationListProps = {
     query: UseQueryResult<Notification[]>
-    onDismiss: (id: string) => void
+    /** Unread when the list was opened: marked as new while it stays open. */
+    fresh: ReadonlySet<string>
+    actions: ItemActions
 }
 
-export const NotificationList = ({ query, onDismiss }: NotificationListProps) => {
+/** The notifications by day, failed downloads with the same reason as one entry. */
+export const NotificationList = ({ query, fresh, actions }: NotificationListProps) => {
     const { t } = useTranslation()
 
     if (query.isPending) {
@@ -37,38 +38,53 @@ export const NotificationList = ({ query, onDismiss }: NotificationListProps) =>
     if (query.isError) {
         return (
             <div className="px-4 py-8 text-center">
-                <CircleAlert size={24} className="text-destructive mb-2 inline-block" aria-hidden="true" />
+                <CircleAlert size={24} className="mb-2 inline-block text-destructive" aria-hidden="true" />
                 <p className="text-sm text-foreground">{t('error-occured')}</p>
             </div>
         )
     }
     if (query.data.length === 0) {
         return (
-            <div className="px-4 py-10 text-center">
-                <BellOff size={32} className="text-subtle-foreground mb-1 inline-block" aria-hidden="true" />
+            <div className="px-4 py-12 text-center">
+                <BellOff size={32} className="mb-1 inline-block text-subtle-foreground" aria-hidden="true" />
                 <p className="text-sm text-foreground">{t('no-notifications')}</p>
-                <p className="text-xs text-muted-foreground mt-1">{t('notifications-empty-description')}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{t('notifications-empty-description')}</p>
             </div>
         )
     }
 
-    const hidden = query.data.length - MAX_RENDERED
     return (
-        <>
-            <ul aria-label={t('notifications-title')}>
-                {query.data.slice(0, MAX_RENDERED).map((notification) => (
-                    <NotificationItem
-                        key={notification.id}
-                        notification={notification}
-                        onDismiss={() => onDismiss(notification.id)}
-                    />
-                ))}
-            </ul>
-            {hidden > 0 && (
-                <p className="px-4 py-3 text-center text-xs text-muted-foreground">
-                    {t('notifications-more', { count: hidden })}
-                </p>
-            )}
-        </>
+        <section aria-label={t('notifications-title')}>
+            {groupNotifications(query.data).map((section) => (
+                <section key={section.key} aria-labelledby={`notifications-${section.key}`}>
+                    <h3
+                        id={`notifications-${section.key}`}
+                        className="sticky top-0 z-10 bg-background/95 px-4 pt-3 pb-1 text-xs font-medium text-muted-foreground backdrop-blur"
+                    >
+                        {t(`notifications-${section.key}`)}
+                    </h3>
+                    <ul aria-labelledby={`notifications-${section.key}`}>
+                        {section.entries.map((entry) =>
+                            entry.kind === 'single' ? (
+                                <NotificationItem
+                                    key={entry.notification.id}
+                                    notification={entry.notification}
+                                    fresh={fresh.has(entry.notification.id)}
+                                    actions={actions}
+                                />
+                            ) : (
+                                <FailureGroup
+                                    key={entry.notifications[0]?.id}
+                                    reason={entry.reason}
+                                    notifications={entry.notifications}
+                                    fresh={entry.notifications.some((n) => fresh.has(n.id))}
+                                    actions={actions}
+                                />
+                            ),
+                        )}
+                    </ul>
+                </section>
+            ))}
+        </section>
     )
 }

@@ -23,7 +23,23 @@ impl NotificationKind {
 }
 
 pub const UNREAD: &str = "unread";
+/// Seen in the list, still shown there.
+pub const READ: &str = "read";
+/// Removed from the list.
 pub const DISMISSED: &str = "dismissed";
+
+/// The most notifications the list shows.
+pub const RECENT_LIMIT: i64 = 200;
+
+/// What a notification is about.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct About {
+    /// The catalog id of the episode.
+    pub episode_id: Option<String>,
+    pub podcast_id: Option<String>,
+    /// E.g. why a download failed.
+    pub detail: Option<String>,
+}
 
 #[derive(Clone)]
 pub struct NotificationService {
@@ -40,6 +56,7 @@ impl NotificationService {
         &self,
         kind: NotificationKind,
         message: impl Into<String>,
+        about: About,
     ) -> Result<Notification, CustomError> {
         self.repository
             .create(NotificationRecord {
@@ -48,8 +65,23 @@ impl NotificationService {
                 message: message.into(),
                 created_at: Utc::now().naive_utc().to_string(),
                 status: UNREAD.to_owned(),
+                episode_id: about.episode_id,
+                podcast_id: about.podcast_id,
+                detail: about.detail,
             })
             .map(Into::into)
+    }
+
+    /// The newest notifications that aren't dismissed, read or not.
+    pub fn get_recent_notifications(&self) -> Result<Vec<Notification>, CustomError> {
+        self.repository
+            .get_recent_notifications(RECENT_LIMIT)
+            .map(|notifications| notifications.into_iter().map(Into::into).collect())
+    }
+
+    /// Marks every unread notification read; returns how many.
+    pub fn mark_all_read(&self) -> Result<usize, CustomError> {
+        self.repository.update_status_of_all(&[UNREAD], READ)
     }
 
     pub fn get_unread_notifications(&self) -> Result<Vec<Notification>, CustomError> {
@@ -75,6 +107,7 @@ impl NotificationApplicationService for NotificationService {
     }
 
     fn dismiss_all_notifications(&self) -> Result<usize, Self::Error> {
-        self.repository.update_status_of_all_unread(DISMISSED)
+        self.repository
+            .update_status_of_all(&[UNREAD, READ], DISMISSED)
     }
 }

@@ -9,7 +9,16 @@ pub struct Notification {
     pub type_of_message: String,
     pub message: String,
     pub created_at: String,
+    /// "unread", "read" or "dismissed".
     pub status: String,
+    /// The catalog id of the episode it is about, if any.
+    #[serde(default)]
+    pub episode_id: Option<String>,
+    #[serde(default)]
+    pub podcast_id: Option<String>,
+    /// More about it, e.g. why a download failed.
+    #[serde(default)]
+    pub detail: Option<String>,
 }
 
 impl From<crate::domain::Notification> for Notification {
@@ -20,6 +29,9 @@ impl From<crate::domain::Notification> for Notification {
             message: value.message,
             created_at: value.created_at,
             status: value.status,
+            episode_id: value.episode_id,
+            podcast_id: value.podcast_id,
+            detail: value.detail,
         }
     }
 }
@@ -32,6 +44,9 @@ impl From<Notification> for crate::domain::Notification {
             message: value.message,
             created_at: value.created_at,
             status: value.status,
+            episode_id: value.episode_id,
+            podcast_id: value.podcast_id,
+            detail: value.detail,
         }
     }
 }

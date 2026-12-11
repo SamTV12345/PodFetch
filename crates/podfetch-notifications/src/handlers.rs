@@ -9,7 +9,7 @@ use crate::channel::ChannelEvent;
 use crate::channels::ChannelService;
 use crate::inbound::{EpisodeDownloadFailed, EpisodeDownloaded};
 use crate::push::{Notice, PushError};
-use crate::service::{NotificationKind, NotificationService};
+use crate::service::{About, NotificationKind, NotificationService};
 use podfetch_events::{Event, EventBus, EventBusError, EventMeta, HandlerError};
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, Weak};
@@ -46,8 +46,13 @@ pub fn subscribe(
     bus.subscribe::<EpisodeDownloaded, _, _>(INBOX_ON_DOWNLOAD, move |event, _| {
         let inbox = inbox.clone();
         async move {
+            let about = About {
+                episode_id: event.catalog_episode_id,
+                podcast_id: event.podcast_id,
+                detail: None,
+            };
             inbox
-                .notify(NotificationKind::Download, event.episode_name)
+                .notify(NotificationKind::Download, event.episode_name, about)
                 .map(|_| ())
                 .map_err(|e| HandlerError::retry(e.to_string()))
         }
@@ -57,11 +62,13 @@ pub fn subscribe(
     bus.subscribe::<EpisodeDownloadFailed, _, _>(INBOX_ON_DOWNLOAD_FAILED, move |event, _| {
         let inbox = inbox.clone();
         async move {
+            let about = About {
+                episode_id: event.catalog_episode_id,
+                podcast_id: event.podcast_id,
+                detail: Some(event.reason),
+            };
             inbox
-                .notify(
-                    NotificationKind::DownloadFailed,
-                    format!("{} ({})", event.episode_name, event.reason),
-                )
+                .notify(NotificationKind::DownloadFailed, event.episode_name, about)
                 .map(|_| ())
                 .map_err(|e| HandlerError::retry(e.to_string()))
         }

@@ -111,6 +111,7 @@ impl MediaLibrary {
                 episode_name: episode.name.clone(),
                 podcast_id: podcast.id.clone(),
                 reason: err.inner.to_string(),
+                catalog_episode_id: Some(episode.id.clone()),
             });
             return Err(err);
         }
