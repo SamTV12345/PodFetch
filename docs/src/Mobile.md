@@ -13,6 +13,21 @@ On iOS you can use the official Audiobookshelf app instead: PodFetch speaks its 
 4. You can also download episodes for offline listening. When you are back online the app will automatically sync your downloaded episodes with the server, so you can listen to them on other devices as well.
 
 
+## Android Auto
+
+The Android app shows up in Android Auto as a media app. In the car you get four tabs:
+
+- **Continue**: the episodes you were listening to, each starting where you left off.
+- **Latest**: the newest episodes of your podcasts.
+- **Podcasts**: your podcasts, each opening to its episodes.
+- **Playlists**: your playlists, smart playlists included.
+
+Pick an episode and the rest of the list plays after it. The car reports where you are to the server every few seconds, so the web UI and the app pick up from there.
+
+The car signs in with your API key, not your password, so it works the same with basic auth, OIDC (including a second factor) and a reverse proxy. Sign in to the app once on the phone; the car follows. Signing out of the app signs the car out too. If you create a new API key, open the app once so the car gets it.
+
+Android Auto only lists apps installed from the Play Store unless you allow unknown sources: in the Android Auto settings, tap the version number a few times to turn on developer mode, then enable **Unknown sources** in its developer settings.
+
 ## Some impressions
 
 [![Screenshot of startpage](./images/mobile1.jpeg)]

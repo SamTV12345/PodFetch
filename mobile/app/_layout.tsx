@@ -16,6 +16,7 @@ import { AudioPlayer } from '@/components/AudioPlayer'
 import { AudioProvider } from '@/components/AudioProvider'
 import { fonts } from '@/constants/theme'
 import { useAuthRefresh } from '@/hooks/useAuthRefresh'
+import { useCarConnection } from '@/hooks/useCarConnection'
 import { useCastSessionPolling } from '@/hooks/useCastSession'
 import { useIsAudioPlayerShown } from '@/hooks/useIsAudioPlayerShown'
 import { useAutoSync } from '@/hooks/useSync'
@@ -42,6 +43,7 @@ export default function RootLayout() {
     useAutoSync(30000)
 
     useAuthRefresh()
+    useCarConnection()
 
     const [loaded] = useFonts({
         SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),

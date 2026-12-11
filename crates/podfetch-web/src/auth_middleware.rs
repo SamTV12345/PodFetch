@@ -193,11 +193,24 @@ pub async fn handle_no_auth(
     Ok(next.run(request).await)
 }
 
+/// The header apps send their user's API key in: for clients that can't do
+/// the server's login (an OIDC flow, a second factor), e.g. Android Auto.
+pub const API_KEY_HEADER: &str = "X-API-Key";
+
 async fn handle_auth_internal(
     req: &mut Request,
     auth_type: AuthType,
     state: &AppState,
 ) -> Result<User, CustomError> {
+    // The API key opens the API whatever the login is, as it already opens
+    // feeds, streams, gPodder and Audiobookshelf.
+    if let Some(key) = req.headers().get(API_KEY_HEADER) {
+        let key = key.to_str().map_err(|_| forbidden())?.trim();
+        return state
+            .user_auth_service
+            .find_by_api_key(key)?
+            .ok_or_else(forbidden);
+    }
     match auth_type {
         AuthType::Basic => {
             AuthFilter::handle_basic_auth_internal(req, state.user_auth_service.as_ref())
@@ -343,7 +356,7 @@ mod test {
     use crate::app_state::AppState;
     use axum::extract::Request;
 
-    use crate::auth_middleware::AuthFilter;
+    use crate::auth_middleware::{API_KEY_HEADER, AuthFilter};
 
     use crate::test_support::tests::handle_test_startup;
     use crate::test_utils::test::create_random_user;
@@ -535,6 +548,47 @@ mod test {
         )
         .unwrap();
         assert!(user.api_key.is_some_and(|key| !key.is_empty()));
+    }
+
+    #[tokio::test]
+    async fn the_api_key_header_opens_the_api_for_its_user() {
+        let server = handle_test_startup().await;
+        let state = app_state();
+        let mut user = create_random_user();
+        user.username = format!("keyed-{}", uuid::Uuid::new_v4().simple());
+        user.api_key = Some(format!("key-{}", uuid::Uuid::new_v4().simple()));
+        let user = state.user_admin_service.create_user(user).unwrap();
+        let key = user.api_key.clone().unwrap();
+
+        // The test server logs in as the admin; with a key the key's user counts.
+        assert_eq!(
+            server.test_server.get("/api/v1/users").await.status_code(),
+            200
+        );
+        let as_key_user = server
+            .test_server
+            .get("/api/v1/users")
+            .add_header(API_KEY_HEADER, key.as_str())
+            .await;
+        assert_eq!(as_key_user.status_code(), 403);
+
+        let own = server
+            .test_server
+            .get("/api/v1/users/me")
+            .add_header(API_KEY_HEADER, key.as_str())
+            .await;
+        assert_eq!(own.status_code(), 200);
+        assert_eq!(
+            own.json::<serde_json::Value>()["username"],
+            serde_json::json!(user.username)
+        );
+
+        let wrong = server
+            .test_server
+            .get("/api/v1/users/me")
+            .add_header(API_KEY_HEADER, "not-a-key")
+            .await;
+        assert_eq!(wrong.status_code(), 403);
     }
 
     #[tokio::test]
