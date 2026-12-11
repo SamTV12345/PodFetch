@@ -1,34 +1,31 @@
 import type { TFunction } from 'i18next'
-import type { Option } from '@/components/CustomSelect'
 
-/** The intervals offered, in minutes. */
-export const POLLING_PRESETS = [15, 30, 60, 120, 360, 720, 1440]
+/** The units an interval is entered in, as minutes. A month counts 30 days. */
+export const INTERVAL_UNITS = [
+    { unit: 'minutes', minutes: 1 },
+    { unit: 'hours', minutes: 60 },
+    { unit: 'days', minutes: 60 * 24 },
+    { unit: 'weeks', minutes: 60 * 24 * 7 },
+    { unit: 'months', minutes: 60 * 24 * 30 },
+] as const
 
-/** The select's value for "no interval of its own". */
+export type IntervalUnit = (typeof INTERVAL_UNITS)[number]['unit']
+
+/** The unit select's value for "no interval of its own". */
 export const STANDARD = 'standard'
 
-/** "15 min", "2 h", "1 day", in the user's language. */
+const minutesPer = (unit: IntervalUnit) => INTERVAL_UNITS.find((u) => u.unit === unit)?.minutes ?? 1
+
+/** [minutes] as an amount of the largest unit it fills evenly: 10080 is 1 week, 90 is 90 minutes. */
+export const splitInterval = (minutes: number): { amount: number; unit: IntervalUnit } => {
+    const fitting = [...INTERVAL_UNITS].reverse().find((u) => minutes % u.minutes === 0) ?? INTERVAL_UNITS[0]
+    return { amount: minutes / fitting.minutes, unit: fitting.unit }
+}
+
+export const joinInterval = (amount: number, unit: IntervalUnit) => Math.max(1, Math.round(amount)) * minutesPer(unit)
+
+/** "15 minutes", "2 hours", "1 week", in the user's language. */
 export const formatInterval = (minutes: number, t: TFunction) => {
-    if (minutes % 1440 === 0) return t('interval-days', { count: minutes / 1440 })
-    if (minutes % 60 === 0) return t('interval-hours', { count: minutes / 60 })
-    return t('interval-minutes', { count: minutes })
+    const { amount, unit } = splitInterval(minutes)
+    return t(`interval-${unit}`, { count: amount })
 }
-
-/**
- * The choices for an interval select: "Standard (…)" with what it currently
- * means, the presets, and the current value if it is none of them (e.g. a
- * POLLING_INTERVAL of 300).
- */
-export const intervalOptions = (standardMinutes: number, current: number | null | undefined, t: TFunction) => {
-    const minutes = [...POLLING_PRESETS]
-    if (current != null && !minutes.includes(current)) minutes.push(current)
-    minutes.sort((a, b) => a - b)
-    return [
-        { value: STANDARD, label: t('interval-standard', { interval: formatInterval(standardMinutes, t) }) },
-        ...minutes.map((m) => ({ value: String(m), label: formatInterval(m, t) })),
-    ] satisfies Option[]
-}
-
-export const toSelectValue = (minutes: number | null | undefined) => (minutes == null ? STANDARD : String(minutes))
-
-export const fromSelectValue = (value: string) => (value === STANDARD ? null : Number(value))

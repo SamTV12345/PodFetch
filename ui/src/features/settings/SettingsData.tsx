@@ -10,8 +10,8 @@ import { getConfigFromHtmlFile } from '@/lib/config'
 import { $api, client } from '@/lib/http'
 import { enqueueSnackbar } from '@/lib/toast'
 import type { components } from '../../../schema'
+import { IntervalField } from './IntervalField'
 import { NFO_FORMATS } from './nfoFormats'
-import { fromSelectValue, intervalOptions, toSelectValue } from './pollingIntervals'
 import { NumberSetting, SettingField, SwitchSetting } from './SettingField'
 
 type Setting = components['schemas']['Setting']
@@ -73,17 +73,13 @@ const SettingsForm = ({ initial }: { initial: Setting }) => {
                     onChange={(autoUpdate) => update({ autoUpdate })}
                 />
                 <SettingField id="polling-interval" withHelp>
-                    <CustomSelect
+                    <IntervalField
                         id="polling-interval"
                         className="xs:justify-self-end"
                         disabled={!settings.autoUpdate}
-                        value={toSelectValue(settings.pollingInterval)}
-                        options={intervalOptions(
-                            getConfigFromHtmlFile()?.pollingIntervalDefault ?? 300,
-                            settings.pollingInterval,
-                            t,
-                        )}
-                        onChange={(value) => update({ pollingInterval: fromSelectValue(value) })}
+                        value={settings.pollingInterval}
+                        standardMinutes={getConfigFromHtmlFile()?.pollingIntervalDefault ?? 10080}
+                        onChange={(pollingInterval) => update({ pollingInterval })}
                     />
                 </SettingField>
                 <SwitchSetting

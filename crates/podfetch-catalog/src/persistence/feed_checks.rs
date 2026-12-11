@@ -69,6 +69,14 @@ impl FeedChecks {
         Ok(())
     }
 
+    /// Forgets the podcast's checks, when it is removed.
+    pub fn forget(&self, podcast_id: &str) -> Result<(), PersistenceError> {
+        diesel::delete(feed_checks::table.filter(feed_checks::podcast_id.eq(podcast_id)))
+            .execute(&mut self.database.connection()?)
+            .map(|_| ())
+            .map_err(Into::into)
+    }
+
     /// When the podcast's feed was last checked, if ever.
     pub fn last_checked(
         &self,

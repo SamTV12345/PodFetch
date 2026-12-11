@@ -111,11 +111,8 @@ mod tests {
     }
 
     #[test]
-    fn settings_that_are_not_in_use_dont_count() {
-        assert_eq!(
-            interval_minutes(Some(&own(false, Some(15))), None, 300),
-            300
-        );
+    fn a_podcasts_interval_counts_without_activated_settings() {
+        assert_eq!(interval_minutes(Some(&own(false, Some(15))), None, 300), 15);
     }
 
     #[test]

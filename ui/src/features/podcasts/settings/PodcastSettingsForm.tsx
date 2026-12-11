@@ -5,8 +5,8 @@ import { CustomButtonSecondary } from '@/components/CustomButtonSecondary'
 import { CustomInput } from '@/components/CustomInput'
 import { CustomSelect } from '@/components/CustomSelect'
 import { Switcher } from '@/components/Switcher'
+import { IntervalField } from '@/features/settings/IntervalField'
 import { NFO_FORMATS } from '@/features/settings/nfoFormats'
-import { fromSelectValue, intervalOptions, toSelectValue } from '@/features/settings/pollingIntervals'
 import { REPLACEMENT_STRATEGIES } from '@/features/settings/replacementStrategies'
 import { getConfigFromHtmlFile } from '@/lib/config'
 import { $api } from '@/lib/http'
@@ -31,7 +31,7 @@ export const PodcastSettingsForm: FC<PodcastSettingsFormProps> = ({ settings, on
     const runCleanup = $api.useMutation('put', '/api/v1/settings/runcleanup')
     const instance = $api.useQuery('get', '/api/v1/settings')
     // What "Standard" means for this podcast: the instance's interval.
-    const instanceInterval = instance.data?.pollingInterval ?? getConfigFromHtmlFile()?.pollingIntervalDefault ?? 300
+    const instanceInterval = instance.data?.pollingInterval ?? getConfigFromHtmlFile()?.pollingIntervalDefault ?? 10080
 
     const update = <K extends keyof PodcastSetting>(key: K, value: PodcastSetting[K]) =>
         setDraft((current) => ({ ...current, [key]: value }))
@@ -86,11 +86,11 @@ export const PodcastSettingsForm: FC<PodcastSettingsFormProps> = ({ settings, on
                     label={t('polling-interval')}
                     help={{ headerKey: 'polling-interval', textKey: 'podcast-polling-interval-explanation' }}
                 >
-                    <CustomSelect
+                    <IntervalField
                         id="podcast-polling-interval"
-                        value={toSelectValue(draft.pollingInterval)}
-                        options={intervalOptions(instanceInterval, draft.pollingInterval, t)}
-                        onChange={(v) => update('pollingInterval', fromSelectValue(v))}
+                        value={draft.pollingInterval}
+                        standardMinutes={instanceInterval}
+                        onChange={(v) => update('pollingInterval', v)}
                     />
                 </SettingRow>
 

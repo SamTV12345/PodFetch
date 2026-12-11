@@ -63,7 +63,8 @@ pub const S3_SECRET_KEY: &str = "S3_SECRET_KEY";
 pub const S3_PROFILE: &str = "S3_PROFILE";
 pub const S3_SECURITY_TOKEN: &str = "S3_SECURITY_TOKEN";
 pub const S3_SESSION_TOKEN: &str = "S3_SESSION_TOKEN";
-pub const POLLING_INTERVAL_DEFAULT: u32 = 300;
+/// A week: feeds rarely change faster, and each podcast can be checked more often.
+pub const POLLING_INTERVAL_DEFAULT: u32 = 60 * 24 * 7;
 pub const USER_PODCAST_LIMIT: &str = "USER_PODCAST_LIMIT";
 pub const DEFAULT_USER_PODCAST_LIMIT: u32 = 0;
 pub const TRANSCRIPTION_API_BASE_URL: &str = "TRANSCRIPTION_API_BASE_URL";
