@@ -1975,6 +1975,12 @@ export interface components {
             oidcConfig?: null | components["schemas"]["OidcConfig"];
             oidcConfigured: boolean;
             podindexConfigured: boolean;
+            /**
+             * Format: int32
+             * @description Minutes between feed checks when the settings don't say
+             *     (`POLLING_INTERVAL`).
+             */
+            pollingIntervalDefault: number;
             reverseProxy: boolean;
             rssFeed: string;
             serverUrl: string;
@@ -2403,6 +2409,12 @@ export interface components {
             podcastId: string;
             /** Format: int32 */
             podcastPrefill: number;
+            /**
+             * Format: int32
+             * @description How often this podcast's feed is checked, in minutes; null: the
+             *     instance-wide interval.
+             */
+            pollingInterval?: number | null;
             replaceInvalidCharacters: boolean;
             replacementStrategy: string;
             useExistingFilename: boolean;
@@ -2502,6 +2514,12 @@ export interface components {
             podcastFormat: string;
             /** Format: int32 */
             podcastPrefill: number;
+            /**
+             * Format: int32
+             * @description How often feeds are checked, in minutes; null: the server's default
+             *     (`POLLING_INTERVAL`).
+             */
+            pollingInterval?: number | null;
             replaceInvalidCharacters: boolean;
             replacementStrategy: string;
             /**

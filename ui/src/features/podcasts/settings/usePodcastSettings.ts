@@ -11,6 +11,7 @@ const withDefaults = (settings: PodcastSetting): PodcastSetting => ({
     nfoFormat: settings.nfoFormat ?? 'off',
     coverFilename: settings.coverFilename ?? 'image',
     autoTranscribe: settings.autoTranscribe ?? false,
+    pollingInterval: settings.pollingInterval ?? null,
 })
 
 /**

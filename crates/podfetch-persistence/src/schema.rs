@@ -191,6 +191,7 @@ diesel::table! {
         podcast_prefill -> Integer,
         use_one_cover_for_all_episodes -> Bool,
         auto_transcribe -> Bool,
+        polling_interval -> Nullable<Integer>,
     }
 }
 

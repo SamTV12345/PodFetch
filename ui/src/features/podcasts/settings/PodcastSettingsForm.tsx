@@ -5,6 +5,7 @@ import { CustomButtonSecondary } from '@/components/CustomButtonSecondary'
 import { CustomInput } from '@/components/CustomInput'
 import { CustomSelect } from '@/components/CustomSelect'
 import { Switcher } from '@/components/Switcher'
+import { IntervalField } from '@/features/settings/IntervalField'
 import { NFO_FORMATS } from '@/features/settings/nfoFormats'
 import { REPLACEMENT_STRATEGIES } from '@/features/settings/replacementStrategies'
 import { getConfigFromHtmlFile } from '@/lib/config'
@@ -28,6 +29,9 @@ export const PodcastSettingsForm: FC<PodcastSettingsFormProps> = ({ settings, on
     const { t } = useTranslation()
     const [draft, setDraft] = useState(settings)
     const runCleanup = $api.useMutation('put', '/api/v1/settings/runcleanup')
+    const instance = $api.useQuery('get', '/api/v1/settings')
+    // What "Standard" means for this podcast: the instance's interval.
+    const instanceInterval = instance.data?.pollingInterval ?? getConfigFromHtmlFile()?.pollingIntervalDefault ?? 10080
 
     const update = <K extends keyof PodcastSetting>(key: K, value: PodcastSetting[K]) =>
         setDraft((current) => ({ ...current, [key]: value }))
@@ -74,6 +78,19 @@ export const PodcastSettingsForm: FC<PodcastSettingsFormProps> = ({ settings, on
                         id="podcast-auto-update"
                         checked={draft.autoUpdate}
                         onChange={(v) => update('autoUpdate', v)}
+                    />
+                </SettingRow>
+
+                <SettingRow
+                    id="podcast-polling-interval"
+                    label={t('polling-interval')}
+                    help={{ headerKey: 'polling-interval', textKey: 'podcast-polling-interval-explanation' }}
+                >
+                    <IntervalField
+                        id="podcast-polling-interval"
+                        value={draft.pollingInterval}
+                        standardMinutes={instanceInterval}
+                        onChange={(v) => update('pollingInterval', v)}
                     />
                 </SettingRow>
 

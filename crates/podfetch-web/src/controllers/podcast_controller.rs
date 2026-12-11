@@ -1155,6 +1155,7 @@ pub mod tests {
             nfo_format: "off".to_string(),
             cover_filename: "cover".to_string(),
             auto_transcribe: false,
+            polling_interval: Some(15),
         };
 
         let update_resp = ts_server
@@ -1174,6 +1175,25 @@ pub mod tests {
         assert!(persisted.episode_numbering);
         assert!(persisted.auto_download);
         assert_eq!(persisted.replacement_strategy, "replace-with-dash");
+        assert_eq!(persisted.polling_interval, Some(15));
+
+        // Back to the instance-wide interval.
+        let standard = PodcastSetting {
+            polling_interval: None,
+            ..update_payload
+        };
+        let reset = ts_server
+            .test_server
+            .put(&format!("/api/v1/podcasts/{}/settings", saved_podcast.id))
+            .json(&standard)
+            .await;
+        assert_eq!(reset.status_code(), 200);
+        let persisted = ts_server
+            .test_server
+            .get(&format!("/api/v1/podcasts/{}/settings", saved_podcast.id))
+            .await
+            .json::<PodcastSetting>();
+        assert_eq!(persisted.polling_interval, None);
     }
 
     #[tokio::test]

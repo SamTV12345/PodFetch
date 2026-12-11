@@ -10,7 +10,7 @@ use common_infrastructure::config::EnvironmentService;
 use tracing::info;
 
 use crate::app_state::AppState;
-use crate::startup::run_poll;
+use crate::polling::Polling;
 
 /// Handles to everything [`BackgroundJobs::start`] spawned.
 pub(super) struct BackgroundJobs {
@@ -62,36 +62,32 @@ impl BackgroundJobs {
     }
 }
 
-/// Polls feeds every polling interval and cleans up once a day.
+/// Checks the feeds that are due every minute and cleans up once a day.
 fn spawn_scheduler(state: &AppState, config: &EnvironmentService, running: Arc<AtomicBool>) {
-    let settings_for_polling = state.settings_service.clone();
     let settings_for_cleanup = state.settings_service.clone();
     let sessions = state.session_service.clone();
     let login_sessions = state.two_factor_service.clone();
     let state_for_cleanup = state.clone();
-    let bus = state.event_bus.clone();
-    let podcasts_for_polling = state.podcasts.clone();
-    let feeds_for_polling = state.feeds.clone();
-    let polling_interval = config.get_polling_interval();
+    let polling = Polling {
+        podcasts: state.podcasts.clone(),
+        feeds: state.feeds.clone(),
+        settings: state.settings_service.clone(),
+        podcast_settings: state.media.podcast_settings.clone(),
+        bus: state.event_bus.clone(),
+        default_interval: config.get_polling_interval(),
+    };
 
     let spawned = thread::Builder::new()
         .name("scheduler".to_owned())
         .spawn(move || {
             let mut scheduler = Scheduler::new();
 
-            scheduler.every(polling_interval.minutes()).run(move || {
-                // A panic here would silently stop polling until the next restart.
-                match settings_for_polling.get_settings() {
-                    Ok(Some(settings)) if settings.auto_update => {
-                        info!("Polling for new episodes");
-                        match run_poll(&bus, &podcasts_for_polling, &feeds_for_polling) {
-                            Ok(()) => info!("Polling for new episodes successful"),
-                            Err(e) => tracing::error!("Error polling for new episodes: {e}"),
-                        }
-                    }
-                    Ok(Some(_)) => {}
-                    Ok(None) => tracing::error!("Could not get settings from database"),
-                    Err(e) => tracing::error!("Could not load settings for polling: {e}"),
+            // Each podcast has its own interval; this only looks which are due.
+            scheduler.every(1.minute()).run(move || {
+                match polling.run_due(chrono::Utc::now().naive_utc()) {
+                    Ok(0) => {}
+                    Ok(count) => info!("Checked {count} feeds for new episodes"),
+                    Err(e) => tracing::error!("Error polling for new episodes: {e}"),
                 }
             });
 

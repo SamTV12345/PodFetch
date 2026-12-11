@@ -26,11 +26,14 @@ diesel::table! {
         sponsorblock_enabled -> Bool,
         nfo_format -> Text,
         cover_filename -> Text,
+        polling_interval -> Nullable<Integer>,
     }
 }
 
 #[derive(Queryable, Insertable, Identifiable, AsChangeset, Debug, Clone)]
 #[diesel(table_name = settings)]
+// "Standard" (None) must clear the interval, not leave it as it was.
+#[diesel(treat_none_as_null = true)]
 struct SettingEntity {
     id: String,
     episode_numbering: bool,
@@ -51,6 +54,7 @@ struct SettingEntity {
     sponsorblock_enabled: bool,
     nfo_format: String,
     cover_filename: String,
+    polling_interval: Option<i32>,
 }
 
 impl From<SettingEntity> for Setting {
@@ -75,6 +79,7 @@ impl From<SettingEntity> for Setting {
             sponsorblock_enabled: value.sponsorblock_enabled,
             nfo_format: value.nfo_format,
             cover_filename: value.cover_filename,
+            polling_interval: value.polling_interval,
         }
     }
 }
@@ -101,6 +106,7 @@ impl From<Setting> for SettingEntity {
             sponsorblock_enabled: value.sponsorblock_enabled,
             nfo_format: value.nfo_format,
             cover_filename: value.cover_filename,
+            polling_interval: value.polling_interval,
         }
     }
 }

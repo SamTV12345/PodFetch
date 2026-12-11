@@ -20,6 +20,9 @@ pub struct PodcastSetting {
     pub nfo_format: String,
     pub cover_filename: String,
     pub auto_transcribe: bool,
+    /// How often this podcast's feed is checked, in minutes; None: the
+    /// instance-wide interval.
+    pub polling_interval: Option<i32>,
 }
 
 pub trait PodcastSettingsRepository: Send + Sync {

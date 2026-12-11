@@ -28,7 +28,7 @@ volumes:
 
 | Variable         | Description                                          | Default                  |
 |------------------|------------------------------------------------------|--------------------------|
-| POLLING_INTERVAL | Interval in minutes to check for new episodes        | 300                      |
+| POLLING_INTERVAL | Default interval in minutes to check for new episodes; can be changed under Settings and per podcast | 10080 (7 days) |
 | PORT             | The port PodFetch listens on                         | 8000                     |
 | SUB_DIRECTORY    | Sub-path when hosting behind a reverse proxy (e.g. `/podfetch`) | _(none)_      |
 | DATABASE_URL     | URL of the database                                  | sqlite://./db/podcast.db |

@@ -37,7 +37,7 @@ pub fn clear_references(
 }
 
 /// Removes the podcast: first the other contexts' data, then the catalog's
-/// own (chapters, podcast settings, episodes, the podcast), then announces
+/// own (chapters, podcast settings, feed checks, episodes, the podcast), then announces
 /// `podcast.removed`.
 pub fn remove_podcast(state: &AppState, podcast_id: Uuid) -> Result<(), CustomError> {
     let podcast = state.podcasts.get_podcast(podcast_id)?;
@@ -59,6 +59,7 @@ pub fn remove_podcast(state: &AppState, podcast_id: Uuid) -> Result<(), CustomEr
     PodcastEpisodeChapterRepositoryImpl::new(state.database.clone())
         .delete_by_episode_ids(&episode_ids)?;
     PodcastSettingsRepositoryImpl::new(state.database.clone()).delete_settings(podcast_id)?;
+    state.feeds.checks().forget(&podcast_id.to_string())?;
     state.episodes.delete_episodes_of_podcast(podcast_id)?;
     state.podcasts.delete_podcast(podcast_id)?;
 
@@ -90,6 +91,7 @@ mod tests {
         "podcast_episodes",
         "podcast_episode_chapters",
         "podcast_settings",
+        "feed_checks",
     ];
 
     #[derive(diesel::QueryableByName)]
@@ -260,6 +262,9 @@ mod tests {
                 "INSERT INTO listening_events (id, user_id, device, podcast_episode_id, podcast_id, podcast_episode_db_id, delta_seconds, start_position, end_position, listened_at) VALUES ('{le_removal}', '{user_id}', 'web', 'removal-0', '{podcast_id}', '{e}', 10, 0, 10, {now})"
             ),
             format!("INSERT INTO podcast_settings (podcast_id) VALUES ('{podcast_id}')"),
+            format!(
+                "INSERT INTO feed_checks (podcast_id, last_checked_at) VALUES ('{podcast_id}', {now})"
+            ),
             format!(
                 "INSERT INTO episode_files (episode_id, file_episode_path, deleted) VALUES ('{e}', 'removal/0.mp3', FALSE)"
             ),

@@ -27,7 +27,6 @@ use crate::controllers::user_controller::{get_invite, get_user_router, onboard_u
 use crate::controllers::watch_time_controller::get_watchtime_router;
 use crate::controllers::websocket_controller::get_websocket_router;
 use crate::routes::global_routes;
-use crate::services::podcast::service::PodcastService;
 use crate::services::settings::service::SettingsService;
 use axum::Router;
 use axum::body::Body;
@@ -95,30 +94,6 @@ fn is_socket_authenticated(socket: &SocketRef, auth_service: &Arc<UserAuthServic
         }
     }
     false
-}
-
-pub fn run_poll(
-    bus: &podfetch_events::EventBus,
-    podcasts: &crate::services::podcast::service::PodcastService,
-    feeds: &crate::feeds::FeedPipeline,
-) -> Result<(), CustomError> {
-    let podcast_result = podcasts.get_all_podcasts_raw()?;
-    for podcast in podcast_result {
-        if podcast.active {
-            let podcast_clone = podcast.clone();
-            let insert_result = feeds.refresh_episodes(&podcast);
-            if let Err(e) = insert_result {
-                tracing::error!(
-                    "Could not insert new podcast episodes for podcast: {} with cause {}",
-                    &podcast.name,
-                    e
-                );
-                continue;
-            }
-            PodcastService::announce_refreshed(&podcast_clone, bus);
-        }
-    }
-    Ok(())
 }
 
 /// The path prefix PodFetch is served under (empty when served at `/`).

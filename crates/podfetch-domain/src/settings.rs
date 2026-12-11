@@ -32,6 +32,9 @@ pub struct Setting {
     pub nfo_format: String,
     /// Base name of the podcast cover file (default "image").
     pub cover_filename: String,
+    /// How often feeds are checked, in minutes; None: the `POLLING_INTERVAL`
+    /// environment variable.
+    pub polling_interval: Option<i32>,
 }
 
 #[derive(Clone)]

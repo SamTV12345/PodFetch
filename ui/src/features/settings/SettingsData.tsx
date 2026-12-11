@@ -6,9 +6,11 @@ import { CustomButtonSecondary } from '@/components/CustomButtonSecondary'
 import { CustomInput } from '@/components/CustomInput'
 import { CustomSelect } from '@/components/CustomSelect'
 import { Loading } from '@/components/Loading'
+import { getConfigFromHtmlFile } from '@/lib/config'
 import { $api, client } from '@/lib/http'
 import { enqueueSnackbar } from '@/lib/toast'
 import type { components } from '../../../schema'
+import { IntervalField } from './IntervalField'
 import { NFO_FORMATS } from './nfoFormats'
 import { NumberSetting, SettingField, SwitchSetting } from './SettingField'
 
@@ -70,6 +72,16 @@ const SettingsForm = ({ initial }: { initial: Setting }) => {
                     checked={settings.autoUpdate}
                     onChange={(autoUpdate) => update({ autoUpdate })}
                 />
+                <SettingField id="polling-interval" withHelp>
+                    <IntervalField
+                        id="polling-interval"
+                        className="xs:justify-self-end"
+                        disabled={!settings.autoUpdate}
+                        value={settings.pollingInterval}
+                        standardMinutes={getConfigFromHtmlFile()?.pollingIntervalDefault ?? 10080}
+                        onChange={(pollingInterval) => update({ pollingInterval })}
+                    />
+                </SettingField>
                 <SwitchSetting
                     id="auto-download"
                     withHelp

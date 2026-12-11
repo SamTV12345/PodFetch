@@ -16,6 +16,7 @@ use common_infrastructure::db::Database;
 use common_infrastructure::error::CustomError;
 use podfetch_catalog::domain::podcast::Podcast;
 use podfetch_catalog::feed::{FeedSync, HttpFeedFetcher};
+use podfetch_catalog::persistence::feed_checks::FeedChecks;
 use podfetch_catalog::persistence::podcast::PodcastEntity;
 use podfetch_catalog::subscribe::{Directories, PodcastStorage, SubscribeRequest, Subscriptions};
 use podfetch_events::EventBus;
@@ -103,6 +104,7 @@ pub struct FeedPipeline {
     transcripts: Arc<TranscriptService>,
     episodes: Arc<Episodes>,
     covers: Arc<CoverStore>,
+    checks: FeedChecks,
 }
 
 impl FeedPipeline {
@@ -135,6 +137,7 @@ impl FeedPipeline {
                 Arc::new(MediaPodcastStorage(covers.clone())),
                 environment.user_podcast_limit,
             ),
+            checks: FeedChecks::new(database.clone()),
             feed_sync: FeedSync::new(database, fetcher),
             directories: Directories::new(environment),
             transcripts,
@@ -149,6 +152,11 @@ impl FeedPipeline {
     pub fn ensure_can_add(&self, user: &Principal, adding: u32) -> Result<(), CustomError> {
         self.subscriptions
             .ensure_can_add(user.id.into(), user.is_privileged_user(), adding)
+    }
+
+    /// When each podcast's feed was last checked.
+    pub fn checks(&self) -> &FeedChecks {
+        &self.checks
     }
 
     /// The podcast directories (iTunes, Podindex).
@@ -169,6 +177,14 @@ impl FeedPipeline {
         &self,
         podcast: &PodcastEntity,
     ) -> Result<Vec<PodcastEpisodeEntity>, CustomError> {
+        // Counted as checked even when the feed fails: the next scheduled
+        // check comes an interval later, not every minute.
+        if let Err(e) = self
+            .checks
+            .record(&podcast.id, chrono::Utc::now().naive_utc())
+        {
+            tracing::error!("Could not record the feed check of {}: {e}", podcast.name);
+        }
         let report = self.feed_sync.sync(&podcast.clone().into())?;
         if let Some(cover) = report.new_cover {
             self.schedule_cover_download(podcast, cover);

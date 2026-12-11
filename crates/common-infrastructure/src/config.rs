@@ -63,7 +63,8 @@ pub const S3_SECRET_KEY: &str = "S3_SECRET_KEY";
 pub const S3_PROFILE: &str = "S3_PROFILE";
 pub const S3_SECURITY_TOKEN: &str = "S3_SECURITY_TOKEN";
 pub const S3_SESSION_TOKEN: &str = "S3_SESSION_TOKEN";
-pub const POLLING_INTERVAL_DEFAULT: u32 = 300;
+/// A week: feeds rarely change faster, and each podcast can be checked more often.
+pub const POLLING_INTERVAL_DEFAULT: u32 = 60 * 24 * 7;
 pub const USER_PODCAST_LIMIT: &str = "USER_PODCAST_LIMIT";
 pub const DEFAULT_USER_PODCAST_LIMIT: u32 = 0;
 pub const TRANSCRIPTION_API_BASE_URL: &str = "TRANSCRIPTION_API_BASE_URL";
@@ -221,6 +222,9 @@ pub struct ConfigModel {
     pub reverse_proxy: bool,
     pub mopidy_integration_enabled: bool,
     pub transcription_enabled: bool,
+    /// Minutes between feed checks when the settings don't say
+    /// (`POLLING_INTERVAL`).
+    pub polling_interval_default: u32,
 }
 
 #[derive(Clone)]
@@ -590,6 +594,7 @@ impl EnvironmentService {
             ws_url: String::new(),
             mopidy_integration_enabled: self.mopidy_integration_enabled,
             transcription_enabled: self.transcription_config.is_some(),
+            polling_interval_default: self.polling_interval,
         }
     }
 

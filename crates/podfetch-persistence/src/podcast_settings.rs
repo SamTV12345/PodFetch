@@ -25,11 +25,14 @@ diesel::table! {
         nfo_format -> Text,
         cover_filename -> Text,
         auto_transcribe -> Bool,
+        polling_interval -> Nullable<Integer>,
     }
 }
 
 #[derive(Debug, Clone, Queryable, Insertable, AsChangeset)]
 #[diesel(table_name = podcast_settings)]
+// "Standard" (None) must clear the interval, not leave it as it was.
+#[diesel(treat_none_as_null = true)]
 struct PodcastSettingEntity {
     podcast_id: String,
     episode_numbering: bool,
@@ -49,6 +52,7 @@ struct PodcastSettingEntity {
     nfo_format: String,
     cover_filename: String,
     auto_transcribe: bool,
+    polling_interval: Option<i32>,
 }
 
 impl From<PodcastSettingEntity> for PodcastSetting {
@@ -72,6 +76,7 @@ impl From<PodcastSettingEntity> for PodcastSetting {
             nfo_format: value.nfo_format,
             cover_filename: value.cover_filename,
             auto_transcribe: value.auto_transcribe,
+            polling_interval: value.polling_interval,
         }
     }
 }
@@ -97,6 +102,7 @@ impl From<PodcastSetting> for PodcastSettingEntity {
             nfo_format: value.nfo_format,
             cover_filename: value.cover_filename,
             auto_transcribe: value.auto_transcribe,
+            polling_interval: value.polling_interval,
         }
     }
 }
