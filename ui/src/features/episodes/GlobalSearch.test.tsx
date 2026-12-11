@@ -69,7 +69,7 @@ const setup = () => {
 }
 
 const search = async (text: string) => {
-    await userEvent.type(screen.getByRole('textbox', { name: 'Search podcasts, episodes, transcripts' }), text)
+    await userEvent.type(screen.getByRole('combobox', { name: 'Search podcasts, episodes, transcripts' }), text)
 }
 
 afterEach(() => {
@@ -78,39 +78,40 @@ afterEach(() => {
 })
 
 describe('GlobalSearch', () => {
-    it('shows nothing before something was typed', () => {
+    it('shows a hint, no results, before something was typed', () => {
         setup()
-        expect(screen.queryByRole('region')).not.toBeInTheDocument()
+        expect(screen.queryByRole('option')).not.toBeInTheDocument()
+        expect(screen.getByText('Find podcasts, episodes and anything said in them.')).toBeInTheDocument()
     })
 
     it('finds episodes and what was said in them, with a short description instead of the feed HTML', async () => {
         setup()
         await search('ransomware')
 
-        const said = await screen.findByRole('region', { name: 'Said in episodes' })
-        expect(within(said).getByRole('button', { name: 'Play from 12:34' })).toHaveTextContent(
+        const said = await screen.findByRole('group', { name: 'Said in episodes' })
+        expect(within(said).getByRole('option', { name: 'Play from 12:34' })).toHaveTextContent(
             'they deployed ransomware on a Friday',
         )
-        expect(within(said).getByRole('button', { name: 'Play from 30:10' })).toBeInTheDocument()
+        expect(within(said).getByRole('option', { name: 'Play from 30:10' })).toBeInTheDocument()
         expect(within(said).queryByText(/a third hit/)).not.toBeInTheDocument()
 
-        const episodes = screen.getByRole('region', { name: 'Episodes' })
-        const row = within(episodes).getByRole('button', { name: /180: Conti/ })
+        const episodes = screen.getByRole('group', { name: 'Episodes' })
+        const row = within(episodes).getByRole('option', { name: /180: Conti/ })
         expect(row).toHaveTextContent('Darknet Diaries')
         expect(row).toHaveTextContent('63 min')
         expect(row).toHaveTextContent('The ransomware gang that ran like a company.')
         expect(row.querySelector('p, b')).toBeNull()
 
-        expect(screen.queryByRole('region', { name: 'Podcasts' })).not.toBeInTheDocument()
+        expect(screen.queryByRole('group', { name: 'Podcasts' })).not.toBeInTheDocument()
     })
 
     it('finds subscriptions by name or author and opens them', async () => {
         const { onDone } = setup()
         await search('wnyc')
 
-        const podcasts = await screen.findByRole('region', { name: 'Podcasts' })
+        const podcasts = await screen.findByRole('group', { name: 'Podcasts' })
         expect(within(podcasts).queryByText('Darknet Diaries')).not.toBeInTheDocument()
-        await userEvent.click(within(podcasts).getByRole('button', { name: /Radiolab/ }))
+        await userEvent.click(within(podcasts).getByRole('option', { name: /Radiolab/ }))
 
         expect(screen.getByTestId('location')).toHaveTextContent('/podcasts/p-radio/episodes')
         expect(onDone).toHaveBeenCalledOnce()
@@ -120,7 +121,7 @@ describe('GlobalSearch', () => {
         const { onDone } = setup()
         await search('ransomware')
 
-        await userEvent.click(await screen.findByRole('button', { name: 'Play from 12:34' }))
+        await userEvent.click(await screen.findByRole('option', { name: 'Play from 12:34' }))
 
         await waitFor(() => expect(media.play).toHaveBeenCalled())
         expect(useAudioPlayer.getState().metadata?.currentTime).toBe(754)
@@ -131,10 +132,36 @@ describe('GlobalSearch', () => {
         setup()
         await search('ransomware')
 
-        const episodes = await screen.findByRole('region', { name: 'Episodes' })
-        await userEvent.click(within(episodes).getByRole('button', { name: /180: Conti/ }))
+        const episodes = await screen.findByRole('group', { name: 'Episodes' })
+        await userEvent.click(within(episodes).getByRole('option', { name: /180: Conti/ }))
 
         expect(screen.getByTestId('location')).toHaveTextContent('/podcasts/p-dark/episodes/ep-conti')
+    })
+
+    it('moves through the results with the arrow keys and opens one with Enter', async () => {
+        const { onDone } = setup()
+        await search('ransomware')
+        const input = screen.getByRole('combobox', { name: 'Search podcasts, episodes, transcripts' })
+
+        const said = await screen.findByRole('group', { name: 'Said in episodes' })
+        const [first] = within(said).getAllByRole('option')
+        if (!first) throw new Error('no result')
+        expect(first).toHaveAttribute('aria-selected', 'true')
+        expect(input).toHaveAttribute('aria-activedescendant', first.id)
+
+        await userEvent.keyboard('{ArrowDown}')
+        const hit = within(said).getByRole('option', { name: 'Play from 12:34' })
+        expect(hit).toHaveAttribute('aria-selected', 'true')
+        expect(first).toHaveAttribute('aria-selected', 'false')
+
+        // Up from the top goes round to the last result.
+        await userEvent.keyboard('{ArrowUp}{ArrowUp}')
+        const episodes = screen.getByRole('group', { name: 'Episodes' })
+        expect(within(episodes).getByRole('option', { name: /180: Conti/ })).toHaveAttribute('aria-selected', 'true')
+
+        await userEvent.keyboard('{Enter}')
+        expect(screen.getByTestId('location')).toHaveTextContent('/podcasts/p-dark/episodes/ep-conti')
+        expect(onDone).toHaveBeenCalledOnce()
     })
 
     it('says when nothing was found', async () => {
