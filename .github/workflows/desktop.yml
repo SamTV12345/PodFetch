@@ -102,12 +102,33 @@ jobs:
       - name: Build
         run: pnpm tauri build
 
+      # Only uploads files and leaves the release itself alone, so it can't
+      # trip over the other release jobs uploading at the same time (the
+      # action re-read and edited the release and failed on that).
       - name: Upload installers
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            desktop/src-tauri/target/release/bundle/msi/*.msi
-            desktop/src-tauri/target/release/bundle/nsis/*.exe
-            desktop/src-tauri/target/release/bundle/dmg/*.dmg
-            desktop/src-tauri/target/release/bundle/appimage/*.AppImage
-            desktop/src-tauri/target/release/bundle/deb/*.deb
+        shell: bash
+        working-directory: desktop/src-tauri/target/release/bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          shopt -s nullglob
+          files=(msi/*.msi nsis/*.exe dmg/*.dmg appimage/*.AppImage deb/*.deb)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "No installers found" >&2
+            exit 1
+          fi
+          # The release-notes workflow creates the release; wait for it.
+          for attempt in $(seq 1 30); do
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 && break
+            if [ "$attempt" -eq 30 ]; then
+              echo "Release $TAG not found" >&2
+              exit 1
+            fi
+            sleep 20
+          done
+          for attempt in 1 2 3; do
+            gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY" && exit 0
+            sleep $((attempt * 15))
+          done
+          exit 1
