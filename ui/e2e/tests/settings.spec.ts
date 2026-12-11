@@ -73,9 +73,11 @@ test('notifications popover opens and reports its state', async ({ page }) => {
     await page.goto('/ui/podcasts')
 
     await page.getByRole('button', { name: 'Open notifications' }).click()
-    // Feed refreshes create real notifications, so accept either the unread
-    // header or the empty state.
-    await expect(page.getByText(/unread notifications|No notifications/).first()).toBeVisible()
+    // Feed refreshes create real notifications, so accept either the list
+    // or the empty state.
+    await expect(
+        page.getByRole('region', { name: 'Notifications', exact: true }).or(page.getByText('No notifications')).first(),
+    ).toBeVisible()
 })
 
 test('events tab shows delivery counts per status and filters the list', async ({ page }) => {

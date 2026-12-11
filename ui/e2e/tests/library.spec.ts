@@ -118,8 +118,9 @@ test('the podcast sort order survives reloads', async ({ page }) => {
     }
 })
 
-test('clear all dismisses thousands of notifications with one request', async ({ page }) => {
-    const total = 1500
+test('clear all dismisses every notification with one request', async ({ page }) => {
+    // The server sends the newest 200; there may be thousands more.
+    const total = 200
     let notifications = Array.from({ length: total }, (_, index) => ({
         id: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
         typeOfMessage: 'Download',
@@ -127,7 +128,11 @@ test('clear all dismisses thousands of notifications with one request', async ({
         createdAt: new Date(Date.UTC(2026, 10, 1, 0, 0, index)).toISOString(),
         status: 'unread',
     }))
-    await page.route('**/api/v1/notifications/unread', (route) => route.fulfill({ json: notifications }))
+    await page.route('**/api/v1/notifications', (route) => route.fulfill({ json: notifications }))
+    await page.route('**/api/v1/notifications/read-all', (route) => {
+        notifications = notifications.map((notification) => ({ ...notification, status: 'read' }))
+        return route.fulfill({ status: 200 })
+    })
 
     const dismissRequests: string[] = []
     page.on('request', (request) => {
@@ -144,9 +149,7 @@ test('clear all dismisses thousands of notifications with one request', async ({
     await page.goto('/ui/podcasts')
     await page.getByRole('button', { name: 'Open notifications' }).click()
 
-    // Only a bounded number of entries is rendered.
-    await expect(page.getByRole('button', { name: 'Dismiss notification' })).toHaveCount(200)
-    await expect(page.getByText(`+ ${total - 200} more`)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Dismiss notification' })).toHaveCount(total)
 
     await page.getByRole('button', { name: 'Clear all' }).click()
     await expect(page.getByText('No notifications').first()).toBeVisible()
