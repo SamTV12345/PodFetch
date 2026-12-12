@@ -262,6 +262,9 @@ impl EpisodeRepository for DieselEpisodeRepository {
         episodes::table
             .filter(episodes::user_id.eq(listener.id.to_string()))
             .filter(episodes::guid.is_not_null())
+            // A play that never got going (e.g. the file failed to load) is
+            // stored at position 0; it does not count as started.
+            .filter(episodes::position.gt(0))
             .select(episodes::guid.assume_not_null())
             .distinct()
             .load::<String>(&mut self.database.connection()?)
