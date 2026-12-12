@@ -22,7 +22,7 @@ pub mod tests {
 
         fn setup_container() -> ContainerRequest<Postgres> {
             Postgres::default()
-                .with_cmd(" -c 'max_connections=1000'")
+                .with_cmd(["-c", "max_connections=1000"])
                 .with_tag("18-alpine")
                 .with_mapped_port(55002, 5432.into())
         }

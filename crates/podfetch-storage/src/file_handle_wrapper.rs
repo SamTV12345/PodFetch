@@ -85,6 +85,22 @@ impl FileHandleWrapper {
         }
     }
 
+    pub fn write_file_from_path(
+        &self,
+        source: &str,
+        destination: &str,
+        download_location: &FileHandlerType,
+    ) -> Result<(), CustomError> {
+        match download_location {
+            FileHandlerType::Local => LocalStorageBackend::rename_file(source, destination)
+                .map_err(Self::map_storage_error),
+            FileHandlerType::S3 => self
+                .s3_backend()
+                .write_file_from_path(source, destination)
+                .map_err(Self::map_storage_error),
+        }
+    }
+
     pub fn write_file_async<'a>(
         &self,
         path: &'a str,

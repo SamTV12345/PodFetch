@@ -22,11 +22,13 @@ pub fn is_youtube_episode(url: &str) -> bool {
     video_of_watch_url(url).is_some()
 }
 
-/// Downloads the audio of a YouTube episode: its file extension and bytes.
-pub fn download_audio(
+/// Downloads YouTube audio into the supplied file without reading the whole
+/// episode into process memory.
+pub fn download_audio_to_path(
     environment: &EnvironmentService,
     watch_url: &str,
-) -> Result<(String, Vec<u8>), CustomError> {
+    destination: &std::path::Path,
+) -> Result<String, CustomError> {
     let directory = std::env::temp_dir().join(format!("podfetch-yt-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&directory).map_err(io_error)?;
     let result = YtDlp::from(environment)
@@ -37,8 +39,9 @@ pub fn download_audio(
                 .and_then(|extension| extension.to_str())
                 .unwrap_or("m4a")
                 .to_string();
-            std::fs::read(&file)
-                .map(|bytes| (extension, bytes))
+            std::fs::rename(&file, destination)
+                .or_else(|_| std::fs::copy(&file, destination).map(|_| ()))
+                .map(|_| extension)
                 .map_err(io_error)
         });
     let _ = std::fs::remove_dir_all(&directory);

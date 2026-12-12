@@ -17,5 +17,6 @@ regex = { workspace = true }
 reqwest = { workspace = true }
 rust-s3 = { workspace = true }
 thiserror = { workspace = true }
+tokio = { workspace = true }
 url = { workspace = true }
 urlencoding = { workspace = true }

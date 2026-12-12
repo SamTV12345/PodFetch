@@ -3231,6 +3231,7 @@ dependencies = [
  "reqwest 0.13.5",
  "rust-s3",
  "thiserror 2.0.21",
+ "tokio",
  "tracing",
  "url",
  "urlencoding",

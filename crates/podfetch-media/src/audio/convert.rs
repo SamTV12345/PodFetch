@@ -100,6 +100,69 @@ pub fn download_hls_episode(url: &str) -> Result<(String, Vec<u8>), CustomError>
     Ok((suffix.to_string(), bytes))
 }
 
+/// Remuxes HLS directly into `destination`, keeping the episode out of the
+/// Rust process memory.
+pub fn download_hls_episode_to_path(
+    url: &str,
+    destination: &std::path::Path,
+) -> Result<String, CustomError> {
+    let codec = std::process::Command::new("ffprobe")
+        .args([
+            "-user_agent",
+            COMMON_USER_AGENT,
+            "-v",
+            "error",
+            "-select_streams",
+            "a:0",
+            "-show_entries",
+            "stream=codec_name",
+            "-of",
+            "csv=p=0",
+            url,
+        ])
+        .output()
+        .ok()
+        .filter(|output| output.status.success())
+        .and_then(|output| {
+            String::from_utf8_lossy(&output.stdout)
+                .lines()
+                .next()
+                .map(|line| line.trim().to_string())
+        });
+    let suffix = match codec.as_deref() {
+        Some("mp3") => "mp3",
+        _ => "m4a",
+    };
+    let output = std::process::Command::new("ffmpeg")
+        .args([
+            "-user_agent",
+            COMMON_USER_AGENT,
+            "-i",
+            url,
+            "-c",
+            "copy",
+            "-vn",
+            "-y",
+            &destination.to_string_lossy(),
+        ])
+        .output()
+        .map_err(|error| {
+            CustomErrorInner::Conflict(
+                format!("Episode is served as HLS; ffmpeg is required to download it: {error}"),
+                ErrorSeverity::Error,
+            )
+        })?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(CustomErrorInner::Conflict(
+            format!("ffmpeg HLS download failed for {url}: {stderr}"),
+            ErrorSeverity::Error,
+        )
+        .into());
+    }
+    Ok(suffix.to_string())
+}
+
 /// Re-encodes the file at `input_path` to Opus next to it and removes the
 /// original. Returns the path of the Opus file.
 pub fn transcode_to_opus(input_path: &str) -> Result<String, CustomError> {
