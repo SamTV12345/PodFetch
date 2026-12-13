@@ -3,11 +3,14 @@
 
 use common_infrastructure::config::EnvironmentService;
 use common_infrastructure::error::{
-    CustomError, CustomErrorInner, ErrorSeverity, map_reqwest_error,
+    CustomError, CustomErrorInner, ErrorSeverity, map_io_error, map_reqwest_error,
 };
 use common_infrastructure::http::{get_async_sync_client, get_sync_client};
-use podfetch_storage::DetermineFileExtensionReturn;
+use podfetch_storage::{DetermineFileExtensionReturn, FileType};
 use reqwest::header::ACCEPT_ENCODING;
+use std::fs::File;
+use std::io::Write;
+use std::path::Path;
 use std::thread::sleep;
 use std::time::Duration as StdDuration;
 
@@ -162,6 +165,120 @@ pub fn fetch_with_suffix(
     }
 }
 
+/// Downloads a file without retaining its body in memory.
+pub fn fetch_to_path(
+    environment: &EnvironmentService,
+    dt: DetermineFileExtensionReturn,
+    url: &str,
+    path: &Path,
+) -> Result<String, CustomError> {
+    let (suffix, bytes) = match dt {
+        DetermineFileExtensionReturn::FileExtension(suffix, bytes) => (suffix, Some(bytes)),
+        DetermineFileExtensionReturn::String(suffix) => (suffix, None),
+    };
+
+    if let Some(bytes) = bytes {
+        File::create(path)
+            .and_then(|mut file| file.write_all(&bytes))
+            .map_err(|error| {
+                map_io_error(
+                    error,
+                    Some(path.to_string_lossy().into_owned()),
+                    ErrorSeverity::Error,
+                )
+            })?;
+        return Ok(suffix);
+    }
+
+    const MAX_RETRIES: usize = 3;
+    for attempt in 1..=MAX_RETRIES {
+        let result = (|| {
+            let mut response = binary_sync_client(environment)?
+                .get(url)
+                .header(ACCEPT_ENCODING, "identity")
+                .send()
+                .map_err(map_reqwest_error)?;
+            let mut file = File::create(path).map_err(|error| {
+                map_io_error(
+                    error,
+                    Some(path.to_string_lossy().into_owned()),
+                    ErrorSeverity::Error,
+                )
+            })?;
+            response.copy_to(&mut file).map_err(map_reqwest_error)?;
+            Ok::<(), CustomError>(())
+        })();
+
+        match result {
+            Ok(()) => return Ok(suffix),
+            Err(error) if attempt == MAX_RETRIES => return Err(error),
+            Err(error) => {
+                tracing::warn!(
+                    "Download attempt {attempt}/{MAX_RETRIES} failed for {url}: {error}"
+                );
+            }
+        }
+    }
+    unreachable!()
+}
+
+/// Downloads an audio or image response directly to a file. The suffix is
+/// determined from the URL or response headers, never by buffering the body.
+pub fn stream_to_path(
+    environment: &EnvironmentService,
+    url: &str,
+    file_type: FileType,
+    path: &Path,
+) -> Result<String, CustomError> {
+    let client = binary_sync_client(environment)?;
+    let mut response = client
+        .get(url)
+        .header(ACCEPT_ENCODING, "identity")
+        .send()
+        .map_err(map_reqwest_error)?;
+    let suffix = url
+        .parse::<url::Url>()
+        .ok()
+        .and_then(|parsed| {
+            std::path::Path::new(parsed.path())
+                .extension()
+                .and_then(|extension| extension.to_str())
+                .filter(|extension| !extension.is_empty())
+                .map(str::to_ascii_lowercase)
+        })
+        .or_else(|| {
+            response
+                .headers()
+                .get(reqwest::header::CONTENT_TYPE)
+                .and_then(|value| value.to_str().ok())
+                .and_then(|content_type| {
+                    let mime = content_type.split(';').next()?.trim().to_ascii_lowercase();
+                    match mime.as_str() {
+                        "audio/mpeg" | "audio/mp3" => Some("mp3"),
+                        "audio/mp4" | "audio/x-m4a" => Some("m4a"),
+                        "video/mp4" => Some("mp4"),
+                        "audio/aac" => Some("aac"),
+                        "audio/ogg" => Some("ogg"),
+                        "audio/wav" | "audio/x-wav" | "audio/wave" => Some("wav"),
+                        "image/jpeg" => Some("jpg"),
+                        "image/png" => Some("png"),
+                        _ => None,
+                    }
+                })
+                .map(str::to_string)
+        })
+        .unwrap_or_else(|| file_type.to_string());
+    let mut file = File::create(path).map_err(|error| {
+        map_io_error(
+            error,
+            Some(path.to_string_lossy().into_owned()),
+            ErrorSeverity::Error,
+        )
+    })?;
+    response.copy_to(&mut file).map_err(map_reqwest_error)?;
+    Ok(suffix)
+}
+
 /// [`fetch_with_suffix`] for async callers.
 pub async fn fetch_with_suffix_async(
     environment: &EnvironmentService,
@@ -256,5 +373,24 @@ mod tests {
         let bytes = fetch_bytes_with_retries(&environment(), &url).unwrap();
 
         assert_eq!(bytes, chunks().concat());
+    }
+
+    #[test]
+    fn episode_can_be_streamed_directly_to_a_file() {
+        let url = serve_slowly(chunks(), StdDuration::from_millis(1));
+        let path =
+            std::env::temp_dir().join(format!("podfetch-stream-test-{}", uuid::Uuid::new_v4()));
+
+        let suffix = fetch_to_path(
+            &environment(),
+            DetermineFileExtensionReturn::String("mp3".to_string()),
+            &url,
+            &path,
+        )
+        .unwrap();
+
+        assert_eq!(suffix, "mp3");
+        assert_eq!(std::fs::read(&path).unwrap(), chunks().concat());
+        std::fs::remove_file(path).unwrap();
     }
 }

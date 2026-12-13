@@ -101,6 +101,32 @@ impl S3StorageBackend {
         Ok(())
     }
 
+    pub fn write_file_from_path(&self, source: &str, path: &str) -> Result<(), StorageError> {
+        let bucket = self.get_bucket()?;
+        let source = source.to_string();
+        let path = Self::prepare_path_resolution(path);
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(|error| StorageError::Backend {
+                message: error.to_string(),
+            })?
+            .block_on(async move {
+                let mut file = tokio::fs::File::open(&source)
+                    .await
+                    .map_err(|source_error| StorageError::Io {
+                        path: source.clone(),
+                        source: source_error,
+                    })?;
+                bucket
+                    .put_object_stream(&mut file, path)
+                    .await
+                    .map_err(Self::map_s3_error)?;
+                Ok::<(), StorageError>(())
+            })?;
+        Ok(())
+    }
+
     pub fn write_file_async<'a>(
         &'a self,
         path: &'a str,

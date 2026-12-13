@@ -17,6 +17,7 @@ use podfetch_storage::{
     create_available_directory, determine_file_extension, resolve_file_handler_type,
 };
 use reqwest::header::{ACCEPT_ENCODING, HeaderMap, HeaderValue, USER_AGENT};
+use std::io::Read;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -89,26 +90,41 @@ impl Downloader {
             .no_zstd()
             .build()
             .map_err(map_reqwest_error)?;
+        let streamed_episode_path =
+            Some(std::env::temp_dir().join(format!("podfetch-download-{}", uuid::Uuid::new_v4())));
         let mut podcast_data = if crate::youtube::is_youtube_episode(&episode.url) {
-            // A YouTube video: its watch page is the enclosure, yt-dlp gets the audio.
-            tracing::info!(
-                "Episode {} is a YouTube video, downloading its audio via yt-dlp",
-                episode.episode_id
-            );
-            crate::youtube::download_audio(&self.environment, &episode.url)?
-        } else {
-            crate::images::fetch_with_suffix(
+            let suffix = crate::youtube::download_audio_to_path(
                 &self.environment,
-                determine_file_extension(&episode.url, &client, FileType::Audio),
                 &episode.url,
-            )?
+                streamed_episode_path.as_ref().unwrap(),
+            )?;
+            (suffix, Vec::new())
+        } else {
+            let suffix = crate::images::stream_to_path(
+                &self.environment,
+                &episode.url,
+                FileType::Audio,
+                streamed_episode_path.as_ref().unwrap(),
+            )?;
+            (suffix, Vec::new())
         };
-        if crate::audio::convert::is_hls_playlist(&podcast_data.1) {
+        let is_hls = streamed_episode_path.as_ref().is_some_and(|path| {
+            let Ok(mut file) = std::fs::File::open(path) else {
+                return false;
+            };
+            let mut prefix = [0; 4096];
+            let count = file.read(&mut prefix).unwrap_or(0);
+            crate::audio::convert::is_hls_playlist(&prefix[..count])
+        }) || crate::audio::convert::is_hls_playlist(&podcast_data.1);
+        if is_hls {
             tracing::info!(
                 "Episode {} is served as an HLS playlist, downloading via ffmpeg",
                 episode.episode_id
             );
-            podcast_data = crate::audio::convert::download_hls_episode(&episode.url)?;
+            podcast_data.0 = crate::audio::convert::download_hls_episode_to_path(
+                &episode.url,
+                streamed_episode_path.as_ref().unwrap(),
+            )?;
         }
         let settings = self.settings.for_podcast(&podcast.id)?;
         let episode_has_own_image = !is_default_image_url(&episode.image_url);
@@ -191,11 +207,13 @@ impl Downloader {
             )?;
         }
 
-        self.storage.write_file(
-            &paths.filename,
-            podcast_data.1.as_mut_slice(),
-            self.file_handler(),
-        )?;
+        if let Some(path) = streamed_episode_path {
+            self.storage.write_file_from_path(
+                &path.to_string_lossy(),
+                &paths.filename,
+                self.file_handler(),
+            )?;
+        }
 
         // Read chapters and embed tags BEFORE transcoding. Opus has no
         // id3/mp4-atom metadata, and transcoding would also delete the
@@ -259,10 +277,30 @@ impl Downloader {
         self.nfo
             .regenerate_for_episode(podcast, episode, &final_episode_path);
 
+        let recorded_path = |path: &str| {
+            if *self.file_handler() == FileHandlerType::Local {
+                Path::new(path)
+                    .strip_prefix(&podcast.directory_name)
+                    .map_or_else(
+                        |_| path.to_string(),
+                        |relative| {
+                            std::path::PathBuf::from(&podcast.directory_name)
+                                .join(relative.to_string_lossy().as_ref())
+                                .to_string_lossy()
+                                .into_owned()
+                        },
+                    )
+            } else {
+                path.to_string()
+            }
+        };
+        let recorded_image_path = image_written.then(|| recorded_path(&paths.image_filename));
+        let recorded_episode_path = recorded_path(&final_episode_path);
+
         self.files.set_paths(
             &episode.id,
-            image_written.then_some(paths.image_filename.as_str()),
-            &final_episode_path,
+            recorded_image_path.as_deref(),
+            &recorded_episode_path,
         )
     }
 
