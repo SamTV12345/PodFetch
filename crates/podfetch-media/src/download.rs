@@ -127,7 +127,8 @@ impl Downloader {
             )?;
         }
         let settings = self.settings.for_podcast(&podcast.id)?;
-        let episode_has_own_image = !is_default_image_url(&episode.image_url);
+        let episode_has_own_image =
+            crate::rules::episode_has_own_image(&episode.image_url, &podcast.original_image_url);
         let podcast_main_image_downloaded =
             self.catalog.podcast_cover_downloaded(&podcast.directory_id);
 
@@ -491,6 +492,7 @@ mod tests {
 
     #[derive(Default)]
     struct FakeCatalog {
+        cover_downloaded: std::sync::atomic::AtomicBool,
         numbered: Mutex<Vec<bool>>,
         durations: Mutex<Vec<i32>>,
         chapters: Mutex<usize>,
@@ -790,6 +792,53 @@ mod tests {
         assert!(dir.join("Episode.mp3").exists(), "direct path");
         assert!(!dir.join("Episode.jpg").exists());
         assert_eq!(f.files.file("e1").unwrap().file_image_path, None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_episode_without_an_image_of_its_own_gets_no_copy_of_the_podcast_cover() {
+        // Feed sync gives such an episode the podcast's cover URL (#2470).
+        let base_url = serve(mp3_bytes());
+        let dir = podcast_dir();
+        let f = fixture(settings());
+        f.catalog
+            .cover_downloaded
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        let mut podcast = podcast(&dir);
+        podcast.original_image_url = format!("{base_url}/cover.jpg");
+
+        f.downloader
+            .download(&episode(&base_url), &podcast)
+            .unwrap();
+
+        assert!(dir.join("Episode/podcast.mp3").exists());
+        assert!(
+            !dir.join("Episode/image.jpg").exists(),
+            "no copy of the cover"
+        );
+        assert_eq!(f.files.file("e1").unwrap().file_image_path, None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_episode_with_an_image_of_its_own_still_gets_it() {
+        let base_url = serve(mp3_bytes());
+        let dir = podcast_dir();
+        let f = fixture(settings());
+        f.catalog
+            .cover_downloaded
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        let mut podcast = podcast(&dir);
+        podcast.original_image_url = format!("{base_url}/another-cover.jpg");
+
+        f.downloader
+            .download(&episode(&base_url), &podcast)
+            .unwrap();
+
+        assert_eq!(
+            std::fs::read(dir.join("Episode/image.jpg")).unwrap(),
+            b"jpeg bytes"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
