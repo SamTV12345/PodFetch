@@ -65,7 +65,7 @@ all the others, wires them together and exposes HTTP.
 | `podfetch-notifications` | Notifications and push. |
 | `podfetch-transcripts` | Transcripts and transcription jobs. |
 | `podfetch-casting`, `podfetch-cast`, `podfetch-agent-protocol` | Chromecast / cast agent. |
-| `podfetch-web` | Controllers (axum + utoipa), `AppState`, `Application::build`, background jobs, adapters between contexts, integration tests. About two thirds of the code. |
+| `podfetch-web` | Controllers (axum + utoipa), `AppState`, `Application::build`, background jobs, adapters between contexts, integration tests. The largest crate by far (roughly 40-50 % of the code). |
 
 ### 2.2 Dependency rules (hold the line)
 
@@ -74,8 +74,9 @@ Today, in the `Cargo.toml` files:
 * A context crate depends on `common-infrastructure`, `podfetch-events`,
   `podfetch-kernel` and, where it needs to know who is calling,
   `podfetch-identity`. Technical crates are added only where needed
-  (`podfetch-media` uses `podfetch-storage`; `podfetch-transcripts` uses
-  `podfetch-storage` and `podfetch-persistence`). **It does not depend on
+  (`podfetch-media` and `podfetch-transcripts` use `podfetch-storage`;
+  `podfetch-casting` uses `podfetch-cast` and `podfetch-agent-protocol`, which
+  belong to the same cast group). **It does not depend on
   another context crate** (`podfetch-catalog` does not depend on
   `podfetch-media` or the other way round). Do not add such an edge.
 * `podfetch-web` is the only crate that depends on many contexts.
@@ -102,8 +103,10 @@ an episode guid). They never share entities or tables.
 
 ### 2.3 Layers inside a context
 
-Look at `podfetch-identity` or `podfetch-listening` as the model. A context
-crate is laid out as:
+Look at `podfetch-listening`, `podfetch-library` or `podfetch-gpodder` as the
+model. Not every crate has every part (`podfetch-identity` has no `dto/` or
+`handlers.rs`, `podfetch-catalog` is organised around `feed/` and
+`subscribe.rs`); follow the neighbours. A context crate is laid out as:
 
 ```
 domain/        entities, value types and the repository traits (no Diesel, no HTTP)
@@ -142,7 +145,8 @@ events.rs      events this context publishes (optional)
   integration tests per context. `test_support.rs` and `test_utils/` build the
   test server and test data (section 9).
 * `auth_middleware.rs` authenticates every request and inserts the
-  `Extension<User>` the handlers read. It accepts basic auth, an OIDC bearer
+  `Extension<Principal>` (id, username, role) and, where the web crate still
+  needs the full row, `Extension<User>` that the handlers read. It accepts basic auth, an OIDC bearer
   token, a proxy header and an `X-API-Key`. Never read a username from the
   request body to decide whose data to touch: use the authenticated user.
 
@@ -182,10 +186,12 @@ code that is clean the first time instead of adding `#[allow]`.
 * Handlers return `Result<Json<T>, CustomError>`, or `ErrorType` when the
   client needs a stable machine-readable `errorCode` (the UI translates those
   codes).
-* Use `?`. Do not `unwrap()` or `expect()` in code that runs while serving a
+* Use `?`. Prefer `?`; avoid `unwrap()` and `expect()` in code that runs while serving a
   request or in a background job; a panic there is an outage. In tests
   `unwrap()` is fine. `expect("why this cannot fail")` is acceptable only for
-  a true invariant, with the reason in the message.
+  a true invariant (a constant regex, a static header), with the reason in the
+  message. The code base still has some `unwrap()`s on the request path; do
+  not add new ones, and fix the ones you touch.
 * A context may have its own `thiserror` error enum for its rules
   (`UserAdminControllerError`) and a function in the controller that maps it to
   `CustomError`/`ApiError`. Do not leak Diesel or reqwest errors through a
@@ -213,14 +219,15 @@ code that is clean the first time instead of adding `#[allow]`.
 
 **Async and blocking**
 
-* The server runs on tokio. Do not block a runtime worker: Diesel calls,
-  `reqwest::blocking`, file copies of large files and CPU-heavy work must not
-  run directly in an `async fn` that is awaited on the request path.
+* The server runs on tokio. Do not block a runtime worker: `reqwest::blocking`, copies of large files, long-running or CPU-heavy work must
+  not run directly in an `async fn` that is awaited on the request path. (Short
+  Diesel calls in handlers are the existing pattern and are accepted.)
   `common_infrastructure::background::run_isolated` runs such work on its own
   thread with its own runtime; `reqwest::blocking` panics inside an async
   context, so it must go through it.
-* Do not hold a `std::sync::Mutex` guard across an `.await`. Use
-  `common_infrastructure::mutex::LockResultExt` to handle a poisoned lock.
+* Do not hold a `std::sync::Mutex` guard across an `.await`. Handle a
+  poisoned lock deliberately: `common_infrastructure::mutex::LockResultExt`
+  (`ignore_poison`) or `PoisonError::into_inner`, not `unwrap()`.
 * Use `common_infrastructure::retry::do_retry` or a bounded loop for retries.
   Retries need a limit and a back-off, and must not repeat a request that is
   already known to be hopeless (an HTTP 404 is not retried; a 5xx or 429 is).
@@ -252,13 +259,16 @@ default that keeps old installations working. Tests use
 * `common_infrastructure::db::Database` wraps an r2d2 pool of
   `DBType`, a `diesel::MultiConnection` over SQLite and PostgreSQL.
 * The Cargo features `sqlite` and `postgresql` (both on by default) pick the
-  supported databases. **Every change must compile and pass with each of
-  `--no-default-features --features sqlite` and the default features.**
+  supported databases. **Every change should compile and pass with each of
+  `--no-default-features --features sqlite` and the default features.** CI
+  only runs `cargo build --release`, so this is on you: run clippy and the
+  tests for both sets yourself.
   Write portable SQL and portable Diesel; do not use a feature of one database
   without a counterpart for the other. If you need `#[cfg(feature = …)]`, look
   at how `db.rs` does it first.
-* A schema change is a pair of migrations with the same directory name in
-  `migrations/sqlite/` and `migrations/postgres/`:
+* A new schema change is a pair of migrations with the same directory name in
+  `migrations/sqlite/` and `migrations/postgres/` (the older ones are not
+  identical in both):
   `YYYY-MM-DD-HHMMSS_short_name/{up.sql,down.sql}`. `down.sql` must really
   undo `up.sql`. `migrations/mysql` is not maintained; ignore it.
 * Tables are declared with `diesel::table!` next to the repository that uses
@@ -314,7 +324,8 @@ default that keeps old installations working. Tests use
   move is a rename on the same file system), and use APIs that work in chunks.
   Be careful with libraries that look streaming but are not: tagging an MP4
   whose `moov` box is before `mdat` made `mp4ameta` load the whole file, which
-  is why `podfetch-media/src/audio/mp4_layout.rs` moves it first.
+  is why a layout step has to move it first (see the MP4 handling in
+  `podfetch-media/src/audio/`, if present on your branch).
 * Do not leave temporary files behind on any path: success, error and early
   return. Prefer an RAII guard whose `Drop` removes the file.
 * `/tmp` can be a RAM disk. Do not stage large files there.
@@ -341,13 +352,14 @@ Rust
   assert on status and JSON. Handler-level tests call the handler directly with
   `State(app_state())` and `Extension(user)`.
 * Build test data with the builders in `podfetch-web/src/test_utils/test_builder`
-  (`UserTestDataBuilder`, `PodcastTestDataBuilder`, …). Add a builder method
+  (`UserTestDataBuilder`, `NotificationTestDataBuilder`, …). Add a builder method
   instead of hand-filling large structs.
 * Use unique names (`format!("{prefix}-{}", Uuid::new_v4())`) so tests sharing a
   database do not collide.
 * Keep tests independent of the network and the clock. Serve fixtures from a
-  local listener (see the `serve_in_turn` helper in
-  `podfetch-media/src/images.rs`); small binary fixtures live in `test-data/`.
+  local listener (see the slow-server helper in the tests of
+  `podfetch-media/src/images.rs`); small fixtures live next to the crate that
+  uses them (e.g. `podfetch-transcripts/src/fixtures`).
   A test that needs an external program (ffmpeg) must skip itself when it is
   missing, and say so.
 * Assert the outcome a user would notice (the file bytes, the status, the
@@ -364,7 +376,7 @@ Frontend
 Commands
 
 ```bash
-# Backend: format, lint (both feature sets, as CI does), test
+# Backend: format, lint (both feature sets; CI does not run these), test
 cargo fmt --all
 cargo clippy --workspace --all-targets --no-default-features --features sqlite -- -D warnings
 cargo clippy --workspace --all-targets -- -D warnings
