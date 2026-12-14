@@ -188,11 +188,16 @@ pub fn stream_to_path(
     path: &Path,
 ) -> Result<String, CustomError> {
     let client = binary_sync_client(environment)?;
+    // A failed download leaves no partial file behind, whatever attempt failed.
+    let give_up = |error: CustomError| {
+        let _ = std::fs::remove_file(path);
+        Err(error)
+    };
     for attempt in 1..=STREAM_ATTEMPTS {
         match stream_once(&client, url, &file_type, path) {
             Ok(suffix) => return Ok(suffix),
-            Err(Attempt::Final(error)) => return Err(error),
-            Err(Attempt::Retry(error)) if attempt == STREAM_ATTEMPTS => return Err(error),
+            Err(Attempt::Final(error)) => return give_up(error),
+            Err(Attempt::Retry(error)) if attempt == STREAM_ATTEMPTS => return give_up(error),
             Err(Attempt::Retry(error)) => {
                 tracing::warn!(
                     "Download attempt {attempt}/{STREAM_ATTEMPTS} failed for {url}: {error}"
@@ -469,5 +474,25 @@ mod tests {
         assert!(error.to_string().contains("404"), "{error}");
         assert_eq!(served.load(std::sync::atomic::Ordering::SeqCst), 1);
         assert!(!path.exists(), "no file for an error page");
+    }
+
+    #[test]
+    fn half_an_episode_is_not_left_behind_when_a_later_attempt_fails() {
+        let body = chunks().concat();
+        let mut cut = ok_response(&body);
+        cut.truncate(cut.len() - body.len() / 2);
+        let not_found =
+            b"HTTP/1.1 404 Not Found\r\nContent-Length: 9\r\nConnection: close\r\n\r\nnot found"
+                .to_vec();
+        let (url, served) = serve_in_turn(vec![cut, not_found]);
+        let path = staged_path();
+
+        assert!(stream_to_path(&environment(), &url, FileType::Audio, &path).is_err());
+
+        assert_eq!(served.load(std::sync::atomic::Ordering::SeqCst), 2);
+        assert!(
+            !path.exists(),
+            "the half file from the first attempt is gone"
+        );
     }
 }

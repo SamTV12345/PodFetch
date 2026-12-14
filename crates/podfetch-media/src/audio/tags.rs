@@ -163,6 +163,10 @@ fn write_id3(
     Ok(())
 }
 
+/// Files up to this size may still be tagged by mp4ameta in memory when
+/// their layout can't be changed to avoid it.
+const MP4_TAG_IN_MEMORY_LIMIT: u64 = 64 * 1024 * 1024;
+
 fn write_mp4(
     path: &str,
     tags: &EpisodeTags,
@@ -170,17 +174,19 @@ fn write_mp4(
 ) -> Result<(), CustomError> {
     // With moov before the audio, mp4ameta would read the whole episode into
     // memory to make room for the tags (#2468). Moved behind it, the tags
-    // grow at the end of the file instead.
-    match super::mp4_layout::move_moov_behind_media(std::path::Path::new(path)) {
+    // grow at the end of the file instead. A layout that can't be moved is
+    // still tagged as before when the file is small enough to hold in memory.
+    let why_not = match super::mp4_layout::move_moov_behind_media(std::path::Path::new(path)) {
         Ok(super::mp4_layout::Relocation::Unsupported) => {
-            tracing::warn!(
-                "Skipping MP4 metadata of {path}: an atom layout tags can't be written into without loading the file"
-            );
-            return Ok(());
+            Some("its atom layout can't be tagged without loading the file".to_string())
         }
-        Ok(_) => {}
-        Err(e) => {
-            tracing::warn!("Skipping MP4 metadata of {path}, could not read its atom layout: {e}");
+        Ok(_) => None,
+        Err(e) => Some(format!("its atom layout could not be read: {e}")),
+    };
+    if let Some(why_not) = why_not {
+        let size = std::fs::metadata(path).map_or(u64::MAX, |m| m.len());
+        if size > MP4_TAG_IN_MEMORY_LIMIT {
+            tracing::warn!("Skipping MP4 metadata of {path}: {why_not}");
             return Ok(());
         }
     }

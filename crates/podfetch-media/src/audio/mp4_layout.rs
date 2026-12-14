@@ -43,8 +43,8 @@ pub enum Relocation {
 pub(crate) fn top_level_boxes(file: &mut File) -> io::Result<Vec<TopLevelBox>> {
     let length = file.seek(SeekFrom::End(0))?;
     let mut boxes = Vec::new();
-    let mut offset = 0;
-    while offset + 8 <= length {
+    let mut offset: u64 = 0;
+    while length - offset >= 8 {
         file.seek(SeekFrom::Start(offset))?;
         let mut header = [0u8; 8];
         file.read_exact(&mut header)?;
@@ -52,16 +52,18 @@ pub(crate) fn top_level_boxes(file: &mut File) -> io::Result<Vec<TopLevelBox>> {
             header[0], header[1], header[2], header[3],
         ]));
         let kind = [header[4], header[5], header[6], header[7]];
-        let size = match size32 {
-            0 => length - offset,
+        let (size, header_size) = match size32 {
+            0 => (length - offset, 8),
             1 => {
                 let mut large = [0u8; 8];
                 file.read_exact(&mut large)?;
-                u64::from_be_bytes(large)
+                (u64::from_be_bytes(large), 16)
             }
-            size => size,
+            size => (size, 8),
         };
-        if size < 8 || offset + size > length {
+        // Sizes come from the server: never trust them to add up.
+        let end = offset.checked_add(size);
+        if size < header_size || end.is_none_or(|end| end > length) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 format!(
@@ -79,27 +81,37 @@ pub(crate) fn top_level_boxes(file: &mut File) -> io::Result<Vec<TopLevelBox>> {
     Ok(boxes)
 }
 
-/// Moves `moov` behind `mdat` (see the module docs). Leaves the file as it
-/// was when it can't: an error before anything is written changes nothing,
-/// and the old `moov` only becomes `free` once the copy is complete.
+/// Moves `moov` to the end of the file (see the module docs). Leaves the
+/// file as it was when it can't: nothing is written before every check
+/// passed, a failed append (a full disk) is cut off again, and the old
+/// `moov` only becomes `free` once the copy is complete. A run that was cut
+/// short between the two steps is finished by the next one.
 pub fn move_moov_behind_media(path: &Path) -> io::Result<Relocation> {
     let mut file = OpenOptions::new().read(true).write(true).open(path)?;
     let boxes = top_level_boxes(&mut file)?;
-    let find = |kind: &[u8; 4]| boxes.iter().find(|b| &b.kind == kind);
+    let all = |kind: &[u8; 4]| boxes.iter().filter(|b| &b.kind == kind).collect::<Vec<_>>();
+    let (moovs, mdats) = (all(b"moov"), all(b"mdat"));
 
-    // Fragmented files keep tags elsewhere; more than one moov is odd.
-    if find(b"moof").is_some() || boxes.iter().filter(|b| &b.kind == b"moov").count() != 1 {
+    // Fragmented files keep tags elsewhere.
+    if !all(b"moof").is_empty() || mdats.is_empty() {
         return Ok(Relocation::Unsupported);
     }
-    let (Some(moov), Some(mdat)) = (find(b"moov"), find(b"mdat")) else {
+    let last = boxes.last().expect("an mdat was found");
+    let interrupted = moovs.len() == 2 && std::ptr::eq(moovs[1], last);
+    if interrupted && same_bytes(&mut file, moovs[0], moovs[1])? {
+        // The copy is complete; only the old moov was not retired yet.
+        retire(&mut file, moovs[0])?;
+        return Ok(Relocation::Moved);
+    }
+    let [moov] = moovs[..] else {
         return Ok(Relocation::Unsupported);
     };
-    if moov.offset > mdat.offset {
+    if std::ptr::eq(moov, last) {
+        // Growing a moov at the end moves nothing.
         return Ok(Relocation::AlreadyBehind);
     }
-    let length = file.seek(SeekFrom::End(0))?;
-    let last = boxes.last().expect("moov and mdat were found");
     // A last box that ran "to the end" would swallow the appended moov.
+    let length = file.seek(SeekFrom::End(0))?;
     if last.offset + last.size != length || moov.size > MAX_MOOV || has_size_zero(&mut file, last)?
     {
         return Ok(Relocation::Unsupported);
@@ -108,17 +120,40 @@ pub fn move_moov_behind_media(path: &Path) -> io::Result<Relocation> {
     let mut index = vec![0u8; usize::try_from(moov.size).map_err(io::Error::other)?];
     file.seek(SeekFrom::Start(moov.offset))?;
     file.read_exact(&mut index)?;
-    file.seek(SeekFrom::End(0))?;
-    file.write_all(&index)?;
-    file.sync_data()?;
+    let appended = file
+        .seek(SeekFrom::End(0))
+        .and_then(|_| file.write_all(&index))
+        .and_then(|()| file.sync_data());
+    if let Err(error) = appended {
+        // Half an index at the end would make the file unreadable for the
+        // next run and for mp4ameta.
+        file.set_len(length)?;
+        return Err(error);
+    }
 
     // Only now retire the old moov. Its size field stays, so every box after
     // it, mdat included, keeps its offset.
-    let kind_at = moov.offset + 4;
-    file.seek(SeekFrom::Start(kind_at))?;
-    file.write_all(b"free")?;
-    file.sync_data()?;
+    retire(&mut file, moov)?;
     Ok(Relocation::Moved)
+}
+
+fn retire(file: &mut File, moov: &TopLevelBox) -> io::Result<()> {
+    file.seek(SeekFrom::Start(moov.offset + 4))?;
+    file.write_all(b"free")?;
+    file.sync_data()
+}
+
+fn same_bytes(file: &mut File, a: &TopLevelBox, b: &TopLevelBox) -> io::Result<bool> {
+    if a.size != b.size || a.size > MAX_MOOV {
+        return Ok(false);
+    }
+    let read = |file: &mut File, at: &TopLevelBox| -> io::Result<Vec<u8>> {
+        let mut bytes = vec![0u8; usize::try_from(at.size).map_err(io::Error::other)?];
+        file.seek(SeekFrom::Start(at.offset))?;
+        file.read_exact(&mut bytes)?;
+        Ok(bytes)
+    };
+    Ok(read(file, a)? == read(file, b)?)
 }
 
 fn has_size_zero(file: &mut File, last: &TopLevelBox) -> io::Result<bool> {
@@ -280,5 +315,98 @@ mod tests {
         assert!(move_moov_behind_media(&path).is_err());
         assert_eq!(std::fs::read(&path).unwrap(), bytes);
         let _ = std::fs::remove_file(path);
+    }
+
+    fn file_of(boxes: &[(&[u8; 4], &[u8])]) -> (std::path::PathBuf, Vec<u8>) {
+        let path = std::env::temp_dir().join(format!("podfetch-mp4-{}.mp4", uuid::Uuid::new_v4()));
+        let mut bytes = Vec::new();
+        for (kind, body) in boxes {
+            bytes.extend_from_slice(&((body.len() + 8) as u32).to_be_bytes());
+            bytes.extend_from_slice(*kind);
+            bytes.extend_from_slice(body);
+        }
+        std::fs::write(&path, &bytes).unwrap();
+        (path, bytes)
+    }
+
+    #[test]
+    fn a_moov_between_two_mdats_is_moved_to_the_end_too() {
+        // mp4ameta would otherwise read the second mdat into memory.
+        let (path, before) = file_of(&[
+            (b"ftyp", b"isom"),
+            (b"mdat", b"first"),
+            (b"moov", b"index"),
+            (b"mdat", b"second"),
+        ]);
+
+        assert_eq!(move_moov_behind_media(&path).unwrap(), Relocation::Moved);
+
+        let found = boxes(&path);
+        assert_eq!(&found.last().unwrap().kind, b"moov");
+        assert_eq!(named(&found, b"moov").len(), 1);
+        let after = std::fs::read(&path).unwrap();
+        assert_eq!(&after[29..33], b"free", "the old moov is retired");
+        assert_eq!(&after[12..25], &before[12..25], "first mdat unchanged");
+        assert_eq!(
+            &after[25 + 13..before.len()],
+            &before[25 + 13..],
+            "second mdat unchanged"
+        );
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn a_relocation_cut_short_before_retiring_the_old_moov_is_finished() {
+        let path = copy_of_fixture();
+        let before = std::fs::read(&path).unwrap();
+        let moov = named(&boxes(&path), b"moov")[0].clone();
+        // The state after the append, before "free" was written.
+        let mut cut_short = before.clone();
+        cut_short
+            .extend_from_slice(&before[moov.offset as usize..(moov.offset + moov.size) as usize]);
+        std::fs::write(&path, &cut_short).unwrap();
+
+        assert_eq!(move_moov_behind_media(&path).unwrap(), Relocation::Moved);
+
+        let after = std::fs::read(&path).unwrap();
+        assert_eq!(
+            after.len(),
+            cut_short.len(),
+            "nothing appended a second time"
+        );
+        assert_eq!(named(&boxes(&path), b"moov").len(), 1);
+        assert_eq!(
+            &after[moov.offset as usize + 4..moov.offset as usize + 8],
+            b"free"
+        );
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn trailing_bytes_after_the_last_box_leave_the_file_alone() {
+        let (path, mut bytes) = file_of(&[(b"moov", b"x"), (b"mdat", b"z")]);
+        bytes.extend_from_slice(b"junk");
+        std::fs::write(&path, &bytes).unwrap();
+        assert_eq!(
+            move_moov_behind_media(&path).unwrap(),
+            Relocation::Unsupported
+        );
+        assert_eq!(std::fs::read(&path).unwrap(), bytes);
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn hostile_64_bit_sizes_are_errors_not_panics() {
+        for large in [u64::MAX - 4, 12] {
+            let (path, mut bytes) = file_of(&[(b"ftyp", b"isom")]);
+            bytes.extend_from_slice(&1u32.to_be_bytes());
+            bytes.extend_from_slice(b"mdat");
+            bytes.extend_from_slice(&large.to_be_bytes());
+            bytes.extend_from_slice(b"audio data");
+            std::fs::write(&path, &bytes).unwrap();
+            assert!(move_moov_behind_media(&path).is_err(), "size {large}");
+            assert_eq!(std::fs::read(&path).unwrap(), bytes);
+            let _ = std::fs::remove_file(path);
+        }
     }
 }

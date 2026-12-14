@@ -39,6 +39,7 @@ impl Staging {
                 common_infrastructure::error::ErrorSeverity::Error,
             )
         })?;
+        remove_leftovers(directory, LEFTOVERS_AFTER);
         Ok(Self {
             path: directory.join(format!(".podfetch-download-{}.part", uuid::Uuid::new_v4())),
         })
@@ -55,6 +56,42 @@ impl Drop for Staging {
             && let Err(error) = std::fs::remove_file(&self.path)
         {
             tracing::warn!("Could not remove {}: {error}", self.path.display());
+        }
+    }
+}
+
+/// A staging file or yt-dlp folder untouched this long belongs to a download
+/// that never finished: PodFetch was killed, or the machine froze.
+const LEFTOVERS_AFTER: std::time::Duration = std::time::Duration::from_secs(24 * 60 * 60);
+
+/// Removes the staging files and yt-dlp folders that downloads killed
+/// mid-way left in `directory`; `Drop` never ran for them.
+fn remove_leftovers(directory: &Path, older_than: std::time::Duration) {
+    let Ok(entries) = std::fs::read_dir(directory) else {
+        return;
+    };
+    for entry in entries.filter_map(Result::ok) {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let ours = (name.starts_with(".podfetch-download-") && name.ends_with(".part"))
+            || name.starts_with(".podfetch-yt-");
+        let stale = entry
+            .metadata()
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|modified| modified.elapsed().ok())
+            .is_some_and(|age| age >= older_than);
+        if !ours || !stale {
+            continue;
+        }
+        let path = entry.path();
+        let removed = if path.is_dir() {
+            std::fs::remove_dir_all(&path)
+        } else {
+            std::fs::remove_file(&path)
+        };
+        match removed {
+            Ok(()) => tracing::info!("Removed {} left by an unfinished download", path.display()),
+            Err(error) => tracing::warn!("Could not remove {}: {error}", path.display()),
         }
     }
 }
@@ -892,6 +929,44 @@ mod tests {
         drop(staging);
 
         assert!(!path.exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn leftovers_of_killed_downloads_are_removed_once_a_day_old() {
+        let dir = podcast_dir();
+        std::fs::create_dir_all(dir.join(".podfetch-yt-old")).unwrap();
+        std::fs::write(dir.join(".podfetch-yt-old/audio.webm"), b"x").unwrap();
+        for name in [
+            ".podfetch-download-old.part",
+            ".podfetch-download-new.part",
+            "episode.mp3",
+        ] {
+            std::fs::write(dir.join(name), b"x").unwrap();
+        }
+        let two_days_ago =
+            std::time::SystemTime::now() - std::time::Duration::from_secs(2 * 24 * 60 * 60);
+        for old in [
+            ".podfetch-yt-old",
+            ".podfetch-download-old.part",
+            "episode.mp3",
+        ] {
+            std::fs::File::open(dir.join(old))
+                .unwrap()
+                .set_modified(two_days_ago)
+                .unwrap();
+        }
+
+        let staging = Staging::in_directory(&dir).unwrap();
+        drop(staging);
+
+        let mut left: Vec<String> = std::fs::read_dir(&dir)
+            .unwrap()
+            .filter_map(Result::ok)
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .collect();
+        left.sort();
+        assert_eq!(left, vec![".podfetch-download-new.part", "episode.mp3"]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
