@@ -21,6 +21,55 @@ use std::io::Read;
 use std::path::Path;
 use std::sync::Arc;
 
+/// Where an episode is downloaded to before it gets its name, removed when
+/// dropped unless it was moved away. For local storage it sits in the
+/// podcast's folder: the move into place is a rename on the same disk, never
+/// a copy, and nothing lands in a `/tmp` that may live in RAM. For S3 it is
+/// in the temp folder, and is removed after the upload.
+pub(crate) struct Staging {
+    path: std::path::PathBuf,
+}
+
+impl Staging {
+    pub(crate) fn in_directory(directory: &Path) -> Result<Self, CustomError> {
+        std::fs::create_dir_all(directory).map_err(|error| {
+            common_infrastructure::error::map_io_error(
+                error,
+                Some(directory.to_string_lossy().into_owned()),
+                common_infrastructure::error::ErrorSeverity::Error,
+            )
+        })?;
+        Ok(Self {
+            path: directory.join(format!(".podfetch-download-{}.part", uuid::Uuid::new_v4())),
+        })
+    }
+
+    pub(crate) fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
+impl Drop for Staging {
+    fn drop(&mut self) {
+        if self.path.exists()
+            && let Err(error) = std::fs::remove_file(&self.path)
+        {
+            tracing::warn!("Could not remove {}: {error}", self.path.display());
+        }
+    }
+}
+
+/// Whether the downloaded file is an HLS playlist rather than audio; reads
+/// only its start.
+fn starts_with_hls_playlist(path: &Path) -> bool {
+    let Ok(mut file) = std::fs::File::open(path) else {
+        return false;
+    };
+    let mut prefix = [0; 4096];
+    let count = file.read(&mut prefix).unwrap_or(0);
+    crate::audio::convert::is_hls_playlist(&prefix[..count])
+}
+
 /// Measures the real length of an audio file.
 pub trait DurationProbe: Send + Sync {
     /// Length in seconds.
@@ -90,41 +139,27 @@ impl Downloader {
             .no_zstd()
             .build()
             .map_err(map_reqwest_error)?;
-        let streamed_episode_path =
-            Some(std::env::temp_dir().join(format!("podfetch-download-{}", uuid::Uuid::new_v4())));
-        let mut podcast_data = if crate::youtube::is_youtube_episode(&episode.url) {
-            let suffix = crate::youtube::download_audio_to_path(
-                &self.environment,
-                &episode.url,
-                streamed_episode_path.as_ref().unwrap(),
-            )?;
-            (suffix, Vec::new())
+        let staging = Staging::in_directory(&match self.file_handler() {
+            FileHandlerType::Local => std::path::PathBuf::from(&podcast.directory_name),
+            FileHandlerType::S3 => std::env::temp_dir(),
+        })?;
+        let mut suffix = if crate::youtube::is_youtube_episode(&episode.url) {
+            crate::youtube::download_audio_to_path(&self.environment, &episode.url, staging.path())?
         } else {
-            let suffix = crate::images::stream_to_path(
+            crate::images::stream_to_path(
                 &self.environment,
                 &episode.url,
                 FileType::Audio,
-                streamed_episode_path.as_ref().unwrap(),
-            )?;
-            (suffix, Vec::new())
+                staging.path(),
+            )?
         };
-        let is_hls = streamed_episode_path.as_ref().is_some_and(|path| {
-            let Ok(mut file) = std::fs::File::open(path) else {
-                return false;
-            };
-            let mut prefix = [0; 4096];
-            let count = file.read(&mut prefix).unwrap_or(0);
-            crate::audio::convert::is_hls_playlist(&prefix[..count])
-        }) || crate::audio::convert::is_hls_playlist(&podcast_data.1);
-        if is_hls {
+        if starts_with_hls_playlist(staging.path()) {
             tracing::info!(
                 "Episode {} is served as an HLS playlist, downloading via ffmpeg",
                 episode.episode_id
             );
-            podcast_data.0 = crate::audio::convert::download_hls_episode_to_path(
-                &episode.url,
-                streamed_episode_path.as_ref().unwrap(),
-            )?;
+            suffix =
+                crate::audio::convert::download_hls_episode_to_path(&episode.url, staging.path())?;
         }
         let settings = self.settings.for_podcast(&podcast.id)?;
         let episode_has_own_image = !is_default_image_url(&episode.image_url);
@@ -168,7 +203,7 @@ impl Downloader {
         let paths = FilenameBuilder::default()
             .with_podcast_directory(&podcast.directory_name)
             .with_episode_stem(&episode_stem)
-            .with_suffix(&podcast_data.0)
+            .with_suffix(&suffix)
             .with_image_suffix(
                 &image_data
                     .as_ref()
@@ -207,13 +242,13 @@ impl Downloader {
             )?;
         }
 
-        if let Some(path) = streamed_episode_path {
-            self.storage.write_file_from_path(
-                &path.to_string_lossy(),
-                &paths.filename,
-                self.file_handler(),
-            )?;
-        }
+        self.storage.write_file_from_path(
+            &staging.path().to_string_lossy(),
+            &paths.filename,
+            self.file_handler(),
+        )?;
+        // Local: renamed into place, nothing left. S3: uploaded, the copy goes.
+        drop(staging);
 
         // Read chapters and embed tags BEFORE transcoding. Opus has no
         // id3/mp4-atom metadata, and transcoding would also delete the
@@ -790,6 +825,73 @@ mod tests {
         assert!(dir.join("Episode.mp3").exists(), "direct path");
         assert!(!dir.join("Episode.jpg").exists());
         assert_eq!(f.files.file("e1").unwrap().file_image_path, None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Files a download leaves in the podcast's folder while it runs.
+    fn staging_files(dir: &Path) -> Vec<String> {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return Vec::new();
+        };
+        entries
+            .filter_map(Result::ok)
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.starts_with(".podfetch-"))
+            .collect()
+    }
+
+    #[test]
+    fn an_episode_is_staged_in_its_podcast_folder_and_nothing_is_left_behind() {
+        let base_url = serve(mp3_bytes());
+        let dir = podcast_dir();
+        let staging = Staging::in_directory(&dir).unwrap();
+        assert_eq!(
+            staging.path().parent(),
+            Some(dir.as_path()),
+            "same disk as the episode"
+        );
+        drop(staging);
+        let f = fixture(settings());
+
+        f.downloader
+            .download(&episode(&base_url), &podcast(&dir))
+            .unwrap();
+
+        assert!(dir.join("Episode/podcast.mp3").exists());
+        assert_eq!(staging_files(&dir), Vec::<String>::new());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_error_page_fails_the_download_and_leaves_nothing() {
+        let base_url = serve(mp3_bytes());
+        let dir = podcast_dir();
+        let f = fixture(settings());
+        let missing = MediaEpisode {
+            url: format!("{base_url}/gone.mp3"),
+            ..episode(&base_url)
+        };
+
+        assert!(
+            f.downloader.download(&missing, &podcast(&dir)).is_err(),
+            "a 404 is no episode"
+        );
+        assert!(f.files.file("e1").unwrap().is_empty());
+        assert!(!dir.join("Episode").exists());
+        assert_eq!(staging_files(&dir), Vec::<String>::new());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_staged_file_is_removed_when_the_download_stops() {
+        let dir = podcast_dir();
+        let staging = Staging::in_directory(&dir).unwrap();
+        std::fs::write(staging.path(), b"half an episode").unwrap();
+        let path = staging.path().to_path_buf();
+
+        drop(staging);
+
+        assert!(!path.exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

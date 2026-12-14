@@ -2,6 +2,7 @@
 
 pub mod chapters;
 pub mod convert;
+pub mod mp4_layout;
 pub mod tags;
 
 pub use chapters::{Chapter, Link};
