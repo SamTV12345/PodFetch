@@ -109,6 +109,11 @@ pub fn podcast_directory_name(
     }
 }
 
+/// The longest episode file name stem in bytes. File systems cap a name at 255
+/// bytes, and the extension (or `podcast.mp3` inside the episode directory)
+/// is added to the stem afterwards.
+pub const MAX_STEM_BYTES: usize = 240;
+
 /// The file name of an episode, without extension. `episode_number` is the
 /// episode's position in the podcast; with `total_episode_count` the number
 /// is zero-padded to the width of the count.
@@ -122,7 +127,7 @@ pub fn episode_file_stem(
     let episode_format = &rules.episode_format;
 
     if episode_format.is_empty() || episode_format.trim() == "{}" {
-        return Ok(escaped_episode_title);
+        return Ok(truncate_stem(escaped_episode_title));
     }
 
     let total_time = episode.total_time.to_string();
@@ -158,10 +163,22 @@ pub fn episode_file_stem(
         .filter(|&c| c != ',')
         .collect::<String>();
 
-    strfmt::strfmt(fixed_string.trim(), &vars).map_err(|err| {
-        tracing::error!("Error formatting episode title: {err}");
-        CustomErrorInner::Conflict(err.to_string(), ErrorSeverity::Error).into()
-    })
+    strfmt::strfmt(fixed_string.trim(), &vars)
+        .map(truncate_stem)
+        .map_err(|err| {
+            tracing::error!("Error formatting episode title: {err}");
+            CustomErrorInner::Conflict(err.to_string(), ErrorSeverity::Error).into()
+        })
+}
+
+/// Cuts `stem` to `MAX_STEM_BYTES` at a character boundary.
+fn truncate_stem(mut stem: String) -> String {
+    let mut end = MAX_STEM_BYTES.min(stem.len());
+    while !stem.is_char_boundary(end) {
+        end -= 1;
+    }
+    stem.truncate(end);
+    stem
 }
 
 /// The file name of `url` without its extension, if it has one.
@@ -348,5 +365,18 @@ mod tests {
         let rules = rules(Replacement::Dash, "{nope}", "{nope}");
         assert!(podcast_directory_name(&rules, &podcast("en")).is_err());
         assert!(episode_file_stem(&rules, &episode("x", "y"), 1, None).is_err());
+    }
+
+    #[test]
+    fn a_long_episode_title_leaves_room_for_the_file_extension() {
+        let rules = rules(Replacement::Dash, "{date}", "{date} {title}");
+        let title = "ç".repeat(200);
+        let stem = episode_file_stem(&rules, &episode(&title, "test"), 1, None).unwrap();
+        assert!(stem.len() <= MAX_STEM_BYTES, "{} bytes", stem.len());
+        assert!(stem.starts_with("2022 çç"));
+
+        let plain = self::rules(Replacement::Dash, "{date}", "{}");
+        let stem = episode_file_stem(&plain, &episode(&title, "test"), 1, None).unwrap();
+        assert!(stem.len() <= MAX_STEM_BYTES, "{} bytes", stem.len());
     }
 }
