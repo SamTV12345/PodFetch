@@ -26,6 +26,11 @@ Assuming your podfetch container is called `$PODFETCH` this can be done as follo
   -  Enter `admin`
   -  Login as `sam` again and you should find `sam` is now an admin.
 
+To regenerate the API key of a user (the old key stops working at once), run
+`docker exec -it $PODFETCH /app/podfetch users update`, enter the username and
+then `apiKey`. The new key is printed. The same is possible in the web UI on
+the profile page.
+
 ### Variables
 
 | Variable                    | Description                                                                                                   | Example                                   |

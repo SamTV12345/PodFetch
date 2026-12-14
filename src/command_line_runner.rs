@@ -380,7 +380,7 @@ fn do_user_update(state: &AppState, mut user: User) {
     println!("The following settings of a user should be updated: {user:?}");
     println!(
         "Enter which field of a user should be updated [role, password, \
-    consent]"
+    consent, apiKey]"
     );
     let input = trim_string(&read_line_or_exit());
     match input.as_str() {
@@ -405,6 +405,10 @@ fn do_user_update(state: &AppState, mut user: User) {
                 .expect("Error updating password");
             println!("Password updated");
         }
+        "apiKey" => match state.user_auth_service.rotate_api_key(user) {
+            Ok(updated) => println!("New API key: {}", updated.api_key.unwrap_or_default()),
+            Err(e) => println!("Could not regenerate the API key: {e}"),
+        },
         "consent" => {
             user.explicit_consent = !user.explicit_consent;
             state
