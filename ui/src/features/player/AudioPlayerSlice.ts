@@ -26,6 +26,18 @@ type AudioPlayerState = {
     setPlayBackRate: (playBackRate: number) => void
 }
 
+const PLAYBACK_RATE_KEY = 'playbackRate'
+
+/** The speed last chosen in this browser, so it survives reloads. */
+const storedPlaybackRate = () => {
+    try {
+        const rate = Number(localStorage.getItem(PLAYBACK_RATE_KEY))
+        return Number.isFinite(rate) && rate > 0 ? rate : 1
+    } catch {
+        return 1
+    }
+}
+
 const useAudioPlayer = create<AudioPlayerState>()((set, get) => ({
     queue: [],
     currentIndex: undefined,
@@ -33,7 +45,7 @@ const useAudioPlayer = create<AudioPlayerState>()((set, get) => ({
     isPlaying: false,
     metadata: undefined,
     volume: 100,
-    playBackRate: 1,
+    playBackRate: storedPlaybackRate(),
     setQueue: (queue, currentIndex) => set({ queue, currentIndex }),
     setReplayRequest: (replayRequest) => set({ replayRequest }),
     setPlaying: (isPlaying) => set({ isPlaying }),
@@ -46,7 +58,14 @@ const useAudioPlayer = create<AudioPlayerState>()((set, get) => ({
         }
     },
     setVolume: (volume) => set({ volume }),
-    setPlayBackRate: (playBackRate) => set({ playBackRate }),
+    setPlayBackRate: (playBackRate) => {
+        try {
+            localStorage.setItem(PLAYBACK_RATE_KEY, String(playBackRate))
+        } catch {
+            // storage unavailable (private mode): the speed holds until reload
+        }
+        set({ playBackRate })
+    },
 }))
 
 export default useAudioPlayer

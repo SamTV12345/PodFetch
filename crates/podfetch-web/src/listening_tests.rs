@@ -174,6 +174,28 @@ mod tests {
         );
     }
 
+    /// A play that never got past position 0 (e.g. the file failed to load)
+    /// does not count as heard, so the episode stays in "unplayed" lists.
+    #[tokio::test]
+    async fn play_at_position_zero_does_not_count_as_heard() {
+        let ts = handle_test_startup().await;
+        let (admin_id, admin_name) = admin();
+        let podcast_id = podcast("Zero");
+        episode(&podcast_id, "failed", "2026-05-02T00:00:00Z");
+        episode(&podcast_id, "heard", "2026-05-01T00:00:00Z");
+        listen(&ts.test_server, "failed", 0).await;
+        listen(&ts.test_server, "heard", 30).await;
+
+        let listener = Listener::new(admin_id, admin_name);
+        let actions = podfetch_listening::persistence::episode::DieselEpisodeRepository::new(
+            app_state().database.clone(),
+        );
+        assert_eq!(
+            actions.guids_with_actions(&listener).unwrap(),
+            ["guid-heard"]
+        );
+    }
+
     /// Listening removes the actions of a deleted user when it handles
     /// `identity.user_deleted`, without relying on the foreign key cascade.
     #[tokio::test]

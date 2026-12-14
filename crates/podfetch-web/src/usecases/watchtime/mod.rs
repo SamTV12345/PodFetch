@@ -457,7 +457,8 @@ impl WatchtimeUseCase {
         at: NaiveDateTime,
     ) -> Result<bool, CustomError> {
         let total = episode.total_time.max(0);
-        let position = if played { total } else { 0 };
+        // position 0 is how "unplayed" is stored, and heard-filters skip it. That's way it is necessary to say max 1
+        let position = if played { total.max(1) } else { 0 };
         match self.get_watchlog_by_device_and_episode(username, &episode.guid, DEFAULT_DEVICE)? {
             Some(existing) => {
                 if existing.position == Some(position) && existing.total == Some(total) {

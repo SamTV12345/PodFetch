@@ -113,6 +113,17 @@ describe('player', () => {
         expect(media.src).toBe('http://localhost/e2.mp3')
     })
 
+    it('keeps the playback speed for the next episode and after a reload', () => {
+        const { media } = setup()
+        act(() => useAudioPlayer.getState().setPlayBackRate(1.5))
+
+        // load() resets playbackRate to defaultPlaybackRate, so both must hold the speed.
+        expect(media.playbackRate).toBe(1.5)
+        expect(media.defaultPlaybackRate).toBe(1.5)
+        expect(localStorage.getItem('playbackRate')).toBe('1.5')
+        localStorage.removeItem('playbackRate')
+    })
+
     it('seeks with the progress bar: Home, End and a drag', async () => {
         const { media } = setup()
         const slider = screen.getByRole('slider', { name: 'Playback position' })

@@ -117,6 +117,7 @@ pub trait EpisodeRepository: Send + Sync {
     fn find_last_played(&self, listener: &Listener) -> Result<Vec<Episode>, Self::Error>;
 
     /// Every episode guid the listener has any action for.
+    /// GUIDs of the episodes the listener got past position 0 in.
     fn guids_with_actions(&self, listener: &Listener) -> Result<Vec<String>, Self::Error>;
 
     fn update_position(

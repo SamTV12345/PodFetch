@@ -18,10 +18,18 @@ export const useMediaElementSync = () => {
     const media = useMediaElement()
     const episode = useCurrentEpisode()?.podcastEpisode
     const volume = useAudioPlayer((state) => state.volume)
+    const playBackRate = useAudioPlayer((state) => state.playBackRate)
 
     useEffect(() => {
         applyVolume(media, volume)
     }, [media, volume])
+
+    // load() resets playbackRate to defaultPlaybackRate, so set both: the
+    // chosen speed then also holds for the next episode.
+    useEffect(() => {
+        media.defaultPlaybackRate = playBackRate
+        media.playbackRate = playBackRate
+    }, [media, playBackRate])
 
     const publishMetadata = useEffectEvent((media: HTMLMediaElement, duration?: number) => {
         const total = duration ?? knownDuration(media.duration, episode?.total_time ?? 0)

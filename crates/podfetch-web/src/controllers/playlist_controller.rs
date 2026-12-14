@@ -5,8 +5,10 @@ use crate::controllers::podcast_episode_controller::resolve_episode_uuid;
 use crate::playlist;
 use crate::playlist::PlaylistDto as WebPlaylistDto;
 pub use crate::playlist::PlaylistDtoPost;
+use crate::url_rewriting::{normalize_server_url, resolve_server_url_from_headers};
 use crate::usecases::smart_playlist::{SmartPlaylistRules, smart_playlist_items};
 use axum::extract::{Path, State};
+use axum::http::HeaderMap;
 use axum::{Extension, Json};
 use common_infrastructure::error::CustomError;
 use podfetch_identity::api::Principal;
@@ -16,16 +18,41 @@ use utoipa_axum::routes;
 
 pub type PlaylistDto = WebPlaylistDto<PodcastEpisodeWithHistory>;
 
+/// The playlist services build episode URLs without the server URL, so a local
+/// file comes out as `podcasts/...`. The browser resolves that against the page
+/// (`/ui/playlist/...`) and gets the UI's index.html instead of the audio.
+/// Prefix such relative URLs with the server URL, like the other endpoints do.
+fn absolutize_urls(items: &mut [PodcastEpisodeWithHistory], server_url: &str) {
+    if server_url.is_empty() {
+        return;
+    }
+    let base = normalize_server_url(server_url);
+    for item in items {
+        let url = &mut item.podcast_episode.local_url;
+        let lower = url.to_ascii_lowercase();
+        if url.is_empty() || lower.starts_with("http://") || lower.starts_with("https://") {
+            continue;
+        }
+        *url = format!("{base}{}", url.trim_start_matches('/'));
+    }
+}
+
+fn server_url(state: &AppState, headers: &HeaderMap) -> String {
+    resolve_server_url_from_headers(headers, state.environment.sub_directory.as_deref())
+}
+
 /// A smart playlist's episodes are picked by its rules each time it is read.
 fn with_smart_items(
     state: &AppState,
     requester: &Principal,
     api_key: Option<&str>,
+    server_url: &str,
     mut playlist: PlaylistDto,
 ) -> Result<PlaylistDto, CustomError> {
     if let Some(rules) = &playlist.rules {
         playlist.items = smart_playlist_items(state, requester, api_key, rules)?;
     }
+    absolutize_urls(&mut playlist.items, server_url);
     Ok(playlist)
 }
 
@@ -40,6 +67,7 @@ pub async fn add_playlist(
     State(state): State<AppState>,
     Extension(requester): Extension<Principal>,
     Extension(api_key): Extension<FeedApiKey>,
+    headers: HeaderMap,
     Json(playlist): Json<PlaylistDtoPost>,
 ) -> Result<Json<PlaylistDto>, CustomError> {
     let created = playlist::add_playlist(
@@ -48,7 +76,14 @@ pub async fn add_playlist(
         api_key.as_deref(),
         playlist,
     )?;
-    with_smart_items(&state, &requester, api_key.as_deref(), created).map(Json)
+    with_smart_items(
+        &state,
+        &requester,
+        api_key.as_deref(),
+        &server_url(&state, &headers),
+        created,
+    )
+    .map(Json)
 }
 
 #[utoipa::path(
@@ -63,6 +98,7 @@ pub async fn update_playlist(
     Extension(requester): Extension<Principal>,
     Extension(api_key): Extension<FeedApiKey>,
     Path(playlist_id): Path<String>,
+    headers: HeaderMap,
     Json(playlist): Json<PlaylistDtoPost>,
 ) -> Result<Json<PlaylistDto>, CustomError> {
     let updated = playlist::update_playlist(
@@ -72,7 +108,14 @@ pub async fn update_playlist(
         playlist_id,
         playlist,
     )?;
-    with_smart_items(&state, &requester, api_key.as_deref(), updated).map(Json)
+    with_smart_items(
+        &state,
+        &requester,
+        api_key.as_deref(),
+        &server_url(&state, &headers),
+        updated,
+    )
+    .map(Json)
 }
 
 #[utoipa::path(
@@ -86,14 +129,16 @@ pub async fn get_all_playlists(
     State(state): State<AppState>,
     Extension(requester): Extension<Principal>,
     Extension(api_key): Extension<FeedApiKey>,
+    headers: HeaderMap,
 ) -> Result<Json<Vec<PlaylistDto>>, CustomError> {
+    let base = server_url(&state, &headers);
     playlist::get_all_playlists(
         state.playlist_service.as_ref(),
         requester.clone(),
         api_key.as_deref(),
     )?
     .into_iter()
-    .map(|playlist| with_smart_items(&state, &requester, api_key.as_deref(), playlist))
+    .map(|playlist| with_smart_items(&state, &requester, api_key.as_deref(), &base, playlist))
     .collect::<Result<Vec<_>, _>>()
     .map(Json)
 }
@@ -110,6 +155,7 @@ pub async fn get_playlist_by_id(
     Extension(requester): Extension<Principal>,
     Extension(api_key): Extension<FeedApiKey>,
     Path(playlist_id): Path<String>,
+    headers: HeaderMap,
 ) -> Result<Json<PlaylistDto>, CustomError> {
     let found = playlist::get_playlist_by_id(
         state.playlist_service.as_ref(),
@@ -117,7 +163,14 @@ pub async fn get_playlist_by_id(
         api_key.as_deref(),
         playlist_id,
     )?;
-    with_smart_items(&state, &requester, api_key.as_deref(), found).map(Json)
+    with_smart_items(
+        &state,
+        &requester,
+        api_key.as_deref(),
+        &server_url(&state, &headers),
+        found,
+    )
+    .map(Json)
 }
 
 #[utoipa::path(
@@ -132,9 +185,12 @@ pub async fn preview_smart_playlist(
     State(state): State<AppState>,
     Extension(requester): Extension<Principal>,
     Extension(api_key): Extension<FeedApiKey>,
+    headers: HeaderMap,
     Json(rules): Json<SmartPlaylistRules>,
 ) -> Result<Json<Vec<PodcastEpisodeWithHistory>>, CustomError> {
-    smart_playlist_items(&state, &requester, api_key.as_deref(), &rules).map(Json)
+    let mut items = smart_playlist_items(&state, &requester, api_key.as_deref(), &rules)?;
+    absolutize_urls(&mut items, &server_url(&state, &headers));
+    Ok(Json(items))
 }
 
 #[utoipa::path(
@@ -385,6 +441,7 @@ mod tests {
             Extension(Principal::from(&build_other_user())),
             Extension(FeedApiKey(None)),
             Path(playlist_id),
+            axum::http::HeaderMap::new(),
             Json(PlaylistDtoPost {
                 name: "Hacker Rename".to_string(),
                 items: vec![],
@@ -785,6 +842,7 @@ mod tests {
             Extension(Principal::from(&build_other_user())),
             Extension(FeedApiKey(None)),
             Path(playlist_id),
+            axum::http::HeaderMap::new(),
         )
         .await;
 
@@ -802,6 +860,7 @@ mod tests {
             State(app_state()),
             Extension(Principal::from(&build_other_user())),
             Extension(FeedApiKey(None)),
+            axum::http::HeaderMap::new(),
         )
         .await;
         match result {
@@ -1293,5 +1352,73 @@ mod tests {
             .json::<serde_json::Value>();
         assert_eq!(names(&plain), vec![key("short-new")]);
         assert!(plain.get("rules").is_none());
+    }
+
+    /// A downloaded episode in a playlist gets an absolute URL; a relative one
+    /// resolves against /ui/playlist/... in the browser and loads the UI.
+    #[tokio::test]
+    async fn test_playlist_episode_urls_are_absolute() {
+        let mut server = handle_test_startup().await;
+        let unique = Uuid::new_v4().to_string();
+        let podcast_slug = format!("absolute-url-podcast-{unique}");
+        let podcast = app_state()
+            .podcasts
+            .add_podcast_to_database(
+                &format!("Absolute Url Podcast {unique}"),
+                &podcast_slug,
+                &format!("https://example.com/{podcast_slug}.xml"),
+                "http://localhost:8080/ui/default.jpg",
+                &podcast_slug,
+            )
+            .unwrap();
+        let episode = insert_episode(
+            &podcast.id,
+            &format!("absolute-url-episode-{unique}"),
+            &format!("absolute-url-guid-{unique}"),
+            "Absolute Url Episode",
+        );
+        crate::test_support::tests::change_episode_files(&episode, |e| {
+            e.download_location = Some("Local".to_string());
+            e.download_time = Some(chrono::Utc::now().naive_utc());
+            e.file_episode_path = Some(format!("podcasts/{podcast_slug}/podcast.mp3"));
+        });
+        server
+            .test_server
+            .add_header("x-forwarded-host", "podfetch.example.com");
+        server.test_server.add_header("x-forwarded-proto", "https");
+        let expected = format!("https://podfetch.example.com/podcasts/{podcast_slug}/podcast.mp3");
+
+        let created = server
+            .test_server
+            .post("/api/v1/playlist")
+            .json(&json!({
+                "name": unique_name("Absolute Url Playlist"),
+                "items": [{"episode": episode.id.clone()}]
+            }))
+            .await
+            .json::<serde_json::Value>();
+        let playlist_id = created["id"].as_str().unwrap().to_string();
+        let fetched = server
+            .test_server
+            .get(&format!("/api/v1/playlist/{playlist_id}"))
+            .await
+            .json::<serde_json::Value>();
+        let without_key =
+            |url: &serde_json::Value| url.as_str().unwrap().split('?').next().unwrap().to_string();
+        assert_eq!(
+            without_key(&fetched["items"][0]["podcastEpisode"]["local_url"]),
+            expected
+        );
+
+        let preview = server
+            .test_server
+            .post("/api/v1/playlist/preview")
+            .json(&json!({ "podcastIds": [podcast.id.clone()], "downloadedOnly": true }))
+            .await
+            .json::<serde_json::Value>();
+        assert_eq!(
+            without_key(&preview[0]["podcastEpisode"]["local_url"]),
+            expected
+        );
     }
 }
