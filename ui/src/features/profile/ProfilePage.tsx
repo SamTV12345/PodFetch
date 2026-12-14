@@ -19,13 +19,13 @@ import { TwoFactorSettings } from './TwoFactorSettings'
 type User = components['schemas']['UserWithApiKey']
 type ProfileUpdate = components['schemas']['UserCoreUpdateModel']
 
-const newApiKey = () => crypto.randomUUID().replaceAll('-', '')
-
 /** Username, password and API key; mounted once the account is loaded. */
 const ProfileForm = ({ user }: { user: User }) => {
     const { t } = useTranslation()
     const queryClient = useQueryClient()
     const updateProfile = $api.useMutation('put', '/api/v1/users/{username}')
+    // The server makes the key; this page only shows it (#2471).
+    const regenerateApiKey = $api.useMutation('post', '/api/v1/users/me/api-key')
     const [profile, setProfile] = useState<ProfileUpdate>({
         username: user.username,
         apiKey: user.apiKey,
@@ -75,12 +75,19 @@ const ProfileForm = ({ user }: { user: User }) => {
                 <div className="block relative">
                     <CustomInput disabled className="w-full" id="apiKey" readOnly value={profile.apiKey ?? ''} />
                     <button
-                        disabled={readOnly}
+                        disabled={readOnly || regenerateApiKey.isPending}
                         type="button"
                         aria-label={t('api-key-regenerate')}
                         title={t('api-key-regenerate')}
                         className="absolute right-2 top-1.5 text-foreground"
-                        onClick={() => setProfile({ ...profile, apiKey: newApiKey() })}
+                        onClick={() =>
+                            regenerateApiKey.mutate(undefined, {
+                                onSuccess: (updated) => {
+                                    setProfile((current) => ({ ...current, apiKey: updated.apiKey }))
+                                    queryClient.invalidateQueries({ queryKey: getKey('/api/v1/users/{username}') })
+                                },
+                            })
+                        }
                     >
                         <RefreshCw size={18} aria-hidden="true" />
                     </button>

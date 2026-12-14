@@ -318,6 +318,29 @@ pub async fn update_locale(
     Ok(Json(updated.to_api_dto(read_only).into()))
 }
 
+#[utoipa::path(
+    post,
+    path = "/me/api-key",
+    responses((status = 200, description = "Replaces the authenticated user's API key with a new one", body = UserWithApiKey)),
+    tag = "user"
+)]
+pub async fn regenerate_api_key(
+    State(state): State<AppState>,
+    Extension(requester): Extension<User>,
+) -> Result<Json<UserWithApiKey>, CustomError> {
+    let read_only_admin_id = state.user_admin_service.read_only_admin_id();
+    if requester.id == read_only_admin_id {
+        // The built-in admin of a server without auth has no key to change.
+        return Err(
+            CustomErrorInner::BadRequest("UPDATE_OF_ADMIN_NOT_ALLOWED".to_string(), Info).into(),
+        );
+    }
+
+    let updated = state.user_auth_service.rotate_api_key(requester)?;
+    let read_only = updated.id == read_only_admin_id;
+    Ok(Json(updated.to_api_dto(read_only).into()))
+}
+
 fn sanitize_locale(value: Option<&str>, max_len: usize) -> Option<String> {
     value
         .map(str::trim)
@@ -334,6 +357,7 @@ pub fn get_user_router() -> OpenApiRouter<AppState> {
                 .routes(routes!(get_user))
                 .routes(routes!(update_role))
                 .routes(routes!(update_locale))
+                .routes(routes!(regenerate_api_key))
                 .routes(routes!(delete_user))
                 .routes(routes!(update_user)),
         )
@@ -587,6 +611,56 @@ mod tests {
             .await;
 
         assert_eq!(onboard_response.status_code(), 409);
+    }
+
+    #[tokio::test]
+    async fn test_regenerate_api_key_replaces_the_key_of_the_requester() {
+        let _server = handle_test_startup().await;
+        let state = app_state();
+        let username = unique_username("rotating");
+        state
+            .user_auth_service
+            .create_user(username.clone(), "user".to_string(), None, false)
+            .unwrap();
+        let user = state
+            .user_auth_service
+            .ensure_api_key(state.user_auth_service.find_by_username(&username).unwrap())
+            .unwrap();
+        let old_key = user.api_key.clone().unwrap();
+
+        let Json(response) = super::regenerate_api_key(State(state.clone()), Extension(user))
+            .await
+            .unwrap();
+
+        let new_key = response.api_key.clone().unwrap();
+        assert_ne!(new_key, old_key);
+        assert!(!response.read_only);
+        let auth = &state.user_auth_service;
+        assert!(auth.find_by_api_key(&old_key).unwrap().is_none());
+        assert_eq!(
+            auth.find_by_api_key(&new_key).unwrap().unwrap().username,
+            username
+        );
+    }
+
+    #[tokio::test]
+    async fn test_regenerate_api_key_is_refused_for_the_built_in_admin() {
+        let server = handle_test_startup().await;
+        let before = server
+            .test_server
+            .get("/api/v1/users/me")
+            .await
+            .json::<UserWithApiKey>();
+
+        let response = server.test_server.post("/api/v1/users/me/api-key").await;
+
+        assert_eq!(response.status_code(), 400);
+        let after = server
+            .test_server
+            .get("/api/v1/users/me")
+            .await
+            .json::<UserWithApiKey>();
+        assert_eq!(after.api_key, before.api_key);
     }
 
     #[tokio::test]
