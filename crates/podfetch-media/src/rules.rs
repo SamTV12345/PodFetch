@@ -42,7 +42,8 @@ pub fn use_one_cover_from(per_podcast: Option<(bool, bool)>, global: bool) -> bo
 /// the podcast's cover, not the episode's: downloading it per episode would
 /// store the same file once for every episode (#2470).
 pub fn episode_has_own_image(episode_image_url: &str, podcast_image_url: &str) -> bool {
-    !is_default_image_url(episode_image_url) && episode_image_url != podcast_image_url
+    // Channel images are stored trimmed, item images as the feed has them.
+    !is_default_image_url(episode_image_url) && episode_image_url.trim() != podcast_image_url.trim()
 }
 
 /// Whether an image should be downloaded for this episode.
@@ -86,6 +87,14 @@ mod tests {
     fn an_episode_image_that_is_the_podcast_cover_is_not_its_own() {
         let cover = "https://example.org/cover.jpg";
         assert!(!episode_has_own_image(cover, cover));
+    }
+
+    #[test]
+    fn padding_around_the_url_does_not_make_an_image_the_episodes_own() {
+        assert!(!episode_has_own_image(
+            "  https://example.org/cover.jpg\n",
+            "https://example.org/cover.jpg"
+        ));
     }
 
     #[test]

@@ -518,7 +518,8 @@ mod tests {
             Ok(3)
         }
         fn podcast_cover_downloaded(&self, _: &str) -> bool {
-            false
+            self.cover_downloaded
+                .load(std::sync::atomic::Ordering::SeqCst)
         }
         fn set_numbered(&self, _: &MediaEpisode, numbered: bool) -> Result<(), CustomError> {
             self.numbered.lock().unwrap().push(numbered);
