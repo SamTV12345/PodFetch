@@ -16,92 +16,19 @@ pub fn is_hls_playlist(bytes: &[u8]) -> bool {
     bytes[start..].starts_with(b"#EXTM3U")
 }
 
-/// Let ffmpeg fetch the HLS segments and remux them into a single audio
-/// file. Returns `(suffix, bytes)` like a direct download, so the
-/// rest of the download flow (tagging, S3 upload, opus transcode) runs
-/// unchanged.
-pub fn download_hls_episode(url: &str) -> Result<(String, Vec<u8>), CustomError> {
-    // Pick a lossless remux container from the segment codec: raw MP3
-    // segments stay .mp3, everything else (usually ADTS AAC) goes into
-    // .m4a — ffmpeg inserts the aac_adtstoasc filter automatically.
-    let codec = std::process::Command::new("ffprobe")
-        .args([
-            "-user_agent",
-            COMMON_USER_AGENT,
-            "-v",
-            "error",
-            "-select_streams",
-            "a:0",
-            "-show_entries",
-            "stream=codec_name",
-            "-of",
-            "csv=p=0",
-            url,
-        ])
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        // ffprobe lists HLS streams once per section (programs + streams),
-        // so the codec line can appear twice — take the first.
-        .and_then(|o| {
-            String::from_utf8_lossy(&o.stdout)
-                .lines()
-                .next()
-                .map(|l| l.trim().to_string())
-        });
-    let suffix = match codec.as_deref() {
-        Some("mp3") => "mp3",
-        _ => "m4a",
-    };
-
-    let tmp_path = std::env::temp_dir()
-        .join(format!("podfetch-hls-{}.{suffix}", uuid::Uuid::new_v4()))
-        .to_string_lossy()
-        .to_string();
-
-    let output = std::process::Command::new("ffmpeg")
-        .args([
-            "-user_agent",
-            COMMON_USER_AGENT,
-            "-i",
-            url,
-            "-c",
-            "copy",
-            "-vn",
-            "-y",
-            &tmp_path,
-        ])
-        .output()
-        .map_err(|e| {
-            CustomErrorInner::Conflict(
-                format!("Episode is served as HLS; ffmpeg is required to download it: {e}"),
-                ErrorSeverity::Error,
-            )
-        })?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        let _ = std::fs::remove_file(&tmp_path);
-        return Err(CustomErrorInner::Conflict(
-            format!("ffmpeg HLS download failed for {url}: {stderr}"),
-            ErrorSeverity::Error,
-        )
-        .into());
+/// The ffmpeg muxer for a remuxed HLS episode of `suffix`. The staging file
+/// has no extension, so ffmpeg can't pick the container from the name.
+fn hls_muxer(suffix: &str) -> &'static str {
+    match suffix {
+        "mp3" => "mp3",
+        // .m4a: ffmpeg's "ipod" muxer, as it picks for that extension.
+        _ => "ipod",
     }
-
-    let bytes = std::fs::read(&tmp_path);
-    let _ = std::fs::remove_file(&tmp_path);
-    let bytes = bytes.map_err(|e| {
-        CustomErrorInner::Conflict(
-            format!("Could not read ffmpeg HLS output: {e}"),
-            ErrorSeverity::Error,
-        )
-    })?;
-    Ok((suffix.to_string(), bytes))
 }
 
-/// Remuxes HLS directly into `destination`, keeping the episode out of the
-/// Rust process memory.
+/// Lets ffmpeg fetch the HLS segments and remux them into `destination`,
+/// keeping the episode out of the process memory. Raw MP3 segments stay MP3,
+/// everything else (usually ADTS AAC) goes into M4A; returns the suffix.
 pub fn download_hls_episode_to_path(
     url: &str,
     destination: &std::path::Path,
@@ -142,6 +69,8 @@ pub fn download_hls_episode_to_path(
             "-c",
             "copy",
             "-vn",
+            "-f",
+            hls_muxer(suffix),
             "-y",
             &destination.to_string_lossy(),
         ])
@@ -200,7 +129,7 @@ pub fn transcode_to_opus(input_path: &str) -> Result<String, CustomError> {
 
 #[cfg(test)]
 mod tests {
-    use super::is_hls_playlist;
+    use super::{download_hls_episode_to_path, is_hls_playlist};
 
     #[test]
     fn is_hls_playlist_detects_m3u8_bodies_only() {
@@ -212,5 +141,47 @@ mod tests {
         assert!(!is_hls_playlist(b"ID3\x04\x00\x00\x00\x00\x00\x00"));
         assert!(!is_hls_playlist(b"\xFF\xFB\x90\x00"));
         assert!(!is_hls_playlist(b""));
+    }
+
+    /// Remuxes `source` (a file, which ffmpeg reads like a URL) into an
+    /// extension-less staging file, as the download does. Needs ffmpeg; skips
+    /// without it.
+    fn remux_into_staging(source: &std::path::Path) -> Option<(String, std::path::PathBuf)> {
+        if std::process::Command::new("ffmpeg")
+            .arg("-version")
+            .output()
+            .is_err()
+        {
+            eprintln!("ffmpeg not installed, skipping");
+            return None;
+        }
+        let staging =
+            std::env::temp_dir().join(format!("podfetch-download-{}", uuid::Uuid::new_v4()));
+        let suffix = download_hls_episode_to_path(source.to_str().unwrap(), &staging).unwrap();
+        Some((suffix, staging))
+    }
+
+    #[test]
+    fn an_hls_episode_is_remuxed_into_a_staging_file_without_an_extension() {
+        let dir = std::env::temp_dir().join(format!("podfetch-hls-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let source = dir.join("segment.m4a");
+        std::fs::copy(
+            concat!(env!("CARGO_MANIFEST_DIR"), "/test-data/faststart.m4a"),
+            &source,
+        )
+        .unwrap();
+
+        if let Some((suffix, staging)) = remux_into_staging(&source) {
+            assert_eq!(suffix, "m4a");
+            let written = std::fs::read(&staging).unwrap();
+            assert_eq!(
+                &written[4..8],
+                b"ftyp",
+                "an MP4 container, not ffmpeg's error"
+            );
+            let _ = std::fs::remove_file(staging);
+        }
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

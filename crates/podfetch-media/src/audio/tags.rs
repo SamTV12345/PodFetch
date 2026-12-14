@@ -163,11 +163,33 @@ fn write_id3(
     Ok(())
 }
 
+/// Files up to this size may still be tagged by mp4ameta in memory when
+/// their layout can't be changed to avoid it.
+const MP4_TAG_IN_MEMORY_LIMIT: u64 = 64 * 1024 * 1024;
+
 fn write_mp4(
     path: &str,
     tags: &EpisodeTags,
     title_set: &mut dyn FnMut(bool) -> Result<(), CustomError>,
 ) -> Result<(), CustomError> {
+    // With moov before the audio, mp4ameta would read the whole episode into
+    // memory to make room for the tags (#2468). Moved behind it, the tags
+    // grow at the end of the file instead. A layout that can't be moved is
+    // still tagged as before when the file is small enough to hold in memory.
+    let why_not = match super::mp4_layout::move_moov_behind_media(std::path::Path::new(path)) {
+        Ok(super::mp4_layout::Relocation::Unsupported) => {
+            Some("its atom layout can't be tagged without loading the file".to_string())
+        }
+        Ok(_) => None,
+        Err(e) => Some(format!("its atom layout could not be read: {e}")),
+    };
+    if let Some(why_not) = why_not {
+        let size = std::fs::metadata(path).map_or(u64::MAX, |m| m.len());
+        if size > MP4_TAG_IN_MEMORY_LIMIT {
+            tracing::warn!("Skipping MP4 metadata of {path}: {why_not}");
+            return Ok(());
+        }
+    }
     let mut tag = match mp4ameta::Tag::read_from_path(path) {
         Ok(tag) => tag,
         Err(e) => {
@@ -247,6 +269,47 @@ mod tests {
             date_of_recording: "2025-01-02T10:30:00+01:00".to_string(),
             track_number: Some(3),
         }
+    }
+
+    #[test]
+    fn tags_go_into_a_fast_start_mp4_without_moving_its_audio() {
+        use super::super::mp4_layout::top_level_boxes;
+        let path =
+            std::env::temp_dir().join(format!("podfetch-mp4-tags-{}.m4a", uuid::Uuid::new_v4()));
+        std::fs::copy(
+            concat!(env!("CARGO_MANIFEST_DIR"), "/test-data/faststart.m4a"),
+            &path,
+        )
+        .unwrap();
+        let mdat = |path: &std::path::Path| {
+            let boxes = top_level_boxes(&mut std::fs::File::open(path).unwrap()).unwrap();
+            let mdat = boxes.into_iter().find(|b| &b.kind == b"mdat").unwrap();
+            let bytes = std::fs::read(path).unwrap();
+            (
+                mdat.offset,
+                bytes[mdat.offset as usize..(mdat.offset + mdat.size) as usize].to_vec(),
+            )
+        };
+        let before = mdat(&path);
+
+        TagFormat::Mp4
+            .write(
+                path.to_str().unwrap(),
+                "/nonexistent.jpg",
+                &tags(),
+                &mut |_| Ok(()),
+            )
+            .unwrap();
+
+        // mp4ameta reads into memory exactly what it shifts. Audio that stays
+        // put was never loaded, however long the episode.
+        assert_eq!(mdat(&path), before, "the audio stayed where it was");
+        let tag = mp4ameta::Tag::read_from_path(&path).unwrap();
+        assert_eq!(tag.title(), Some("3 - Episode"));
+        assert_eq!(tag.artist(), Some("Author"));
+        assert_eq!(tag.album(), Some("Podcast"));
+        assert_eq!(tag.comment(), Some("About the episode"));
+        let _ = std::fs::remove_file(path);
     }
 
     #[test]

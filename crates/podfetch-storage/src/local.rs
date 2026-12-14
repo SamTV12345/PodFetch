@@ -68,7 +68,12 @@ impl LocalStorageBackend {
             // Same-filesystem rename failed (often EXDEV on Unix or
             // ERROR_NOT_SAME_DEVICE on Windows when crossing volumes); fall
             // back to copy + delete so cross-device moves still work.
+            tracing::warn!(
+                "Could not move {src} to {dst} ({rename_err}), copying it instead; this needs the file's size in free space twice"
+            );
             if std::fs::copy(src, dst).is_err() {
+                // Don't leave half a copy behind as if it were the file.
+                let _ = std::fs::remove_file(dst);
                 return Err(StorageError::Io {
                     path: src.to_string(),
                     source: rename_err,

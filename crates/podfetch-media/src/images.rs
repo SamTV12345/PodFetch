@@ -9,7 +9,6 @@ use common_infrastructure::http::{get_async_sync_client, get_sync_client};
 use podfetch_storage::{DetermineFileExtensionReturn, FileType};
 use reqwest::header::ACCEPT_ENCODING;
 use std::fs::File;
-use std::io::Write;
 use std::path::Path;
 use std::thread::sleep;
 use std::time::Duration as StdDuration;
@@ -165,65 +164,23 @@ pub fn fetch_with_suffix(
     }
 }
 
-/// Downloads a file without retaining its body in memory.
-pub fn fetch_to_path(
-    environment: &EnvironmentService,
-    dt: DetermineFileExtensionReturn,
-    url: &str,
-    path: &Path,
-) -> Result<String, CustomError> {
-    let (suffix, bytes) = match dt {
-        DetermineFileExtensionReturn::FileExtension(suffix, bytes) => (suffix, Some(bytes)),
-        DetermineFileExtensionReturn::String(suffix) => (suffix, None),
-    };
+/// How many times an episode download is tried: a connection that drops
+/// halfway through a large file is common on slow links.
+const STREAM_ATTEMPTS: usize = 3;
 
-    if let Some(bytes) = bytes {
-        File::create(path)
-            .and_then(|mut file| file.write_all(&bytes))
-            .map_err(|error| {
-                map_io_error(
-                    error,
-                    Some(path.to_string_lossy().into_owned()),
-                    ErrorSeverity::Error,
-                )
-            })?;
-        return Ok(suffix);
-    }
-
-    const MAX_RETRIES: usize = 3;
-    for attempt in 1..=MAX_RETRIES {
-        let result = (|| {
-            let mut response = binary_sync_client(environment)?
-                .get(url)
-                .header(ACCEPT_ENCODING, "identity")
-                .send()
-                .map_err(map_reqwest_error)?;
-            let mut file = File::create(path).map_err(|error| {
-                map_io_error(
-                    error,
-                    Some(path.to_string_lossy().into_owned()),
-                    ErrorSeverity::Error,
-                )
-            })?;
-            response.copy_to(&mut file).map_err(map_reqwest_error)?;
-            Ok::<(), CustomError>(())
-        })();
-
-        match result {
-            Ok(()) => return Ok(suffix),
-            Err(error) if attempt == MAX_RETRIES => return Err(error),
-            Err(error) => {
-                tracing::warn!(
-                    "Download attempt {attempt}/{MAX_RETRIES} failed for {url}: {error}"
-                );
-            }
-        }
-    }
-    unreachable!()
+/// Why one attempt at [`stream_to_path`] failed, and whether another may help.
+enum Attempt {
+    /// The connection or the server failed; trying again may work.
+    Retry(CustomError),
+    /// The server refused (e.g. 404) or the file can't be written.
+    Final(CustomError),
 }
 
-/// Downloads an audio or image response directly to a file. The suffix is
-/// determined from the URL or response headers, never by buffering the body.
+/// Downloads an audio or image response directly to `path`, never holding
+/// the body in memory, and returns its suffix (from the URL, else the
+/// response's content type, else `file_type`). A dropped connection or a
+/// server error is tried again, up to three times in all; each attempt starts
+/// the file over. An error status fails without storing the error page.
 pub fn stream_to_path(
     environment: &EnvironmentService,
     url: &str,
@@ -231,13 +188,71 @@ pub fn stream_to_path(
     path: &Path,
 ) -> Result<String, CustomError> {
     let client = binary_sync_client(environment)?;
+    // A failed download leaves no partial file behind, whatever attempt failed.
+    let give_up = |error: CustomError| {
+        let _ = std::fs::remove_file(path);
+        Err(error)
+    };
+    for attempt in 1..=STREAM_ATTEMPTS {
+        match stream_once(&client, url, &file_type, path) {
+            Ok(suffix) => return Ok(suffix),
+            Err(Attempt::Final(error)) => return give_up(error),
+            Err(Attempt::Retry(error)) if attempt == STREAM_ATTEMPTS => return give_up(error),
+            Err(Attempt::Retry(error)) => {
+                tracing::warn!(
+                    "Download attempt {attempt}/{STREAM_ATTEMPTS} failed for {url}: {error}"
+                );
+                sleep(StdDuration::from_millis(250 * attempt as u64));
+            }
+        }
+    }
+    unreachable!("the last attempt returns")
+}
+
+fn stream_once(
+    client: &reqwest::blocking::Client,
+    url: &str,
+    file_type: &FileType,
+    path: &Path,
+) -> Result<String, Attempt> {
     let mut response = client
         .get(url)
         .header(ACCEPT_ENCODING, "identity")
         .send()
-        .map_err(map_reqwest_error)?;
-    let suffix = url
-        .parse::<url::Url>()
+        .map_err(|error| Attempt::Retry(map_reqwest_error(error)))?;
+    let status = response.status();
+    if !status.is_success() {
+        let error: CustomError = CustomErrorInner::Conflict(
+            format!("Downloading {url} failed: the server answered {status}"),
+            ErrorSeverity::Error,
+        )
+        .into();
+        let worth_retrying =
+            status.is_server_error() || status == reqwest::StatusCode::TOO_MANY_REQUESTS;
+        return Err(if worth_retrying {
+            Attempt::Retry(error)
+        } else {
+            Attempt::Final(error)
+        });
+    }
+    let suffix = suffix_of(url, &response, file_type);
+    let mut file = File::create(path).map_err(|error| {
+        Attempt::Final(map_io_error(
+            error,
+            Some(path.to_string_lossy().into_owned()),
+            ErrorSeverity::Error,
+        ))
+    })?;
+    response
+        .copy_to(&mut file)
+        .map_err(|error| Attempt::Retry(map_reqwest_error(error)))?;
+    Ok(suffix)
+}
+
+/// The file suffix: the URL's extension, else the content type's, else the
+/// file type's default.
+fn suffix_of(url: &str, response: &reqwest::blocking::Response, file_type: &FileType) -> String {
+    url.parse::<url::Url>()
         .ok()
         .and_then(|parsed| {
             std::path::Path::new(parsed.path())
@@ -267,16 +282,7 @@ pub fn stream_to_path(
                 })
                 .map(str::to_string)
         })
-        .unwrap_or_else(|| file_type.to_string());
-    let mut file = File::create(path).map_err(|error| {
-        map_io_error(
-            error,
-            Some(path.to_string_lossy().into_owned()),
-            ErrorSeverity::Error,
-        )
-    })?;
-    response.copy_to(&mut file).map_err(map_reqwest_error)?;
-    Ok(suffix)
+        .unwrap_or_else(|| file_type.to_string())
 }
 
 /// [`fetch_with_suffix`] for async callers.
@@ -375,22 +381,118 @@ mod tests {
         assert_eq!(bytes, chunks().concat());
     }
 
+    /// Answers each request with the next of `responses` (raw HTTP, so a
+    /// response can cut off mid-body); the last one repeats. Returns the URL
+    /// and the number of requests served.
+    fn serve_in_turn(
+        responses: Vec<Vec<u8>>,
+    ) -> (String, std::sync::Arc<std::sync::atomic::AtomicUsize>) {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let served = std::sync::Arc::new(AtomicUsize::new(0));
+        let counter = served.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else { continue };
+                let index = counter.fetch_add(1, Ordering::SeqCst);
+                let response = responses[index.min(responses.len() - 1)].clone();
+                let mut request = [0u8; 1024];
+                let _ = stream.read(&mut request);
+                let _ = stream.write_all(&response);
+                let _ = stream.flush();
+            }
+        });
+        (format!("http://{address}/episode.mp3"), served)
+    }
+
+    fn ok_response(body: &[u8]) -> Vec<u8> {
+        let mut response = format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+            body.len()
+        )
+        .into_bytes();
+        response.extend_from_slice(body);
+        response
+    }
+
+    fn staged_path() -> std::path::PathBuf {
+        std::env::temp_dir().join(format!("podfetch-stream-test-{}", uuid::Uuid::new_v4()))
+    }
+
     #[test]
     fn episode_can_be_streamed_directly_to_a_file() {
         let url = serve_slowly(chunks(), StdDuration::from_millis(1));
-        let path =
-            std::env::temp_dir().join(format!("podfetch-stream-test-{}", uuid::Uuid::new_v4()));
+        let path = staged_path();
 
-        let suffix = fetch_to_path(
-            &environment(),
-            DetermineFileExtensionReturn::String("mp3".to_string()),
-            &url,
-            &path,
-        )
-        .unwrap();
+        let suffix = stream_to_path(&environment(), &url, FileType::Audio, &path).unwrap();
 
         assert_eq!(suffix, "mp3");
         assert_eq!(std::fs::read(&path).unwrap(), chunks().concat());
         std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn a_connection_dropped_mid_episode_is_tried_again_from_the_start() {
+        let body = chunks().concat();
+        // Promises the whole body, sends half, hangs up.
+        let mut cut = ok_response(&body);
+        cut.truncate(cut.len() - body.len() / 2);
+        let (url, served) = serve_in_turn(vec![cut, ok_response(&body)]);
+        let path = staged_path();
+
+        stream_to_path(&environment(), &url, FileType::Audio, &path).unwrap();
+
+        assert_eq!(served.load(std::sync::atomic::Ordering::SeqCst), 2);
+        assert_eq!(
+            std::fs::read(&path).unwrap(),
+            body,
+            "the second attempt replaced the half file"
+        );
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn an_episode_that_keeps_failing_is_tried_three_times() {
+        let error = b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 4\r\nConnection: close\r\n\r\nbusy".to_vec();
+        let (url, served) = serve_in_turn(vec![error]);
+        let path = staged_path();
+
+        assert!(stream_to_path(&environment(), &url, FileType::Audio, &path).is_err());
+        assert_eq!(served.load(std::sync::atomic::Ordering::SeqCst), 3);
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn an_error_page_is_not_stored_as_the_episode_nor_tried_again() {
+        let not_found = b"HTTP/1.1 404 Not Found\r\nContent-Type: text/html\r\nContent-Length: 9\r\nConnection: close\r\n\r\nnot found".to_vec();
+        let (url, served) = serve_in_turn(vec![not_found]);
+        let path = staged_path();
+
+        let error = stream_to_path(&environment(), &url, FileType::Audio, &path).unwrap_err();
+
+        assert!(error.to_string().contains("404"), "{error}");
+        assert_eq!(served.load(std::sync::atomic::Ordering::SeqCst), 1);
+        assert!(!path.exists(), "no file for an error page");
+    }
+
+    #[test]
+    fn half_an_episode_is_not_left_behind_when_a_later_attempt_fails() {
+        let body = chunks().concat();
+        let mut cut = ok_response(&body);
+        cut.truncate(cut.len() - body.len() / 2);
+        let not_found =
+            b"HTTP/1.1 404 Not Found\r\nContent-Length: 9\r\nConnection: close\r\n\r\nnot found"
+                .to_vec();
+        let (url, served) = serve_in_turn(vec![cut, not_found]);
+        let path = staged_path();
+
+        assert!(stream_to_path(&environment(), &url, FileType::Audio, &path).is_err());
+
+        assert_eq!(served.load(std::sync::atomic::Ordering::SeqCst), 2);
+        assert!(
+            !path.exists(),
+            "the half file from the first attempt is gone"
+        );
     }
 }

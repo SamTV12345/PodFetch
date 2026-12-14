@@ -22,14 +22,19 @@ pub fn is_youtube_episode(url: &str) -> bool {
     video_of_watch_url(url).is_some()
 }
 
-/// Downloads YouTube audio into the supplied file without reading the whole
-/// episode into process memory.
+/// Downloads YouTube audio into `destination` without reading the episode
+/// into memory; returns its suffix. yt-dlp works in a folder next to
+/// `destination`, so the result is renamed, not copied, and stays off a
+/// `/tmp` that may live in RAM.
 pub fn download_audio_to_path(
     environment: &EnvironmentService,
     watch_url: &str,
     destination: &std::path::Path,
 ) -> Result<String, CustomError> {
-    let directory = std::env::temp_dir().join(format!("podfetch-yt-{}", uuid::Uuid::new_v4()));
+    let directory = destination
+        .parent()
+        .map_or_else(std::env::temp_dir, std::path::Path::to_path_buf)
+        .join(format!(".podfetch-yt-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&directory).map_err(io_error)?;
     let result = YtDlp::from(environment)
         .download_audio(watch_url, &directory)
