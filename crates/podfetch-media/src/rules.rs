@@ -1,5 +1,7 @@
 //! Decisions the download pipeline makes from settings and file facts.
 
+use common_infrastructure::runtime::is_default_image_url;
+
 /// Returns the whole-second duration to store when the probed duration is
 /// valid and differs from the stored `total_time`.
 pub fn duration_to_store(current_total_time: i32, probed_seconds: f64) -> Option<i32> {
@@ -31,6 +33,17 @@ pub fn use_one_cover_from(per_podcast: Option<(bool, bool)>, global: bool) -> bo
         Some((activated, value)) if activated => value,
         _ => global,
     }
+}
+
+/// Whether an episode has an image of its own.
+///
+/// Feed sync gives an episode without `<itunes:image>` the podcast's cover
+/// URL as its image. An episode image that equals the podcast's is therefore
+/// the podcast's cover, not the episode's: downloading it per episode would
+/// store the same file once for every episode (#2470).
+pub fn episode_has_own_image(episode_image_url: &str, podcast_image_url: &str) -> bool {
+    // Channel images are stored trimmed, item images as the feed has them.
+    !is_default_image_url(episode_image_url) && episode_image_url.trim() != podcast_image_url.trim()
 }
 
 /// Whether an image should be downloaded for this episode.
@@ -69,6 +82,41 @@ pub fn resolve_episode_title(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_episode_image_that_is_the_podcast_cover_is_not_its_own() {
+        let cover = "https://example.org/cover.jpg";
+        assert!(!episode_has_own_image(cover, cover));
+    }
+
+    #[test]
+    fn padding_around_the_url_does_not_make_an_image_the_episodes_own() {
+        assert!(!episode_has_own_image(
+            "  https://example.org/cover.jpg\n",
+            "https://example.org/cover.jpg"
+        ));
+    }
+
+    #[test]
+    fn an_episode_image_that_differs_from_the_podcast_cover_is_its_own() {
+        assert!(episode_has_own_image(
+            "https://example.org/episode-7.jpg",
+            "https://example.org/cover.jpg"
+        ));
+        assert!(episode_has_own_image(
+            "https://example.org/episode-7.jpg",
+            ""
+        ));
+    }
+
+    #[test]
+    fn the_default_image_is_nobody_s_own_image() {
+        assert!(!episode_has_own_image("", "https://example.org/cover.jpg"));
+        assert!(!episode_has_own_image(
+            common_infrastructure::runtime::DEFAULT_IMAGE_URL,
+            "https://example.org/cover.jpg"
+        ));
+    }
 
     #[test]
     fn duration_to_store_uses_probed_value_when_it_differs() {
