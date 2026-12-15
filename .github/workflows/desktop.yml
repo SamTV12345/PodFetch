@@ -41,9 +41,9 @@ jobs:
         with:
           node-version: '24'
 
-      - uses: pnpm/action-setup@v2
+      - uses: pnpm/action-setup@v4
         with:
-          version: 11
+          version: 12
 
       - name: Take the version from the tag
         shell: bash
