@@ -292,7 +292,6 @@ responses(
 (status = 200, description = "Starts the download of a given podcast episode")),
 tag = "podcast_episodes"
 )]
-#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 pub async fn download_podcast_episodes_of_podcast(
     State(state): State<AppState>,
     Extension(requester): Extension<Principal>,
@@ -308,7 +307,7 @@ pub async fn download_podcast_episodes_of_podcast(
         id,
     );
 
-    Ok(StatusCode::from_u16(200).unwrap())
+    Ok(StatusCode::OK)
 }
 
 /// Download a single episode (identified by its RSS `episode_id`) on a blocking

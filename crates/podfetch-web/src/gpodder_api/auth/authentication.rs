@@ -83,7 +83,6 @@ pub async fn logout(
     Err(CustomErrorInner::Forbidden(Warning).into())
 }
 
-#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 fn handle_proxy_auth(
     rq: axum::extract::Request,
     username: &str,
@@ -91,7 +90,12 @@ fn handle_proxy_auth(
     environment: &EnvironmentService,
     session_service: &podfetch_identity::services::session::service::SessionService,
 ) -> Result<(CookieJar, StatusCode), CustomError> {
-    let config = environment.reverse_proxy_config.clone().unwrap();
+    let config = environment.reverse_proxy_config.clone().ok_or_else(|| {
+        CustomErrorInner::Conflict(
+            "Reverse proxy authentication is on, but no proxy config exists".to_string(),
+            Warning,
+        )
+    })?;
     let header_name = &config.header_name;
     let authorization_header = rq
         .headers()

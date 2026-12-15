@@ -149,10 +149,11 @@ fn seconds_to_ms(seconds: f64) -> i32 {
 // Timestamp helpers shared by VTT and SRT
 // ---------------------------------------------------------------------------
 
-#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 fn timestamp_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"^(?:(\d+):)?(\d{2}):(\d{2})[.,](\d{3})$").unwrap())
+    RE.get_or_init(|| {
+        Regex::new(r"^(?:(\d+):)?(\d{2}):(\d{2})[.,](\d{3})$").expect("a valid regex")
+    })
 }
 
 /// Parses `HH:MM:SS.mmm`/`HH:MM:SS,mmm` or the hour-less `MM:SS.mmm` form into milliseconds.
@@ -199,10 +200,9 @@ fn normalize_line_endings(raw: &[u8]) -> String {
 // VTT
 // ---------------------------------------------------------------------------
 
-#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 fn voice_tag_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"^<v\s+([^>]+)>").unwrap())
+    RE.get_or_init(|| Regex::new(r"^<v\s+([^>]+)>").expect("a valid regex"))
 }
 
 /// Extracts a `<v Speaker>` voice tag prefix and strips it (and any closing `</v>`) from the text.
@@ -318,28 +318,24 @@ fn parse_srt(raw: &[u8]) -> Vec<TranscriptSegment> {
 // HTML
 // ---------------------------------------------------------------------------
 
-#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 fn p_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"(?is)<p[^>]*>(.*?)</p>").unwrap())
+    RE.get_or_init(|| Regex::new(r"(?is)<p[^>]*>(.*?)</p>").expect("a valid regex"))
 }
 
-#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 fn cite_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"(?is)<cite[^>]*>(.*?)</cite>").unwrap())
+    RE.get_or_init(|| Regex::new(r"(?is)<cite[^>]*>(.*?)</cite>").expect("a valid regex"))
 }
 
-#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 fn time_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"(?is)<time[^>]*>(.*?)</time>").unwrap())
+    RE.get_or_init(|| Regex::new(r"(?is)<time[^>]*>(.*?)</time>").expect("a valid regex"))
 }
 
-#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 fn tag_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"(?is)<[^>]+>").unwrap())
+    RE.get_or_init(|| Regex::new(r"(?is)<[^>]+>").expect("a valid regex"))
 }
 
 /// Parses `H:MM:SS` or `M:SS` (as used inside `<time>`) into milliseconds.

@@ -373,7 +373,6 @@ impl EnvironmentService {
         }
     }
 
-    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     fn handle_oidc() -> Option<OidcConfig> {
         let oidc_configured = is_env_var_present_and_true(OIDC_AUTH);
         if oidc_configured {
@@ -387,7 +386,7 @@ impl EnvironmentService {
                 authority,
                 client_id: var(OIDC_CLIENT_ID).expect("OIDC client id not configured"),
                 scope: var(OIDC_SCOPE).unwrap_or("openid profile email".to_string()),
-                jwks_uri: var(OIDC_JWKS).unwrap(),
+                jwks_uri: var(OIDC_JWKS).expect("OIDC jwks uri not configured"),
                 refresh_interval: var(OIDC_REFRESH_INTERVAL)
                     .unwrap_or(DEFAULT_OIDC_REFRESH_INTERVAL.to_string())
                     .parse::<u64>()

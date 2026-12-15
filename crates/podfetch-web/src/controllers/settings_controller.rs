@@ -172,7 +172,6 @@ responses(
 (status = 200, description = "Gets the podcasts in opml format", body = String)),
 tag="settings"
 )]
-#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 pub async fn get_opml(
     State(state): State<AppState>,
     Extension(_requester): Extension<Principal>,
@@ -201,10 +200,11 @@ pub async fn get_opml(
         &server_url,
     )
     .map_err(map_opml_error)?;
-    let response = Response::builder()
-        .header("Content-Type", "application/xml")
-        .body(xml)
-        .unwrap();
+    let mut response = Response::new(xml);
+    response.headers_mut().insert(
+        axum::http::header::CONTENT_TYPE,
+        axum::http::HeaderValue::from_static("application/xml"),
+    );
     Ok(response)
 }
 

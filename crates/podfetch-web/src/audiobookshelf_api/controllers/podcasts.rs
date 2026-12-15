@@ -151,13 +151,15 @@ pub async fn create_podcast(
     Ok(Json(map_podcast(&podcast, &episodes, &library.id)))
 }
 
-#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 async fn fetch_and_parse_feed(
     http: &reqwest::Client,
     feed_url: &str,
 ) -> Result<Channel, CustomError> {
     let mut headers = ReqwestHeaderMap::new();
-    headers.insert("User-Agent", COMMON_USER_AGENT.parse().unwrap());
+    headers.insert(
+        "User-Agent",
+        reqwest::header::HeaderValue::from_static(COMMON_USER_AGENT),
+    );
     add_basic_auth_headers_conditionally(feed_url.to_string(), &mut headers);
     let response = http
         .get(feed_url)

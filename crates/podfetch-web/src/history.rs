@@ -2,7 +2,6 @@ use chrono::NaiveDateTime;
 use podfetch_listening::domain::episode::Episode;
 use serde::{Deserialize, Deserializer, Serialize};
 use std::fmt;
-use url::Url;
 use utoipa::ToSchema;
 
 fn deserialize_flexible_timestamp<'de, D>(deserializer: D) -> Result<NaiveDateTime, D::Error>
@@ -80,14 +79,10 @@ pub fn map_episode_to_dto(episode: &Episode) -> EpisodeDto {
     }
 }
 
-#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 pub fn map_episode_dto_to_episode(
     episode_dto: &EpisodeDto,
     listener: &podfetch_listening::domain::episode::Listener,
 ) -> Episode {
-    let mut episode = Url::parse(&episode_dto.episode).unwrap();
-    episode.set_query(None);
-
     Episode {
         id: uuid::Uuid::nil(),
         user_id: listener.id,
