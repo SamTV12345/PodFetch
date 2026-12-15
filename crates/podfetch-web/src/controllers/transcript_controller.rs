@@ -480,7 +480,10 @@ pub fn get_transcript_router() -> OpenApiRouter<AppState> {
         .routes(routes!(reparse_transcripts))
 }
 
+// Test code: a panic fails the test. (Clippy does not see `cfg(all(test, ..))`
+// modules as tests, so the lint is allowed here explicitly.)
 #[cfg(all(test, feature = "sqlite"))]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use crate::test_support::tests::handle_test_startup;
     use crate::test_support::tests::{
@@ -515,7 +518,6 @@ mod tests {
     }
 
     /// Creates a podcast + episode pair and returns the episode's uuid.
-    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     fn seed_episode() -> Uuid {
         let slug = unique("transcript-ctrl-podcast");
         let podcast = crate::test_support::tests::app_state()
@@ -553,7 +555,6 @@ mod tests {
 
     /// Seeds one `parsed` + preferred transcript with segments and an
     /// archived file on disk, returning (transcript_id, archive_path).
-    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     fn seed_parsed_transcript_with_file(
         episode_id: Uuid,
         text: &str,

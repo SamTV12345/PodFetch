@@ -38,21 +38,20 @@ pub struct Sanitizer {
 }
 
 impl Sanitizer {
-    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     pub fn new(option: Option<Options>) -> Self {
         let options_retrieved = option.unwrap_or_default();
 
         Self {
-            illegal_re: Regex::new(r#"[/?<>\\:*|":]"#).unwrap(),
-            control_re: Regex::new(r#"[\x00-\x1f\x80-\x9f]"#).unwrap(),
-            reserved_re: Regex::new(r#"^\.+$"#).unwrap(),
+            illegal_re: Regex::new(r#"[/?<>\\:*|":]"#).expect("a valid regex"),
+            control_re: Regex::new(r#"[\x00-\x1f\x80-\x9f]"#).expect("a valid regex"),
+            reserved_re: Regex::new(r#"^\.+$"#).expect("a valid regex"),
             windows_reserved_re: RegexBuilder::new(
                 r#"(?i)^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$"#,
             )
             .case_insensitive(true)
             .build()
-            .unwrap(),
-            windows_trailing_re: Regex::new(r#"[\. ]+$"#).unwrap(),
+            .expect("a valid regex"),
+            windows_trailing_re: Regex::new(r#"[\. ]+$"#).expect("a valid regex"),
             options: options_retrieved,
         }
     }

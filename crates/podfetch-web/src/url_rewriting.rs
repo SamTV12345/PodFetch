@@ -48,18 +48,17 @@ fn get_header_value(headers: &HeaderMap, key: &str) -> Option<String> {
 
 /// `sub_directory`: the configured path prefix, used when no proxy sends
 /// `x-forwarded-prefix`.
-#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 pub fn resolve_server_url_from_headers(headers: &HeaderMap, sub_directory: Option<&str>) -> String {
     let host = get_header_value(headers, "x-forwarded-host")
         .or_else(|| get_header_value(headers, "host"))
         .or_else(|| get_header_value(headers, ":authority"));
 
-    if host.is_none() {
+    let Some(host) = host else {
         // HTTP/1.1 requires Host. If somehow none of x-forwarded-host / host /
         // :authority are present, return empty — callers building URLs will
         // emit relative paths, which is the safest degraded behaviour.
         return String::new();
-    }
+    };
 
     let proto = get_header_value(headers, "x-forwarded-proto")
         .or_else(|| get_header_value(headers, "x-forwarded-scheme"))
@@ -70,7 +69,7 @@ pub fn resolve_server_url_from_headers(headers: &HeaderMap, sub_directory: Optio
         .unwrap_or_default();
     let cleaned_prefix = prefix.trim_matches('/');
 
-    let mut base = format!("{}://{}", proto, host.unwrap());
+    let mut base = format!("{proto}://{host}");
     if !cleaned_prefix.is_empty() {
         base.push('/');
         base.push_str(cleaned_prefix);

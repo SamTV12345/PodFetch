@@ -15,10 +15,8 @@ use crate::services::metadata_resolver;
 use chrono::Utc;
 use common_infrastructure::config::EnvironmentService;
 use common_infrastructure::error::CustomError;
-use regex::Regex;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::OnceLock;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Default)]
@@ -102,7 +100,6 @@ impl AudiobookScanner {
     }
 
     /// Public entry point for scanning a single folder (used by upload flow + tests).
-    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     pub fn scan_book_folder(
         &self,
         library_id: &str,
@@ -242,13 +239,12 @@ impl AudiobookScanner {
         let mut cover_assigned: Option<String> = None;
         if let Some(existing_cover) = cover_extractor::find_existing_cover(folder) {
             cover_assigned = Some(existing_cover.to_string_lossy().to_string());
-        } else if probed.iter().any(|(_, p)| p.has_embedded_artwork) {
+        } else if let Some(source) = probed
+            .iter()
+            .find(|(_, p)| p.has_embedded_artwork)
+            .map(|(p, _)| p.clone())
+        {
             let target = cover_dir.join(format!("{}.jpg", book.id));
-            let source = probed
-                .iter()
-                .find(|(_, p)| p.has_embedded_artwork)
-                .map(|(p, _)| p.clone())
-                .unwrap();
             if cover_extractor::extract_embedded_cover(&source, &target).is_ok() {
                 cover_assigned = Some(target.to_string_lossy().to_string());
             }
@@ -348,14 +344,15 @@ fn smart_track_key(path: &Path, tags: &ProbedTags) -> (i32, i32, String) {
     (disc, track, name)
 }
 
-#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 fn filename_digit(path: &Path) -> Option<i32> {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    let re = RE.get_or_init(|| Regex::new(r"(\d+)").unwrap());
     let name = path.file_name()?.to_str()?;
-    re.captures(name)
-        .and_then(|c| c.get(1))
-        .and_then(|m| m.as_str().parse::<i32>().ok())
+    // The first run of digits in the name.
+    let digits: String = name
+        .chars()
+        .skip_while(|c| !c.is_ascii_digit())
+        .take_while(char::is_ascii_digit)
+        .collect();
+    digits.parse::<i32>().ok()
 }
 
 fn parse_first_int(value: Option<&str>) -> Option<i32> {
@@ -453,6 +450,25 @@ mod tests {
     use super::*;
     use crate::services::audio_probe::SUPPORTED_AUDIO_EXTENSIONS;
     use std::collections::HashSet;
+
+    #[test]
+    fn the_first_run_of_digits_in_the_file_name_is_the_track_number() {
+        assert_eq!(
+            filename_digit(Path::new("/book/Chapter 07 - Intro.mp3")),
+            Some(7)
+        );
+        assert_eq!(filename_digit(Path::new("12 part 3.m4b")), Some(12));
+        assert_eq!(filename_digit(Path::new("a1b22.mp3")), Some(1));
+    }
+
+    #[test]
+    fn a_file_name_without_digits_or_with_too_many_has_no_track_number() {
+        // The extension counts too ("mp3" holds a digit): the old regex did the same.
+        assert_eq!(filename_digit(Path::new("intro.flac")), None);
+        assert_eq!(filename_digit(Path::new("intro.mp3")), Some(3));
+        assert_eq!(filename_digit(Path::new("99999999999999999999.mp3")), None);
+        assert_eq!(filename_digit(Path::new("/")), None);
+    }
 
     #[test]
     fn smart_track_key_uses_disc_track_then_name() {

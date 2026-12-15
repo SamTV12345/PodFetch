@@ -1,4 +1,3 @@
-#![allow(clippy::unwrap_used)] // build script: a panic here fails the build or the test, not a request
 // build.rs
 
 use std::env;
@@ -23,8 +22,8 @@ fn main() {
 }
 
 fn create_git_sqlite() {
-    let src = env::var("CARGO_MANIFEST_DIR").unwrap();
-    let dst = Path::new(&env::var("OUT_DIR").unwrap()).join("built.rs");
+    let src = env::var("CARGO_MANIFEST_DIR").expect("Cargo sets CARGO_MANIFEST_DIR");
+    let dst = Path::new(&env::var("OUT_DIR").expect("Cargo sets OUT_DIR")).join("built.rs");
     println!("Path: {dst:?}");
     let path = Path::new(&src);
     built::write_built_file_with_opts(Option::from(path), &dst)
@@ -95,5 +94,7 @@ fn run(args: &[&str]) -> Result<String, std::io::Error> {
         use std::io::Error;
         return Err(Error::other("Command not successful"));
     }
-    Ok(String::from_utf8(out.stdout).unwrap().trim().to_string())
+    String::from_utf8(out.stdout)
+        .map(|text| text.trim().to_string())
+        .map_err(std::io::Error::other)
 }

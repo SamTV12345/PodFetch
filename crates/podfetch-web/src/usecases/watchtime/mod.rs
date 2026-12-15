@@ -104,7 +104,6 @@ impl WatchtimeUseCase {
     ///
     /// Every new `play` action is additionally recorded as a listening event so
     /// that listening done in GPodder clients shows up on the statistics page.
-    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     pub fn upsert_episode_by_guid(
         &self,
         episode: podfetch_listening::domain::episode::Episode,
@@ -127,8 +126,14 @@ impl WatchtimeUseCase {
             }
             return repo
                 .find_latest_by_guid(&Self::listener_of(&episode), guid)
-                .map(|opt| opt.unwrap())
-                .map_err(Into::into);
+                .map_err(CustomError::from)?
+                .ok_or_else(|| {
+                    CustomErrorInner::Conflict(
+                        "The episode action vanished while it was updated".to_string(),
+                        Warning,
+                    )
+                    .into()
+                });
         }
 
         if let Some(existing) = repo

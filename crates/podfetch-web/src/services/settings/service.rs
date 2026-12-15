@@ -34,9 +34,13 @@ impl SettingsService {
         Ok(())
     }
 
-    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     pub fn update_name(&self, update_model: UpdateNameSettings) -> Result<Setting, CustomError> {
-        let settings = self.get_settings()?.unwrap();
+        let settings = self.get_settings()?.ok_or_else(|| {
+            common_infrastructure::error::CustomErrorInner::Conflict(
+                "Settings have not been created yet".to_string(),
+                common_infrastructure::error::ErrorSeverity::Warning,
+            )
+        })?;
         Self::validate_settings(update_model.clone())?;
         let mut domain_settings: podfetch_domain::settings::Setting = settings.clone().into();
         update_model.to_domain().apply_to(&mut domain_settings);

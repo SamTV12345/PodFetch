@@ -89,7 +89,6 @@ pub fn is_youtube_feed(url: &str) -> bool {
 }
 
 /// Whether `url` is the feed of a playlist (not of a channel).
-#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 pub fn is_playlist_feed(url: &str) -> bool {
     is_youtube_feed(url) && url.contains("playlist_id=")
 }
