@@ -37,9 +37,9 @@ jobs:
           node-version: '24'
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v2
+        uses: pnpm/action-setup@v4
         with:
-          version: 11
+          version: 12
 
       - name: Install dependencies
         run: pnpm install
