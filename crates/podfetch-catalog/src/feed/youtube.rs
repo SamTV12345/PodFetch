@@ -97,10 +97,12 @@ static CHANNEL_ID: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
         r#"(?:"(?:channelId|externalId|browseId)"\s*:\s*"|youtube\.com/channel/|itemprop="identifier" content=")(UC[0-9A-Za-z_-]{22})"#,
     )
-    .unwrap()
+    .expect("the channel id pattern is a valid regex")
 });
-static OG_IMAGE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r#"<meta\s+property="og:image"\s+content="([^"]+)""#).unwrap());
+static OG_IMAGE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"<meta\s+property="og:image"\s+content="([^"]+)""#)
+        .expect("the og:image pattern is a valid regex")
+});
 
 /// The channel a channel page belongs to, from its HTML.
 pub fn channel_id_in_page(html: &str) -> Option<String> {

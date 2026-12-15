@@ -163,6 +163,7 @@ pub mod tests {
     ///
     /// Call this before any access to `ENVIRONMENT_SERVICE` — including in
     /// tests that do NOT use `handle_test_startup`.
+    #[allow(unsafe_code)]
     pub fn ensure_test_env_vars() {
         use std::sync::Once;
         static INIT: Once = Once::new();

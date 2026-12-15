@@ -135,10 +135,11 @@ pub async fn get_rss_feed(
         &server_url,
     );
 
-    let response = Response::builder()
-        .header("Content-Type", "application/rss+xml")
-        .body(channel.to_string())
-        .unwrap();
+    let mut response = Response::new(channel.to_string());
+    response.headers_mut().insert(
+        axum::http::header::CONTENT_TYPE,
+        axum::http::HeaderValue::from_static("application/rss+xml"),
+    );
     Ok(response)
 }
 
@@ -296,10 +297,11 @@ pub async fn get_rss_feed_for_podcast(
         &api_key,
         &server_url,
     );
-    let response = Response::builder()
-        .header("Content-Type", "application/rss+xml")
-        .body(channel.to_string())
-        .unwrap();
+    let mut response = Response::new(channel.to_string());
+    response.headers_mut().insert(
+        axum::http::header::CONTENT_TYPE,
+        axum::http::HeaderValue::from_static("application/rss+xml"),
+    );
     Ok(response)
 }
 

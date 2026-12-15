@@ -75,16 +75,10 @@ pub async fn upload_episode_actions(
     let username = trim_from_path(&username);
     ensure_session_user::<CustomError>(&flag.username, username.0).map_err(map_gpodder_error)?;
     let listener = state.watchtime_service.listener(username.0)?;
-    let mut inserted_episodes = vec![];
-    podcast_episode.iter().for_each(|episode| {
+    for episode in &podcast_episode {
         let episode = map_episode_dto_to_episode(episode, &listener);
-        inserted_episodes.push(
-            state
-                .watchtime_service
-                .upsert_episode_by_guid(episode)
-                .unwrap(),
-        );
-    });
+        state.watchtime_service.upsert_episode_by_guid(episode)?;
+    }
     Ok(Json(EpisodeActionPostResponse {
         update_urls: vec![],
         timestamp: get_current_timestamp(),

@@ -9,10 +9,7 @@ pub const COMMON_USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) A
 pub fn get_async_sync_client(environment: &EnvironmentService) -> ClientBuilder {
     let mut builder = ClientBuilder::new();
     let mut header_map = HeaderMap::new();
-    header_map.insert(
-        "User-Agent",
-        HeaderValue::from_str(COMMON_USER_AGENT).unwrap(),
-    );
+    header_map.insert("User-Agent", HeaderValue::from_static(COMMON_USER_AGENT));
 
     if let Some(unwrapped_proxy) = environment.proxy_url.clone() {
         match Proxy::all(unwrapped_proxy) {
@@ -31,10 +28,7 @@ pub fn get_async_sync_client(environment: &EnvironmentService) -> ClientBuilder 
 pub fn get_sync_client(environment: &EnvironmentService) -> BlockingClientBuilder {
     let mut builder = BlockingClientBuilder::new();
     let mut header_map = HeaderMap::new();
-    header_map.insert(
-        "User-Agent",
-        HeaderValue::from_str(COMMON_USER_AGENT).unwrap(),
-    );
+    header_map.insert("User-Agent", HeaderValue::from_static(COMMON_USER_AGENT));
 
     if let Some(unwrapped_proxy) = environment.proxy_url.clone() {
         match Proxy::all(unwrapped_proxy) {

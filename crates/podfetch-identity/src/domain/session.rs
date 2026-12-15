@@ -1,4 +1,4 @@
-use chrono::{DateTime, NaiveDateTime, Utc};
+use chrono::{NaiveDateTime, TimeDelta, Utc};
 use uuid::Uuid;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -15,9 +15,7 @@ impl Session {
             username,
             user_id,
             session_id: Uuid::new_v4().to_string(),
-            expires: DateTime::from_timestamp(Utc::now().timestamp() + 60 * 60 * 24, 0)
-                .map(|value| value.naive_utc())
-                .unwrap(),
+            expires: (Utc::now() + TimeDelta::hours(24)).naive_utc(),
         }
     }
 }
@@ -29,4 +27,19 @@ pub trait SessionRepository: Send + Sync {
     fn find_by_session_id(&self, session_id: &str) -> Result<Option<Session>, Self::Error>;
     fn delete_by_user_id(&self, user_id: Uuid) -> Result<usize, Self::Error>;
     fn cleanup_expired(&self, now: NaiveDateTime) -> Result<usize, Self::Error>;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_new_session_expires_in_a_day() {
+        let before = Utc::now().naive_utc();
+        let session = Session::new("alice".to_string(), Uuid::new_v4());
+        let after = Utc::now().naive_utc();
+
+        assert!(session.expires >= before + TimeDelta::hours(24));
+        assert!(session.expires <= after + TimeDelta::hours(24));
+    }
 }

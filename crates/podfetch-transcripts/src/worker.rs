@@ -167,7 +167,10 @@ pub async fn run_worker(
     }
 }
 
+// Test code: a panic fails the test. (Clippy does not see `cfg(all(test, ..))`
+// modules as tests, so the lint is allowed here explicitly.)
 #[cfg(all(test, feature = "sqlite"))]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
     use crate::domain::{PodcastEpisodeTranscriptRepository, TranscriptSource, TranscriptStatus};

@@ -156,7 +156,9 @@ pub enum PersistenceError {
     },
 }
 
+// Test code: a panic fails the test.
 #[cfg(all(test, feature = "sqlite"))]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
     use diesel::connection::SimpleConnection;

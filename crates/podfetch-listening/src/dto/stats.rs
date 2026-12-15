@@ -1,4 +1,4 @@
-use chrono::{DateTime, NaiveDate, NaiveDateTime};
+use chrono::{DateTime, NaiveDate, NaiveDateTime, NaiveTime};
 use serde::{Deserialize, Serialize};
 use std::fmt::Display;
 use utoipa::{IntoParams, ToSchema};
@@ -113,13 +113,38 @@ fn parse_datetime(
     }
     if let Ok(parsed_date) = NaiveDate::parse_from_str(input, "%Y-%m-%d") {
         return if end_of_day {
-            Ok(parsed_date.and_hms_opt(23, 59, 59).unwrap())
+            let end = NaiveTime::from_hms_opt(23, 59, 59).unwrap_or_default();
+            Ok(parsed_date.and_time(end))
         } else {
-            Ok(parsed_date.and_hms_opt(0, 0, 0).unwrap())
+            Ok(parsed_date.and_time(NaiveTime::MIN))
         };
     }
 
     Err(StatsControllerError::BadRequest(format!(
         "Invalid datetime format: {input}. Use RFC3339 or YYYY-MM-DD."
     )))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_date_starts_at_midnight_and_ends_one_second_before_the_next_day() {
+        let start = parse_datetime("2026-03-05", false).unwrap();
+        let end = parse_datetime("2026-03-05", true).unwrap();
+        assert_eq!(start.to_string(), "2026-03-05 00:00:00");
+        assert_eq!(end.to_string(), "2026-03-05 23:59:59");
+    }
+
+    #[test]
+    fn a_full_timestamp_is_taken_as_it_is() {
+        let parsed = parse_datetime("2026-03-05T10:20:30Z", true).unwrap();
+        assert_eq!(parsed.to_string(), "2026-03-05 10:20:30");
+    }
+
+    #[test]
+    fn something_that_is_no_date_is_a_bad_request() {
+        assert!(parse_datetime("yesterday", false).is_err());
+    }
 }

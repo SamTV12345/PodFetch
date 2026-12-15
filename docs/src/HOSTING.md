@@ -74,6 +74,7 @@ PodFetch subscribes to YouTube channels and playlists like to any podcast: paste
 | Variable | Default | Meaning |
 |---|---|---|
 | `YT_DLP_PATH` | `yt-dlp` | The yt-dlp program, when it isn't on the `PATH` (outside Docker). |
+| `SPONSORBLOCK_API_URL` | the public SponsorBlock API | The URL of a self-hosted SponsorBlock mirror. |
 | `YT_DLP_COOKIES` | – | A `cookies.txt` exported from a browser that is logged in to YouTube. YouTube asks servers in data centres to "sign in to confirm you're not a bot"; at home this is rarely needed. |
 
 Episodes that aren't downloaded play through PodFetch's stream proxy, which asks yt-dlp for the audio stream (once an hour per video).

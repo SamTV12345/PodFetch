@@ -1,3 +1,4 @@
+#![allow(clippy::unwrap_used)] // integration test: a panic here fails the build or the test, not a request
 //! Regression test for the no-auth standard-user startup crash.
 //!
 //! The uuid primary-keys migration reassigned EVERY user a random uuid

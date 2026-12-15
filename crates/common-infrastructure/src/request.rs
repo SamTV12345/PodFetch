@@ -17,7 +17,11 @@ pub fn add_basic_auth_headers_conditionally(
         let b64_auth = general_purpose::STANDARD.encode(auth.as_str());
         let mut bearer = String::from("Basic ");
         bearer.push_str(&b64_auth);
-        header_map.append("Authorization", bearer.parse().unwrap());
+        // Base64 is plain ASCII, so this cannot fail; if it ever did, the
+        // request just goes out without credentials.
+        if let Ok(value) = bearer.parse() {
+            header_map.append("Authorization", value);
+        }
     }
 }
 

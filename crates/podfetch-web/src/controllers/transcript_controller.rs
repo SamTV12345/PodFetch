@@ -480,7 +480,10 @@ pub fn get_transcript_router() -> OpenApiRouter<AppState> {
         .routes(routes!(reparse_transcripts))
 }
 
+// Test code: a panic fails the test. (Clippy does not see `cfg(all(test, ..))`
+// modules as tests, so the lint is allowed here explicitly.)
 #[cfg(all(test, feature = "sqlite"))]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use crate::test_support::tests::handle_test_startup;
     use crate::test_support::tests::{

@@ -110,12 +110,10 @@ pub struct SponsorblockClient {
 }
 
 impl SponsorblockClient {
-    /// A client for the public API, or the mirror in `SPONSORBLOCK_API_URL`
-    /// (for self-hosted instances).
-    pub fn new(http: reqwest::Client) -> Self {
-        let base_url =
-            std::env::var("SPONSORBLOCK_API_URL").unwrap_or_else(|_| DEFAULT_BASE_URL.to_string());
-        Self::with_base_url(http, base_url)
+    /// A client for the public API, or for `mirror` (a self-hosted instance,
+    /// from the configuration).
+    pub fn new(http: reqwest::Client, mirror: Option<&str>) -> Self {
+        Self::with_base_url(http, mirror.unwrap_or(DEFAULT_BASE_URL))
     }
 
     pub fn with_base_url(http: reqwest::Client, base_url: impl Into<String>) -> Self {
@@ -165,6 +163,19 @@ impl SponsorblockClient {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn without_a_mirror_the_public_api_is_used() {
+        let client = SponsorblockClient::new(reqwest::Client::new(), None);
+        assert_eq!(client.base_url, "https://sponsor.ajay.app");
+    }
+
+    #[test]
+    fn a_configured_mirror_replaces_the_public_api() {
+        let client =
+            SponsorblockClient::new(reqwest::Client::new(), Some("https://sb.example.org"));
+        assert_eq!(client.base_url, "https://sb.example.org");
+    }
 
     const SAMPLE: &str = r#"[
       {"videoID":"dQw4w9WgXcQ","hash":"e0c4...","segments":[

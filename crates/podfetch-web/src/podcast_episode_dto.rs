@@ -5,7 +5,6 @@ use chrono::NaiveDateTime;
 use common_infrastructure::config::FileHandlerType;
 use podfetch_library::domain::favorite_podcast_episode::FavoritePodcastEpisode;
 use serde::{Deserialize, Serialize};
-use std::borrow::Cow;
 use std::path::PathBuf;
 use std::str::FromStr;
 use utoipa::ToSchema;
@@ -167,6 +166,16 @@ fn map_file_url_with_api_key(
     }
 }
 
+/// URL-encodes every component of a stored file path. A component that is not
+/// valid UTF-8 is encoded from its lossy form instead of aborting the request.
+fn encode_path(path: &str) -> String {
+    PathBuf::from(path)
+        .components()
+        .map(|c| urlencoding::encode(&c.as_os_str().to_string_lossy()).into_owned())
+        .collect::<Vec<String>>()
+        .join("/")
+}
+
 pub fn map_local_file_url_with_api_key(
     urls: &UrlConfig,
     url: &Option<String>,
@@ -176,11 +185,7 @@ pub fn map_local_file_url_with_api_key(
 ) -> String {
     match url {
         Some(url) => {
-            let mut url_encoded = PathBuf::from(url)
-                .components()
-                .map(|c| urlencoding::encode(c.as_os_str().to_str().unwrap()))
-                .collect::<Vec<Cow<str>>>()
-                .join("/");
+            let mut url_encoded = encode_path(url);
             let urlencoded = url_encoded.clone();
             url_encoded = server_url.to_owned();
             url_encoded.push_str(&urlencoded);
@@ -223,7 +228,9 @@ fn map_url(
                 if server_url.is_empty() {
                     return remote_url.to_string();
                 }
-                let mut url = url::Url::from_str(&format!("{server_url}proxy/podcast")).unwrap();
+                let Ok(mut url) = url::Url::from_str(&format!("{server_url}proxy/podcast")) else {
+                    return remote_url.to_string();
+                };
                 if urls.auth_enabled
                     && let Some(key) = api_key
                 {
@@ -246,11 +253,7 @@ pub fn map_file_url(
 ) -> String {
     match url {
         Some(url) => {
-            let mut url_encoded = PathBuf::from(url)
-                .components()
-                .map(|c| urlencoding::encode(c.as_os_str().to_str().unwrap()))
-                .collect::<Vec<Cow<str>>>()
-                .join("/");
+            let mut url_encoded = encode_path(url);
             url_encoded = format!("{server_url}{url_encoded}");
 
             match api_key {
@@ -267,11 +270,7 @@ pub fn map_file_url(
 pub fn map_s3_url(urls: &UrlConfig, url: &Option<String>, remote_url: &str) -> String {
     match url {
         Some(url) => {
-            let mut url_encoded = PathBuf::from(url)
-                .components()
-                .map(|c| urlencoding::encode(c.as_os_str().to_str().unwrap()))
-                .collect::<Vec<Cow<str>>>()
-                .join("/");
+            let mut url_encoded = encode_path(url);
             url_encoded = format!("{}/{}", urls.s3_endpoint, url_encoded);
             url_encoded
         }

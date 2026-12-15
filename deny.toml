@@ -1,0 +1,44 @@
+# cargo-deny: licenses, known vulnerabilities, unwanted sources and duplicate
+# versions of dependencies. Run it with `cargo deny check`.
+
+[graph]
+# The two supported database back ends are both part of the check.
+all-features = true
+
+[advisories]
+# A crate with a known vulnerability is an error. Add an entry to `ignore`
+# only with the advisory id, the reason and the date it must be looked at again.
+ignore = [
+    # chrono is flagged as unmaintained and no replacement exists for how it is
+    # used here. Look at this again when the advisory gets a fix or a successor.
+    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained, no safe upgrade available" },
+]
+
+[licenses]
+# The licenses the dependencies are allowed to use. PodFetch itself is Apache-2.0.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Zlib",
+    "CC0-1.0",
+    "BSL-1.0",              # xxhash-rust
+    "CDLA-Permissive-2.0",  # webpki-roots (certificate data)
+    "MPL-2.0",              # file-level copyleft; fine as an unmodified dependency
+]
+confidence-threshold = 0.9
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Workspace members refer to each other by path.
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

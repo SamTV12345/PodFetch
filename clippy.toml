@@ -1,0 +1,3 @@
+# `unwrap()` is fine in tests; in the code that serves requests it is denied
+# (see [workspace.lints.clippy] in Cargo.toml).
+allow-unwrap-in-tests = true

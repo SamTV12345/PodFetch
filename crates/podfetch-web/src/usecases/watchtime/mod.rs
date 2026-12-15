@@ -126,8 +126,14 @@ impl WatchtimeUseCase {
             }
             return repo
                 .find_latest_by_guid(&Self::listener_of(&episode), guid)
-                .map(|opt| opt.unwrap())
-                .map_err(Into::into);
+                .map_err(CustomError::from)?
+                .ok_or_else(|| {
+                    CustomErrorInner::Conflict(
+                        "The episode action vanished while it was updated".to_string(),
+                        Warning,
+                    )
+                    .into()
+                });
         }
 
         if let Some(existing) = repo

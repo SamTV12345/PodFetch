@@ -174,7 +174,13 @@ events.rs      events this context publishes (optional)
 Edition 2024, `rust-version = "1.94.1"`. Let-chains (`if let Some(x) = a && x > 1`)
 are used and fine.
 
-**Lints.** The workspace enables `unsafe_op_in_unsafe_fn = "deny"` and a list
+**Lints.** `unsafe_code` and `clippy::unwrap_used` are **denied** workspace-wide
+(`clippy.toml` allows `unwrap()` in tests). The few existing `unwrap()`s carry
+`#[allow(clippy::unwrap_used)] // baseline: …`; do not add such an attribute to
+new code, use `?` or `expect("why this cannot fail")`. `cargo deny check`
+(`deny.toml`) checks licenses, security advisories, sources and wildcard
+versions of the dependencies; run it after you change a dependency. The
+workspace also enables `unsafe_op_in_unsafe_fn = "deny"` and a list
 of Clippy lints as warnings (`manual_let_else`, `map_unwrap_or`,
 `uninlined_format_args`, `redundant_closure_for_method_calls`, `unused_self`, …,
 see `[workspace.lints.clippy]` in the root `Cargo.toml`). Treat every warning
@@ -191,12 +197,12 @@ code that is clean the first time instead of adding `#[allow]`.
 * Handlers return `Result<Json<T>, CustomError>`, or `ErrorType` when the
   client needs a stable machine-readable `errorCode` (the UI translates those
   codes).
-* Use `?`. Prefer `?`; avoid `unwrap()` and `expect()` in code that runs while serving a
-  request or in a background job; a panic there is an outage. In tests
-  `unwrap()` is fine. `expect("why this cannot fail")` is acceptable only for
+* Use `?`. `unwrap()` is denied by Clippy outside tests; `expect()` is not, but
+  use it only for a true invariant. A panic while serving a request or in a
+  background job is an outage. In tests `unwrap()` is fine. `expect("why this cannot fail")` is acceptable only for
   a true invariant (a constant regex, a static header), with the reason in the
-  message. The code base still has some `unwrap()`s on the request path; do
-  not add new ones, and fix the ones you touch.
+  message. The code base still has some baseline `unwrap()`s on the request path
+  (each marked with `#[allow(clippy::unwrap_used)]`); fix the ones you touch.
 * A context may have its own `thiserror` error enum for its rules
   (`UserAdminControllerError`) and a function in the controller that maps it to
   `CustomError`/`ApiError`. Do not leak Diesel or reqwest errors through a

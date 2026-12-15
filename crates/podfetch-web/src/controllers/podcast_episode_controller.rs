@@ -307,7 +307,7 @@ pub async fn download_podcast_episodes_of_podcast(
         id,
     );
 
-    Ok(StatusCode::from_u16(200).unwrap())
+    Ok(StatusCode::OK)
 }
 
 /// Download a single episode (identified by its RSS `episode_id`) on a blocking

@@ -32,7 +32,17 @@ pub async fn handle_cookie_session(
         && auth_header.starts_with("Basic ")
     {
         let session = if state.environment.reverse_proxy {
-            let config = state.environment.reverse_proxy_config.clone().unwrap();
+            let config = state
+                .environment
+                .reverse_proxy_config
+                .clone()
+                .ok_or_else(|| {
+                    CustomErrorInner::Conflict(
+                        "Reverse proxy authentication is on, but no proxy config exists"
+                            .to_string(),
+                        Warning,
+                    )
+                })?;
             let proxy_header = req
                 .headers()
                 .get(&config.header_name)
