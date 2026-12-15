@@ -102,7 +102,7 @@ impl MediaServices {
         };
         let sponsorblock = Arc::new(SponsorblockService::new(
             Arc::new(DieselSponsorblockRepository::new(database)),
-            SponsorblockClient::new(http),
+            SponsorblockClient::new(http, environment.sponsorblock_api_url.as_deref()),
             Arc::new(SettingsSponsorblockSwitch(settings)),
         ));
         let nfo = Arc::new(NfoWriter::new(

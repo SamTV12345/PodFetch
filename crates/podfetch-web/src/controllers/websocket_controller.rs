@@ -41,6 +41,7 @@ path="/rss",
 responses(
 (status = 200, description = "Gets the complete rss feed"))
 , tag = "rss")]
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 pub async fn get_rss_feed(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -198,6 +199,7 @@ path="/rss/{id}",
 responses(
 (status = 200, description = "Gets a specific rss feed"))
 , tag = "rss")]
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 pub async fn get_rss_feed_for_podcast(
     State(state): State<AppState>,
     headers: HeaderMap,

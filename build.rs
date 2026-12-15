@@ -1,3 +1,4 @@
+#![allow(clippy::unwrap_used)] // build script: a panic here fails the build or the test, not a request
 // build.rs
 
 use std::env;

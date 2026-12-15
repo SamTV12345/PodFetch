@@ -48,6 +48,7 @@ fn get_header_value(headers: &HeaderMap, key: &str) -> Option<String> {
 
 /// `sub_directory`: the configured path prefix, used when no proxy sends
 /// `x-forwarded-prefix`.
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 pub fn resolve_server_url_from_headers(headers: &HeaderMap, sub_directory: Option<&str>) -> String {
     let host = get_header_value(headers, "x-forwarded-host")
         .or_else(|| get_header_value(headers, "host"))

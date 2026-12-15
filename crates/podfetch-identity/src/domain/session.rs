@@ -10,6 +10,7 @@ pub struct Session {
 }
 
 impl Session {
+    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     pub fn new(username: String, user_id: Uuid) -> Self {
         Self {
             username,

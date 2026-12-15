@@ -229,6 +229,7 @@ mod tests {
     struct SeededFiles;
 
     impl DownloadedEpisodes for SeededFiles {
+        #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
         fn audio_path(&self, episode_id: Uuid) -> Result<Option<String>, CustomError> {
             Ok(AUDIO
                 .lock()
@@ -257,6 +258,7 @@ mod tests {
 
     /// The test's own database. The seeded lookups are shared but keyed by
     /// episode id, so parallel tests don't see each other's entries.
+    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     fn lock_and_prepare_db() -> crate::test_db::TestDatabase {
         AUDIO.lock().unwrap().get_or_insert_with(HashMap::new);
         crate::test_db::setup()
@@ -309,6 +311,7 @@ mod tests {
         id
     }
 
+    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     fn seed_episode(podcast_id: Uuid, file_episode_path: Option<&str>) -> Uuid {
         let id = Uuid::new_v4();
         diesel::insert_into(podcast_episodes::table)
@@ -364,6 +367,7 @@ mod tests {
         }
     }
 
+    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     fn spawn_mock_server(app: Router) -> String {
         let (addr_tx, addr_rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {

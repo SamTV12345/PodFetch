@@ -102,6 +102,7 @@ impl AudiobookScanner {
     }
 
     /// Public entry point for scanning a single folder (used by upload flow + tests).
+    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     pub fn scan_book_folder(
         &self,
         library_id: &str,
@@ -347,6 +348,7 @@ fn smart_track_key(path: &Path, tags: &ProbedTags) -> (i32, i32, String) {
     (disc, track, name)
 }
 
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 fn filename_digit(path: &Path) -> Option<i32> {
     static RE: OnceLock<Regex> = OnceLock::new();
     let re = RE.get_or_init(|| Regex::new(r"(\d+)").unwrap());

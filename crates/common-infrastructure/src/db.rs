@@ -162,6 +162,7 @@ mod tests {
     use diesel::connection::SimpleConnection;
     use std::time::Instant;
 
+    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     fn temp_db(name: &str) -> (std::path::PathBuf, String) {
         let dir = std::env::temp_dir().join(format!("pf-db-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -171,6 +172,7 @@ mod tests {
         (path, url)
     }
 
+    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     fn open(url: &str) -> SqliteConnection {
         SqliteConnection::establish(url).unwrap()
     }

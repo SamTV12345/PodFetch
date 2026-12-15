@@ -83,6 +83,7 @@ pub async fn logout(
     Err(CustomErrorInner::Forbidden(Warning).into())
 }
 
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 fn handle_proxy_auth(
     rq: axum::extract::Request,
     username: &str,

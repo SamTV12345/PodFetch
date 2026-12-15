@@ -104,6 +104,7 @@ impl WatchtimeUseCase {
     ///
     /// Every new `play` action is additionally recorded as a listening event so
     /// that listening done in GPodder clients shows up on the statistics page.
+    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     pub fn upsert_episode_by_guid(
         &self,
         episode: podfetch_listening::domain::episode::Episode,

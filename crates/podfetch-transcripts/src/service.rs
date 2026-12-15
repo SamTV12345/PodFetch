@@ -692,6 +692,7 @@ mod tests {
     struct SeededLanguages;
 
     impl PodcastLanguages for SeededLanguages {
+        #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
         fn language_of_episode(&self, episode_id: Uuid) -> Option<String> {
             LANGUAGES
                 .lock()
@@ -703,6 +704,7 @@ mod tests {
 
     /// The test's own database. The seeded lookups are shared but keyed by
     /// episode id, so parallel tests don't see each other's entries.
+    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     fn lock_and_prepare_db() -> crate::test_db::TestDatabase {
         LANGUAGES.lock().unwrap().get_or_insert_with(HashMap::new);
         PODCAST_LANGUAGES
@@ -746,6 +748,7 @@ mod tests {
         seed_podcast_with_language(None)
     }
 
+    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     fn seed_podcast_with_language(language: Option<&str>) -> Uuid {
         let id = Uuid::new_v4();
         diesel::insert_into(podcasts::table)
@@ -772,6 +775,7 @@ mod tests {
         id
     }
 
+    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     fn seed_episode(podcast_id: Uuid, file_episode_path: Option<&str>) -> PodcastEpisode {
         let id = Uuid::new_v4();
         diesel::insert_into(podcast_episodes::table)
@@ -1046,6 +1050,7 @@ mod tests {
 
     // ── process_pending_for_episode (Step 3/4) ───────────────────────────
 
+    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     fn spawn_mock_server(app: Router) -> String {
         let (addr_tx, addr_rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
@@ -1770,6 +1775,7 @@ mod tests {
         }
     }
 
+    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     fn job_of(svc: &TranscriptService, episode_id: Uuid) -> Option<TranscriptionJob> {
         svc.get_job_by_episode_id(episode_id).unwrap()
     }

@@ -52,6 +52,7 @@ pub const REVERSE_PROXY_AUTO_SIGN_UP: &str = "REVERSE_PROXY_AUTO_SIGN_UP";
 pub const PODFETCH_PROXY_FOR_REQUESTS: &str = "PODFETCH_PROXY";
 /// The yt-dlp program, for YouTube channels and playlists (default: `yt-dlp` on the PATH).
 pub const YT_DLP_PATH: &str = "YT_DLP_PATH";
+pub const SPONSORBLOCK_API_URL: &str = "SPONSORBLOCK_API_URL";
 /// A cookies.txt for YouTube, for servers YouTube asks to sign in ("not a bot").
 pub const YT_DLP_COOKIES: &str = "YT_DLP_COOKIES";
 #[cfg(feature = "postgresql")]
@@ -252,6 +253,8 @@ pub struct EnvironmentService {
     pub any_auth_enabled: bool,
     pub sub_directory: Option<String>,
     pub proxy_url: Option<String>,
+    /// A self-hosted SponsorBlock mirror; `None` uses the public API.
+    pub sponsorblock_api_url: Option<String>,
     /// The yt-dlp program that fetches the audio of YouTube videos.
     pub yt_dlp_path: String,
     /// A cookies.txt yt-dlp passes to YouTube.
@@ -370,6 +373,7 @@ impl EnvironmentService {
         }
     }
 
+    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     fn handle_oidc() -> Option<OidcConfig> {
         let oidc_configured = is_env_var_present_and_true(OIDC_AUTH);
         if oidc_configured {
@@ -452,6 +456,9 @@ impl EnvironmentService {
             telegram_api,
             sub_directory: opt_sub_dir,
             proxy_url: var(PODFETCH_PROXY_FOR_REQUESTS).ok(),
+            sponsorblock_api_url: var(SPONSORBLOCK_API_URL)
+                .ok()
+                .filter(|url| !url.trim().is_empty()),
             yt_dlp_path: var(YT_DLP_PATH)
                 .ok()
                 .filter(|path| !path.trim().is_empty())
@@ -625,7 +632,9 @@ mod mopidy_config_tests {
     }
 }
 
+// SAFETY: `std::env` is only touched in tests marked `#[serial]`.
 #[cfg(test)]
+#[allow(unsafe_code)]
 mod transcription_config_tests {
     use super::*;
     use serial_test::serial;

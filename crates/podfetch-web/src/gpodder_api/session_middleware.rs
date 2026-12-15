@@ -11,6 +11,7 @@ use common_infrastructure::error::CustomErrorInner;
 use common_infrastructure::error::ErrorSeverity::Warning;
 use podfetch_identity::domain::session::Session;
 
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 pub async fn handle_cookie_session(
     State(state): State<AppState>,
     mut req: Request,

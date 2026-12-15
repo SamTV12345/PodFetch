@@ -172,6 +172,7 @@ responses(
 (status = 200, description = "Gets the podcasts in opml format", body = String)),
 tag="settings"
 )]
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 pub async fn get_opml(
     State(state): State<AppState>,
     Extension(_requester): Extension<Principal>,

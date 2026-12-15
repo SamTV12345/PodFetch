@@ -104,6 +104,7 @@ where
         .map_err(StatsControllerError::Service)
 }
 
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 fn parse_datetime(
     input: &str,
     end_of_day: bool,

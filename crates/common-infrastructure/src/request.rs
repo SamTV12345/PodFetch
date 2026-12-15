@@ -6,6 +6,7 @@ use std::sync::LazyLock;
 static BASIC_AUTH_COND_REGEX: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r".*//([^/?#\s]+)@.*").expect("valid basic auth regex"));
 
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 pub fn add_basic_auth_headers_conditionally(
     url: String,
     header_map: &mut reqwest::header::HeaderMap,

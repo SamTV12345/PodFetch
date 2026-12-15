@@ -149,6 +149,7 @@ fn seconds_to_ms(seconds: f64) -> i32 {
 // Timestamp helpers shared by VTT and SRT
 // ---------------------------------------------------------------------------
 
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 fn timestamp_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r"^(?:(\d+):)?(\d{2}):(\d{2})[.,](\d{3})$").unwrap())
@@ -198,6 +199,7 @@ fn normalize_line_endings(raw: &[u8]) -> String {
 // VTT
 // ---------------------------------------------------------------------------
 
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 fn voice_tag_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r"^<v\s+([^>]+)>").unwrap())
@@ -316,21 +318,25 @@ fn parse_srt(raw: &[u8]) -> Vec<TranscriptSegment> {
 // HTML
 // ---------------------------------------------------------------------------
 
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 fn p_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r"(?is)<p[^>]*>(.*?)</p>").unwrap())
 }
 
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 fn cite_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r"(?is)<cite[^>]*>(.*?)</cite>").unwrap())
 }
 
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 fn time_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r"(?is)<time[^>]*>(.*?)</time>").unwrap())
 }
 
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 fn tag_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r"(?is)<[^>]+>").unwrap())

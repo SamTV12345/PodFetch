@@ -83,6 +83,7 @@ pub mod test_utils;
 /// Runs before any test, ensuring env vars are set before
 /// test environment (`test_support::tests::ENVIRONMENT_SERVICE`) is first read.
 #[cfg(test)]
+#[allow(unsafe_code)]
 #[ctor::ctor(unsafe)]
 fn init_test_env() {
     // SAFETY: This runs before any test thread starts.

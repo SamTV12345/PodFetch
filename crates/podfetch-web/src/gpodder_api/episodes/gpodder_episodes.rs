@@ -66,6 +66,7 @@ pub async fn get_episode_actions(
         tag="gpodder"
     )
 ]
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 pub async fn upload_episode_actions(
     State(state): State<AppState>,
     Path(username): Path<String>,

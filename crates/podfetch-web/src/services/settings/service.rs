@@ -34,6 +34,7 @@ impl SettingsService {
         Ok(())
     }
 
+    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     pub fn update_name(&self, update_model: UpdateNameSettings) -> Result<Setting, CustomError> {
         let settings = self.get_settings()?.unwrap();
         Self::validate_settings(update_model.clone())?;

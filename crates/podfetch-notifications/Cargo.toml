@@ -2,6 +2,8 @@
 name = "podfetch-notifications"
 version = "0.1.0"
 edition = "2024"
+license = "Apache-2.0"
+publish = false
 description = "Notifications bounded context: in-app notifications and notification channels (ntfy, Gotify, Telegram, webhooks), driven by events"
 
 [lints]

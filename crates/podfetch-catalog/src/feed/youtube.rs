@@ -89,6 +89,7 @@ pub fn is_youtube_feed(url: &str) -> bool {
 }
 
 /// Whether `url` is the feed of a playlist (not of a channel).
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 pub fn is_playlist_feed(url: &str) -> bool {
     is_youtube_feed(url) && url.contains("playlist_id=")
 }
@@ -97,10 +98,12 @@ static CHANNEL_ID: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
         r#"(?:"(?:channelId|externalId|browseId)"\s*:\s*"|youtube\.com/channel/|itemprop="identifier" content=")(UC[0-9A-Za-z_-]{22})"#,
     )
-    .unwrap()
+    .expect("the channel id pattern is a valid regex")
 });
-static OG_IMAGE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r#"<meta\s+property="og:image"\s+content="([^"]+)""#).unwrap());
+static OG_IMAGE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"<meta\s+property="og:image"\s+content="([^"]+)""#)
+        .expect("the og:image pattern is a valid regex")
+});
 
 /// The channel a channel page belongs to, from its HTML.
 pub fn channel_id_in_page(html: &str) -> Option<String> {

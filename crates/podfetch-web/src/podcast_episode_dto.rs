@@ -167,6 +167,7 @@ fn map_file_url_with_api_key(
     }
 }
 
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 pub fn map_local_file_url_with_api_key(
     urls: &UrlConfig,
     url: &Option<String>,
@@ -198,6 +199,7 @@ pub fn map_local_file_url_with_api_key(
     }
 }
 
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 fn map_url(
     urls: &UrlConfig,
     episode: &PodcastEpisode,
@@ -237,6 +239,7 @@ fn map_url(
     }
 }
 
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 pub fn map_file_url(
     urls: &UrlConfig,
     url: &Option<String>,
@@ -264,6 +267,7 @@ pub fn map_file_url(
     }
 }
 
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 pub fn map_s3_url(urls: &UrlConfig, url: &Option<String>, remote_url: &str) -> String {
     match url {
         Some(url) => {

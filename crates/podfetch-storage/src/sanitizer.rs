@@ -38,6 +38,7 @@ pub struct Sanitizer {
 }
 
 impl Sanitizer {
+    #[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
     pub fn new(option: Option<Options>) -> Self {
         let options_retrieved = option.unwrap_or_default();
 

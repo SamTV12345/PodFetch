@@ -1,6 +1,7 @@
 use chrono::{NaiveDateTime, Utc};
 use std::time::SystemTime;
 
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 pub fn get_current_timestamp() -> i64 {
     SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)

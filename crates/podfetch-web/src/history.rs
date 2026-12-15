@@ -80,6 +80,7 @@ pub fn map_episode_to_dto(episode: &Episode) -> EpisodeDto {
     }
 }
 
+#[allow(clippy::unwrap_used)] // baseline: this `unwrap()` predates the lint; use `?` when you next change it
 pub fn map_episode_dto_to_episode(
     episode_dto: &EpisodeDto,
     listener: &podfetch_listening::domain::episode::Listener,

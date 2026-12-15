@@ -6,6 +6,8 @@ resolver = "2"
 name = "podfetch"
 version = "0.1.0"
 edition = "2024"
+license = "Apache-2.0"
+publish = false
 rust-version = "1.94.1"
 build = "build.rs"
 
@@ -71,8 +73,16 @@ debug = false
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
+# No `unsafe` in this code base. The only exceptions are tests that set
+# environment variables (`std::env::set_var` is unsafe since edition 2024);
+# each of them carries `#[allow(unsafe_code)]` and a SAFETY comment.
+unsafe_code = "deny"
 
 [workspace.lints.clippy]
+# A panic while serving a request or running a job is an outage. Use `?`, or
+# `expect("why this cannot fail")` for a true invariant. Existing uses carry
+# `#[allow(clippy::unwrap_used)]` with a reason; do not add new ones.
+unwrap_used = "deny"
 # A curated subset of `clippy::pedantic`: the lints that catch real
 # non-idiomatic code without drowning the codebase in doc-section noise.
 cloned_instead_of_copied = "warn"
@@ -125,7 +135,7 @@ axum = { version = "0.8.9", features = ["macros", "http2", "ws", "multipart"] }
 axum-extra = { version = "0.12.6", features = ["cookie", "query"] }
 axum-test = "21.0.0"
 base64 = "0.23.0"
-bollard = { version = "*", features = ["rustls", "rustls-native-certs"], default-features = false }
+bollard = { version = "0.20", features = ["rustls", "rustls-native-certs"], default-features = false }
 built = { version = "0.8.1", features = ["chrono", "semver", "cargo-lock"] }
 chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 clokwerk = "0.4.0"
@@ -141,7 +151,7 @@ id3 = "1.17.0"
 indexmap = "2"
 jsonwebtoken = { version = "12.0.0", features = ["rust_crypto"] }
 libsqlite3-sys = { version = "0.40.0", features = ["bundled"] }
-maud = { version = "*", features = ["axum", "axum-core"] }
+maud = { version = "0.27", features = ["axum", "axum-core"] }
 mime_guess = "2.0.5"
 mp4ameta = "0.13.0"
 opml = "1.1.6"
