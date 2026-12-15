@@ -1,0 +1,10 @@
+language js
+
+or {
+    `crypto.randomUUID($args)`,
+    `globalThis.crypto.randomUUID($args)`,
+    `window.crypto.randomUUID($args)`,
+    `self.crypto.randomUUID($args)`
+} where {
+    register_diagnostic(message="crypto.randomUUID() only exists on https and localhost, so it is undefined on a plain http install. Let the server generate ids and keys (see #2471).", severity="error")
+}

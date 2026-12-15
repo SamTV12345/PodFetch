@@ -81,6 +81,11 @@ Today, in the `Cargo.toml` files:
   `podfetch-media` or the other way round). Do not add such an edge.
 * `podfetch-web` is the only crate that depends on many contexts.
 * Nothing depends on `podfetch-web`, except the binary.
+* **These rules are enforced**: `crates/podfetch-web/src/architecture_tests.rs`
+  lists, for every workspace crate, the workspace crates it may depend on, and
+  fails `cargo test` on any other edge. A new crate needs an entry there. Do not
+  widen the list to make a test pass; changing it is an architecture decision
+  that belongs in the PR description and in this section.
 
 When context A needs something from context B, use one of these, in this
 order of preference:
@@ -314,6 +319,9 @@ default that keeps old installations working. Tests use
   `crypto.subtle`, `navigator.clipboard`) for something the page must do over
   plain http: many installs run on a LAN address without TLS. Let the server do
   it, or use `crypto.getRandomValues`.
+  Biome enforces this for `crypto.randomUUID()` with the rule in
+  `ui/biome-rules/no-random-uuid.grit`; add a rule file there for the next
+  such API instead of relying on review.
 * Style comes from Biome (`pnpm lint`, `pnpm format`). Types must pass
   `pnpm tsc:check`.
 

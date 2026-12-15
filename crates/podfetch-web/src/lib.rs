@@ -60,6 +60,8 @@ pub mod startup;
 // Application state
 pub mod app_state;
 pub mod application;
+#[cfg(test)]
+mod architecture_tests;
 mod audiobooks_tests;
 mod casting_tests;
 mod catalog_tests;
