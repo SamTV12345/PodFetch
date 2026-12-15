@@ -143,7 +143,35 @@ mod tests {
         assert!(!is_hls_playlist(b""));
     }
 
-    /// Remuxes `source` (a file, which ffmpeg reads like a URL) into an
+    /// Serves `body` over HTTP on a local port, like a podcast host would.
+    /// ffmpeg only accepts the `-user_agent` option the download passes for
+    /// HTTP inputs; for a plain file it stops with "Option user_agent not
+    /// found".
+    fn serve(body: Vec<u8>) -> String {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else { continue };
+                let body = body.clone();
+                std::thread::spawn(move || {
+                    let mut request = [0u8; 2048];
+                    let _ = stream.read(&mut request);
+                    let head = format!(
+                        "HTTP/1.1 200 OK\r\nContent-Type: audio/mp4\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                        body.len()
+                    );
+                    let _ = stream
+                        .write_all(head.as_bytes())
+                        .and_then(|()| stream.write_all(&body));
+                });
+            }
+        });
+        format!("http://{address}/segment.m4a")
+    }
+
+    /// Remuxes the file at `source` (served over HTTP) into an
     /// extension-less staging file, as the download does. Needs ffmpeg; skips
     /// without it.
     fn remux_into_staging(source: &std::path::Path) -> Option<(String, std::path::PathBuf)> {
@@ -157,7 +185,8 @@ mod tests {
         }
         let staging =
             std::env::temp_dir().join(format!("podfetch-download-{}", uuid::Uuid::new_v4()));
-        let suffix = download_hls_episode_to_path(source.to_str().unwrap(), &staging).unwrap();
+        let url = serve(std::fs::read(source).unwrap());
+        let suffix = download_hls_episode_to_path(&url, &staging).unwrap();
         Some((suffix, staging))
     }
 
