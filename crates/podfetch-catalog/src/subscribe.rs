@@ -32,7 +32,7 @@ pub struct SubscribeRequest {
     pub image_url: Option<String>,
     /// The podcast's id in a directory (iTunes collection id, Podindex
     /// feed id). Feeds from elsewhere get a random one.
-    pub directory_id: Option<i32>,
+    pub directory_id: Option<i64>,
     pub added_by: Option<Uuid>,
 }
 
@@ -242,7 +242,7 @@ impl Directories {
     }
 
     /// The subscription for an iTunes podcast.
-    pub fn itunes(&self, collection_id: i32) -> Result<SubscribeRequest, CustomError> {
+    pub fn itunes(&self, collection_id: i64) -> Result<SubscribeRequest, CustomError> {
         let response = get_sync_client(&self.environment)
             .build()
             .map_err(map_reqwest_error)?
@@ -265,7 +265,7 @@ impl Directories {
     }
 
     /// The subscription for a Podindex feed.
-    pub fn podindex(&self, feed_id: i32) -> Result<SubscribeRequest, CustomError> {
+    pub fn podindex(&self, feed_id: i64) -> Result<SubscribeRequest, CustomError> {
         let response = get_sync_client(&self.environment)
             .build()
             .map_err(map_reqwest_error)?
@@ -300,17 +300,13 @@ fn itunes_entry(result: &Value) -> Option<SubscribeRequest> {
         feed_url: text(&result["feedUrl"])?,
         title: text(&result["collectionName"]),
         image_url: text(&result["artworkUrl600"]),
-        directory_id: Some(
-            result["collectionId"]
-                .as_i64()
-                .and_then(|id| i32::try_from(id).ok())?,
-        ),
+        directory_id: Some(result["collectionId"].as_i64()?),
         added_by: None,
     })
 }
 
 /// Reads the feed of a Podindex lookup.
-fn podindex_entry(feed_id: i32, feed: &Value) -> Option<SubscribeRequest> {
+fn podindex_entry(feed_id: i64, feed: &Value) -> Option<SubscribeRequest> {
     Some(SubscribeRequest {
         feed_url: text(&feed["url"])?,
         title: text(&feed["title"]),
@@ -416,5 +412,18 @@ mod tests {
 
         assert_eq!(itunes_entry(&json!({"collectionId": 1})), None);
         assert_eq!(podindex_entry(1, &Value::Null), None);
+    }
+
+    #[test]
+    fn an_itunes_id_beyond_i32_is_kept() {
+        // New iTunes podcasts have ids above 2_147_483_647 (issue #2483).
+        let entry = itunes_entry(&json!({
+            "collectionId": 6_831_106_350_i64, "feedUrl": "https://f.example/rss"
+        }))
+        .expect("an id beyond i32 is a valid iTunes id");
+        assert_eq!(
+            entry.directory_id.map(|id| id.to_string()).as_deref(),
+            Some("6831106350")
+        );
     }
 }

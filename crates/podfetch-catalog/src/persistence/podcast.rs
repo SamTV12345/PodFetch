@@ -212,7 +212,7 @@ impl PodcastRepository for DieselPodcastRepository {
             .map_err(Into::into)
     }
 
-    fn find_by_track_id(&self, track_id: i32) -> Result<Option<Podcast>, Self::Error> {
+    fn find_by_track_id(&self, track_id: i64) -> Result<Option<Podcast>, Self::Error> {
         // track_id is stored as string in directory_id
         podcasts::table
             .filter(podcasts::directory_id.eq(track_id.to_string()))

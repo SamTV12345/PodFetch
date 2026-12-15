@@ -2385,7 +2385,7 @@ export interface components {
             episode: string;
         };
         PodcastAddModel: {
-            /** Format: int32 */
+            /** Format: int64 */
             trackId: number;
             /** Format: int32 */
             userId: number;

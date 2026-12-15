@@ -56,7 +56,7 @@ pub async fn subscribe_itunes(
     bus: Arc<EventBus>,
     ui: ChatServerHandle,
     feeds: Arc<FeedPipeline>,
-    collection_id: i32,
+    collection_id: i64,
     added_by: Option<Uuid>,
 ) -> Result<PodcastEntity, CustomError> {
     let directory = feeds.clone();
@@ -78,7 +78,7 @@ pub async fn subscribe_podindex(
     bus: Arc<EventBus>,
     ui: ChatServerHandle,
     feeds: Arc<FeedPipeline>,
-    feed_id: i32,
+    feed_id: i64,
     added_by: Option<Uuid>,
 ) -> Result<PodcastEntity, CustomError> {
     let directory = feeds.clone();

@@ -77,7 +77,7 @@ pub struct DeletePodcast {
 #[derive(Debug, Serialize, Deserialize, Clone, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct PodcastAddModel {
-    pub track_id: i32,
+    pub track_id: i64,
     pub user_id: i32,
 }
 
@@ -461,6 +461,15 @@ mod tests {
 
     fn sample_id() -> Uuid {
         Uuid::parse_str("0192f3a1-7c42-7e8b-8b2a-2b1c3d4e5f60").unwrap()
+    }
+
+    #[test]
+    fn adding_a_podcast_accepts_an_itunes_id_beyond_i32() {
+        // The body of issue #2483: the id is above 2_147_483_647.
+        let model: super::PodcastAddModel =
+            serde_json::from_str(r#"{"trackId":6831106350,"userId":0}"#)
+                .expect("an id beyond i32 is a valid iTunes id");
+        assert_eq!(model.track_id.to_string(), "6831106350");
     }
 
     #[test]

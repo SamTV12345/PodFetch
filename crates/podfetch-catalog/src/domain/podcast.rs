@@ -71,7 +71,7 @@ pub trait PodcastRepository: Send + Sync {
     fn find_by_legacy_id(&self, legacy_id: i64) -> Result<Option<Podcast>, Self::Error>;
     fn find_by_rss_feed(&self, rss_feed: &str) -> Result<Option<Podcast>, Self::Error>;
     fn find_by_directory_id(&self, directory_id: &str) -> Result<Option<Podcast>, Self::Error>;
-    fn find_by_track_id(&self, track_id: i32) -> Result<Option<Podcast>, Self::Error>;
+    fn find_by_track_id(&self, track_id: i64) -> Result<Option<Podcast>, Self::Error>;
     fn find_by_image_path(&self, path: &str) -> Result<Option<Podcast>, Self::Error>;
     fn find_by_episode_id(&self, episode_id: Uuid) -> Result<Option<Podcast>, Self::Error>;
     fn find_all(&self) -> Result<Vec<Podcast>, Self::Error>;

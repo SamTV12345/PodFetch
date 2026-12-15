@@ -131,7 +131,7 @@ pub async fn create_podcast(
             feed_url: feed_url.clone(),
             title: metadata.title.clone(),
             image_url: metadata.image_url.clone(),
-            directory_id: metadata.itunes_id.map(|v| v as i32),
+            directory_id: metadata.itunes_id,
             added_by: Some(user.id),
         },
     )
