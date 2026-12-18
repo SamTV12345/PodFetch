@@ -64,6 +64,24 @@ describe('PodcastSettingsModal', () => {
         expect(saved[0]).toMatchObject({ podcastId: 'p1', autoCleanupDays: 7, activated: false })
     })
 
+    it('downloads only the audio of YouTube videos unless a video quality is chosen', async () => {
+        const { saved, open } = setup()
+        let dialog = await open()
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+        await waitFor(() => expect(saved).toHaveLength(1))
+        expect(saved[0]?.downloadQuality).toBe('audio')
+
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+        dialog = await open()
+        await userEvent.click(await within(dialog).findByRole('combobox', { name: 'YouTube download' }))
+        await userEvent.click(await screen.findByRole('option', { name: 'Video up to 1080p' }))
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+        await waitFor(() => expect(saved).toHaveLength(2))
+        expect(saved[1]?.downloadQuality).toBe('video-1080')
+    })
+
     it('drops unsaved edits when the dialog is closed', async () => {
         const { open } = setup()
         let dialog = await open()

@@ -11,6 +11,7 @@ import { REPLACEMENT_STRATEGIES } from '@/features/settings/replacementStrategie
 import { getConfigFromHtmlFile } from '@/lib/config'
 import { $api } from '@/lib/http'
 import { enqueueSnackbar } from '@/lib/toast'
+import { DOWNLOAD_QUALITIES } from './downloadQualities'
 import { SettingRow } from './SettingRow'
 import type { PodcastSetting } from './usePodcastSettings'
 
@@ -99,6 +100,19 @@ export const PodcastSettingsForm: FC<PodcastSettingsFormProps> = ({ settings, on
                         id="podcast-auto-download"
                         checked={draft.autoDownload}
                         onChange={(v) => update('autoDownload', v)}
+                    />
+                </SettingRow>
+
+                <SettingRow
+                    id="podcast-download-quality"
+                    label={t('download-quality')}
+                    help={{ headerKey: 'download-quality', textKey: 'download-quality-explanation' }}
+                >
+                    <CustomSelect
+                        id="podcast-download-quality"
+                        value={draft.downloadQuality ?? 'audio'}
+                        options={DOWNLOAD_QUALITIES}
+                        onChange={(v) => update('downloadQuality', v)}
                     />
                 </SettingRow>
 

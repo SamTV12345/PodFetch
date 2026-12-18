@@ -16,6 +16,7 @@ use crate::services::settings::service::SettingsService;
 use common_infrastructure::config::EnvironmentService;
 use common_infrastructure::db::Database;
 use common_infrastructure::error::{CustomError, CustomErrorInner, ErrorSeverity};
+use common_infrastructure::ytdlp::DownloadQuality;
 use podfetch_catalog::api::{CatalogApi, LocalCatalog};
 use podfetch_catalog::domain::podcast_episode::PodcastEpisode as PodcastEpisodeDomain;
 use podfetch_catalog::persistence::podcast::PodcastEntity;
@@ -352,7 +353,9 @@ impl MediaSettingsSource for SettingsAdapter {
 /// cover, NFO and "one cover" follow the podcast's settings only when they
 /// are activated; numbering is on when either layer turns it on; the
 /// existing-file-name, direct-path and transcoding options are
-/// instance-wide; auto-transcription is per podcast; auto-download is on
+/// instance-wide; auto-transcription is per podcast; what of a YouTube
+/// video is downloaded follows the activated podcast settings, and is the
+/// audio otherwise; auto-download is on
 /// when either layer turns it on, and how many episodes it keeps follows
 /// the activated podcast settings.
 pub fn resolve_media_settings(
@@ -383,6 +386,9 @@ pub fn resolve_media_settings(
         nfo_format: NfoFormat::from_str(nfo_format).unwrap_or_default(),
         auto_download: own.is_some_and(|s| s.auto_download) || global.auto_download,
         prefill: activated.map_or(global.podcast_prefill, |s| s.podcast_prefill),
+        download_quality: activated.map_or(DownloadQuality::Audio, |s| {
+            DownloadQuality::parse(&s.download_quality)
+        }),
     }
 }
 
@@ -572,5 +578,44 @@ pub fn cleanup_old_episodes(state: &crate::app_state::AppState, days_from_settin
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn own(activated: bool, quality: &str) -> PodcastSetting {
+        PodcastSetting {
+            activated,
+            download_quality: quality.to_string(),
+            ..PodcastSetting::default()
+        }
+    }
+
+    fn quality(own: Option<&PodcastSetting>) -> DownloadQuality {
+        resolve_media_settings(&crate::settings::Setting::default(), own).download_quality
+    }
+
+    #[test]
+    fn a_podcast_downloads_the_picture_only_when_its_own_settings_are_on_and_ask_for_it() {
+        assert_eq!(
+            quality(Some(&own(true, "video-1080"))),
+            DownloadQuality::Video1080
+        );
+        assert_eq!(
+            quality(Some(&own(false, "video-1080"))),
+            DownloadQuality::Audio
+        );
+        assert_eq!(quality(None), DownloadQuality::Audio);
+    }
+
+    #[test]
+    fn a_value_nobody_knows_is_audio_so_it_cannot_fill_the_disk() {
+        assert_eq!(
+            quality(Some(&own(true, "video-8k"))),
+            DownloadQuality::Audio
+        );
+        assert_eq!(quality(Some(&own(true, ""))), DownloadQuality::Audio);
     }
 }

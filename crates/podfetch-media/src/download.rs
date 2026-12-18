@@ -180,8 +180,18 @@ impl Downloader {
             FileHandlerType::Local => std::path::PathBuf::from(&podcast.directory_name),
             FileHandlerType::S3 => std::env::temp_dir(),
         })?;
-        let mut suffix = if crate::youtube::is_youtube_episode(&episode.url) {
-            crate::youtube::download_audio_to_path(&self.environment, &episode.url, staging.path())?
+        let settings = self.settings.for_podcast(&podcast.id)?;
+        let is_youtube = crate::youtube::is_youtube_episode(&episode.url);
+        // Only a YouTube watch page offers a choice; a feed's enclosure is
+        // downloaded as it is.
+        let video_download = is_youtube && settings.download_quality.is_video();
+        let mut suffix = if is_youtube {
+            crate::youtube::download_to_path(
+                &self.environment,
+                &episode.url,
+                staging.path(),
+                settings.download_quality,
+            )?
         } else {
             crate::images::stream_to_path(
                 &self.environment,
@@ -198,7 +208,6 @@ impl Downloader {
             suffix =
                 crate::audio::convert::download_hls_episode_to_path(&episode.url, staging.path())?;
         }
-        let settings = self.settings.for_podcast(&podcast.id)?;
         let episode_has_own_image =
             crate::rules::episode_has_own_image(&episode.image_url, &podcast.original_image_url);
         let podcast_main_image_downloaded =
@@ -293,7 +302,14 @@ impl Downloader {
         // source file we need to read chapters from. Doing this first means
         // chapters are preserved in the DB even when the source is removed
         // by the transcode step below.
-        match self.tag_file(&paths, episode, podcast, &settings) {
+        // A video is not tagged: tagging an MP4 can load the whole file into
+        // memory, which a video of several GB must not do.
+        let tagged = if video_download {
+            Ok(vec![])
+        } else {
+            self.tag_file(&paths, episode, podcast, &settings)
+        };
+        match tagged {
             Ok(chapters) => {
                 tracing::info!("Inserting chapters for episode {}", episode.id);
                 for chapter in &chapters {
@@ -332,7 +348,7 @@ impl Downloader {
         // the download.
         self.sync_duration_with_file(episode, &paths.filename);
 
-        let final_episode_path = if settings.auto_transcode_opus {
+        let final_episode_path = if settings.auto_transcode_opus && !video_download {
             match crate::audio::convert::transcode_to_opus(&paths.filename) {
                 Ok(opus_path) => opus_path,
                 Err(e) => {
@@ -556,6 +572,7 @@ mod tests {
         SkipPreferences, SponsorSegment, SponsorblockClient, SponsorblockRepository,
         SponsorblockSwitch,
     };
+    use common_infrastructure::ytdlp::DownloadQuality;
     use podfetch_kernel::UserId;
     use std::collections::HashMap;
     use std::sync::Mutex;
@@ -709,6 +726,10 @@ mod tests {
     }
 
     fn fixture(settings: MediaSettings) -> Fixture {
+        fixture_with(settings, EnvironmentService::new())
+    }
+
+    fn fixture_with(settings: MediaSettings, mut environment: EnvironmentService) -> Fixture {
         let catalog = Arc::new(FakeCatalog::default());
         let media_settings: Arc<dyn MediaSettingsSource> = Arc::new(FixedSettings(settings));
         let files = Arc::new(EpisodeFileService::new(Arc::new(MemoryFiles::default())));
@@ -722,7 +743,6 @@ mod tests {
             SponsorblockClient::with_base_url(reqwest::Client::new(), "http://unused"),
             Arc::new(Off),
         ));
-        let mut environment = EnvironmentService::new();
         environment.default_file_handler = FileHandlerType::Local;
         environment.proxy_url = None;
         let downloader = Downloader::new(
@@ -933,6 +953,178 @@ mod tests {
 
         assert!(!path.exists());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A stand-in for yt-dlp: it writes a copy of an MP3 to `<id>.<container>`
+    /// (the `--merge-output-format`, or mp3 without one), prints the path like
+    /// `--print after_move:filepath`, and keeps the arguments it was given.
+    #[cfg(unix)]
+    fn fake_ytdlp(dir: &Path, source: &[u8]) -> std::path::PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::create_dir_all(dir).unwrap();
+        std::fs::write(dir.join("source.mp3"), source).unwrap();
+        let script = dir.join("yt-dlp");
+        std::fs::write(
+            &script,
+            r#"#!/bin/sh
+printf '%s\n' "$@" > "$0.args"
+ext=mp3
+folder=.
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --merge-output-format) ext="$2";;
+    --output) folder=$(dirname "$2");;
+  esac
+  shift
+done
+cp "$(dirname "$0")/source.mp3" "$folder/abc.$ext"
+echo "$folder/abc.$ext"
+"#,
+        )
+        .unwrap();
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        script
+    }
+
+    #[cfg(unix)]
+    fn youtube_download(
+        quality: DownloadQuality,
+        opus: bool,
+        source: &[u8],
+    ) -> (std::path::PathBuf, Vec<String>, Fixture, std::path::PathBuf) {
+        let base_url = serve(mp3_bytes());
+        let dir = podcast_dir();
+        let tools = dir.with_file_name(format!("tools-{}", uuid::Uuid::new_v4()));
+        let program = fake_ytdlp(&tools, source);
+        let mut environment = EnvironmentService::new();
+        environment.yt_dlp_path = program.to_string_lossy().into_owned();
+        let f = fixture_with(
+            MediaSettings {
+                download_quality: quality,
+                auto_transcode_opus: opus,
+                ..settings()
+            },
+            environment,
+        );
+        let watch = MediaEpisode {
+            url: "https://www.youtube.com/watch?v=abcdefghijk".to_string(),
+            ..episode(&base_url)
+        };
+
+        f.downloader.download(&watch, &podcast(&dir)).unwrap();
+
+        let args = std::fs::read_to_string(tools.join("yt-dlp.args"))
+            .unwrap()
+            .lines()
+            .map(str::to_string)
+            .collect();
+        (dir, args, f, tools)
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_youtube_video_is_downloaded_as_a_video_when_the_podcast_asks_for_one() {
+        let (dir, args, f, tools) =
+            youtube_download(DownloadQuality::Video720, false, &mp3_bytes());
+
+        assert!(args.contains(&"bv*[height<=720]+ba/b[height<=720]".to_string()));
+        assert!(args.contains(&"mp4".to_string()));
+        let stored = f.files.file("e1").unwrap().file_episode_path.unwrap();
+        assert!(stored.ends_with("podcast.mp4"), "kept as a video: {stored}");
+        assert!(Path::new(&stored).exists());
+        assert_eq!(staging_files(&dir), Vec::<String>::new());
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&tools);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_video_is_not_tagged_but_audio_is() {
+        let (video_dir, _, video, video_tools) =
+            youtube_download(DownloadQuality::Video1080, true, &mp3_bytes());
+        let (audio_dir, _, audio, audio_tools) =
+            youtube_download(DownloadQuality::Audio, false, &mp3_bytes());
+
+        let title = |f: &Fixture| {
+            let stored = f.files.file("e1").unwrap().file_episode_path.unwrap();
+            id3::Tag::read_from_path(stored)
+                .ok()
+                .and_then(|tag| id3::TagLike::title(&tag).map(str::to_string))
+        };
+        // The title comes with the episode number: "3 - Episode".
+        assert!(
+            title(&audio).is_some_and(|title| title.ends_with("Episode")),
+            "audio is tagged"
+        );
+        assert_eq!(title(&video), None, "a video file is left as downloaded");
+        for dir in [video_dir, audio_dir, video_tools, audio_tools] {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+
+    /// A real, playable MP3 of a third of a second, made by ffmpeg; `None`
+    /// when ffmpeg is not installed.
+    #[cfg(unix)]
+    fn playable_mp3() -> Option<Vec<u8>> {
+        let path = std::env::temp_dir().join(format!("podfetch-tone-{}.mp3", uuid::Uuid::new_v4()));
+        let made = std::process::Command::new("ffmpeg")
+            .args([
+                "-loglevel",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=duration=0.3",
+                "-y",
+            ])
+            .arg(&path)
+            .status()
+            .is_ok_and(|status| status.success());
+        let bytes = made.then(|| std::fs::read(&path).ok()).flatten();
+        let _ = std::fs::remove_file(&path);
+        bytes
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_video_is_never_turned_into_opus_which_would_drop_the_picture() {
+        let Some(tone) = playable_mp3() else {
+            eprintln!("skipped: ffmpeg is not installed");
+            return;
+        };
+        let (video_dir, _, video, video_tools) =
+            youtube_download(DownloadQuality::Video1080, true, &tone);
+        let (audio_dir, _, audio, audio_tools) =
+            youtube_download(DownloadQuality::Audio, true, &tone);
+
+        let stored = |f: &Fixture| f.files.file("e1").unwrap().file_episode_path.unwrap();
+        assert!(
+            stored(&audio).ends_with(".opus"),
+            "audio is transcoded when asked: {}",
+            stored(&audio)
+        );
+        assert!(
+            stored(&video).ends_with("podcast.mp4"),
+            "a video stays as it is: {}",
+            stored(&video)
+        );
+        assert!(Path::new(&stored(&video)).exists());
+        for dir in [video_dir, audio_dir, video_tools, audio_tools] {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn without_a_choice_a_youtube_video_is_only_downloaded_as_audio() {
+        let (dir, args, f, tools) = youtube_download(DownloadQuality::Audio, false, &mp3_bytes());
+
+        assert!(args.contains(&common_infrastructure::ytdlp::AUDIO_FORMAT.to_string()));
+        assert!(!args.iter().any(|arg| arg == "--merge-output-format"));
+        let stored = f.files.file("e1").unwrap().file_episode_path.unwrap();
+        assert!(stored.ends_with("podcast.mp3"), "{stored}");
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&tools);
     }
 
     #[test]

@@ -30,6 +30,8 @@ export default function PodcastDetailScreen() {
     const { colors } = useTheme()
     const { isPlayerActive } = useAudioPlayerPadding()
     const playEpisode = useStore((state) => state.playEpisode)
+    // The download setting is instance-wide, so only admins change it, and it needs the server.
+    const canChooseDownload = useStore((state) => state.userProfile?.role === 'admin' && !state.offlineMode)
 
     const podcast = podcastDetailedData.data
     const episodes = dataEpisodes.data ?? []
@@ -100,6 +102,15 @@ export default function PodcastDetailScreen() {
                     onPress={() => router.push({ pathname: '/podcasts/[id]/info', params: { id: podcast.id } })}
                 />
             </View>
+
+            {canChooseDownload && (
+                <Button
+                    variant="secondary"
+                    icon="download-outline"
+                    label={t('download-quality')}
+                    onPress={() => router.push({ pathname: '/podcasts/[id]/download', params: { id: podcast.id } })}
+                />
+            )}
 
             <SectionHeader title={t('episodes')} />
         </View>

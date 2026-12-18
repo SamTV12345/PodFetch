@@ -15,6 +15,11 @@ const DYNAMIC_KEYS = [
     'cast-kind-shared',
     'cast-kind-personal',
     'cast-kind-mopidy',
+    // utils/podcastSettings.ts DOWNLOAD_QUALITIES
+    'download-quality-audio',
+    'download-quality-video-720',
+    'download-quality-video-1080',
+    'download-quality-video-2160',
 ]
 
 const SOURCE_DIRS = ['app', 'components', 'hooks'].map((dir) => join(__dirname, '..', dir))

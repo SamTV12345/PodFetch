@@ -1155,6 +1155,7 @@ pub mod tests {
             nfo_format: "off".to_string(),
             cover_filename: "cover".to_string(),
             auto_transcribe: false,
+            download_quality: "video-720".to_string(),
             polling_interval: Some(15),
         };
 
@@ -1176,6 +1177,7 @@ pub mod tests {
         assert!(persisted.auto_download);
         assert_eq!(persisted.replacement_strategy, "replace-with-dash");
         assert_eq!(persisted.polling_interval, Some(15));
+        assert_eq!(persisted.download_quality, "video-720");
 
         // Back to the instance-wide interval.
         let standard = PodcastSetting {

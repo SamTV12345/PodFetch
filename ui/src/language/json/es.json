@@ -711,5 +711,11 @@
   "smart-summary-podcasts_other": "{{count}} pódcasts",
   "smart-pick-podcasts_many": "Elegir pódcasts ({{count}} elegidos)",
   "smart-days_many": "en los últimos {{count}} días",
-  "smart-summary-podcasts_many": "{{count}} pódcasts"
+  "smart-summary-podcasts_many": "{{count}} pódcasts",
+  "download-quality": "Descarga de YouTube",
+  "download-quality-explanation": "Qué se descarga de un vídeo de YouTube. Un vídeo ocupa mucho más espacio que el sonido: unos 2-3 GB por hora en 1080p y 5-10 GB en 4K. Hasta 1080p se usa H.264 y AAC, que reproduce cualquier dispositivo; 4K es VP9 y Opus, que Safari e iOS quizá no reproduzcan. Solo se usa mientras \"Activado\" esté activado.",
+  "download-quality-audio": "Solo audio",
+  "download-quality-video-720": "Vídeo hasta 720p",
+  "download-quality-video-1080": "Vídeo hasta 1080p",
+  "download-quality-video-2160": "Vídeo hasta 4K"
 }

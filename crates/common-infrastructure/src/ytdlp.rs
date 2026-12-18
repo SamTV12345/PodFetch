@@ -10,6 +10,76 @@ use std::process::Command;
 /// The audio formats asked for, best first: m4a plays everywhere.
 pub const AUDIO_FORMAT: &str = "bestaudio[ext=m4a]/bestaudio/best";
 
+/// What of a YouTube video is downloaded: the sound only, or the picture too
+/// up to a height.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DownloadQuality {
+    #[default]
+    Audio,
+    Video720,
+    Video1080,
+    Video2160,
+}
+
+impl DownloadQuality {
+    /// The value stored in the settings and sent to the clients.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Audio => "audio",
+            Self::Video720 => "video-720",
+            Self::Video1080 => "video-1080",
+            Self::Video2160 => "video-2160",
+        }
+    }
+
+    /// The quality a stored value stands for; anything unknown is audio,
+    /// the cheapest download, so a bad value never fills the disk.
+    pub fn parse(value: &str) -> Self {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "video-720" => Self::Video720,
+            "video-1080" => Self::Video1080,
+            "video-2160" => Self::Video2160,
+            _ => Self::Audio,
+        }
+    }
+
+    /// The tallest picture that is downloaded; `None` for audio only.
+    pub fn max_height(self) -> Option<u32> {
+        match self {
+            Self::Audio => None,
+            Self::Video720 => Some(720),
+            Self::Video1080 => Some(1080),
+            Self::Video2160 => Some(2160),
+        }
+    }
+
+    pub fn is_video(self) -> bool {
+        self.max_height().is_some()
+    }
+
+    /// yt-dlp's `--format`, `--format-sort` and `--merge-output-format` for
+    /// this quality. Up to 1080p it asks for H.264 and AAC in an MP4, which
+    /// every browser and phone plays. YouTube has no H.264 above 1080p, so
+    /// 4K is VP9 with Opus in WebM, which Chrome, Firefox and Android play
+    /// but Safari and iOS may not.
+    fn selection(self) -> Option<[String; 6]> {
+        let height = self.max_height()?;
+        let (sort, container) = if height > 1080 {
+            ("res,vcodec:vp9,acodec:opus", "webm")
+        } else {
+            ("res,vcodec:h264,acodec:aac", "mp4")
+        };
+        Some([
+            "--format".into(),
+            format!("bv*[height<={height}]+ba/b[height<={height}]"),
+            "--format-sort".into(),
+            sort.into(),
+            "--merge-output-format".into(),
+            container.into(),
+        ])
+    }
+}
+
 /// How to run yt-dlp.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct YtDlp {
@@ -51,13 +121,14 @@ impl YtDlp {
         self.run(&stream_url_args(video_url))
     }
 
-    /// Downloads a video's audio into `directory`; the file it wrote.
-    pub fn download_audio(
+    /// Downloads a video into `directory` as `quality` says; the file it wrote.
+    pub fn download(
         &self,
         video_url: &str,
         directory: &Path,
+        quality: DownloadQuality,
     ) -> Result<PathBuf, CustomError> {
-        self.run(&download_args(video_url, directory))
+        self.run(&download_args(video_url, directory, quality))
             .map(PathBuf::from)
     }
 
@@ -81,14 +152,19 @@ pub fn stream_url_args(video_url: &str) -> Vec<String> {
     .to_vec()
 }
 
-/// The arguments that download a video's audio to `directory/<id>.<ext>`.
-pub fn download_args(video_url: &str, directory: &Path) -> Vec<String> {
-    vec![
+/// The arguments that download a video to `directory/<id>.<ext>`: its audio,
+/// or the picture too.
+pub fn download_args(video_url: &str, directory: &Path, quality: DownloadQuality) -> Vec<String> {
+    let mut args = vec![
         "--no-playlist".into(),
         "--no-warnings".into(),
         "--no-progress".into(),
-        "--format".into(),
-        AUDIO_FORMAT.into(),
+    ];
+    match quality.selection() {
+        Some(selection) => args.extend(selection),
+        None => args.extend(["--format".into(), AUDIO_FORMAT.into()]),
+    }
+    args.extend([
         "--output".into(),
         directory
             .join("%(id)s.%(ext)s")
@@ -97,7 +173,8 @@ pub fn download_args(video_url: &str, directory: &Path) -> Vec<String> {
         "--print".into(),
         "after_move:filepath".into(),
         video_url.into(),
-    ]
+    ]);
+    args
 }
 
 /// The arguments that print the channel id of a channel page or playlist.
@@ -146,13 +223,14 @@ pub fn run(program: &str, args: &[String]) -> Result<String, CustomError> {
         })
 }
 
-/// Downloads a video's audio into `directory`; the file it wrote.
-pub fn download_audio(
+/// Downloads a video into `directory` as `quality` says; the file it wrote.
+pub fn download(
     program: &str,
     video_url: &str,
     directory: &Path,
+    quality: DownloadQuality,
 ) -> Result<PathBuf, CustomError> {
-    run(program, &download_args(video_url, directory)).map(PathBuf::from)
+    run(program, &download_args(video_url, directory, quality)).map(PathBuf::from)
 }
 
 #[cfg(test)]
@@ -161,11 +239,16 @@ mod tests {
 
     #[test]
     fn asks_for_audio_only_and_one_video() {
-        let args = download_args("https://www.youtube.com/watch?v=x", Path::new("/tmp/dl"));
+        let args = download_args(
+            "https://www.youtube.com/watch?v=x",
+            Path::new("/tmp/dl"),
+            DownloadQuality::Audio,
+        );
         assert!(
             args.windows(2)
                 .any(|pair| pair == ["--format", AUDIO_FORMAT])
         );
+        assert!(!args.contains(&"--merge-output-format".to_string()));
         assert!(args.contains(&"--no-playlist".to_string()));
         assert!(args.contains(&"/tmp/dl/%(id)s.%(ext)s".to_string()));
         assert_eq!(
@@ -173,6 +256,93 @@ mod tests {
             Some("https://www.youtube.com/watch?v=x")
         );
         assert_eq!(stream_url_args("u").last().map(String::as_str), Some("u"));
+    }
+
+    fn args_for(quality: DownloadQuality) -> Vec<String> {
+        download_args(
+            "https://www.youtube.com/watch?v=x",
+            Path::new("/tmp/dl"),
+            quality,
+        )
+    }
+
+    fn value_of<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
+        args.windows(2)
+            .find(|pair| pair[0] == flag)
+            .map(|pair| pair[1].as_str())
+    }
+
+    #[test]
+    fn up_to_1080p_asks_for_h264_and_aac_in_an_mp4() {
+        let args = args_for(DownloadQuality::Video1080);
+        assert_eq!(
+            value_of(&args, "--format"),
+            Some("bv*[height<=1080]+ba/b[height<=1080]")
+        );
+        assert_eq!(
+            value_of(&args, "--format-sort"),
+            Some("res,vcodec:h264,acodec:aac")
+        );
+        assert_eq!(value_of(&args, "--merge-output-format"), Some("mp4"));
+        assert_ne!(value_of(&args, "--format"), Some(AUDIO_FORMAT));
+    }
+
+    #[test]
+    fn the_height_limit_follows_the_quality() {
+        let format = |quality| {
+            value_of(&args_for(quality), "--format")
+                .unwrap()
+                .to_string()
+        };
+        assert_eq!(
+            format(DownloadQuality::Video720),
+            "bv*[height<=720]+ba/b[height<=720]"
+        );
+        assert_eq!(
+            format(DownloadQuality::Video2160),
+            "bv*[height<=2160]+ba/b[height<=2160]"
+        );
+    }
+
+    #[test]
+    fn four_k_is_vp9_and_opus_in_a_webm_because_youtube_has_no_h264_there() {
+        let args = args_for(DownloadQuality::Video2160);
+        assert_eq!(
+            value_of(&args, "--format-sort"),
+            Some("res,vcodec:vp9,acodec:opus")
+        );
+        assert_eq!(value_of(&args, "--merge-output-format"), Some("webm"));
+    }
+
+    #[test]
+    fn a_video_download_still_takes_one_video_and_reports_the_final_path() {
+        let args = args_for(DownloadQuality::Video720);
+        assert!(args.contains(&"--no-playlist".to_string()));
+        assert_eq!(value_of(&args, "--print"), Some("after_move:filepath"));
+        assert_eq!(
+            args.last().map(String::as_str),
+            Some("https://www.youtube.com/watch?v=x")
+        );
+    }
+
+    #[test]
+    fn qualities_round_trip_and_an_unknown_value_means_audio() {
+        for quality in [
+            DownloadQuality::Audio,
+            DownloadQuality::Video720,
+            DownloadQuality::Video1080,
+            DownloadQuality::Video2160,
+        ] {
+            assert_eq!(DownloadQuality::parse(quality.as_str()), quality);
+        }
+        assert_eq!(DownloadQuality::parse(""), DownloadQuality::Audio);
+        assert_eq!(DownloadQuality::parse("video-8k"), DownloadQuality::Audio);
+        assert_eq!(
+            DownloadQuality::parse(" Video-1080 "),
+            DownloadQuality::Video1080
+        );
+        assert!(!DownloadQuality::Audio.is_video());
+        assert!(DownloadQuality::Video720.is_video());
     }
 
     #[test]

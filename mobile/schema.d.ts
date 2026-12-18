@@ -1776,6 +1776,8 @@ export interface components {
             useOneCoverForAllEpisodes: boolean;
             nfoFormat: string;
             coverFilename: string;
+            /** @description What of a YouTube video is downloaded: audio, video-720, video-1080 or video-2160. Defaulted so older clients keep working. */
+            downloadQuality?: string;
         };
         PodcastUpdateNameRequest: {
             name: string;

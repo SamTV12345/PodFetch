@@ -3,6 +3,7 @@
 use crate::naming::NamingRules;
 use crate::nfo::NfoFormat;
 use common_infrastructure::error::CustomError;
+use common_infrastructure::ytdlp::DownloadQuality;
 
 /// The download, naming and file rules in effect for one podcast: the
 /// podcast's own settings where they override the instance-wide ones.
@@ -25,6 +26,8 @@ pub struct MediaSettings {
     pub auto_download: bool,
     /// How many of the latest episodes auto-download keeps on disk.
     pub prefill: i32,
+    /// What of a YouTube video is downloaded.
+    pub download_quality: DownloadQuality,
 }
 
 /// Port to the settings.
