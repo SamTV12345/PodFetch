@@ -82,6 +82,34 @@ describe('PodcastSettingsModal', () => {
         expect(saved[1]?.downloadQuality).toBe('video-1080')
     })
 
+    it('saves the duration limits in seconds, entered in minutes', async () => {
+        const { saved, open } = setup()
+        const dialog = await open()
+
+        const minimum = await within(dialog).findByRole('spinbutton', { name: /Minimum duration/ })
+        expect(minimum).toHaveValue(null)
+        await userEvent.type(minimum, '5')
+        await userEvent.type(within(dialog).getByRole('spinbutton', { name: /Maximum duration/ }), '60')
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+        await waitFor(() => expect(saved).toHaveLength(1))
+        expect(saved[0]).toMatchObject({ minDurationSeconds: 300, maxDurationSeconds: 3600 })
+    })
+
+    it('does not save a minimum that is longer than the maximum', async () => {
+        const { saved, open } = setup()
+        const dialog = await open()
+
+        await userEvent.type(await within(dialog).findByRole('spinbutton', { name: /Minimum duration/ }), '10')
+        await userEvent.type(within(dialog).getByRole('spinbutton', { name: /Maximum duration/ }), '2')
+
+        expect(within(dialog).getByRole('alert')).toHaveTextContent(/minimum must not be longer/i)
+        const save = within(dialog).getByRole('button', { name: 'Save' })
+        expect(save).toBeDisabled()
+        await userEvent.click(save)
+        expect(saved).toHaveLength(0)
+    })
+
     it('drops unsaved edits when the dialog is closed', async () => {
         const { open } = setup()
         let dialog = await open()

@@ -266,5 +266,12 @@
   "download-quality-video-720": "Video up to 720p",
   "download-quality-video-1080": "Video up to 1080p",
   "download-quality-video-2160": "Video up to 4K",
-  "download-quality-save-failed": "The setting could not be saved."
+  "download-quality-save-failed": "The setting could not be saved.",
+  "episode-length": "Episode length",
+  "episode-length-hint": "Episodes shorter or longer than this are hidden and not downloaded. Leave a field empty for no limit. Applies to all users.",
+  "min-duration": "Shortest episode (minutes)",
+  "max-duration": "Longest episode (minutes)",
+  "no-limit": "No limit",
+  "duration-limits-invalid": "The shortest episode must not be longer than the longest.",
+  "duration-limits-save-failed": "The limits could not be saved."
 }

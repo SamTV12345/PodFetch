@@ -121,6 +121,13 @@ impl YtDlp {
         self.run(&stream_url_args(video_url))
     }
 
+    /// The length of a video in seconds, without downloading it; `None` when
+    /// YouTube gives none (a live stream, a premiere that has not begun).
+    pub fn duration_seconds(&self, video_url: &str) -> Result<Option<u32>, CustomError> {
+        self.run(&duration_args(video_url))
+            .map(|printed| parse_duration(&printed))
+    }
+
     /// Downloads a video into `directory` as `quality` says; the file it wrote.
     pub fn download(
         &self,
@@ -150,6 +157,32 @@ pub fn stream_url_args(video_url: &str) -> Vec<String> {
     ]
     .map(String::from)
     .to_vec()
+}
+
+/// The arguments that print a video's length in seconds and download nothing.
+pub fn duration_args(video_url: &str) -> Vec<String> {
+    [
+        "--no-playlist",
+        "--no-warnings",
+        "--skip-download",
+        "--print",
+        "duration",
+        video_url,
+    ]
+    .map(String::from)
+    .to_vec()
+}
+
+/// The seconds yt-dlp printed for `duration`: whole or fractional, or `NA`
+/// when the video has no length yet.
+pub fn parse_duration(printed: &str) -> Option<u32> {
+    let seconds = printed.trim().parse::<f64>().ok()?;
+    if seconds.is_finite() && (0.0..=f64::from(u32::MAX)).contains(&seconds) {
+        // Checked above: within u32, and rounded to whole seconds.
+        Some(seconds.round() as u32)
+    } else {
+        None
+    }
 }
 
 /// The arguments that download a video to `directory/<id>.<ext>`: its audio,
@@ -343,6 +376,29 @@ mod tests {
         );
         assert!(!DownloadQuality::Audio.is_video());
         assert!(DownloadQuality::Video720.is_video());
+    }
+
+    #[test]
+    fn asks_for_the_length_of_one_video_and_downloads_nothing() {
+        let args = duration_args("https://www.youtube.com/watch?v=x");
+        assert!(args.contains(&"--skip-download".to_string()));
+        assert!(args.contains(&"--no-playlist".to_string()));
+        assert!(args.windows(2).any(|pair| pair == ["--print", "duration"]));
+        assert_eq!(
+            args.last().map(String::as_str),
+            Some("https://www.youtube.com/watch?v=x")
+        );
+    }
+
+    #[test]
+    fn reads_the_printed_length() {
+        assert_eq!(parse_duration("212\n"), Some(212));
+        assert_eq!(parse_duration("59.6"), Some(60));
+        assert_eq!(parse_duration("0"), Some(0));
+        // A live stream or a premiere has none yet; nothing else is a length.
+        assert_eq!(parse_duration("NA"), None);
+        assert_eq!(parse_duration(""), None);
+        assert_eq!(parse_duration("-5"), None);
     }
 
     #[test]

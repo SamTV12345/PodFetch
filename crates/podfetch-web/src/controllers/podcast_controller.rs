@@ -1157,6 +1157,8 @@ pub mod tests {
             auto_transcribe: false,
             download_quality: "video-720".to_string(),
             polling_interval: Some(15),
+            min_duration_seconds: None,
+            max_duration_seconds: None,
         };
 
         let update_resp = ts_server

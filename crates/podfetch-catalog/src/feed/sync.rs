@@ -5,6 +5,7 @@
 //! the transcript tags of the items, a cover the podcast didn't have — is
 //! in the [`SyncReport`]; the caller hands it on.
 
+use super::duration_filter::{Admission, Admitter, DurationFilter};
 use super::read::{self, FeedTranscript};
 use crate::domain::podcast::{Podcast, PodcastRepository};
 use crate::domain::podcast_episode::{NewPodcastEpisode, PodcastEpisode, PodcastEpisodeRepository};
@@ -188,12 +189,16 @@ pub struct SyncReport {
     pub transcripts: Vec<(Uuid, Vec<FeedTranscript>)>,
     /// The feed's image, when the podcast had only the default cover so far.
     pub new_cover: Option<String>,
+    /// How many new episodes were hidden for their length. They are in the
+    /// catalog, but not in `inserted`: nothing is announced or downloaded.
+    pub hidden: usize,
 }
 
 pub struct FeedSync {
     podcasts: DieselPodcastRepository,
     episodes: DieselPodcastEpisodeRepository,
     fetcher: Arc<dyn FeedFetcher>,
+    duration_filter: Option<DurationFilter>,
 }
 
 fn invalid_feed(name: &str, error: impl std::fmt::Debug) -> CustomError {
@@ -210,7 +215,16 @@ impl FeedSync {
             podcasts: DieselPodcastRepository::new(database.clone()),
             episodes: DieselPodcastEpisodeRepository::new(database),
             fetcher,
+            duration_filter: None,
         }
+    }
+
+    /// Lets a podcast's duration limits decide which new episodes are shown.
+    /// Without it every new episode is.
+    #[must_use]
+    pub fn with_duration_filter(mut self, filter: DurationFilter) -> Self {
+        self.duration_filter = Some(filter);
+        self
     }
 
     /// Refreshes the podcast from its feed.
@@ -241,6 +255,11 @@ impl FeedSync {
             ..SyncReport::default()
         };
 
+        let mut admitter = match &self.duration_filter {
+            Some(filter) => Some(Admitter::new(filter, podcast.id)?),
+            None => None,
+        };
+
         for item in &channel.items {
             let Some(enclosure) = &item.enclosure else {
                 tracing::info!(
@@ -261,7 +280,20 @@ impl FeedSync {
                     episode.id
                 }
                 None => {
-                    let inserted = self.insert(podcast, item, &enclosure.url)?;
+                    let admission = match admitter.as_mut() {
+                        Some(admitter) => {
+                            admitter.admit(feed_seconds(item), youtube_video_id(item).as_deref())
+                        }
+                        None => Admission::Show(None),
+                    };
+                    if admission == Admission::Retry {
+                        continue;
+                    }
+                    let inserted = self.insert(podcast, item, &enclosure.url, admission)?;
+                    if inserted.hidden_reason.is_some() {
+                        report.hidden += 1;
+                        continue;
+                    }
                     let id = inserted.id;
                     report.inserted.push(inserted);
                     id
@@ -322,6 +354,7 @@ impl FeedSync {
         podcast: &Podcast,
         item: &Item,
         enclosure_url: &str,
+        admission: Admission,
     ) -> Result<PodcastEpisode, CustomError> {
         let mut duration = 0;
         // Fall back to the parent podcast's image (the one that wraps all
@@ -343,11 +376,20 @@ impl FeedSync {
                 ..Default::default()
             })
             .value;
-        let youtube_video_id = common_infrastructure::youtube::extract_youtube_video_id(
-            item.link.as_deref(),
-            item.guid.as_ref().map(|g| g.value.as_str()),
-            item.enclosure.as_ref().map(|e| e.url.as_str()),
-        );
+        let youtube_video_id = youtube_video_id(item);
+        // The length the limits were decided on, which is more than the feed
+        // knows for a YouTube video.
+        let hidden_reason = match admission {
+            Admission::Show(Some(seconds)) => {
+                duration = seconds;
+                None
+            }
+            Admission::Hide { reason, seconds } => {
+                duration = seconds;
+                Some(reason)
+            }
+            Admission::Show(None) | Admission::Retry => None,
+        };
         Ok(self.episodes.create(NewPodcastEpisode {
             podcast_id: podcast.id,
             episode_id: Uuid::new_v4().to_string(),
@@ -363,6 +405,7 @@ impl FeedSync {
             guid,
             youtube_video_id,
             media_type: enclosure_type(item),
+            hidden_reason,
         })?)
     }
 
@@ -421,6 +464,23 @@ impl FeedSync {
 }
 
 /// The enclosure's type as the feed states it (`video/mp4`), if it does.
+/// The length the feed states for an item, in seconds; 0 when it states none.
+fn feed_seconds(item: &Item) -> u32 {
+    item.itunes_ext
+        .as_ref()
+        .and_then(|ext| ext.duration.as_deref())
+        .map_or(0, read::duration)
+}
+
+/// The YouTube video an item is, if it is one.
+fn youtube_video_id(item: &Item) -> Option<String> {
+    common_infrastructure::youtube::extract_youtube_video_id(
+        item.link.as_deref(),
+        item.guid.as_ref().map(|g| g.value.as_str()),
+        item.enclosure.as_ref().map(|e| e.url.as_str()),
+    )
+}
+
 fn enclosure_type(item: &Item) -> Option<String> {
     item.enclosure
         .as_ref()

@@ -13,6 +13,8 @@ const withDefaults = (settings: PodcastSetting): PodcastSetting => ({
     autoTranscribe: settings.autoTranscribe ?? false,
     downloadQuality: settings.downloadQuality ?? 'audio',
     pollingInterval: settings.pollingInterval ?? null,
+    minDurationSeconds: settings.minDurationSeconds ?? null,
+    maxDurationSeconds: settings.maxDurationSeconds ?? null,
 })
 
 /**

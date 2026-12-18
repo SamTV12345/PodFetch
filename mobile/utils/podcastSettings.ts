@@ -41,4 +41,6 @@ export const fallbackSettings = (podcastId: string, instance?: Setting): Podcast
     nfoFormat: instance?.nfoFormat ?? 'off',
     coverFilename: instance?.coverFilename ?? 'image',
     downloadQuality: 'audio',
+    minDurationSeconds: null,
+    maxDurationSeconds: null,
 })

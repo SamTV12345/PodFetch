@@ -26,6 +26,10 @@ pub struct PodcastSetting {
     /// How often this podcast's feed is checked, in minutes; None: the
     /// instance-wide interval.
     pub polling_interval: Option<i32>,
+    /// Episodes shorter than this many seconds are hidden; None: no minimum.
+    pub min_duration_seconds: Option<i32>,
+    /// Episodes longer than this many seconds are hidden; None: no maximum.
+    pub max_duration_seconds: Option<i32>,
 }
 
 pub trait PodcastSettingsRepository: Send + Sync {

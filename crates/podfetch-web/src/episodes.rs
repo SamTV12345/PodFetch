@@ -149,6 +149,7 @@ impl From<&PodcastEpisodeEntity> for CatalogEpisode {
             episode_numbering_processed: entity.episode_numbering_processed,
             youtube_video_id: entity.youtube_video_id.clone(),
             media_type: entity.media_type.clone(),
+            hidden_reason: None,
         }
     }
 }
@@ -543,6 +544,16 @@ impl Episodes {
         self.catalog
             .update_total_time(episode_id, total_time)
             .map_err(Into::into)
+    }
+
+    /// Applies changed duration limits to the podcast's hidden episodes: those
+    /// the limits now allow are shown again. Returns how many changed.
+    pub fn apply_duration_limits(
+        &self,
+        podcast_id: Uuid,
+        limits: podfetch_catalog::domain::visibility::DurationLimits,
+    ) -> Result<usize, CustomError> {
+        podfetch_catalog::feed::duration_filter::reevaluate(&self.catalog, podcast_id, limits)
     }
 
     /// Deletes the podcast's episodes from the catalog. The other contexts

@@ -157,17 +157,20 @@ describe('an episode row', () => {
     })
 })
 
-it('lets an admin, and nobody else, open the YouTube download setting', async () => {
+it('lets an admin, and nobody else, open the episode length and download settings', async () => {
     server()
     useStore.setState({ userProfile: { role: 'admin' } as never })
     const { unmount } = await renderWithProviders(<PodcastDetailScreen />)
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'download-quality' }))
+    await fireEvent.press(await screen.findByRole('button', { name: 'episode-length' }))
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/podcasts/[id]/duration', params: { id: '42' } })
+    await fireEvent.press(screen.getByRole('button', { name: 'download-quality' }))
     expect(router.push).toHaveBeenCalledWith({ pathname: '/podcasts/[id]/download', params: { id: '42' } })
 
     unmount()
     useStore.setState({ userProfile: { role: 'user' } as never })
     await renderWithProviders(<PodcastDetailScreen />)
     expect(await screen.findByText('Lage der Nation')).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'episode-length' })).not.toBeOnTheScreen()
     expect(screen.queryByRole('button', { name: 'download-quality' })).not.toBeOnTheScreen()
 })

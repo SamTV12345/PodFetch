@@ -18,6 +18,8 @@ describe('the settings of a podcast without its own', () => {
             autoDownload: false,
             podcastPrefill: 5,
             downloadQuality: 'audio',
+            minDurationSeconds: null,
+            maxDurationSeconds: null,
         })
     })
 

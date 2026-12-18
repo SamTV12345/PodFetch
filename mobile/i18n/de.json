@@ -266,5 +266,12 @@
   "download-quality-video-720": "Video bis 720p",
   "download-quality-video-1080": "Video bis 1080p",
   "download-quality-video-2160": "Video bis 4K",
-  "download-quality-save-failed": "Die Einstellung konnte nicht gespeichert werden."
+  "download-quality-save-failed": "Die Einstellung konnte nicht gespeichert werden.",
+  "episode-length": "Episodenlänge",
+  "episode-length-hint": "Kürzere oder längere Episoden werden ausgeblendet und nicht heruntergeladen. Ein leeres Feld bedeutet keine Grenze. Gilt für alle Nutzer.",
+  "min-duration": "Kürzeste Episode (Minuten)",
+  "max-duration": "Längste Episode (Minuten)",
+  "no-limit": "Keine Grenze",
+  "duration-limits-invalid": "Die kürzeste Episode darf nicht länger sein als die längste.",
+  "duration-limits-save-failed": "Die Grenzen konnten nicht gespeichert werden."
 }

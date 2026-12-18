@@ -159,6 +159,7 @@ diesel::table! {
         episode_numbering_processed -> Bool,
         youtube_video_id -> Nullable<Text>,
         media_type -> Nullable<Text>,
+        hidden_reason -> Nullable<Text>,
     }
 }
 
@@ -193,6 +194,8 @@ diesel::table! {
         auto_transcribe -> Bool,
         download_quality -> Text,
         polling_interval -> Nullable<Integer>,
+        min_duration_seconds -> Nullable<Integer>,
+        max_duration_seconds -> Nullable<Integer>,
     }
 }
 
