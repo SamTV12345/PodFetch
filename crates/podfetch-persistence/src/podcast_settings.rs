@@ -26,12 +26,15 @@ diesel::table! {
         cover_filename -> Text,
         auto_transcribe -> Bool,
         polling_interval -> Nullable<Integer>,
+        min_duration_seconds -> Nullable<Integer>,
+        max_duration_seconds -> Nullable<Integer>,
     }
 }
 
 #[derive(Debug, Clone, Queryable, Insertable, AsChangeset)]
 #[diesel(table_name = podcast_settings)]
-// "Standard" (None) must clear the interval, not leave it as it was.
+// "Standard" (None) must clear the interval and the duration limits, not
+// leave them as they were.
 #[diesel(treat_none_as_null = true)]
 struct PodcastSettingEntity {
     podcast_id: String,
@@ -53,6 +56,8 @@ struct PodcastSettingEntity {
     cover_filename: String,
     auto_transcribe: bool,
     polling_interval: Option<i32>,
+    min_duration_seconds: Option<i32>,
+    max_duration_seconds: Option<i32>,
 }
 
 impl From<PodcastSettingEntity> for PodcastSetting {
@@ -77,6 +82,8 @@ impl From<PodcastSettingEntity> for PodcastSetting {
             cover_filename: value.cover_filename,
             auto_transcribe: value.auto_transcribe,
             polling_interval: value.polling_interval,
+            min_duration_seconds: value.min_duration_seconds,
+            max_duration_seconds: value.max_duration_seconds,
         }
     }
 }
@@ -103,6 +110,8 @@ impl From<PodcastSetting> for PodcastSettingEntity {
             cover_filename: value.cover_filename,
             auto_transcribe: value.auto_transcribe,
             polling_interval: value.polling_interval,
+            min_duration_seconds: value.min_duration_seconds,
+            max_duration_seconds: value.max_duration_seconds,
         }
     }
 }

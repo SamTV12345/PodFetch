@@ -11,6 +11,8 @@ import { REPLACEMENT_STRATEGIES } from '@/features/settings/replacementStrategie
 import { getConfigFromHtmlFile } from '@/lib/config'
 import { $api } from '@/lib/http'
 import { enqueueSnackbar } from '@/lib/toast'
+import { DurationLimitField } from './DurationLimitField'
+import { limitsContradict } from './durationLimit'
 import { SettingRow } from './SettingRow'
 import type { PodcastSetting } from './usePodcastSettings'
 
@@ -35,6 +37,8 @@ export const PodcastSettingsForm: FC<PodcastSettingsFormProps> = ({ settings, on
 
     const update = <K extends keyof PodcastSetting>(key: K, value: PodcastSetting[K]) =>
         setDraft((current) => ({ ...current, [key]: value }))
+
+    const contradictingLimits = limitsContradict(draft.minDurationSeconds, draft.maxDurationSeconds)
 
     const save = async () => {
         await onSave(draft)
@@ -93,6 +97,36 @@ export const PodcastSettingsForm: FC<PodcastSettingsFormProps> = ({ settings, on
                         onChange={(v) => update('pollingInterval', v)}
                     />
                 </SettingRow>
+
+                <SettingRow
+                    id="podcast-min-duration"
+                    label={t('min-duration')}
+                    help={{ headerKey: 'min-duration', textKey: 'min-duration-explanation' }}
+                >
+                    <DurationLimitField
+                        id="podcast-min-duration"
+                        seconds={draft.minDurationSeconds}
+                        onChange={(v) => update('minDurationSeconds', v)}
+                    />
+                </SettingRow>
+
+                <SettingRow
+                    id="podcast-max-duration"
+                    label={t('max-duration')}
+                    help={{ headerKey: 'max-duration', textKey: 'max-duration-explanation' }}
+                >
+                    <DurationLimitField
+                        id="podcast-max-duration"
+                        seconds={draft.maxDurationSeconds}
+                        onChange={(v) => update('maxDurationSeconds', v)}
+                    />
+                </SettingRow>
+
+                {contradictingLimits && (
+                    <p className="col-span-3 text-sm text-destructive" role="alert">
+                        {t('duration-limits-invalid')}
+                    </p>
+                )}
 
                 <SettingRow id="podcast-auto-download" label={t('auto-download')}>
                     <Switcher
@@ -185,7 +219,7 @@ export const PodcastSettingsForm: FC<PodcastSettingsFormProps> = ({ settings, on
 
             <div className="mt-6 flex justify-end gap-3">
                 {cancel}
-                <CustomButtonPrimary onClick={save} disabled={isSaving}>
+                <CustomButtonPrimary onClick={save} disabled={isSaving || contradictingLimits}>
                     {t('save')}
                 </CustomButtonPrimary>
             </div>

@@ -30,6 +30,8 @@ export default function PodcastDetailScreen() {
     const { colors } = useTheme()
     const { isPlayerActive } = useAudioPlayerPadding()
     const playEpisode = useStore((state) => state.playEpisode)
+    // Limits are instance-wide, so only admins set them, and they need the server.
+    const canLimit = useStore((state) => state.userProfile?.role === 'admin' && !state.offlineMode)
 
     const podcast = podcastDetailedData.data
     const episodes = dataEpisodes.data ?? []
@@ -100,6 +102,15 @@ export default function PodcastDetailScreen() {
                     onPress={() => router.push({ pathname: '/podcasts/[id]/info', params: { id: podcast.id } })}
                 />
             </View>
+
+            {canLimit && (
+                <Button
+                    variant="secondary"
+                    icon="timer-outline"
+                    label={t('episode-length')}
+                    onPress={() => router.push({ pathname: '/podcasts/[id]/duration', params: { id: podcast.id } })}
+                />
+            )}
 
             <SectionHeader title={t('episodes')} />
         </View>

@@ -5,6 +5,7 @@
 //!
 //! Built once in the composition root ([`crate::app_state::AppState`]).
 
+use crate::duration_filter::{SettingsLimits, YtDlpDurations};
 use crate::episodes::{Episodes, PodcastEpisodeEntity};
 use crate::media::{PodcastSettingsRepo, SettingsAdapter};
 use crate::services::file::service::FileService;
@@ -15,6 +16,7 @@ use common_infrastructure::config::EnvironmentService;
 use common_infrastructure::db::Database;
 use common_infrastructure::error::CustomError;
 use podfetch_catalog::domain::podcast::Podcast;
+use podfetch_catalog::feed::duration_filter::DurationFilter;
 use podfetch_catalog::feed::{FeedSync, HttpFeedFetcher};
 use podfetch_catalog::persistence::feed_checks::FeedChecks;
 use podfetch_catalog::persistence::podcast::PodcastEntity;
@@ -122,6 +124,10 @@ impl FeedPipeline {
         podcast_settings: PodcastSettingsRepo,
     ) -> Self {
         let fetcher = Arc::new(HttpFeedFetcher::new(environment.clone()));
+        let duration_filter = DurationFilter {
+            limits: Arc::new(SettingsLimits(podcast_settings.clone())),
+            durations: Arc::new(YtDlpDurations(environment.clone())),
+        };
         let covers = Arc::new(CoverStore {
             environment: environment.clone(),
             podcasts,
@@ -138,7 +144,7 @@ impl FeedPipeline {
                 environment.user_podcast_limit,
             ),
             checks: FeedChecks::new(database.clone()),
-            feed_sync: FeedSync::new(database, fetcher),
+            feed_sync: FeedSync::new(database, fetcher).with_duration_filter(duration_filter),
             directories: Directories::new(environment),
             transcripts,
             episodes,

@@ -38,10 +38,27 @@ impl PodcastSettingsService {
         setting_to_insert: PodcastSetting,
         media: &crate::media::MediaServices,
     ) -> Result<PodcastSetting, CustomError> {
+        crate::duration_filter::validate(
+            setting_to_insert.min_duration_seconds,
+            setting_to_insert.max_duration_seconds,
+        )?;
         let updated_setting = self
             .repository
             .upsert_settings(setting_to_insert.clone().into())?;
         let podcast_uuid = updated_setting.podcast_id;
+        // Episodes hidden for their length come back when the new limits allow
+        // them. A failure here must not undo the saved settings.
+        if let Err(error) = self.episodes.apply_duration_limits(
+            podcast_uuid,
+            crate::duration_filter::limits_of(
+                updated_setting.min_duration_seconds,
+                updated_setting.max_duration_seconds,
+            ),
+        ) {
+            tracing::warn!(
+                "Could not apply the duration limits to the hidden episodes of {podcast_uuid}: {error}"
+            );
+        }
         let available_episodes = self.episodes.get_episodes_by_podcast_id(podcast_uuid)?;
         let podcast = self.podcasts.get_podcast(podcast_uuid).map_err(|_| {
             CustomError::from(CustomErrorInner::Conflict(

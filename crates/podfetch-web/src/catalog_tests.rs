@@ -610,4 +610,315 @@ mod tests {
             "{err:?}"
         );
     }
+
+    mod duration_limits {
+        use super::*;
+        use podfetch_catalog::domain::podcast_episode::PodcastEpisodeRepository;
+        use podfetch_catalog::domain::visibility::{DurationLimits, HiddenReason};
+        use podfetch_catalog::feed::duration_filter::{
+            DurationFilter, DurationLimitSource, VideoDurations,
+        };
+        use podfetch_catalog::persistence::podcast_episode::DieselPodcastEpisodeRepository;
+
+        const SHORT: &str = "yt:video:SHORT000001";
+        const LONG: &str = "yt:video:LONGVID0001";
+        const BROKEN: &str = "yt:video:BROKEN00001";
+
+        struct Fixed(DurationLimits);
+        impl DurationLimitSource for Fixed {
+            fn limits(&self, _: Uuid) -> Result<DurationLimits, CustomError> {
+                Ok(self.0)
+            }
+        }
+
+        /// Knows the length of some videos, fails for the rest, and counts
+        /// what it was asked.
+        #[derive(Default)]
+        struct Videos {
+            asked: Mutex<Vec<String>>,
+            working: Mutex<bool>,
+        }
+        impl Videos {
+            fn working() -> Arc<Self> {
+                Arc::new(Self {
+                    asked: Mutex::default(),
+                    working: Mutex::new(true),
+                })
+            }
+            fn times_asked(&self, video_id: &str) -> usize {
+                self.asked
+                    .lock()
+                    .unwrap()
+                    .iter()
+                    .filter(|asked| *asked == video_id)
+                    .count()
+            }
+        }
+        impl VideoDurations for Videos {
+            fn seconds(&self, video_id: &str) -> Result<Option<u32>, CustomError> {
+                self.asked.lock().unwrap().push(video_id.to_owned());
+                match video_id {
+                    "SHORT000001" => Ok(Some(45)),
+                    "LONGVID0001" => Ok(Some(1800)),
+                    "BROKEN00001" if *self.working.lock().unwrap() => Ok(Some(900)),
+                    _ => Err(common_infrastructure::error::CustomErrorInner::Unknown(
+                        common_infrastructure::error::ErrorSeverity::Warning,
+                    )
+                    .into()),
+                }
+            }
+        }
+
+        fn five_minutes() -> DurationLimits {
+            DurationLimits {
+                min_seconds: Some(300),
+                max_seconds: None,
+            }
+        }
+
+        fn limited_fixture(
+            limits: DurationLimits,
+            videos: Arc<Videos>,
+        ) -> (
+            FeedSync,
+            Arc<Feeds>,
+            podfetch_catalog::domain::podcast::Podcast,
+        ) {
+            let (sync, feeds, podcast) = sync_fixture();
+            let sync = sync.with_duration_filter(DurationFilter {
+                limits: Arc::new(Fixed(limits)),
+                durations: videos,
+            });
+            (sync, feeds, podcast)
+        }
+
+        fn episodes() -> DieselPodcastEpisodeRepository {
+            DieselPodcastEpisodeRepository::new(crate::test_support::tests::test_database())
+        }
+
+        #[tokio::test]
+        async fn a_short_new_video_is_hidden_and_neither_reported_nor_listed() {
+            let _ts = handle_test_startup().await;
+            let videos = Videos::working();
+            let (sync, feeds, podcast) = limited_fixture(five_minutes(), videos);
+            feeds.set(
+                FEED,
+                rss(
+                    "",
+                    &[item(SHORT, "A Short", ""), item(LONG, "A Talk", "")].concat(),
+                ),
+            );
+
+            let report = sync.sync(&podcast).unwrap();
+
+            let names: Vec<_> = report.inserted.iter().map(|e| e.name.as_str()).collect();
+            assert_eq!(names, ["A Talk"], "only the long video is announced");
+            assert_eq!(report.hidden, 1);
+            assert_eq!(report.inserted[0].total_time, 1800, "its length is kept");
+
+            let short = episodes().find_by_guid(SHORT).unwrap().unwrap();
+            assert_eq!(short.hidden_reason, Some(HiddenReason::TooShort));
+            assert_eq!(short.total_time, 45);
+            let listed: Vec<_> = episodes()
+                .find_by_podcast_id(podcast.id)
+                .unwrap()
+                .into_iter()
+                .map(|e| e.name)
+                .collect();
+            assert_eq!(listed, ["A Talk"], "the Short is not in the listings");
+            assert_eq!(episodes().get_total_episode_count(podcast.id).unwrap(), 1);
+            assert_eq!(
+                episodes()
+                    .get_last_n_episodes(podcast.id, 10)
+                    .unwrap()
+                    .len(),
+                1,
+                "nor among what is downloaded automatically"
+            );
+        }
+
+        #[tokio::test]
+        async fn a_hidden_video_is_not_asked_for_again() {
+            let _ts = handle_test_startup().await;
+            let videos = Videos::working();
+            let (sync, feeds, podcast) = limited_fixture(five_minutes(), videos.clone());
+            feeds.set(FEED, rss("", &item(SHORT, "A Short", "")));
+
+            sync.sync(&podcast).unwrap();
+            let podcast = app_state().catalog.podcast(podcast.id).unwrap().unwrap();
+            let again = sync.sync(&podcast).unwrap();
+
+            assert_eq!(videos.times_asked("SHORT000001"), 1);
+            assert_eq!(again.hidden, 0, "it is known, not new");
+            assert!(again.inserted.is_empty());
+            assert_eq!(
+                episodes()
+                    .find_by_guid(SHORT)
+                    .unwrap()
+                    .unwrap()
+                    .hidden_reason,
+                Some(HiddenReason::TooShort),
+                "and a refresh does not show it again"
+            );
+        }
+
+        #[tokio::test]
+        async fn a_video_whose_length_is_unavailable_waits_for_the_next_refresh() {
+            let _ts = handle_test_startup().await;
+            let videos = Videos::working();
+            *videos.working.lock().unwrap() = false;
+            let (sync, feeds, podcast) = limited_fixture(five_minutes(), videos.clone());
+            feeds.set(FEED, rss("", &item(BROKEN, "Broken", "")));
+
+            let first = sync.sync(&podcast).unwrap();
+            assert!(first.inserted.is_empty());
+            assert!(
+                episodes().find_by_guid(BROKEN).unwrap().is_none(),
+                "not in the catalog yet, so nothing is lost"
+            );
+
+            *videos.working.lock().unwrap() = true;
+            let podcast = app_state().catalog.podcast(podcast.id).unwrap().unwrap();
+            let second = sync.sync(&podcast).unwrap();
+            assert_eq!(second.inserted.len(), 1);
+            assert_eq!(second.inserted[0].total_time, 900);
+        }
+
+        #[tokio::test]
+        async fn without_limits_every_video_is_new_and_yt_dlp_is_not_asked() {
+            let _ts = handle_test_startup().await;
+            let videos = Videos::working();
+            let (sync, feeds, podcast) = limited_fixture(DurationLimits::default(), videos.clone());
+            feeds.set(FEED, rss("", &item(SHORT, "A Short", "")));
+
+            let report = sync.sync(&podcast).unwrap();
+
+            assert_eq!(report.inserted.len(), 1);
+            assert_eq!(report.hidden, 0);
+            assert!(videos.asked.lock().unwrap().is_empty());
+        }
+
+        #[tokio::test]
+        async fn a_feed_that_states_the_length_needs_no_yt_dlp() {
+            let _ts = handle_test_startup().await;
+            let videos = Videos::working();
+            let (sync, feeds, podcast) = limited_fixture(five_minutes(), videos.clone());
+            feeds.set(
+                FEED,
+                rss(
+                    "",
+                    &[
+                        item(
+                            "plain-short",
+                            "Jingle",
+                            "<itunes:duration>0:40</itunes:duration>",
+                        ),
+                        item(
+                            "plain-long",
+                            "Show",
+                            "<itunes:duration>45:00</itunes:duration>",
+                        ),
+                    ]
+                    .concat(),
+                ),
+            );
+
+            let report = sync.sync(&podcast).unwrap();
+
+            let names: Vec<_> = report.inserted.iter().map(|e| e.name.as_str()).collect();
+            assert_eq!(names, ["Show"]);
+            assert!(videos.asked.lock().unwrap().is_empty());
+        }
+
+        fn settings_with(
+            podcast_id: &str,
+            min: Option<i32>,
+            max: Option<i32>,
+        ) -> crate::podcast_settings::PodcastSetting {
+            crate::podcast_settings::PodcastSetting {
+                podcast_id: podcast_id.to_owned(),
+                replacement_strategy: "replace-with-dash".to_owned(),
+                episode_format: "{episodeTitle}".to_owned(),
+                podcast_format: "{podcastTitle}".to_owned(),
+                nfo_format: "off".to_owned(),
+                cover_filename: "cover".to_owned(),
+                podcast_prefill: 5,
+                min_duration_seconds: min,
+                max_duration_seconds: max,
+                ..Default::default()
+            }
+        }
+
+        #[tokio::test]
+        async fn lowering_the_minimum_shows_hidden_episodes_again() {
+            let ts = handle_test_startup().await;
+            let (sync, feeds, podcast) = limited_fixture(five_minutes(), Videos::working());
+            feeds.set(FEED, rss("", &item(SHORT, "A Short", "")));
+            sync.sync(&podcast).unwrap();
+            assert!(
+                episodes()
+                    .find_by_podcast_id(podcast.id)
+                    .unwrap()
+                    .is_empty()
+            );
+            let id = podcast.id.to_string();
+
+            let still_too_long = ts
+                .test_server
+                .put(&format!("/api/v1/podcasts/{id}/settings"))
+                .json(&settings_with(&id, Some(60), None))
+                .await;
+            assert_eq!(still_too_long.status_code(), 200);
+            assert!(
+                episodes()
+                    .find_by_podcast_id(podcast.id)
+                    .unwrap()
+                    .is_empty(),
+                "45 seconds is still under a minute"
+            );
+
+            let allowed = ts
+                .test_server
+                .put(&format!("/api/v1/podcasts/{id}/settings"))
+                .json(&settings_with(&id, Some(30), None))
+                .await;
+            assert_eq!(allowed.status_code(), 200);
+            let shown = episodes().find_by_podcast_id(podcast.id).unwrap();
+            assert_eq!(shown.len(), 1);
+            assert_eq!(shown[0].hidden_reason, None);
+        }
+
+        #[tokio::test]
+        async fn limits_that_exclude_everything_are_refused_and_not_saved() {
+            let ts = handle_test_startup().await;
+            let (_, _, podcast) = sync_fixture();
+            let id = podcast.id.to_string();
+            let url = format!("/api/v1/podcasts/{id}/settings");
+            let saved = ts
+                .test_server
+                .put(&url)
+                .json(&settings_with(&id, Some(60), None))
+                .await;
+            assert_eq!(saved.status_code(), 200);
+
+            let backwards = ts
+                .test_server
+                .put(&url)
+                .json(&settings_with(&id, Some(600), Some(60)))
+                .await;
+
+            assert_eq!(backwards.status_code(), 400);
+            let stored = ts
+                .test_server
+                .get(&url)
+                .await
+                .json::<crate::podcast_settings::PodcastSetting>();
+            assert_eq!(
+                stored.min_duration_seconds,
+                Some(60),
+                "the refused limits were not stored"
+            );
+            assert_eq!(stored.max_duration_seconds, None);
+        }
+    }
 }

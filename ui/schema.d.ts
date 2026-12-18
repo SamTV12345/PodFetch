@@ -2475,6 +2475,16 @@ export interface components {
             directPaths: boolean;
             episodeFormat: string;
             episodeNumbering: boolean;
+            /**
+             * Format: int32
+             * @description Episodes longer than this many seconds are hidden; null: no maximum.
+             */
+            maxDurationSeconds?: number | null;
+            /**
+             * Format: int32
+             * @description Episodes shorter than this many seconds are hidden; null: no minimum.
+             */
+            minDurationSeconds?: number | null;
             nfoFormat?: string;
             podcastFormat: string;
             podcastId: string;

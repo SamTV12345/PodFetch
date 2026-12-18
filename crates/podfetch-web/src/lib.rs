@@ -2,6 +2,7 @@
 pub mod auth;
 pub mod background;
 pub mod catalog_ports;
+pub mod duration_filter;
 pub mod episodes;
 pub mod events;
 pub mod feeds;

@@ -1156,6 +1156,8 @@ pub mod tests {
             cover_filename: "cover".to_string(),
             auto_transcribe: false,
             polling_interval: Some(15),
+            min_duration_seconds: None,
+            max_duration_seconds: None,
         };
 
         let update_resp = ts_server

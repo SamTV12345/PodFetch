@@ -1,3 +1,4 @@
+use super::visibility::HiddenReason;
 use uuid::Uuid;
 
 /// A podcast episode - technology-agnostic domain entity.
@@ -18,6 +19,9 @@ pub struct PodcastEpisode {
     pub youtube_video_id: Option<String>,
     /// The enclosure's type from the feed, e.g. `audio/mpeg` or `video/mp4`.
     pub media_type: Option<String>,
+    /// Why the episode is left out of listings, feeds and downloads; `None`
+    /// for an episode that is shown.
+    pub hidden_reason: Option<HiddenReason>,
 }
 
 /// Data for creating a new podcast episode.
@@ -35,6 +39,8 @@ pub struct NewPodcastEpisode {
     pub youtube_video_id: Option<String>,
     /// The enclosure's type from the feed, e.g. `audio/mpeg` or `video/mp4`.
     pub media_type: Option<String>,
+    /// Why the episode is hidden from the start, if it is.
+    pub hidden_reason: Option<HiddenReason>,
 }
 
 /// Which episodes a cross-podcast listing (the timeline) shows.
@@ -95,7 +101,15 @@ pub trait PodcastEpisodeRepository: Send + Sync {
         limit: i64,
     ) -> Result<Vec<PodcastEpisode>, Self::Error>;
     fn find_by_guid(&self, guid: &str) -> Result<Option<PodcastEpisode>, Self::Error>;
+    /// The podcast's shown episodes; hidden ones are left out.
     fn find_by_podcast_id(&self, podcast_id: Uuid) -> Result<Vec<PodcastEpisode>, Self::Error>;
+    /// The podcast's hidden episodes, whatever the reason.
+    fn find_hidden_by_podcast_id(
+        &self,
+        podcast_id: Uuid,
+    ) -> Result<Vec<PodcastEpisode>, Self::Error>;
+    /// Hides the episode for `reason`, or shows it again with `None`.
+    fn set_hidden_reason(&self, id: Uuid, reason: Option<HiddenReason>) -> Result<(), Self::Error>;
     fn update(&self, episode: &PodcastEpisode) -> Result<(), Self::Error>;
     fn delete(&self, id: Uuid) -> Result<(), Self::Error>;
     fn delete_by_podcast_id(&self, podcast_id: Uuid) -> Result<(), Self::Error>;

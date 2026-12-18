@@ -30,6 +30,12 @@ pub struct PodcastSetting {
     /// instance-wide interval.
     #[serde(default)]
     pub polling_interval: Option<i32>,
+    /// Episodes shorter than this many seconds are hidden; null: no minimum.
+    #[serde(default)]
+    pub min_duration_seconds: Option<i32>,
+    /// Episodes longer than this many seconds are hidden; null: no maximum.
+    #[serde(default)]
+    pub max_duration_seconds: Option<i32>,
 }
 
 impl From<podfetch_domain::podcast_settings::PodcastSetting> for PodcastSetting {
@@ -54,6 +60,8 @@ impl From<podfetch_domain::podcast_settings::PodcastSetting> for PodcastSetting 
             cover_filename: value.cover_filename,
             auto_transcribe: value.auto_transcribe,
             polling_interval: value.polling_interval,
+            min_duration_seconds: value.min_duration_seconds,
+            max_duration_seconds: value.max_duration_seconds,
         }
     }
 }
@@ -80,6 +88,8 @@ impl From<PodcastSetting> for podfetch_domain::podcast_settings::PodcastSetting 
             cover_filename: value.cover_filename,
             auto_transcribe: value.auto_transcribe,
             polling_interval: value.polling_interval,
+            min_duration_seconds: value.min_duration_seconds,
+            max_duration_seconds: value.max_duration_seconds,
         }
     }
 }

@@ -1776,6 +1776,16 @@ export interface components {
             useOneCoverForAllEpisodes: boolean;
             nfoFormat: string;
             coverFilename: string;
+            /**
+             * Format: int32
+             * @description Episodes longer than this many seconds are hidden; null: no maximum.
+             */
+            maxDurationSeconds?: number | null;
+            /**
+             * Format: int32
+             * @description Episodes shorter than this many seconds are hidden; null: no minimum.
+             */
+            minDurationSeconds?: number | null;
         };
         PodcastUpdateNameRequest: {
             name: string;
