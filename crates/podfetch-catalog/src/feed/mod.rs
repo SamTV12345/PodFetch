@@ -1,5 +1,6 @@
 //! The podcast feeds: reading them and refreshing the catalog from them.
 
+pub mod duration_filter;
 pub mod read;
 pub mod sync;
 pub mod youtube;

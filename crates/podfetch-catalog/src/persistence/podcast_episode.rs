@@ -1,6 +1,7 @@
 use crate::domain::podcast_episode::{
     EpisodeFilter, NewPodcastEpisode, PodcastEpisode, PodcastEpisodeRepository,
 };
+use crate::domain::visibility::HiddenReason;
 use common_infrastructure::db::{Database, PersistenceError};
 use diesel::prelude::*;
 use diesel::{
@@ -25,6 +26,7 @@ diesel::table! {
         episode_numbering_processed -> Bool,
         youtube_video_id -> Nullable<Text>,
         media_type -> Nullable<Text>,
+        hidden_reason -> Nullable<Text>,
     }
 }
 
@@ -72,9 +74,12 @@ struct EpisodeRow {
     episode_numbering_processed: bool,
     youtube_video_id: Option<String>,
     media_type: Option<String>,
+    hidden_reason: Option<String>,
 }
 
-/// The catalog columns of an episode, for updates.
+/// The catalog columns of an episode, for updates. Not `hidden_reason`: that
+/// changes only through `set_hidden_reason`, so saving an episode from a copy
+/// that does not know it cannot show a hidden episode again.
 #[derive(AsChangeset, Debug, Clone)]
 #[diesel(table_name = podcast_episodes, treat_none_as_null = true)]
 struct CatalogChangeset {
@@ -129,6 +134,7 @@ struct NewEpisodeRow {
     guid: String,
     youtube_video_id: Option<String>,
     media_type: Option<String>,
+    hidden_reason: Option<String>,
 }
 
 impl From<EpisodeRow> for PodcastEpisode {
@@ -148,6 +154,7 @@ impl From<EpisodeRow> for PodcastEpisode {
             episode_numbering_processed: row.episode_numbering_processed,
             youtube_video_id: row.youtube_video_id,
             media_type: row.media_type,
+            hidden_reason: row.hidden_reason.as_deref().and_then(HiddenReason::parse),
         }
     }
 }
@@ -168,6 +175,9 @@ impl From<NewPodcastEpisode> for NewEpisodeRow {
             guid: episode.guid,
             youtube_video_id: episode.youtube_video_id,
             media_type: episode.media_type,
+            hidden_reason: episode
+                .hidden_reason
+                .map(|reason| reason.as_str().to_owned()),
         }
     }
 }
@@ -277,6 +287,7 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         }
         let mut query = podcast_episodes::table
             .select(podcast_episodes::all_columns)
+            .filter(podcast_episodes::hidden_reason.is_null())
             .order(podcast_episodes::date_of_recording.desc())
             .limit(limit)
             .into_boxed();
@@ -307,7 +318,10 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         {
             return Ok(0);
         }
-        let mut query = podcast_episodes::table.count().into_boxed();
+        let mut query = podcast_episodes::table
+            .count()
+            .filter(podcast_episodes::hidden_reason.is_null())
+            .into_boxed();
         if let Some(ids) = &filter.podcast_ids {
             query =
                 query.filter(podcast_episodes::podcast_id.eq_any(ids.iter().map(Uuid::to_string)));
@@ -327,6 +341,7 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         let pattern = format!("%{text}%");
         podcast_episodes::table
             .select(podcast_episodes::all_columns)
+            .filter(podcast_episodes::hidden_reason.is_null())
             .filter(
                 podcast_episodes::name
                     .like(pattern.clone())
@@ -380,6 +395,7 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
             let mut query = podcast_episodes::table
                 .select(podcast_episodes::all_columns)
                 .filter(podcast_episodes::id.eq_any(chunk))
+                .filter(podcast_episodes::hidden_reason.is_null())
                 .order(podcast_episodes::date_of_recording.desc())
                 .limit(limit)
                 .into_boxed();
@@ -397,8 +413,30 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         podcast_episodes::table
             .select(podcast_episodes::all_columns)
             .filter(podcast_episodes::podcast_id.eq(podcast_id.to_string()))
+            .filter(podcast_episodes::hidden_reason.is_null())
             .load::<EpisodeRow>(&mut self.database.connection()?)
             .map(|entities| entities.into_iter().map(Into::into).collect())
+            .map_err(Into::into)
+    }
+
+    fn find_hidden_by_podcast_id(
+        &self,
+        podcast_id: Uuid,
+    ) -> Result<Vec<PodcastEpisode>, Self::Error> {
+        podcast_episodes::table
+            .select(podcast_episodes::all_columns)
+            .filter(podcast_episodes::podcast_id.eq(podcast_id.to_string()))
+            .filter(podcast_episodes::hidden_reason.is_not_null())
+            .load::<EpisodeRow>(&mut self.database.connection()?)
+            .map(|rows| rows.into_iter().map(Into::into).collect())
+            .map_err(Into::into)
+    }
+
+    fn set_hidden_reason(&self, id: Uuid, reason: Option<HiddenReason>) -> Result<(), Self::Error> {
+        diesel::update(podcast_episodes::table.filter(podcast_episodes::id.eq(id.to_string())))
+            .set(podcast_episodes::hidden_reason.eq(reason.map(HiddenReason::as_str)))
+            .execute(&mut self.database.connection()?)
+            .map(|_| ())
             .map_err(Into::into)
     }
 
@@ -452,6 +490,7 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         let mut query = podcast_episodes::table
             .select(podcast_episodes::all_columns)
             .filter(podcast_episodes::podcast_id.eq(podcast_id.to_string()))
+            .filter(podcast_episodes::hidden_reason.is_null())
             .order(podcast_episodes::date_of_recording.desc())
             .limit(limit)
             .into_boxed();
@@ -471,6 +510,7 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
     ) -> Result<usize, Self::Error> {
         let result = podcast_episodes::table
             .filter(podcast_episodes::podcast_id.eq(podcast_id.to_string()))
+            .filter(podcast_episodes::hidden_reason.is_null())
             .filter(podcast_episodes::date_of_recording.le(timestamp))
             .count()
             .get_result::<i64>(&mut self.database.connection()?)
@@ -481,6 +521,7 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
     fn get_total_episode_count(&self, podcast_id: Uuid) -> Result<usize, Self::Error> {
         let count = podcast_episodes::table
             .filter(podcast_episodes::podcast_id.eq(podcast_id.to_string()))
+            .filter(podcast_episodes::hidden_reason.is_null())
             .count()
             .get_result::<i64>(&mut self.database.connection()?)
             .map_err(PersistenceError::from)?;
@@ -495,6 +536,7 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         podcast_episodes::table
             .select(podcast_episodes::all_columns)
             .filter(podcast_episodes::podcast_id.eq(podcast_id.to_string()))
+            .filter(podcast_episodes::hidden_reason.is_null())
             .limit(n)
             .order(podcast_episodes::date_of_recording.desc())
             .load::<EpisodeRow>(&mut self.database.connection()?)
@@ -505,6 +547,7 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
     fn get_all(&self) -> Result<Vec<PodcastEpisode>, Self::Error> {
         podcast_episodes::table
             .select(podcast_episodes::all_columns)
+            .filter(podcast_episodes::hidden_reason.is_null())
             .load::<EpisodeRow>(&mut self.database.connection()?)
             .map(|entities| entities.into_iter().map(Into::into).collect())
             .map_err(Into::into)
@@ -528,6 +571,7 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         let mut query = podcast_episodes::table
             .select(podcast_episodes::all_columns)
             .filter(podcast_episodes::id.ne_all(exclude))
+            .filter(podcast_episodes::hidden_reason.is_null())
             .order(podcast_episodes::date_of_recording.desc())
             .limit(limit)
             .into_boxed();
@@ -553,6 +597,7 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         podcast_episodes::table
             .select(podcast_episodes::id)
             .filter(podcast_episodes::id.ne_all(exclude))
+            .filter(podcast_episodes::hidden_reason.is_null())
             .load::<String>(&mut self.database.connection()?)
             .map_err(Into::into)
     }
@@ -567,10 +612,12 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
             .inner_join(
                 podcasts::table.on(podcasts::id.eq(pe1.field(podcast_episodes::podcast_id))),
             )
+            .filter(pe1.field(podcast_episodes::hidden_reason).is_null())
             .filter(
                 pe1.field(podcast_episodes::date_of_recording).eq_any(
                     pe2.select(pe2.field(podcast_episodes::date_of_recording))
                         .filter(pe2.field(podcast_episodes::podcast_id).eq(podcasts::id))
+                        .filter(pe2.field(podcast_episodes::hidden_reason).is_null())
                         .order(pe2.field(podcast_episodes::date_of_recording).desc())
                         .limit(top_k),
                 ),
