@@ -2473,6 +2473,8 @@ export interface components {
             autoUpdate: boolean;
             coverFilename?: string;
             directPaths: boolean;
+            /** @description What of a YouTube video is downloaded: audio, video-720, video-1080 or video-2160. Defaulted so older clients keep working. */
+            downloadQuality?: string;
             episodeFormat: string;
             episodeNumbering: boolean;
             /**

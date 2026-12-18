@@ -26,6 +26,10 @@ pub struct PodcastSetting {
     pub cover_filename: String,
     #[serde(default)]
     pub auto_transcribe: bool,
+    /// What of a YouTube video is downloaded: `audio`, `video-720`,
+    /// `video-1080` or `video-2160`. Defaulted so older clients keep working.
+    #[serde(default = "default_download_quality")]
+    pub download_quality: String,
     /// How often this podcast's feed is checked, in minutes; null: the
     /// instance-wide interval.
     #[serde(default)]
@@ -36,6 +40,10 @@ pub struct PodcastSetting {
     /// Episodes longer than this many seconds are hidden; null: no maximum.
     #[serde(default)]
     pub max_duration_seconds: Option<i32>,
+}
+
+fn default_download_quality() -> String {
+    "audio".to_string()
 }
 
 impl From<podfetch_domain::podcast_settings::PodcastSetting> for PodcastSetting {
@@ -59,6 +67,7 @@ impl From<podfetch_domain::podcast_settings::PodcastSetting> for PodcastSetting 
             nfo_format: value.nfo_format,
             cover_filename: value.cover_filename,
             auto_transcribe: value.auto_transcribe,
+            download_quality: value.download_quality,
             polling_interval: value.polling_interval,
             min_duration_seconds: value.min_duration_seconds,
             max_duration_seconds: value.max_duration_seconds,
@@ -87,6 +96,7 @@ impl From<PodcastSetting> for podfetch_domain::podcast_settings::PodcastSetting 
             nfo_format: value.nfo_format,
             cover_filename: value.cover_filename,
             auto_transcribe: value.auto_transcribe,
+            download_quality: value.download_quality,
             polling_interval: value.polling_interval,
             min_duration_seconds: value.min_duration_seconds,
             max_duration_seconds: value.max_duration_seconds,

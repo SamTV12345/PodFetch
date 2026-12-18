@@ -679,5 +679,11 @@
   "smart-summary-downloaded": "已下载",
   "smart-summary-min": "至少 {{count}} 分钟",
   "smart-summary-max": "最多 {{count}} 分钟",
-  "smart-summary-podcasts_other": "{{count}} 个播客"
+  "smart-summary-podcasts_other": "{{count}} 个播客",
+  "download-quality": "YouTube 下载",
+  "download-quality-explanation": "下载 YouTube 视频的哪一部分。视频比音频占用的空间大得多：1080p 约每小时 2-3 GB，4K 约 5-10 GB。1080p 及以下使用所有设备都能播放的 H.264 和 AAC；4K 为 VP9 和 Opus，Safari 和 iOS 可能无法播放。仅在“已激活”开启时生效。",
+  "download-quality-audio": "仅音频",
+  "download-quality-video-720": "视频最高 720p",
+  "download-quality-video-1080": "视频最高 1080p",
+  "download-quality-video-2160": "视频最高 4K"
 }

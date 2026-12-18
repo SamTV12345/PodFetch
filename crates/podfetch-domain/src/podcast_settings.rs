@@ -20,6 +20,9 @@ pub struct PodcastSetting {
     pub nfo_format: String,
     pub cover_filename: String,
     pub auto_transcribe: bool,
+    /// What of a YouTube video is downloaded: `audio`, `video-720`,
+    /// `video-1080` or `video-2160`.
+    pub download_quality: String,
     /// How often this podcast's feed is checked, in minutes; None: the
     /// instance-wide interval.
     pub polling_interval: Option<i32>,

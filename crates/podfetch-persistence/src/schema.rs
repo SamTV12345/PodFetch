@@ -192,6 +192,7 @@ diesel::table! {
         podcast_prefill -> Integer,
         use_one_cover_for_all_episodes -> Bool,
         auto_transcribe -> Bool,
+        download_quality -> Text,
         polling_interval -> Nullable<Integer>,
         min_duration_seconds -> Nullable<Integer>,
         max_duration_seconds -> Nullable<Integer>,

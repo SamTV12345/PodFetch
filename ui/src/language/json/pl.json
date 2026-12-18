@@ -737,5 +737,11 @@
   "smart-days_few": "w ostatnich {{count}} dniach",
   "smart-days_many": "w ostatnich {{count}} dniach",
   "smart-summary-podcasts_few": "{{count}} podcasty",
-  "smart-summary-podcasts_many": "{{count}} podcastów"
+  "smart-summary-podcasts_many": "{{count}} podcastów",
+  "download-quality": "Pobieranie z YouTube",
+  "download-quality-explanation": "Co jest pobierane z filmu na YouTube. Film zajmuje znacznie więcej miejsca niż sam dźwięk: około 2-3 GB na godzinę w 1080p i 5-10 GB w 4K. Do 1080p dostajesz H.264 i AAC, które odtworzy każde urządzenie; 4K to VP9 i Opus, których Safari i iOS mogą nie odtworzyć. Używane tylko wtedy, gdy włączone jest „Aktywowane”.",
+  "download-quality-audio": "Tylko dźwięk",
+  "download-quality-video-720": "Wideo do 720p",
+  "download-quality-video-1080": "Wideo do 1080p",
+  "download-quality-video-2160": "Wideo do 4K"
 }

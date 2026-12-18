@@ -8,7 +8,7 @@ import { LoadingView } from '@/components/ui/Feedback'
 import { Screen, ScreenHeader } from '@/components/ui/Screen'
 import { TextField } from '@/components/ui/TextField'
 import { SCREEN_PADDING } from '@/constants/theme'
-import { usePodcastDurationLimits } from '@/hooks/usePodcastDurationLimits'
+import { usePodcastSettings } from '@/hooks/usePodcastSettings'
 import type { components } from '@/schema'
 import { limitsContradict, minutesToSeconds, secondsToMinutes } from '@/utils/durationLimit'
 import { log } from '@/utils/log'
@@ -69,7 +69,7 @@ const DurationForm = ({ settings, onSave, isSaving }: FormProps) => {
 /** Admins: hide a podcast's episodes that are too short or too long, such as a YouTube channel's Shorts. */
 export default function PodcastDurationScreen() {
     const { id } = useLocalSearchParams()
-    const { settings, save, isSaving } = usePodcastDurationLimits(id as string)
+    const { settings, save, isSaving } = usePodcastSettings(id as string)
 
     return (
         <Screen>

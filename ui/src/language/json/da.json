@@ -697,5 +697,11 @@
   "smart-summary-min": "mindst {{count}} min",
   "smart-summary-max": "op til {{count}} min",
   "smart-summary-podcasts_one": "{{count}} podcast",
-  "smart-summary-podcasts_other": "{{count}} podcasts"
+  "smart-summary-podcasts_other": "{{count}} podcasts",
+  "download-quality": "YouTube-download",
+  "download-quality-explanation": "Hvad der hentes af en YouTube-video. En video fylder langt mere end lyden: omkring 2-3 GB i timen ved 1080p og 5-10 GB ved 4K. Op til 1080p får du H.264 og AAC, som alle enheder kan afspille; 4K er VP9 og Opus, som Safari og iOS måske ikke kan afspille. Bruges kun, mens \"Aktiveret\" er slået til.",
+  "download-quality-audio": "Kun lyd",
+  "download-quality-video-720": "Video op til 720p",
+  "download-quality-video-1080": "Video op til 1080p",
+  "download-quality-video-2160": "Video op til 4K"
 }

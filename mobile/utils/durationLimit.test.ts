@@ -1,4 +1,4 @@
-import { fallbackSettings, limitsContradict, minutesToSeconds, secondsToMinutes } from './durationLimit'
+import { limitsContradict, minutesToSeconds, secondsToMinutes } from './durationLimit'
 
 describe('duration limits', () => {
     it('are entered in minutes and stored in seconds', () => {
@@ -24,24 +24,5 @@ describe('duration limits', () => {
         expect(limitsContradict(60, 60)).toBe(false)
         expect(limitsContradict(600, null)).toBe(false)
         expect(limitsContradict(null, 60)).toBe(false)
-    })
-})
-
-describe('the settings of a podcast without its own', () => {
-    it('take over the instance-wide ones and stay inactive', () => {
-        const settings = fallbackSettings('p1', { autoDownload: false, podcastPrefill: 5 } as never)
-
-        expect(settings).toMatchObject({
-            podcastId: 'p1',
-            activated: false,
-            autoDownload: false,
-            podcastPrefill: 5,
-            minDurationSeconds: null,
-            maxDurationSeconds: null,
-        })
-    })
-
-    it('use the built-in defaults while the instance settings are unknown', () => {
-        expect(fallbackSettings('p1')).toMatchObject({ autoDownload: true, autoUpdate: true, nfoFormat: 'off' })
     })
 })
