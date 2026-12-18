@@ -156,3 +156,18 @@ describe('an episode row', () => {
         expect(screen.getByText(/· played$/)).toBeOnTheScreen()
     })
 })
+
+it('lets an admin, and nobody else, open the episode length limits', async () => {
+    server()
+    useStore.setState({ userProfile: { role: 'admin' } as never })
+    const { unmount } = await renderWithProviders(<PodcastDetailScreen />)
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'episode-length' }))
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/podcasts/[id]/duration', params: { id: '42' } })
+
+    unmount()
+    useStore.setState({ userProfile: { role: 'user' } as never })
+    await renderWithProviders(<PodcastDetailScreen />)
+    expect(await screen.findByText('Lage der Nation')).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'episode-length' })).not.toBeOnTheScreen()
+})

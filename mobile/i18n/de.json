@@ -259,5 +259,12 @@
   "totp-code-hint": "Handy verloren? Hier geht auch ein Wiederherstellungscode.",
   "TOTP_INVALID": "Der Code stimmt nicht",
   "TOTP_TOO_MANY_ATTEMPTS": "Zu viele falsche Codes, bitte warte ein paar Minuten",
-  "video": "Video"
+  "video": "Video",
+  "episode-length": "Episodenlänge",
+  "episode-length-hint": "Kürzere oder längere Episoden werden ausgeblendet und nicht heruntergeladen. Ein leeres Feld bedeutet keine Grenze. Gilt für alle Nutzer.",
+  "min-duration": "Kürzeste Episode (Minuten)",
+  "max-duration": "Längste Episode (Minuten)",
+  "no-limit": "Keine Grenze",
+  "duration-limits-invalid": "Die kürzeste Episode darf nicht länger sein als die längste.",
+  "duration-limits-save-failed": "Die Grenzen konnten nicht gespeichert werden."
 }
