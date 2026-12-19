@@ -1,7 +1,7 @@
-import type { FC } from 'react'
+import { memo, type FC } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { DownloadStatusIcon } from '@/components/DownloadButton'
+import { DownloadButton, DownloadStatusIcon } from '@/components/DownloadButton'
 import { AppText } from '@/components/ui/AppText'
 import { Cover } from '@/components/ui/Cover'
 import { ProgressBar } from '@/components/ui/Feedback'
@@ -32,7 +32,7 @@ const makeStyles = ({ colors }: Theme) =>
     })
 
 /** An episode the listener started: picks up where they left off (the web's ContinueCard). */
-export const PodcastEpisodeCard: FC<{
+const PodcastEpisodeCardInner: FC<{
     podcastEpisode: components['schemas']['PodcastWatchedEpisodeModelWithPodcastEpisode']
 }> = ({ podcastEpisode }) => {
     const { t } = useTranslation()
@@ -51,7 +51,7 @@ export const PodcastEpisodeCard: FC<{
         >
             <Cover
                 style={styles.cover}
-                sources={[podcastEpisode.podcastEpisode.local_image_url, podcastEpisode.podcast?.image_url]}
+                sources={[podcastEpisode.podcastEpisode.local_image_url, podcastEpisode.podcast?.image_url]} label={podcastEpisode.podcast?.name}
             />
             <View style={styles.text}>
                 <AppText variant="bodyStrong" style={{ fontSize: 14, lineHeight: 18 }} numberOfLines={2}>
@@ -73,3 +73,5 @@ export const PodcastEpisodeCard: FC<{
         </Pressable>
     )
 }
+
+export const PodcastEpisodeCard = memo(PodcastEpisodeCardInner)

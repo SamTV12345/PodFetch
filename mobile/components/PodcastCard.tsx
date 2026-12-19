@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import type { FC } from 'react'
+import { memo, type FC } from 'react'
 import { Image, Pressable, StyleSheet } from 'react-native'
 import { AppText } from '@/components/ui/AppText'
 import { radius, type Theme } from '@/constants/theme'
@@ -20,7 +20,7 @@ const makeStyles = ({ colors }: Theme) =>
     })
 
 /** Cover and name of a subscribed podcast; opens its page. */
-export const PodcastCard: FC<{ podcast: components['schemas']['PodcastDto'] }> = ({ podcast }) => {
+const PodcastCardInner: FC<{ podcast: components['schemas']['PodcastDto'] }> = ({ podcast }) => {
     const styles = useThemedStyles(makeStyles)
     return (
         <Pressable
@@ -36,3 +36,5 @@ export const PodcastCard: FC<{ podcast: components['schemas']['PodcastDto'] }> =
         </Pressable>
     )
 }
+
+export const PodcastCard = memo(PodcastCardInner)
