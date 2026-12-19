@@ -4,6 +4,759 @@
  */
 
 export interface paths {
+    "/api/2/auth/{username}/login.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/2/auth/{username}/logout.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/2/devices/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_devices_of_user"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/2/devices/{username}/{deviceid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["post_device"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/2/episodes/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_episode_actions"];
+        put?: never;
+        post: operations["upload_episode_actions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/2/favorites/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_favorites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/2/settings/{username}/{scope}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_settings"];
+        put?: never;
+        post: operations["save_settings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/2/subscriptions/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_subscriptions_all"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/2/subscriptions/{username}/{deviceid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_subscriptions"];
+        put?: never;
+        post: operations["upload_subscription_changes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/2/sync-devices/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_sync_devices"];
+        put?: never;
+        post: operations["post_sync_devices"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/2/updates/{username}/{deviceid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_device_updates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["authorize"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_library_item"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/items/{id}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_item_cover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/items/{id}/file/{ino}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_item_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/items/{id}/play": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["play_item"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/items/{id}/play/{episodeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["play_item_episode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/libraries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_libraries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/libraries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_library"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/libraries/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_library_items"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/libraries/{id}/personalized": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stub for upstream `GET /api/libraries/:id/personalized`. The mobile
+         *     apps probe this for the home-screen shelves; returning `[]` makes
+         *     them show an empty home without surfacing an error. Real shelves
+         *     (Continue Listening / Recently Added) can be implemented later
+         *     without breaking the apps.
+         */
+        get: operations["get_personalized"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/libraries/{id}/playlists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mirrors upstream `GET /api/libraries/:id/playlists`. Audiobookshelf's
+         *     mobile UI hits this once the user opens the playlists tab in a
+         *     library; without it the tab stays empty.
+         */
+        get: operations["list_library_playlists"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/libraries/{id}/recent-episodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mirrors upstream `LibraryController.getRecentEpisodes`:
+         *     `GET /api/libraries/:id/recent-episodes?limit=N&page=N` returns the
+         *     newest episodes across all podcasts in the library, each with the
+         *     parent podcast metadata embedded under `podcast`. Used by the mobile
+         *     apps' "Latest" home screen — failing this endpoint produces the
+         *     "Failed to get recent episodes" toast.
+         */
+        get: operations["get_recent_episodes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/libraries/{id}/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["scan_library"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/items-in-progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mirrors upstream `GET /api/me/items-in-progress`. The mobile apps
+         *     poll this for the "Continue Listening" shelf. Returns a flat list of
+         *     progress entries (we already build these for `/api/me`).
+         */
+        get: operations["list_items_in_progress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/listening-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_listening_sessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/listening-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mirrors upstream `GET /api/me/listening-stats`. Aggregates the closed
+         *     listening sessions into the totals the web/mobile dashboards graph:
+         *     `totalTime`, per-day, per-weekday and per-libraryItem buckets, plus
+         *     the 10 most recent sessions. Exact key set is fixed by upstream's
+         *     ApiRouter.getUserListeningStatsHelpers and Vue dashboard reads each
+         *     key without a default.
+         */
+        get: operations["get_listening_stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/progress/batch/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["patch_progress_batch"];
+        trace?: never;
+    };
+    "/api/me/progress/{libraryItemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["patch_progress_item"];
+        trace?: never;
+    };
+    "/api/me/progress/{libraryItemId}/{episodeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["patch_progress_item_episode"];
+        trace?: never;
+    };
+    "/api/playlists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_playlists"];
+        put?: never;
+        post: operations["create_playlist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/playlists/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_playlist"];
+        put?: never;
+        post?: never;
+        delete: operations["delete_playlist"];
+        options?: never;
+        head?: never;
+        patch: operations["update_playlist"];
+        trace?: never;
+    };
+    "/api/playlists/{id}/batch/add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["batch_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/playlists/{id}/batch/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["batch_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/playlists/{id}/item": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["add_item"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/playlists/{id}/item/{libraryItemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["remove_item_by_library_item"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/playlists/{id}/item/{libraryItemId}/{episodeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["remove_item_by_episode"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/podcasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create_podcast"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/podcasts/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["get_podcast_feed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/search/podcast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search_podcast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/session/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_session"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/session/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["close_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/session/{id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sync_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cast/devices": {
         parameters: {
             query?: never;
@@ -132,6 +885,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/discover/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/discover/trending": {
         parameters: {
             query?: never;
@@ -140,6 +909,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_trending"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/episodes/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_archive"];
         put?: never;
         post?: never;
         delete?: never;
@@ -158,6 +943,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["retrieve_episode_sample_format"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/episodes/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_inbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/episodes/inbox/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["clear_inbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/episodes/inbox/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_inbox_count"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/episodes/waiting-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_waiting_list"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -192,6 +1041,87 @@ export interface paths {
         post?: never;
         /** * id is the episode id (uuid) */
         delete: operations["delete_podcast_episode_locally"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/episodes/{id}/triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** `id` is the episode id (uuid or legacy integer). */
+        put: operations["set_episode_triage"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_event_deliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/deliveries/{event_seq}/{handler}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["retry_event_delivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_event_stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gpodder/sync-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_gpodder_sync_groups"];
+        put: operations["update_gpodder_sync_groups"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -277,6 +1207,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_notifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_channels"];
+        put?: never;
+        post: operations["create_channel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/channels/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update_channel"];
+        post?: never;
+        delete: operations["delete_channel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/channels/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["test_channel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/dismiss": {
         parameters: {
             query?: never;
@@ -286,6 +1296,38 @@ export interface paths {
         };
         get?: never;
         put: operations["dismiss_notifications"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/dismiss-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["dismiss_all_notifications"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["mark_all_notifications_read"];
         post?: never;
         delete?: never;
         options?: never;
@@ -319,6 +1361,22 @@ export interface paths {
         get: operations["get_all_playlists"];
         put?: never;
         post: operations["add_playlist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/playlist/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["preview_smart_playlist"];
         delete?: never;
         options?: never;
         head?: never;
@@ -453,6 +1511,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/podcasts/episode/{id}/played": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["set_episode_played"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/podcasts/episodes/{id}/chapters": {
         parameters: {
             query?: never;
@@ -477,6 +1551,86 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_episode_sponsorblock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/podcasts/episodes/{id}/transcribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["enqueue_transcription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/podcasts/episodes/{id}/transcript": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_preferred_transcript"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/podcasts/episodes/{id}/transcripts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_transcripts_of_episode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/podcasts/episodes/{id}/transcripts/{tid}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_transcript_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/podcasts/episodes/{id}/transcripts/{tid}/file/apiKey/{api_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_transcript_file_with_api_key"];
         put?: never;
         post?: never;
         delete?: never;
@@ -726,6 +1880,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/podcasts/{id}/episodes/download-range": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["download_episode_range"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/podcasts/{id}/episodes/downloads": {
         parameters: {
             query?: never;
@@ -752,6 +1922,22 @@ export interface paths {
         get?: never;
         /** * id is the episode id (uuid) */
         put: operations["like_podcast_episode"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/podcasts/{id}/episodes/played": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["set_all_podcast_episodes_played"];
         post?: never;
         delete?: never;
         options?: never;
@@ -967,6 +2153,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings/transcripts/reparse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reparse_transcripts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stats/overview": {
         parameters: {
             query?: never;
@@ -1063,208 +2265,16 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users": {
+    "/api/v1/transcripts/search": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["get_users"];
+        get: operations["search_transcripts"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["onboard_user"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users/me/locale": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["update_locale"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users/{username}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_user"];
-        put: operations["update_user"];
-        post?: never;
-        delete: operations["delete_user"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users/{username}/role": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["update_role"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/proxy/podcast": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["proxy_podcast"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/proxy/podcast/apiKey/{apiKey}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["proxy_podcast_with_path_api_key"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/rss": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_rss_feed"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/rss/apiKey/{apiKey}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_rss_feed_with_path_api_key"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/rss/apiKey/{apiKey}/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_rss_feed_for_podcast_with_path_api_key"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/rss/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_rss_feed_for_podcast"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ui/index.html": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["index"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/logout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["logout"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1351,6 +2361,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_users"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["onboard_user"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/api-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["regenerate_api_key"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/locale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update_locale"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_user"];
+        put: operations["update_user"];
+        post?: never;
+        delete: operations["delete_user"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{username}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update_role"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{username}/two-factor": {
         parameters: {
             query?: never;
@@ -1367,12 +2473,279 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/hls/{stream_id}/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["hls_dispatch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ping"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/proxy/podcast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["proxy_podcast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/proxy/podcast/apiKey/{apiKey}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["proxy_podcast_with_path_api_key"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/session/{sid}/track/{idx}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["serve_track"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_rss_feed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rss/apiKey/{apiKey}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_rss_feed_with_path_api_key"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rss/apiKey/{apiKey}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_rss_feed_for_podcast_with_path_api_key"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rss/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_rss_feed_for_podcast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/subscriptions/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_simple_subscriptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ui/index.html": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description 100 % audiobookshelf-shape user payload. Field set mirrors
+         *     `User.toOldJSONForBrowser()` in `server/models/User.js` so the mobile
+         *     apps don't crash on missing keys.
+         */
+        AbsUserDto: {
+            bookmarks: unknown[];
+            /** Format: int64 */
+            createdAt: number;
+            email?: string | null;
+            hasOpenIDLink: boolean;
+            id: string;
+            isActive: boolean;
+            isLocked: boolean;
+            isOldToken: boolean;
+            itemTagsSelected: string[];
+            /** Format: int64 */
+            lastSeen: number;
+            librariesAccessible: string[];
+            mediaProgress: components["schemas"]["MediaProgressDto"][];
+            permissions: components["schemas"]["PermissionsDto"];
+            seriesHideFromContinueListening: string[];
+            token: string;
+            type: string;
+            username: string;
+        };
+        AudioTrackMetadataDto: {
+            /** Format: int64 */
+            birthtimeMs: number;
+            /** Format: int64 */
+            ctimeMs: number;
+            ext: string;
+            filename: string;
+            /** Format: int64 */
+            mtimeMs: number;
+            path: string;
+            relPath: string;
+            /** Format: int64 */
+            size: number;
+        };
         BatchActionResponse: {
             affected: number;
+        };
+        BatchItemsRequest: {
+            items: components["schemas"]["PlaylistItemInput"][];
         };
         /** @description Request body for `POST /cast/sessions/:id/control`. */
         CastControlRequest: {
@@ -1457,16 +2830,57 @@ export interface components {
             /** Format: int32 */
             podindexId: number;
         };
+        /**
+         * @description A channel's kind and settings. Stored as JSON, so field names are a
+         *     contract: add fields with defaults, never rename.
+         */
+        ChannelConfig: {
+            /** @enum {string} */
+            kind: "ntfy";
+            token?: string | null;
+            topicUrl: string;
+        } | {
+            /** @enum {string} */
+            kind: "gotify";
+            token: string;
+            url: string;
+        } | {
+            botToken: string;
+            chatId: string;
+            /** @enum {string} */
+            kind: "telegram";
+        } | {
+            /** @enum {string} */
+            kind: "webhook";
+            url: string;
+        };
+        /** @description The outcome of a test notification. */
+        ChannelTestResult: {
+            /** @description Why it failed, as the channel's server said it. */
+            error?: string | null;
+            success: boolean;
+        };
+        ClearInboxResponse: {
+            dismissed: number;
+        };
         /** @enum {string} */
         Color: "Red" | "Green" | "Blue";
         ConfigModel: {
             basicAuth: boolean;
-            oidcConfig?: null | components["schemas"]["OidcConfig"];
+            mopidyIntegrationEnabled: boolean;
+            oidcConfig?: components["schemas"]["OidcConfig"] | null;
             oidcConfigured: boolean;
             podindexConfigured: boolean;
+            /**
+             * Format: int32
+             * @description Minutes between feed checks when the settings don't say
+             *     (`POLLING_INTERVAL`).
+             */
+            pollingIntervalDefault: number;
             reverseProxy: boolean;
             rssFeed: string;
             serverUrl: string;
+            transcriptionEnabled: boolean;
             wsUrl: string;
         };
         Cpu: {
@@ -1486,8 +2900,41 @@ export interface components {
             /** Format: float */
             global: number;
         };
+        CreatePlaylistRequest: {
+            description?: string | null;
+            items?: components["schemas"]["PlaylistItemInput"][];
+            libraryId?: string | null;
+            name: string;
+        };
+        CreatePodcastMedia: {
+            metadata: components["schemas"]["CreatePodcastMetadata"];
+        };
+        CreatePodcastMetadata: {
+            feedUrl: string;
+            imageUrl?: string | null;
+            /** Format: int64 */
+            itunesId?: number | null;
+            title?: string | null;
+        };
+        CreatePodcastRequest: {
+            folderId?: string | null;
+            libraryId?: string | null;
+            media: components["schemas"]["CreatePodcastMedia"];
+            path?: string | null;
+        };
         DeletePodcast: {
             delete_files: boolean;
+        };
+        DevicePost: {
+            caption: string;
+            type: string;
+        };
+        DeviceResponse: {
+            caption: string;
+            id: string;
+            /** Format: int32 */
+            subscriptions: number;
+            type: string;
         };
         /**
          * @description One device returned by an explicit discovery scan. Distinct from
@@ -1501,6 +2948,13 @@ export interface components {
             /** Format: int32 */
             port: number;
             uuid: string;
+        };
+        /** @description Inclusive chronological episode-position range (oldest episode = 1). */
+        DownloadRange: {
+            /** Format: int32 */
+            from: number;
+            /** Format: int32 */
+            to: number;
         };
         /** @enum {string} */
         EpisodeAction: "new" | "download" | "play" | "delete";
@@ -1521,6 +2975,43 @@ export interface components {
         };
         EpisodeFormatDto: {
             content: string;
+        };
+        EpisodePlayedRequest: {
+            played: boolean;
+        };
+        EpisodePlayedResponse: {
+            /** @description Whether the episode's state changed (false when it already was so). */
+            changed: boolean;
+        };
+        EventDeliveryDto: {
+            aggregateId: string;
+            /** Format: int32 */
+            attempts: number;
+            eventId: string;
+            /** Format: int64 */
+            eventSeq: number;
+            eventType: string;
+            /** Format: int32 */
+            eventVersion: number;
+            handler: string;
+            lastError?: string | null;
+            nextAttemptAt: string;
+            occurredAt: string;
+            payload: Record<string, never>;
+            status: string;
+            updatedAt: string;
+        };
+        EventStatsDto: {
+            /** Format: int64 */
+            dead: number;
+            /** Format: int64 */
+            done: number;
+            /** Format: int64 */
+            failed: number;
+            /** Format: int64 */
+            pending: number;
+            /** Format: int64 */
+            processing: number;
         };
         FavoritePut: {
             favored: boolean;
@@ -1562,6 +3053,39 @@ export interface components {
         GPodderAvailablePodcast: {
             device: string;
             podcast: string;
+        };
+        GPodderDeviceResponse: {
+            /** @description Device id the client registered with, e.g. `antennapod_pixel8`. */
+            deviceId: string;
+            /**
+             * @description `mobile`, `desktop`, `laptop`, `server`, `other` or `webview` for the
+             *     web interface itself.
+             */
+            kind: string;
+            /** @description Human readable caption sent by the client. */
+            name: string;
+        };
+        GPodderSyncGroupResponse: {
+            devices: components["schemas"]["GPodderDeviceResponse"][];
+            /** Format: int32 */
+            groupId: number;
+        };
+        GPodderSyncGroupsResponse: {
+            groups: components["schemas"]["GPodderSyncGroupResponse"][];
+            notSynchronized: components["schemas"]["GPodderDeviceResponse"][];
+        };
+        GPodderSyncGroupsUpdateRequest: {
+            /**
+             * @description The complete new configuration: one list of device ids per group.
+             *     Groups with fewer than two devices are dropped.
+             */
+            groups: string[][];
+        };
+        GetPodcastFeedRequest: {
+            rssFeed: string;
+        };
+        InboxCountResponse: {
+            count: number;
         };
         Invite: {
             /** Format: date-time */
@@ -1636,6 +3160,35 @@ export interface components {
             resultCount: number;
             results: components["schemas"]["ItunesModel"][];
         };
+        LibrariesListResponse: {
+            libraries: components["schemas"]["LibraryDto"][];
+        };
+        LibraryDto: {
+            /** Format: int64 */
+            createdAt: number;
+            /** Format: int32 */
+            displayOrder: number;
+            folders: components["schemas"]["LibraryFolderDto"][];
+            icon: string;
+            id: string;
+            /** Format: int64 */
+            lastUpdate: number;
+            mediaType: string;
+            name: string;
+            provider: string;
+            settings: components["schemas"]["LibrarySettingsDto"];
+        };
+        LibraryFolderDto: {
+            fullPath: string;
+            id: string;
+        };
+        LibrarySettingsDto: {
+            metadataPrecedence: string[];
+        };
+        LoginPayload: {
+            password: string;
+            username: string;
+        };
         LoginRequest: {
             /** @description The password, or the session token of an earlier login with a code. */
             password: string;
@@ -1646,46 +3199,250 @@ export interface components {
             totpCode?: string | null;
             username: string;
         };
+        LoginResponse: {
+            /**
+             * @description For users with two-factor login: send this in place of the password
+             *     from now on. Absent for everyone else.
+             */
+            sessionToken?: string | null;
+        };
+        /**
+         * @description audiobookshelf-shape MediaProgress payload (upstream User.toOldJSONForBrowser
+         *     includes this in user.mediaProgress[]). Field set mirrors
+         *     `server/models/MediaProgress.js` toJSON / getOldMediaProgress.
+         */
+        MediaProgressDto: {
+            /** Format: double */
+            currentTime: number;
+            /** Format: double */
+            duration: number;
+            ebookLocation?: string | null;
+            /** Format: double */
+            ebookProgress?: number | null;
+            episodeId?: string | null;
+            /** Format: int64 */
+            finishedAt?: number | null;
+            hideFromContinueListening: boolean;
+            id: string;
+            isFinished: boolean;
+            /** Format: int64 */
+            lastUpdate: number;
+            libraryItemId: string;
+            mediaItemId: string;
+            mediaItemType: string;
+            /** Format: double */
+            progress: number;
+            /** Format: int64 */
+            startedAt: number;
+            userId: string;
+        };
         Notification: {
             createdAt: string;
+            /** @description More about it, e.g. why a download failed. */
+            detail?: string | null;
+            /** @description The catalog id of the episode it is about, if any. */
+            episodeId?: string | null;
             id: string;
             message: string;
+            podcastId?: string | null;
+            /** @description "unread", "read" or "dismissed". */
             status: string;
             typeOfMessage: string;
+        };
+        /** @description A channel as the settings page sees it: secrets are masked. */
+        NotificationChannelDto: {
+            config: components["schemas"]["ChannelConfig"];
+            createdAt: string;
+            enabled: boolean;
+            id: string;
+            linkBaseUrl?: string | null;
+            name: string;
+            onDownloadFailed: boolean;
+            onNewEpisode: boolean;
+        };
+        /**
+         * @description What the settings page sends to add or change a channel. Secrets sent
+         *     back masked keep their stored value.
+         */
+        NotificationChannelInput: {
+            config: components["schemas"]["ChannelConfig"];
+            enabled?: boolean;
+            linkBaseUrl?: string | null;
+            name: string;
+            onDownloadFailed?: boolean;
+            onNewEpisode?: boolean;
         };
         NotificationId: {
             id: string;
         };
+        /** @description A notification with what it is about, as the list shows it. */
+        NotificationView: {
+            createdAt: string;
+            /** @description E.g. why a download failed. */
+            detail?: string | null;
+            episode?: components["schemas"]["PodcastEpisodeDto"] | null;
+            id: string;
+            /** @description The episode's name (for older failed downloads: name and reason). */
+            message: string;
+            podcastId?: string | null;
+            podcastImageUrl?: string | null;
+            podcastName?: string | null;
+            /** @description "unread" or "read". */
+            status: string;
+            typeOfMessage: string;
+        };
         OidcConfig: {
             authority: string;
-            /** @description Only sent by newer servers. */
-            authorizationEndpoint?: string;
+            /**
+             * @description Where the browser is sent to log in. From `OIDC_AUTHORIZATION_ENDPOINT`,
+             *     the provider's discovery document, or - for older setups that put the
+             *     authorization endpoint into `OIDC_AUTHORITY` - the authority itself.
+             */
+            authorizationEndpoint: string;
             clientId: string;
             jwksUri: string;
             redirectUri: string;
             /** Format: int64 */
             refreshInterval: number;
             scope: string;
-            /** @description Only sent by newer servers. */
-            tokenEndpoint?: string;
+            /**
+             * @description Where the code is exchanged for tokens. From `OIDC_TOKEN_ENDPOINT`,
+             *     the discovery document, or `<authority>/../token` for older setups.
+             */
+            tokenEndpoint: string;
         };
         OpmlModel: {
             content: string;
+        };
+        PermissionsDto: {
+            accessAllLibraries: boolean;
+            accessAllTags: boolean;
+            accessExplicitContent: boolean;
+            delete: boolean;
+            download: boolean;
+            update: boolean;
+            upload: boolean;
+        };
+        PingResponse: {
+            success: boolean;
+        };
+        PlayRequestBody: {
+            deviceInfo?: unknown;
+            forceDirectPlay?: boolean | null;
+            forceTranscode?: boolean | null;
+            mediaPlayer?: string | null;
+            supportedMimeTypes?: string[] | null;
+        };
+        /**
+         * @description Audiobookshelf audio-track payload. Mirrors upstream
+         *     `PodcastEpisode.getAudioTrack` / `AudioFile.toJSON` plus the fields the
+         *     **Android-app's Kotlin AudioTrack data class** requires non-null
+         *     (`isLocal`). Missing `isLocal` makes Jackson throw
+         *     `MissingKotlinParameterException` and the play silently dies in the
+         *     OkHttp callback - that's the "spinner forever" symptom.
+         */
+        PlaybackAudioTrackDto: {
+            /** Format: int64 */
+            bitRate: number;
+            channelLayout: string;
+            /** Format: int32 */
+            channels: number;
+            chapters: unknown[];
+            codec: string;
+            contentUrl: string;
+            /** Format: double */
+            duration: number;
+            embeddedCoverArt?: string | null;
+            exclude: boolean;
+            /** Format: int32 */
+            index: number;
+            ino: string;
+            invalid: boolean;
+            /** @description Required non-null by the Android-app Kotlin AudioTrack data class. */
+            isLocal: boolean;
+            language?: string | null;
+            localFileId?: string | null;
+            manuallyVerified: boolean;
+            metadata: components["schemas"]["AudioTrackMetadataDto"];
+            mimeType: string;
+            /** Format: int32 */
+            serverIndex?: number | null;
+            /** Format: double */
+            startOffset: number;
+            timeBase: string;
+            title: string;
+        };
+        /**
+         * @description 100 % audiobookshelf-shape per upstream
+         *     `PlaybackSession.toJSONForClient()` (`server/objects/PlaybackSession.js`).
+         *     Some fields are omitted when null per upstream (e.g. `coverAspectRatio`,
+         *     `libraryItem`); we always serialise them as null to keep the shape
+         *     stable for clients that index by key.
+         */
+        PlaybackSessionDto: {
+            audioTracks: components["schemas"]["PlaybackAudioTrackDto"][];
+            bookId?: string | null;
+            chapters: unknown[];
+            coverPath?: string | null;
+            /** Format: double */
+            currentTime: number;
+            date: string;
+            dayOfWeek: string;
+            /**
+             * @description Required non-null by the Android-app Kotlin `DeviceInfo` data class
+             *     (deviceId / manufacturer / model / sdkVersion / clientVersion).
+             *     Null here would make Jackson abort PlaybackSession deserialisation.
+             */
+            deviceInfo: unknown;
+            displayAuthor?: string | null;
+            displayTitle?: string | null;
+            /** Format: double */
+            duration: number;
+            episodeId?: string | null;
+            id: string;
+            libraryId?: string | null;
+            libraryItem?: unknown;
+            libraryItemId: string;
+            mediaMetadata: unknown;
+            mediaPlayer: string;
+            mediaType: string;
+            /** Format: int32 */
+            playMethod: number;
+            serverVersion: string;
+            /** Format: double */
+            startTime: number;
+            /** Format: int64 */
+            startedAt: number;
+            /**
+             * Format: int64
+             * @description Kotlin expects this as `Long` - send an integer JSON literal, not 0.0.
+             */
+            timeListening: number;
+            /** Format: int64 */
+            updatedAt: number;
+            userId: string;
         };
         PlaylistDto: {
             id: string;
             items: components["schemas"]["PodcastEpisodeWithHistory"][];
             name: string;
+            rules?: components["schemas"]["SmartPlaylistRules"] | null;
         };
         PlaylistDtoPost: {
-            items: components["schemas"]["PlaylistItem"][];
+            /** @description The episodes of an ordinary playlist; ignored for a smart one. */
+            items?: components["schemas"]["PlaylistItem"][];
             name: string;
+            rules?: components["schemas"]["SmartPlaylistRules"] | null;
         };
         PlaylistItem: {
             episode: string;
         };
+        PlaylistItemInput: {
+            episodeId?: string | null;
+            libraryItemId: string;
+        };
         PodcastAddModel: {
-            /** Format: int32 */
+            /** Format: int64 */
             trackId: number;
             /** Format: int32 */
             userId: number;
@@ -1746,7 +3503,14 @@ export interface components {
         };
         PodcastEpisodeWithHistory: {
             podcastEpisode: components["schemas"]["PodcastEpisodeDto"];
-            podcastHistoryItem?: null | components["schemas"]["EpisodeDto"];
+            podcastHistoryItem?: components["schemas"]["EpisodeDto"] | null;
+        };
+        PodcastEpisodesPlayedRequest: {
+            played: boolean;
+        };
+        PodcastEpisodesPlayedResponse: {
+            /** @description Number of episodes whose state changed. */
+            changed: number;
         };
         PodcastFavorUpdateModel: {
             favored: boolean;
@@ -1762,20 +3526,17 @@ export interface components {
             /** Format: int32 */
             autoCleanupDays: number;
             autoDownload: boolean;
+            autoTranscribe?: boolean;
             autoUpdate: boolean;
+            coverFilename?: string;
             directPaths: boolean;
+            /**
+             * @description What of a YouTube video is downloaded: `audio`, `video-720`,
+             *     `video-1080` or `video-2160`. Defaulted so older clients keep working.
+             */
+            downloadQuality?: string;
             episodeFormat: string;
             episodeNumbering: boolean;
-            podcastFormat: string;
-            podcastId: string;
-            /** Format: int32 */
-            podcastPrefill: number;
-            replaceInvalidCharacters: boolean;
-            replacementStrategy: string;
-            useExistingFilename: boolean;
-            useOneCoverForAllEpisodes: boolean;
-            nfoFormat: string;
-            coverFilename: string;
             /**
              * Format: int32
              * @description Episodes longer than this many seconds are hidden; null: no maximum.
@@ -1786,8 +3547,21 @@ export interface components {
              * @description Episodes shorter than this many seconds are hidden; null: no minimum.
              */
             minDurationSeconds?: number | null;
-            /** @description What of a YouTube video is downloaded: audio, video-720, video-1080 or video-2160. Defaulted so older clients keep working. */
-            downloadQuality?: string;
+            nfoFormat?: string;
+            podcastFormat: string;
+            podcastId: string;
+            /** Format: int32 */
+            podcastPrefill: number;
+            /**
+             * Format: int32
+             * @description How often this podcast's feed is checked, in minutes; null: the
+             *     instance-wide interval.
+             */
+            pollingInterval?: number | null;
+            replaceInvalidCharacters: boolean;
+            replacementStrategy: string;
+            useExistingFilename: boolean;
+            useOneCoverForAllEpisodes: boolean;
         };
         PodcastUpdateNameRequest: {
             name: string;
@@ -1805,6 +3579,30 @@ export interface components {
         PodindexResponse: {
             feeds: components["schemas"]["Feed"][];
             status: string;
+        };
+        /**
+         * @description Audiobookshelf-compatible progress update payload. Mobile apps send a
+         *     subset of these per PATCH; missing fields keep their previous values.
+         */
+        ProgressUpdatePayload: {
+            /** Format: double */
+            currentTime?: number | null;
+            /** Format: double */
+            duration?: number | null;
+            ebookLocation?: string | null;
+            /** Format: double */
+            ebookProgress?: number | null;
+            hideFromContinueListening?: boolean | null;
+            isFinished?: boolean | null;
+            /** Format: double */
+            progress?: number | null;
+        };
+        RecoveryCodesDto: {
+            recoveryCodes: string[];
+        };
+        ReparseReportDto: {
+            failed: number;
+            reparsed: number;
         };
         /** @enum {string} */
         ReplacementStrategy: "replace-with-dash-and-underscore" | "remove" | "replace-with-dash";
@@ -1844,13 +3642,41 @@ export interface components {
              *     is backfilled in-memory from the guid/url for this fetch.
              * @default false
              */
-            refetchSponsorblock?: boolean;
+            refetchSponsorblock: boolean;
             /**
-             * @description (Re)write NFO files for the episode (and rename the cover)
-             *     using the current settings, without re-downloading audio.
+             * @description (Re)write NFO files for the episode (and rename the cover) using the
+             *     current settings, without re-downloading audio.
              * @default false
              */
-            regenerateNfo?: boolean;
+            regenerateNfo: boolean;
+        };
+        /**
+         * @description audiobookshelf ServerSettings.toJSONForBrowser() shape. Only the fields
+         *     the mobile apps actually read are populated; everything else can grow
+         *     later if a client complains about a missing key.
+         */
+        ServerSettingsDto: {
+            allowIframe: boolean;
+            allowedOrigins: string[];
+            authActiveAuthMethods: string[];
+            authLoginCustomMessage?: string | null;
+            /** Format: int32 */
+            bookshelfView: number;
+            /** Format: int64 */
+            buildNumber: number;
+            chromecastEnabled: boolean;
+            dateFormat: string;
+            /** Format: int32 */
+            homeBookshelfView: number;
+            id: string;
+            language: string;
+            /** Format: int32 */
+            logLevel: number;
+            serverVersion: string;
+            sortingIgnorePrefix: boolean;
+            sortingPrefixes: string[];
+            timeFormat: string;
+            version: string;
         };
         Setting: {
             autoCleanup: boolean;
@@ -1859,22 +3685,47 @@ export interface components {
             autoDownload: boolean;
             autoTranscodeOpus: boolean;
             autoUpdate: boolean;
+            /** @description Defaulted on deserialize so older clients that omit it keep working. */
+            coverFilename?: string;
             directPaths: boolean;
             episodeFormat: string;
-            /** @description Defaulted on deserialize so older clients that omit it keep working. */
+            /**
+             * @description Instance-wide default for episode-number title prefixing. Defaulted on
+             *     deserialize so older clients that omit it keep working.
+             */
             episodeNumbering?: boolean;
             id: string;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Defaulted on deserialize so older clients that omit it keep working.
+             */
             maxParallelDownloads?: number;
+            /** @description Defaulted on deserialize so older clients that omit it keep working. */
+            nfoFormat?: string;
             podcastFormat: string;
             /** Format: int32 */
             podcastPrefill: number;
+            /**
+             * Format: int32
+             * @description How often feeds are checked, in minutes; null: the server's default
+             *     (`POLLING_INTERVAL`).
+             */
+            pollingInterval?: number | null;
             replaceInvalidCharacters: boolean;
             replacementStrategy: string;
+            /**
+             * @description Enable SponsorBlock for this instance. Defaulted on deserialize so older
+             *     clients that omit it keep working.
+             */
+            sponsorblockEnabled?: boolean;
             useExistingFilename: boolean;
             useOneCoverForAllEpisodes: boolean;
-            nfoFormat: string;
-            coverFilename: string;
+        };
+        SettingsUpdateRequest: {
+            remove?: string[] | null;
+            set?: {
+                [key: string]: unknown;
+            } | null;
         };
         SimplifiedDisk: {
             /** Format: int64 */
@@ -1883,37 +3734,74 @@ export interface components {
             /** Format: int64 */
             total_space: number;
         };
+        /** @description What goes into a smart playlist. Every rule left out matches all. */
+        SmartPlaylistRules: {
+            /** @description Only episodes downloaded to the server. */
+            downloadedOnly?: boolean;
+            /**
+             * Format: int32
+             * @description How many episodes at most (default 50, at most 500).
+             */
+            limit?: number | null;
+            /** Format: int32 */
+            maxMinutes?: number | null;
+            /** Format: int32 */
+            minMinutes?: number | null;
+            /** @description Only these podcasts (ids). */
+            podcastIds?: string[];
+            /**
+             * Format: int32
+             * @description Only episodes published in the last this many days.
+             */
+            publishedWithinDays?: number | null;
+            sort?: components["schemas"]["SmartPlaylistSort"];
+            /**
+             * @description Only podcasts with one of these tags (ids); combined with
+             *     `podcastIds`, either one is enough.
+             */
+            tagIds?: string[];
+            /** @description Leave out episodes the user started or finished. */
+            unplayedOnly?: boolean;
+        };
+        /** @enum {string} */
+        SmartPlaylistSort: "newest" | "oldest" | "shortest" | "longest";
         SponsorSegmentDto: {
-            uuid: string;
-            category: string;
             actionType: string;
-            /** Format: int64 */
-            startMs: number;
+            category: string;
+            durationMismatch: boolean;
             /** Format: int64 */
             endMs: number;
+            locked: boolean;
+            /**
+             * @description Where the segment comes from: `sponsorblock`, or the ads PodFetch
+             *     found itself in `chapters` or the `transcript`.
+             */
+            source: string;
+            /** Format: int64 */
+            startMs: number;
+            uuid: string;
             /** Format: int32 */
             votes: number;
-            locked: boolean;
-            durationMismatch: boolean;
-            /** @description Where the segment comes from: `sponsorblock`, `chapters` or `transcript`. */
-            source: string;
         };
         SponsorblockEpisodeResponse: {
-            segments: components["schemas"]["SponsorSegmentDto"][];
             preferences: components["schemas"]["SponsorblockUserSettingsDto"];
+            segments: components["schemas"]["SponsorSegmentDto"][];
         };
         SponsorblockUserSettingsDto: {
             enabled: boolean;
-            /** @description Skip the ads PodFetch finds in chapters and transcripts. */
+            /**
+             * @description Skip the ads PodFetch finds in chapters and transcripts. Older
+             *     clients don't send it; they keep the default (on).
+             */
             skipDetectedAds?: boolean;
-            skipSponsor: boolean;
-            skipSelfpromo: boolean;
+            skipFiller: boolean;
             skipInteraction: boolean;
             skipIntro: boolean;
+            skipMusicOfftopic: boolean;
             skipOutro: boolean;
             skipPreview: boolean;
-            skipFiller: boolean;
-            skipMusicOfftopic: boolean;
+            skipSelfpromo: boolean;
+            skipSponsor: boolean;
         };
         StatsOverview: {
             activeWeekdays: components["schemas"]["WeekdayStats"][];
@@ -1928,6 +3816,40 @@ export interface components {
             topPodcasts: components["schemas"]["TopPodcastStats"][];
             /** Format: int64 */
             totalListenedSeconds: number;
+        };
+        /**
+         * @description 100 % audiobookshelf-shape per upstream `Server.js:348` /status route.
+         *     The `app: "audiobookshelf"` field is what the mobile apps probe to
+         *     confirm they're talking to a compatible server - omitting it makes
+         *     them refuse the connection.
+         */
+        StatusResponse: {
+            app: string;
+            authFormData?: unknown;
+            authMethods: string[];
+            isInit: boolean;
+            language: string;
+            serverVersion: string;
+        };
+        SubscriptionRetrieveRequest: {
+            /** Format: int32 */
+            since?: number;
+        };
+        SubscriptionUpdateRequest: {
+            add: string[];
+            remove: string[];
+        };
+        SyncDevicesRequest: {
+            "stop-synchronize"?: string[][] | null;
+            synchronize?: string[][] | null;
+        };
+        SyncRequestBody: {
+            /** Format: double */
+            currentTime: number;
+            /** Format: double */
+            duration?: number;
+            /** Format: double */
+            timeListened?: number;
         };
         SysExtraInfo: {
             disks: components["schemas"]["SimplifiedDisk"][];
@@ -1965,8 +3887,8 @@ export interface components {
             tag_id: string;
         };
         TimeLinePodcastEpisode: {
-            favorite?: null | components["schemas"]["TimelineFavorite"];
-            history?: null | components["schemas"]["EpisodeDto"];
+            favorite?: components["schemas"]["TimelineFavorite"] | null;
+            history?: components["schemas"]["EpisodeDto"] | null;
             podcast: components["schemas"]["PodcastDto"];
             podcast_episode: components["schemas"]["PodcastEpisodeDto"];
         };
@@ -1987,6 +3909,85 @@ export interface components {
             podcastId: string;
             podcastName: string;
         };
+        TranscriptDto: {
+            error?: string | null;
+            id: string;
+            language?: string | null;
+            mimeType: string;
+            source: string;
+            status: string;
+        };
+        TranscriptSearchGroupDto: {
+            /**
+             * @description Full episode payload so the UI can render an episode card and start
+             *     playback without an extra per-episode request.
+             */
+            episode: components["schemas"]["PodcastEpisodeDto"];
+            episodeId: string;
+            hits: components["schemas"]["TranscriptSearchHitDto"][];
+        };
+        TranscriptSearchHitDto: {
+            /** Format: float */
+            rank: number;
+            snippet: string;
+            /** Format: int32 */
+            startMs?: number | null;
+            transcriptId: string;
+        };
+        TranscriptSegmentDto: {
+            /** Format: int32 */
+            endMs?: number | null;
+            /** Format: int32 */
+            idx: number;
+            speaker?: string | null;
+            /** Format: int32 */
+            startMs?: number | null;
+            text: string;
+        };
+        TranscriptWithSegmentsDto: {
+            error?: string | null;
+            id: string;
+            language?: string | null;
+            mimeType: string;
+            segments: components["schemas"]["TranscriptSegmentDto"][];
+            source: string;
+            status: string;
+        };
+        TriageStatusPut: {
+            /** @description One of `queued`, `archived` or `dismissed`. */
+            status: string;
+        };
+        TwoFactorCodeRequest: {
+            /** @description A code from the authenticator app, or a recovery code. */
+            code: string;
+        };
+        TwoFactorDisableRequest: {
+            code: string;
+            /** @description The account password, which the client sends again from now on. */
+            password: string;
+        };
+        TwoFactorEnabledDto: {
+            /** @description Shown once; each one works once in place of a code. */
+            recoveryCodes: string[];
+            /** @description Send this in place of the password from now on. */
+            sessionToken: string;
+        };
+        TwoFactorSetupDto: {
+            otpauthUrl: string;
+            /** @description The `otpauth_url` as a QR code (SVG). */
+            qrCodeSvg: string;
+            /** @description For typing into the app by hand. */
+            secret: string;
+        };
+        TwoFactorStatusDto: {
+            /**
+             * @description False for users who log in through OIDC or a reverse proxy: their
+             *     second factor belongs there.
+             */
+            available: boolean;
+            enabled: boolean;
+            recoveryCodesLeft: number;
+        };
         UpdateNameSettings: {
             directPaths: boolean;
             episodeFormat: string;
@@ -1994,6 +3995,11 @@ export interface components {
             replaceInvalidCharacters: boolean;
             replacementStrategy: components["schemas"]["ReplacementStrategy"];
             useExistingFilename: boolean;
+        };
+        UpdatePlaylistRequest: {
+            description?: string | null;
+            items?: components["schemas"]["PlaylistItemInput"][] | null;
+            name?: string | null;
         };
         UserCoreUpdateModel: {
             apiKey?: string | null;
@@ -2048,47 +4054,6 @@ export interface components {
             listenedSeconds: number;
             weekday: string;
         };
-        LoginResponse: {
-            /**
-             * @description For users with two-factor login: send this in place of the password
-             *     from now on. Absent for everyone else.
-             */
-            sessionToken?: string | null;
-        };
-        RecoveryCodesDto: {
-            recoveryCodes: string[];
-        };
-        TwoFactorCodeRequest: {
-            /** @description A code from the authenticator app, or a recovery code. */
-            code: string;
-        };
-        TwoFactorDisableRequest: {
-            code: string;
-            /** @description The account password, which the client sends again from now on. */
-            password: string;
-        };
-        TwoFactorEnabledDto: {
-            /** @description Shown once; each one works once in place of a code. */
-            recoveryCodes: string[];
-            /** @description Send this in place of the password from now on. */
-            sessionToken: string;
-        };
-        TwoFactorSetupDto: {
-            otpauthUrl: string;
-            /** @description The `otpauth_url` as a QR code (SVG). */
-            qrCodeSvg: string;
-            /** @description For typing into the app by hand. */
-            secret: string;
-        };
-        TwoFactorStatusDto: {
-            /**
-             * @description False for users who log in through OIDC or a reverse proxy: their
-             *     second factor belongs there.
-             */
-            available: boolean;
-            enabled: boolean;
-            recoveryCodesLeft: number;
-        };
     };
     responses: never;
     parameters: never;
@@ -2098,6 +4063,1289 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Logs in the user and returns a session cookie. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Logs out the user and removes the session. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_devices_of_user: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Gets all devices of a user. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceResponse"][];
+                };
+            };
+        };
+    };
+    post_device: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+                deviceid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DevicePost"];
+            };
+        };
+        responses: {
+            /** @description Creates a new device. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceResponse"];
+                };
+            };
+            /** @description Forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_episode_actions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Gets the episode actions of a user. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    upload_episode_actions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EpisodeDto"][];
+            };
+        };
+        responses: {
+            /** @description Uploads episode actions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_favorites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Gets the user's favorite episodes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+                scope: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Gets settings for the given scope. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    save_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+                scope: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updates settings for the given scope. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_subscriptions_all: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionRetrieveRequest"];
+            };
+        };
+        responses: {
+            /** @description Gets all subscriptions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_subscriptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+                deviceid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionRetrieveRequest"];
+            };
+        };
+        responses: {
+            /** @description Gets all subscriptions for a device */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    upload_subscription_changes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+                deviceid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Uploads subscription changes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_sync_devices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Gets the device sync status. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    post_sync_devices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncDevicesRequest"];
+            };
+        };
+        responses: {
+            /** @description Updates the device sync configuration. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_device_updates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+                deviceid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Gets subscription and episode updates for a device. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    authorize: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bearer token is valid */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /** @description Invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_library_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Library item id (li_pod_<n> | li_book_<uuid>) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Library item */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_item_cover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Library item id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cover image bytes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_item_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Library item id */
+                id: string;
+                /** @description Audio file ino (ino_ep_<id> for podcasts, ino_book_<id> for books) */
+                ino: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Full file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Range partial content */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    play_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Library item id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlayRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Playback session */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaybackSessionDto"];
+                };
+            };
+        };
+    };
+    play_item_episode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Library item id */
+                id: string;
+                /** @description Episode id */
+                episodeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlayRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Playback session */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaybackSessionDto"];
+                };
+            };
+        };
+    };
+    list_libraries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description All libraries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibrariesListResponse"];
+                };
+            };
+        };
+    };
+    get_library: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Library id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Library */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryDto"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_library_items: {
+        parameters: {
+            query?: {
+                /** @description Page size */
+                limit?: number;
+                /** @description 0-indexed page */
+                page?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Library id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Items in library */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_personalized: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Personalized shelves (empty stub) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_library_playlists: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated playlists for the user in this library */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_recent_episodes: {
+        parameters: {
+            query?: {
+                limit?: number;
+                page?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recent episodes envelope */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    scan_library: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Library id to scan */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scan report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current user */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsUserDto"];
+                };
+            };
+        };
+    };
+    list_items_in_progress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Library items in progress */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_listening_sessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description User's listening session history */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_listening_stats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Aggregated listening stats for the user */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    patch_progress_batch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": unknown[];
+            };
+        };
+        responses: {
+            /** @description Batch progress upserted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    patch_progress_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                libraryItemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgressUpdatePayload"];
+            };
+        };
+        responses: {
+            /** @description Progress upserted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    patch_progress_item_episode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                libraryItemId: string;
+                episodeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgressUpdatePayload"];
+            };
+        };
+        responses: {
+            /** @description Episode progress upserted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_playlists: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description All playlists owned by the user */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_playlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePlaylistRequest"];
+            };
+        };
+        responses: {
+            /** @description Created playlist */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_playlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A single playlist */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_playlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_playlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePlaylistRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated playlist */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    batch_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchItemsRequest"];
+            };
+        };
+        responses: {
+            /** @description Items added */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    batch_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchItemsRequest"];
+            };
+        };
+        responses: {
+            /** @description Items removed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    add_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaylistItemInput"];
+            };
+        };
+        responses: {
+            /** @description Item added */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove_item_by_library_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                libraryItemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Item removed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove_item_by_episode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                libraryItemId: string;
+                episodeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Episode removed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_podcast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePodcastRequest"];
+            };
+        };
+        responses: {
+            /** @description Subscribed podcast (libraryItem shape) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_podcast_feed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GetPodcastFeedRequest"];
+            };
+        };
+        responses: {
+            /** @description Parsed podcast feed preview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    search_podcast: {
+        parameters: {
+            query?: {
+                term?: string | null;
+                country?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description iTunes-backed podcast search results */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Open session */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaybackSessionDto"];
+                };
+            };
+        };
+    };
+    close_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Optional final sync body */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SyncRequestBody"] | null;
+            };
+        };
+        responses: {
+            /** @description Closed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sync_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Synced */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Upload accepted; scan result returned */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad multipart request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_cast_devices: {
         parameters: {
             query?: never;
@@ -2319,6 +5567,30 @@ export interface operations {
             };
         };
     };
+    get_suggestions: {
+        parameters: {
+            query: {
+                /** @description ISO-3166-1 alpha-2 country code of the charts, e.g. "de", "us". */
+                country: string;
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Apple chart podcasts in the genres of the library, without the podcasts already in it. Needs no Podcast Index key. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItunesChartEntry"][];
+                };
+            };
+        };
+    };
     get_trending: {
         parameters: {
             query?: {
@@ -2349,6 +5621,34 @@ export interface operations {
             };
         };
     };
+    get_archive: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Exclusive `date_of_recording` cursor for keyset pagination. Pass the
+                 *     `date_of_recording` of the last item from the previous page.
+                 */
+                lastEpisodeDate?: string | null;
+                /** @description Page size. Defaults to 30, capped at 100. */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every downloaded episode (the archive). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PodcastEpisodeWithHistory"][];
+                };
+            };
+        };
+    };
     retrieve_episode_sample_format: {
         parameters: {
             query?: never;
@@ -2371,6 +5671,94 @@ export interface operations {
             };
         };
     };
+    get_inbox: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Exclusive `date_of_recording` cursor for keyset pagination. Pass the
+                 *     `date_of_recording` of the last item from the previous page.
+                 */
+                lastEpisodeDate?: string | null;
+                /** @description Page size. Defaults to 30, capped at 100. */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description New, not-yet-triaged episodes (the inbox). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PodcastEpisodeWithHistory"][];
+                };
+            };
+        };
+    };
+    clear_inbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dismisses every episode currently in the inbox. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearInboxResponse"];
+                };
+            };
+        };
+    };
+    get_inbox_count: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many episodes are in the inbox. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxCountResponse"];
+                };
+            };
+        };
+    };
+    get_waiting_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Episodes the user picked to listen to. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PodcastEpisodeWithHistory"][];
+                };
+            };
+        };
+    };
     get_podcast_episode_by_id: {
         parameters: {
             query?: never;
@@ -2378,6 +5766,8 @@ export interface operations {
             path: {
                 last_podcast_episode: string | null;
                 only_unlistened: boolean | null;
+                /** @description Only episodes whose file is downloaded to the server. */
+                only_downloaded: boolean | null;
                 id: string;
             };
             cookie?: never;
@@ -2408,6 +5798,184 @@ export interface operations {
         responses: {
             /** @description Removes the download of a given podcast episode. This very episode won't be included in further checks/downloads unless done by user. */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    set_episode_triage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TriageStatusPut"];
+            };
+        };
+        responses: {
+            /** @description Records the triage decision for an episode. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_event_deliveries: {
+        parameters: {
+            query?: {
+                /** @description pending, processing, done, failed or dead; all when omitted */
+                status?: string;
+                /** @description at most 1000, default 100 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Event deliveries, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDeliveryDto"][];
+                };
+            };
+            /** @description Unknown status */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin only */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    retry_event_delivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Sequence number of the event */
+                event_seq: number;
+                /** @description Name of the handler */
+                handler: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Delivery re-queued */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin only */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Delivery is not failed or dead */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_event_stats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Number of deliveries per status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventStatsDto"];
+                };
+            };
+            /** @description Admin only */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_gpodder_sync_groups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description GPodder sync groups of the current user */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GPodderSyncGroupsResponse"];
+                };
+            };
+        };
+    };
+    update_gpodder_sync_groups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GPodderSyncGroupsUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated GPodder sync groups of the current user */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GPodderSyncGroupsResponse"];
+                };
+            };
+            /** @description Unknown device or device in more than one group */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2496,7 +6064,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": null | components["schemas"]["Invite"];
+                    "application/json": components["schemas"]["Invite"] | null;
                 };
             };
         };
@@ -2581,6 +6149,159 @@ export interface operations {
             };
         };
     };
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ends the login session the request was made with, if any */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_notifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The newest notifications that aren't dismissed, read or not, newest first, with their episode and podcast. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationView"][];
+                };
+            };
+        };
+    };
+    list_channels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description All notification channels; secrets are masked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationChannelDto"][];
+                };
+            };
+        };
+    };
+    create_channel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationChannelInput"];
+            };
+        };
+        responses: {
+            /** @description Adds a notification channel */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationChannelDto"];
+                };
+            };
+        };
+    };
+    update_channel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The channel's id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationChannelInput"];
+            };
+        };
+        responses: {
+            /** @description Changes a notification channel. Masked secrets keep their stored value. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationChannelDto"];
+                };
+            };
+        };
+    };
+    delete_channel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The channel's id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deletes a notification channel */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    test_channel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The channel's id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sends a test notification right away */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelTestResult"];
+                };
+            };
+        };
+    };
     dismiss_notifications: {
         parameters: {
             query?: never;
@@ -2595,6 +6316,42 @@ export interface operations {
         };
         responses: {
             /** @description Dismisses a notification */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    dismiss_all_notifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dismisses all notifications in the list at once, read or not */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mark_all_notifications_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marks every unread notification read; they stay in the list. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2663,6 +6420,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlaylistDto"];
+                };
+            };
+        };
+    };
+    preview_smart_playlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SmartPlaylistRules"];
+            };
+        };
+        responses: {
+            /** @description The episodes these smart playlist rules would pick right now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PodcastEpisodeWithHistory"][];
                 };
             };
         };
@@ -2878,6 +6659,39 @@ export interface operations {
             };
         };
     };
+    set_episode_played: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EpisodePlayedRequest"];
+            };
+        };
+        responses: {
+            /** @description Marks the episode as played or unplayed for the current user, without counting listening time. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EpisodePlayedResponse"];
+                };
+            };
+            /** @description No episode with this id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     find_all_chapters_of_podcast_episode: {
         parameters: {
             query?: never;
@@ -2897,6 +6711,177 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PodcastChapterDto"][];
                 };
+            };
+        };
+    };
+    get_episode_sponsorblock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Skippable segments (SponsorBlock and the ads PodFetch detects in chapters and transcripts) + caller preferences */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SponsorblockEpisodeResponse"];
+                };
+            };
+        };
+    };
+    enqueue_transcription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A generated-transcript job was enqueued for the episode. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A transcription job already exists for this episode. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No transcription backend is configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_preferred_transcript: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The episode's preferred transcript with its segments. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptWithSegmentsDto"];
+                };
+            };
+            /** @description The episode has no preferred (parsed) transcript yet. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_transcripts_of_episode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lists every transcript known for the episode. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptDto"][];
+                };
+            };
+        };
+    };
+    get_transcript_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                tid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Streams the transcript's archived file with its stored mime type. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Transcript not found, not archived yet, or belongs to a different episode. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_transcript_file_with_api_key: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                tid: string;
+                api_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Streams the transcript's archived file with its stored mime type (apiKey auth). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid apiKey. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Transcript not found, not archived yet, or belongs to a different episode. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -3220,6 +7205,8 @@ export interface operations {
             query?: {
                 last_podcast_episode?: string | null;
                 only_unlistened?: boolean | null;
+                /** @description Only episodes whose file is downloaded to the server. */
+                only_downloaded?: boolean | null;
             };
             header?: never;
             path: {
@@ -3280,6 +7267,30 @@ export interface operations {
             };
         };
     };
+    download_episode_range: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DownloadRange"];
+            };
+        };
+        responses: {
+            /** @description Queues the missing episodes in the given position range for download. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     delete_all_downloaded_files: {
         parameters: {
             query?: never;
@@ -3324,6 +7335,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FavoritePut"];
+                };
+            };
+        };
+    };
+    set_all_podcast_episodes_played: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PodcastEpisodesPlayedRequest"];
+            };
+        };
+        responses: {
+            /** @description Marks all episodes of the podcast as played or unplayed for the current user. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PodcastEpisodesPlayedResponse"];
                 };
             };
         };
@@ -3554,72 +7591,6 @@ export interface operations {
             };
         };
     };
-    get_episode_sponsorblock: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Gets sponsorblock segments for a podcast episode. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SponsorblockEpisodeResponse"];
-                };
-            };
-        };
-    };
-    get_sponsorblock_settings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Gets the sponsorblock user settings. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SponsorblockUserSettingsDto"];
-                };
-            };
-        };
-    };
-    update_sponsorblock_settings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SponsorblockUserSettingsDto"];
-            };
-        };
-        responses: {
-            /** @description Updates the sponsorblock user settings. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SponsorblockUserSettingsDto"];
-                };
-            };
-        };
-    };
     update_name: {
         parameters: {
             query?: never;
@@ -3703,6 +7674,70 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    get_sponsorblock_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current user's SponsorBlock preferences */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SponsorblockUserSettingsDto"];
+                };
+            };
+        };
+    };
+    update_sponsorblock_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SponsorblockUserSettingsDto"];
+            };
+        };
+        responses: {
+            /** @description Updated SponsorBlock preferences */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SponsorblockUserSettingsDto"];
+                };
+            };
+        };
+    };
+    reparse_transcripts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Re-parsed every archived transcript. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReparseReportDto"];
+                };
             };
         };
     };
@@ -3902,6 +7937,140 @@ export interface operations {
             };
         };
     };
+    search_transcripts: {
+        parameters: {
+            query: {
+                q: string;
+                podcastId?: string | null;
+                page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Transcript segments matching the query, grouped by episode. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptSearchGroupDto"][];
+                };
+            };
+        };
+    };
+    get_two_factor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Whether the signed-in user has two-factor login on */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorStatusDto"];
+                };
+            };
+        };
+    };
+    disable_two_factor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorDisableRequest"];
+            };
+        };
+        responses: {
+            /** @description Two-factor login is off; the password works alone again */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    enable_two_factor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Two-factor login is on */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorEnabledDto"];
+                };
+            };
+        };
+    };
+    regenerate_recovery_codes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description New recovery codes; the old ones stop working */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodesDto"];
+                };
+            };
+        };
+    };
+    setup_two_factor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A new secret for the authenticator app; two-factor stays off until `enable` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorSetupDto"];
+                };
+            };
+        };
+    };
     get_users: {
         parameters: {
             query?: never;
@@ -3942,6 +8111,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserSummary"];
+                };
+            };
+        };
+    };
+    regenerate_api_key: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Replaces the authenticated user's API key with a new one */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserWithApiKey"];
                 };
             };
         };
@@ -3987,7 +8176,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": null | components["schemas"]["UserWithApiKey"];
+                    "application/json": components["schemas"]["UserWithApiKey"] | null;
                 };
             };
         };
@@ -4059,7 +8248,119 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": null | components["schemas"]["UserSummary"];
+                    "application/json": components["schemas"]["UserSummary"] | null;
+                };
+            };
+        };
+    };
+    reset_two_factor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Turns another user's two-factor login off (admins only), for a lost phone */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    hls_dispatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Session id (used as stream id) */
+                stream_id: string;
+                /** @description master.m3u8 | index.m3u8 | seg-<N>.ts */
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description HLS playlist or transcoded segment */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginPayload"];
+            };
+        };
+        responses: {
+            /** @description Authenticated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /** @description Invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Logged out */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ping */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PingResponse"];
                 };
             };
         };
@@ -4095,6 +8396,36 @@ export interface operations {
         responses: {
             /** @description Proxies a podcast (API key in path) */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    serve_track: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Session id */
+                sid: string;
+                /** @description Track index (0-based) */
+                idx: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Full file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Range */
+            206: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4181,63 +8512,7 @@ export interface operations {
             };
         };
     };
-    index: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: never;
-    };
-    disable_two_factor: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TwoFactorDisableRequest"];
-            };
-        };
-        responses: {
-            /** @description Two-factor login is off; the password works alone again */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    enable_two_factor: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TwoFactorCodeRequest"];
-            };
-        };
-        responses: {
-            /** @description Two-factor login is on */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TwoFactorEnabledDto"];
-                };
-            };
-        };
-    };
-    get_two_factor: {
+    status: {
         parameters: {
             query?: never;
             header?: never;
@@ -4246,60 +8521,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Whether the signed-in user has two-factor login on */
+            /** @description Server status */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TwoFactorStatusDto"];
+                    "application/json": components["schemas"]["StatusResponse"];
                 };
             };
         };
     };
-    logout: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Ends the login session the request was made with, if any */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    regenerate_recovery_codes: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TwoFactorCodeRequest"];
-            };
-        };
-        responses: {
-            /** @description New recovery codes; the old ones stop working */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RecoveryCodesDto"];
-                };
-            };
-        };
-    };
-    reset_two_factor: {
+    get_simple_subscriptions: {
         parameters: {
             query?: never;
             header?: never;
@@ -4310,8 +8543,22 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Turns another user's two-factor login off (admins only), for a lost phone */
+            /** @description Gets all subscriptions (Simple API) */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unsupported format */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4319,7 +8566,7 @@ export interface operations {
             };
         };
     };
-    setup_two_factor: {
+    index: {
         parameters: {
             query?: never;
             header?: never;
@@ -4327,16 +8574,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description A new secret for the authenticator app; two-factor stays off until `enable` */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TwoFactorSetupDto"];
-                };
-            };
-        };
+        responses: never;
     };
 }

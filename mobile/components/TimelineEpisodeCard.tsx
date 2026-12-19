@@ -2,6 +2,7 @@ import type { FC } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { DownloadStatusIcon } from '@/components/DownloadButton'
+import { PlayedToggle } from '@/components/PlayedToggle'
 import { AppText } from '@/components/ui/AppText'
 import { Cover } from '@/components/ui/Cover'
 import { radius, type Theme } from '@/constants/theme'
@@ -25,6 +26,7 @@ const makeStyles = ({ colors }: Theme) =>
         cover: { width: '100%', height: '100%' },
         track: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, backgroundColor: colors.border },
         fill: { height: 4, backgroundColor: colors.primary },
+        played: { position: 'absolute', top: 8, left: 8 },
         download: {
             position: 'absolute',
             top: 8,
@@ -84,6 +86,11 @@ export const TimelineEpisodeCard: FC<TimelineEpisodeCardProps> = ({ episode }) =
                     </View>
                 )}
                 <DownloadBadge episodeId={episode.podcast_episode.episode_id} style={styles.download} />
+                <PlayedToggle
+                    episodeId={episode.podcast_episode.episode_id}
+                    played={percent >= 98}
+                    style={styles.played}
+                />
             </View>
             <AppText variant="bodyStrong" style={{ fontSize: 13, lineHeight: 17 }} numberOfLines={2}>
                 {episode.podcast_episode.name}
