@@ -1,8 +1,7 @@
 import { memo, type FC } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { DownloadStatusIcon } from '@/components/DownloadButton'
-import { PlayedToggle } from '@/components/PlayedToggle'
+import { DownloadButton, DownloadStatusIcon } from '@/components/DownloadButton'
 import { AppText } from '@/components/ui/AppText'
 import { Cover } from '@/components/ui/Cover'
 import { radius, type Theme } from '@/constants/theme'
@@ -86,11 +85,6 @@ const TimelineEpisodeCardInner: FC<TimelineEpisodeCardProps> = ({ episode }) => 
                     </View>
                 )}
                 <DownloadBadge episodeId={episode.podcast_episode.episode_id} style={styles.download} />
-                <PlayedToggle
-                    episodeId={episode.podcast_episode.episode_id}
-                    played={percent >= 98}
-                    style={styles.played}
-                />
             </View>
             <AppText variant="bodyStrong" style={{ fontSize: 13, lineHeight: 17 }} numberOfLines={2}>
                 {episode.podcast_episode.name}

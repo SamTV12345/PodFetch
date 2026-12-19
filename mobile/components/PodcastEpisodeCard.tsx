@@ -1,8 +1,7 @@
 import { memo, type FC } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { DownloadStatusIcon } from '@/components/DownloadButton'
-import { PlayedToggle } from '@/components/PlayedToggle'
+import { DownloadButton, DownloadStatusIcon } from '@/components/DownloadButton'
 import { AppText } from '@/components/ui/AppText'
 import { Cover } from '@/components/ui/Cover'
 import { ProgressBar } from '@/components/ui/Feedback'
@@ -63,7 +62,6 @@ const PodcastEpisodeCardInner: FC<{
                         {podcastEpisode.podcast?.name}
                     </AppText>
                     <DownloadStatusIcon episodeId={podcastEpisode.podcastEpisode.episode_id} size={12} />
-                    <PlayedToggle episodeId={podcastEpisode.podcastEpisode.episode_id} played={percent >= 98} />
                 </View>
                 <View style={styles.progressRow}>
                     <ProgressBar percent={percent} style={{ flex: 1 }} />
