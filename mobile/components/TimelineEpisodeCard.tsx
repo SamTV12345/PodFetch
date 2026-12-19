@@ -1,7 +1,8 @@
-import type { FC } from 'react'
+import { memo, type FC } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { DownloadStatusIcon } from '@/components/DownloadButton'
+import { PlayedToggle } from '@/components/PlayedToggle'
 import { AppText } from '@/components/ui/AppText'
 import { Cover } from '@/components/ui/Cover'
 import { radius, type Theme } from '@/constants/theme'
@@ -25,6 +26,7 @@ const makeStyles = ({ colors }: Theme) =>
         cover: { width: '100%', height: '100%' },
         track: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, backgroundColor: colors.border },
         fill: { height: 4, backgroundColor: colors.primary },
+        played: { position: 'absolute', top: 8, left: 8 },
         download: {
             position: 'absolute',
             top: 8,
@@ -40,7 +42,7 @@ type TimelineEpisodeCardProps = {
 }
 
 /** Cover, title and podcast of a new episode; plays it on tap (the web's EpisodeCard). */
-export const TimelineEpisodeCard: FC<TimelineEpisodeCardProps> = ({ episode }) => {
+const TimelineEpisodeCardInner: FC<TimelineEpisodeCardProps> = ({ episode }) => {
     const { t } = useTranslation()
     const styles = useThemedStyles(makeStyles)
     const total = episode.podcast_episode.total_time ?? 0
@@ -76,7 +78,7 @@ export const TimelineEpisodeCard: FC<TimelineEpisodeCardProps> = ({ episode }) =
             <View style={styles.coverWrap}>
                 <Cover
                     style={styles.cover}
-                    sources={[episode.podcast_episode.local_image_url, episode.podcast?.image_url]}
+                    sources={[episode.podcast_episode.local_image_url, episode.podcast?.image_url]} label={episode.podcast?.name}
                 />
                 {percent > 0 && (
                     <View style={styles.track}>
@@ -84,6 +86,11 @@ export const TimelineEpisodeCard: FC<TimelineEpisodeCardProps> = ({ episode }) =
                     </View>
                 )}
                 <DownloadBadge episodeId={episode.podcast_episode.episode_id} style={styles.download} />
+                <PlayedToggle
+                    episodeId={episode.podcast_episode.episode_id}
+                    played={percent >= 98}
+                    style={styles.played}
+                />
             </View>
             <AppText variant="bodyStrong" style={{ fontSize: 13, lineHeight: 17 }} numberOfLines={2}>
                 {episode.podcast_episode.name}
@@ -101,3 +108,5 @@ export const TimelineEpisodeCard: FC<TimelineEpisodeCardProps> = ({ episode }) =
 const DownloadBadge = ({ episodeId, style }: { episodeId: string; style: object }) => (
     <DownloadStatusIcon episodeId={episodeId} size={12} wrapperStyle={style} />
 )
+
+export const TimelineEpisodeCard = memo(TimelineEpisodeCardInner)
