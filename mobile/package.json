@@ -71,12 +71,12 @@
         "zustand": "^5.1.0"
     },
     "devDependencies": {
-        "@babel/core": "^7.29.17",
-        "@biomejs/biome": "2.6.10",
+        "@babel/core": "^7.29.20",
+        "@biomejs/biome": "2.6.11",
         "@react-native/jest-preset": "0.86.3",
         "@testing-library/react-native": "^14.1.1",
         "@types/jest": "^29.5.14",
-        "@types/node": "^22.20.7",
+        "@types/node": "^22.20.8",
         "@types/react": "~19.2.18",
         "babel-plugin-react-compiler": "^1.0.0",
         "babel-preset-expo": "^57.0.17",
