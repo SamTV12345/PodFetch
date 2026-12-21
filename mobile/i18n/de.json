@@ -273,5 +273,7 @@
   "max-duration": "Längste Episode (Minuten)",
   "no-limit": "Keine Grenze",
   "duration-limits-invalid": "Die kürzeste Episode darf nicht länger sein als die längste.",
-  "duration-limits-save-failed": "Die Grenzen konnten nicht gespeichert werden."
+  "duration-limits-save-failed": "Die Grenzen konnten nicht gespeichert werden.",
+  "mark-played": "Als gehört markieren",
+  "mark-unplayed": "Als nicht gehört markieren"
 }

@@ -273,5 +273,7 @@
   "max-duration": "Longest episode (minutes)",
   "no-limit": "No limit",
   "duration-limits-invalid": "The shortest episode must not be longer than the longest.",
-  "duration-limits-save-failed": "The limits could not be saved."
+  "duration-limits-save-failed": "The limits could not be saved.",
+  "mark-played": "Mark as played",
+  "mark-unplayed": "Mark as unplayed"
 }
