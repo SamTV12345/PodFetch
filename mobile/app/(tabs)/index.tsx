@@ -4,10 +4,10 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { $api } from '@/client'
 import { ConnectionNotice } from '@/components/home/ConnectionNotice'
 import { OfflineHome } from '@/components/home/OfflineHome'
-import { placeholders, Shelf } from '@/components/home/Shelf'
+import { CardShelf, placeholders, Shelf } from '@/components/home/Shelf'
 import { PODCAST_CARD_WIDTH, PodcastCard } from '@/components/PodcastCard'
 import { CONTINUE_CARD_WIDTH, PodcastEpisodeCard } from '@/components/PodcastEpisodeCard'
-import { TimelineEpisodeCard } from '@/components/TimelineEpisodeCard'
+import { EPISODE_CARD_WIDTH, TimelineEpisodeCard } from '@/components/TimelineEpisodeCard'
 import { AppText } from '@/components/ui/AppText'
 import { EmptyState } from '@/components/ui/Feedback'
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton'
@@ -76,41 +76,58 @@ const OnlineHome = () => {
                 {(lastWatched.isLoading || inProgress.length > 0) && (
                     <View>
                         <SectionHeader title={t('continue-listening')} />
-                        <Shelf>
-                            {lastWatched.isLoading
-                                ? placeholders(2, (key) => (
-                                      <LoadingSkeleton key={key} variant="row" width={CONTINUE_CARD_WIDTH} />
-                                  ))
-                                : inProgress.map((item) => (
-                                      <PodcastEpisodeCard podcastEpisode={item} key={item.podcastEpisode.episode_id} />
-                                  ))}
-                        </Shelf>
+                        {lastWatched.isLoading ? (
+                            <Shelf>
+                                {placeholders(2, (key) => (
+                                    <LoadingSkeleton key={key} variant="row" width={CONTINUE_CARD_WIDTH} />
+                                ))}
+                            </Shelf>
+                        ) : (
+                            <CardShelf
+                                items={inProgress}
+                                cardWidth={CONTINUE_CARD_WIDTH}
+                                keyExtractor={(item) => item.podcastEpisode.episode_id}
+                                renderItem={({ item }) => <PodcastEpisodeCard podcastEpisode={item} />}
+                            />
+                        )}
                     </View>
                 )}
 
                 <View>
                     <SectionHeader title={t('new-episodes', { defaultValue: 'Neue Episoden' })} />
-                    <Shelf>
-                        {timeline.isLoading
-                            ? placeholders(4, (key) => <LoadingSkeleton key={key} />)
-                            : timeline.data?.data
-                                  .slice(0, NEW_EPISODES)
-                                  .map((item) => (
-                                      <TimelineEpisodeCard episode={item} key={item.podcast_episode.episode_id} />
-                                  ))}
-                    </Shelf>
+                    {timeline.isLoading ? (
+                        <Shelf>
+                            {placeholders(4, (key) => (
+                                <LoadingSkeleton key={key} />
+                            ))}
+                        </Shelf>
+                    ) : (
+                        <CardShelf
+                            items={timeline.data?.data.slice(0, NEW_EPISODES) ?? []}
+                            cardWidth={EPISODE_CARD_WIDTH}
+                            keyExtractor={(item) => item.podcast_episode.episode_id}
+                            renderItem={({ item }) => <TimelineEpisodeCard episode={item} />}
+                        />
+                    )}
                 </View>
 
                 <View>
                     <SectionHeader title={t('your-podcasts')} />
                     {!podcasts.isLoading && podcasts.data?.length === 0 ? (
                         <EmptyState icon="mic-outline" title={t('no-podcasts-title')} message={t('no-podcasts-body')} />
-                    ) : (
+                    ) : podcasts.isLoading ? (
                         <Shelf>
-                            {podcasts.isLoading
-                                ? placeholders(4, (key) => <LoadingSkeleton key={key} width={PODCAST_CARD_WIDTH} />)
-                                : podcasts.data?.map((podcast) => <PodcastCard podcast={podcast} key={podcast.id} />)}
+                            {placeholders(4, (key) => (
+                                <LoadingSkeleton key={key} width={PODCAST_CARD_WIDTH} />
+                            ))}
                         </Shelf>
+                    ) : (
+                        <CardShelf
+                            items={podcasts.data ?? []}
+                            cardWidth={PODCAST_CARD_WIDTH}
+                            keyExtractor={(podcast) => podcast.id}
+                            renderItem={({ item }) => <PodcastCard podcast={item} />}
+                        />
                     )}
                 </View>
             </ScrollView>
