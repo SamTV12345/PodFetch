@@ -501,6 +501,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/podcasts/episodes/{id}/transcript": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_preferred_transcript"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/podcasts/episodes/{id}/transcripts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_transcripts_of_episode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/podcasts/favored": {
         parameters: {
             query?: never;
@@ -2010,6 +2042,33 @@ export interface components {
             podcastId: string;
             podcastName: string;
         };
+        TranscriptDto: {
+            error?: string | null;
+            id: string;
+            language?: string | null;
+            mimeType: string;
+            source: string;
+            status: string;
+        };
+        TranscriptSegmentDto: {
+            /** Format: int32 */
+            endMs?: number | null;
+            /** Format: int32 */
+            idx: number;
+            speaker?: string | null;
+            /** Format: int32 */
+            startMs?: number | null;
+            text: string;
+        };
+        TranscriptWithSegmentsDto: {
+            error?: string | null;
+            id: string;
+            language?: string | null;
+            mimeType: string;
+            segments: components["schemas"]["TranscriptSegmentDto"][];
+            source: string;
+            status: string;
+        };
         UpdateNameSettings: {
             directPaths: boolean;
             episodeFormat: string;
@@ -2952,6 +3011,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PodcastChapterDto"][];
+                };
+            };
+        };
+    };
+    get_preferred_transcript: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The episode's preferred transcript with its segments. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptWithSegmentsDto"];
+                };
+            };
+            /** @description The episode has no preferred (parsed) transcript yet. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_transcripts_of_episode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lists every transcript known for the episode. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptDto"][];
                 };
             };
         };
