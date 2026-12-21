@@ -1,6 +1,6 @@
-import { memo } from 'react'
 import { Ionicons } from '@expo/vector-icons'
 import { router } from 'expo-router'
+import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { DownloadButton, DownloadStatusIcon } from '@/components/DownloadButton'

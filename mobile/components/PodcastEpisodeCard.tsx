@@ -1,7 +1,7 @@
-import { memo, type FC } from 'react'
+import { type FC, memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { DownloadButton, DownloadStatusIcon } from '@/components/DownloadButton'
+import { DownloadStatusIcon } from '@/components/DownloadButton'
 import { AppText } from '@/components/ui/AppText'
 import { Cover } from '@/components/ui/Cover'
 import { ProgressBar } from '@/components/ui/Feedback'
@@ -51,7 +51,8 @@ const PodcastEpisodeCardInner: FC<{
         >
             <Cover
                 style={styles.cover}
-                sources={[podcastEpisode.podcastEpisode.local_image_url, podcastEpisode.podcast?.image_url]} label={podcastEpisode.podcast?.name}
+                sources={[podcastEpisode.podcastEpisode.local_image_url, podcastEpisode.podcast?.image_url]}
+                label={podcastEpisode.podcast?.name}
             />
             <View style={styles.text}>
                 <AppText variant="bodyStrong" style={{ fontSize: 14, lineHeight: 18 }} numberOfLines={2}>

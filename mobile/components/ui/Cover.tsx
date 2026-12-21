@@ -1,7 +1,5 @@
-import { memo } from 'react'
-import { StyleSheet } from 'react-native'
-import { useState } from 'react'
-import { Image, Text, type ImageStyle, type StyleProp, View } from 'react-native'
+import { memo, useState } from 'react'
+import { Image, type ImageStyle, type StyleProp, StyleSheet, Text, View } from 'react-native'
 import { useStore } from '@/store/store'
 
 type CoverProps = {
@@ -18,31 +16,39 @@ export const coverCandidates = (sources: CoverProps['sources'], serverUrl: strin
     return [...new Set([...sources, fallback].filter((source): source is string => Boolean(source?.trim())))]
 }
 
+/** How often a failed image is tried again before the next candidate takes over (a dropped connection is not a gone file). */
+export const COVER_RETRIES = 2
+
 /**
- * Cover art that never stays broken: when one image fails to load (a
- * feed's image that is gone, a file that was deleted), the next takes its
- * place, down to the server's default cover; after that the style's
- * background shows.
+ * Cover art that never stays broken: an image that fails to load is tried
+ * again twice, then (a feed's image that is gone, a file that was deleted)
+ * the next one takes its place, down to the server's default cover; after
+ * that a tile with the first letter of the label shows.
  */
 const CoverInner = ({ sources, style, label }: CoverProps) => {
     const serverUrl = useStore((state) => state.serverUrl)
     const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set())
+    const [retries, setRetries] = useState<Readonly<Record<string, number>>>({})
     const uri = coverCandidates(sources, serverUrl).find((candidate) => !failed.has(candidate))
 
     if (!uri) {
         return (
             <View style={[style, styles.fallback]}>
-                <Text style={styles.fallbackText}>{label?.trim().charAt(0).toUpperCase() ?? '?'}</Text>
+                <Text style={styles.fallbackText}>{label?.trim().charAt(0).toUpperCase() || '?'}</Text>
             </View>
         )
     }
     return (
         <Image
+            // A new key makes the Image load again.
+            key={`${uri}#${retries[uri] ?? 0}`}
             testID="cover"
             source={{ uri }}
             style={style}
             onError={() => {
-                if (uri) setFailed((previous) => new Set(previous).add(uri))
+                const tried = retries[uri] ?? 0
+                if (tried < COVER_RETRIES) setRetries((previous) => ({ ...previous, [uri]: tried + 1 }))
+                else setFailed((previous) => new Set(previous).add(uri))
             }}
         />
     )

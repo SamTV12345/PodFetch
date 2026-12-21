@@ -1,7 +1,7 @@
-import { memo, type FC } from 'react'
+import { type FC, memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { DownloadButton, DownloadStatusIcon } from '@/components/DownloadButton'
+import { DownloadStatusIcon } from '@/components/DownloadButton'
 import { AppText } from '@/components/ui/AppText'
 import { Cover } from '@/components/ui/Cover'
 import { radius, type Theme } from '@/constants/theme'
@@ -25,7 +25,6 @@ const makeStyles = ({ colors }: Theme) =>
         cover: { width: '100%', height: '100%' },
         track: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, backgroundColor: colors.border },
         fill: { height: 4, backgroundColor: colors.primary },
-        played: { position: 'absolute', top: 8, left: 8 },
         download: {
             position: 'absolute',
             top: 8,
@@ -77,7 +76,8 @@ const TimelineEpisodeCardInner: FC<TimelineEpisodeCardProps> = ({ episode }) => 
             <View style={styles.coverWrap}>
                 <Cover
                     style={styles.cover}
-                    sources={[episode.podcast_episode.local_image_url, episode.podcast?.image_url]} label={episode.podcast?.name}
+                    sources={[episode.podcast_episode.local_image_url, episode.podcast?.image_url]}
+                    label={episode.podcast?.name}
                 />
                 {percent > 0 && (
                     <View style={styles.track}>

@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { memo, type FC } from 'react'
+import { type FC, memo } from 'react'
 import { Image, Pressable, StyleSheet } from 'react-native'
 import { AppText } from '@/components/ui/AppText'
 import { radius, type Theme } from '@/constants/theme'
