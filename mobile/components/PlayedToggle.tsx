@@ -1,7 +1,7 @@
-import type { FC } from 'react'
 import { Ionicons } from '@expo/vector-icons'
+import type { FC } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, type StyleProp, StyleSheet, View } from 'react-native'
+import { Pressable, type StyleProp, StyleSheet } from 'react-native'
 import { useMarkPlayed } from '@/hooks/useMarkPlayed'
 import { useTheme } from '@/hooks/useTheme'
 
@@ -28,7 +28,11 @@ export const PlayedToggle: FC<PlayedToggleProps> = ({ episodeId, played, style }
                 pressed && { opacity: 0.8 },
             ]}
         >
-            <Ionicons name={played ? 'checkmark-done' : 'checkmark'} size={12} color={played ? colors.card : colors.foreground} />
+            <Ionicons
+                name={played ? 'checkmark-done' : 'checkmark'}
+                size={12}
+                color={played ? colors.card : colors.foreground}
+            />
         </Pressable>
     )
 }
