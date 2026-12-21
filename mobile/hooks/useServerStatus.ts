@@ -16,8 +16,9 @@ export function useServerStatus() {
     const query = useQuery({
         queryKey: ['server-status', serverUrl, authType],
         queryFn: async (): Promise<ServerProblem | null> => {
-            const result = await validatePodFetchServer(serverUrl ?? '')
-            if (!result.success) return 'connection-failed'
+            // validatePodFetchServer throws when the host cannot be reached.
+            const result = await validatePodFetchServer(serverUrl ?? '').catch(() => null)
+            if (!result?.success) return 'connection-failed'
             const needsLogin = result.config.basicAuth || result.config.oidcConfigured
             return needsLogin && authType === 'none' ? 'auth-required' : null
         },

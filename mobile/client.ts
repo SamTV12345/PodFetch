@@ -43,7 +43,8 @@ const authMiddleware: Middleware = {
         if (response.status === 401 || response.status === 403) {
             throw new AuthError(response.status)
         }
-        return response
+        // Returning the same Response object makes openapi-fetch throw
+        // "must return new Response()"; pass through by returning nothing.
     },
 }
 
@@ -105,8 +106,11 @@ export const validatePodFetchServer = async (url: string): Promise<ServerConfigR
 
         return { success: false, error: error ? String(error) : 'Server returned an error' }
     } catch (error) {
+        // A network failure (unreachable host, refused connection, TLS) is not
+        // "this is not a PodFetch server": rethrow so the caller reports a
+        // connection problem instead of mislabelling it as a wrong server.
         log.error('Server validation failed:', error)
-        return { success: false, error: 'Connection failed' }
+        throw error
     }
 }
 
