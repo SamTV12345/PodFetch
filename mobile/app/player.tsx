@@ -7,6 +7,7 @@ import { CastBottomSheet } from '@/components/CastBottomSheet'
 import { CastingPill } from '@/components/CastingPill'
 import { DownloadStatusIcon } from '@/components/DownloadButton'
 import { EpisodeVideo } from '@/components/player/EpisodeVideo'
+import { PlaybackOptions } from '@/components/player/PlaybackOptions'
 import { PlayerOptionsSheet } from '@/components/player/PlayerOptionsSheet'
 import { SeekBar } from '@/components/player/SeekBar'
 import { SkipButton } from '@/components/player/SkipButton'
@@ -182,6 +183,9 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
                         onPress={() => skip(SKIP_FORWARD)}
                     />
                 </View>
+
+                {/* Both belong to the phone's player. */}
+                {!isCasting && <PlaybackOptions />}
             </View>
 
             <PlayerOptionsSheet

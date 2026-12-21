@@ -2,6 +2,7 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { usePlaybackUrl } from '@/hooks/usePlaybackUrl'
 import { useSkipSegments } from '@/hooks/useSkipSegments'
+import { useSleepTimerPause } from '@/hooks/useSleepTimer'
 import { useStore } from '@/store/store'
 import { syncService } from '@/store/syncService'
 import { log } from '@/utils/log'
@@ -22,6 +23,7 @@ export const AudioProvider = ({ children }: { children: ReactNode }) => {
     const setAudioPlayer = useStore((state) => state.setAudioPlayer)
     const setAudioProgress = useStore((state) => state.setAudioProgress)
     const setIsPlaying = useStore((state) => state.setIsPlaying)
+    const playbackRate = useStore((state) => state.playbackRate)
     const lastStartedUrl = useRef<string | null>(null)
     const lastSave = useRef(0)
 
@@ -31,6 +33,11 @@ export const AudioProvider = ({ children }: { children: ReactNode }) => {
     const status = useAudioPlayerStatus(player)
 
     useSkipSegments(player, status.currentTime, episode?.id)
+    useSleepTimerPause(player, status)
+
+    useEffect(() => {
+        player.setPlaybackRate(playbackRate)
+    }, [player, playbackRate])
 
     // The store hands the player to the controls; it pauses a previous one.
     useEffect(() => {
