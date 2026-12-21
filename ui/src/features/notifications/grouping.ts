@@ -36,8 +36,7 @@ const splitTrailingParentheses = (message: string) => {
 
 /** One row of the list: a notification, or failed downloads that failed for the same reason. */
 export type Entry =
-    | { kind: 'single'; notification: Notification }
-    | { kind: 'failures'; reason: string; notifications: Notification[] }
+    { kind: 'single'; notification: Notification } | { kind: 'failures'; reason: string; notifications: Notification[] }
 
 export type Section = { key: 'today' | 'yesterday' | 'earlier'; entries: Entry[] }
 
