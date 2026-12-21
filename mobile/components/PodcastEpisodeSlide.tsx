@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { router } from 'expo-router'
+import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { DownloadButton, DownloadStatusIcon } from '@/components/DownloadButton'
@@ -38,7 +39,7 @@ const makeStyles = ({ colors }: Theme) =>
     })
 
 /** One episode in a podcast's list, like the web's EpisodeRow: play, title and meta, download. */
-export const PodcastEpisodeSlide = ({ episode, podcast }: PodcastEpisodeSlideProps) => {
+const PodcastEpisodeSlideInner = ({ episode, podcast }: PodcastEpisodeSlideProps) => {
     const { t, i18n } = useTranslation()
     const { colors } = useTheme()
     const styles = useThemedStyles(makeStyles)
@@ -144,3 +145,5 @@ export const PodcastEpisodeSlide = ({ episode, podcast }: PodcastEpisodeSlidePro
         </View>
     )
 }
+
+export const PodcastEpisodeSlide = memo(PodcastEpisodeSlideInner)

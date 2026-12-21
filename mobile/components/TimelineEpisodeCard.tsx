@@ -1,4 +1,4 @@
-import type { FC } from 'react'
+import { type FC, memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { DownloadStatusIcon } from '@/components/DownloadButton'
@@ -40,7 +40,7 @@ type TimelineEpisodeCardProps = {
 }
 
 /** Cover, title and podcast of a new episode; plays it on tap (the web's EpisodeCard). */
-export const TimelineEpisodeCard: FC<TimelineEpisodeCardProps> = ({ episode }) => {
+const TimelineEpisodeCardInner: FC<TimelineEpisodeCardProps> = ({ episode }) => {
     const { t } = useTranslation()
     const styles = useThemedStyles(makeStyles)
     const total = episode.podcast_episode.total_time ?? 0
@@ -77,6 +77,7 @@ export const TimelineEpisodeCard: FC<TimelineEpisodeCardProps> = ({ episode }) =
                 <Cover
                     style={styles.cover}
                     sources={[episode.podcast_episode.local_image_url, episode.podcast?.image_url]}
+                    label={episode.podcast?.name}
                 />
                 {percent > 0 && (
                     <View style={styles.track}>
@@ -101,3 +102,5 @@ export const TimelineEpisodeCard: FC<TimelineEpisodeCardProps> = ({ episode }) =
 const DownloadBadge = ({ episodeId, style }: { episodeId: string; style: object }) => (
     <DownloadStatusIcon episodeId={episodeId} size={12} wrapperStyle={style} />
 )
+
+export const TimelineEpisodeCard = memo(TimelineEpisodeCardInner)
