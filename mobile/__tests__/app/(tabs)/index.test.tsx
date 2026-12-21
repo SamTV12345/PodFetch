@@ -7,6 +7,22 @@ import { mockApi, requests } from '@/test/api'
 import { anEpisode, aPodcast } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
 
+// Give the native scroll view a viewport and content extent before jumping to the last card.
+const jumpToEnd = async (row: Parameters<typeof fireEvent>[0], length: number) => {
+    const viewport = { width: 390, height: 200 }
+    const contentSize = { width: length, height: 200 }
+    await fireEvent(row, 'layout', { nativeEvent: { layout: { x: 0, y: 0, ...viewport } } })
+    await fireEvent(row, 'contentSizeChange', length, 200)
+    await fireEvent(row, 'scroll', {
+        timeStamp: 1234,
+        nativeEvent: {
+            layoutMeasurement: viewport,
+            contentSize,
+            contentOffset: { x: length - viewport.width, y: 0 },
+        },
+    })
+}
+
 const timelineItem = (name: string) => ({
     podcast_episode: anEpisode({ episode_id: name, name }),
     podcast: aPodcast(),
@@ -54,14 +70,18 @@ afterEach(() => jest.restoreAllMocks())
 it('greets the user and shows what to continue, what is new and the podcasts', async () => {
     server()
 
-    await renderWithProviders(<HomeScreen />)
+    const { container } = await renderWithProviders(<HomeScreen />)
 
     expect(screen.getByRole('header', { name: 'greeting-morning' })).toBeOnTheScreen()
     expect(await screen.findByText('Halb gehört')).toBeOnTheScreen()
     // Finished episodes are not offered to continue.
     expect(screen.queryByText('Fertig gehört')).toBeNull()
     expect(await screen.findByText('Lage der Nation')).toBeOnTheScreen()
-    // At most ten new episodes.
+    // An offscreen entry should appear only after a scroll. Keep the 10-item cap.
+    expect(await screen.findByText('Neu 1')).toBeOnTheScreen()
+    expect(screen.queryByText('Neu 10')).toBeNull()
+    const rows = container.queryAll((node) => node.type === 'RCTScrollView' && node.props.horizontal === true)
+    await jumpToEnd(rows[1], 10 * 158 + 22)
     expect(await screen.findByText('Neu 10')).toBeOnTheScreen()
     expect(screen.queryByText('Neu 11')).toBeNull()
 })
@@ -152,4 +172,19 @@ describe('offline mode', () => {
 
         expect(useStore.getState().offlineMode).toBe(false)
     })
+})
+
+it('loads a limited set of covers and keeps all 105 shows reachable', async () => {
+    const shows = Array.from({ length: 105 }, (_, i) => aPodcast({ id: String(i + 1), name: `Show ${i + 1}` }))
+    server({ 'GET /api/v1/podcasts': { json: shows } })
+    const { container } = await renderWithProviders(<HomeScreen />)
+    expect(await screen.findByText('Show 1')).toBeOnTheScreen()
+    expect(await screen.findByText('Neu 1')).toBeOnTheScreen()
+    expect(screen.queryAllByText(/^Show [0-9]+$/).length).toBeLessThanOrEqual(8)
+    expect(screen.queryByText('Show 105')).toBeNull()
+    const rows = container.queryAll((node) => node.type === 'RCTScrollView' && node.props.horizontal === true)
+    await jumpToEnd(rows[2], 105 * 142 + 22)
+    const last = await screen.findByText('Show 105')
+    await fireEvent.press(last)
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/podcasts/[id]/details', params: { id: '105' } })
 })
