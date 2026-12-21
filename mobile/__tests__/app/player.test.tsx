@@ -136,6 +136,18 @@ it('seeks to where the slider was released', async () => {
     expect(audio.seekTo).toHaveBeenCalledWith(900)
 })
 
+it('shows what plays next and goes there', async () => {
+    playing()
+    useStore.setState({ upNext: [{ podcastEpisode: anEpisode({ episode_id: 'ep-8', name: 'Folge 8' }) }] })
+    await renderWithProviders(<PlayerScreen />)
+    expect(screen.getByText('up-next')).toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'next-episode' }))
+
+    expect(useStore.getState().podcastEpisodeRecord?.podcastEpisode.name).toBe('Folge 8')
+    expect(screen.queryByText('up-next')).toBeNull()
+})
+
 describe('while casting', () => {
     beforeEach(() => {
         mockApi({ [CONTROL]: { json: {} } })

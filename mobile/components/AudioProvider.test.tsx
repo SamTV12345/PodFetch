@@ -149,3 +149,22 @@ it('saves the progress at most every ten seconds while playing', async () => {
     expect(useStore.getState().audioProgress).toBeCloseTo((72 / 1800) * 100)
     expect(requestsTo(SAVE).map((r) => (r.body as { time: number }).time)).toEqual([60, 72])
 })
+
+it('goes on with the next episode of the list when one ends', async () => {
+    await renderWithProviders(<AudioProvider>{null}</AudioProvider>)
+    const item = (id: string) => ({
+        podcastEpisode: anEpisode({ episode_id: id, local_url: `/${id}.mp3` }),
+        podcast: aPodcast(),
+    })
+    await act(() => useStore.getState().playList([item('a'), item('b')], 0))
+    await started()
+
+    await act(async () => {
+        mockAudio.setStatus({ currentTime: 1800, duration: 1800, playing: false, didJustFinish: true })
+    })
+    await started()
+
+    expect(currentPlayer()?.source).toBe('https://pod.example/b.mp3?apiKey=key-1')
+    expect(currentPlayer()?.play).toHaveBeenCalledTimes(1)
+    expect(useStore.getState().upNext).toEqual([])
+})

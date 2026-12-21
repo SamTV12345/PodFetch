@@ -4,9 +4,40 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import type { components } from '@/schema'
 import { log } from '@/utils/log'
+import { listenedFraction } from '@/utils/progress'
 
 export type AuthType = 'none' | 'basic' | 'oidc'
 export type ThemePreference = 'system' | 'light' | 'dark'
+
+type EpisodeRecord = components['schemas']['PodcastWatchedEpisodeModelWithPodcastEpisode']
+
+/** An episode of a list, as the server sends it, with its podcast where the list knows it. */
+export type QueueItem = components['schemas']['PodcastEpisodeWithHistory'] & {
+    podcast?: components['schemas']['PodcastDto']
+}
+
+/** What the player loads for an episode; without a history it starts at 0. */
+const recordOf = ({ podcastEpisode, podcast, podcastHistoryItem }: QueueItem): EpisodeRecord => ({
+    podcastEpisode,
+    podcast: podcast || ({} as components['schemas']['PodcastDto']),
+    episode: podcastHistoryItem || {
+        podcast: podcast?.rssfeed || '',
+        episode: podcastEpisode.url,
+        timestamp: new Date().toISOString(),
+        guid: podcastEpisode.guid,
+        action: 'play',
+        started: 0,
+        position: 0,
+        total: podcastEpisode.total_time,
+        device: 'mobile',
+    },
+})
+
+/** A finished episode starts over when a list reaches it, instead of ending at once. */
+const fromStartIfFinished = (item: QueueItem): QueueItem =>
+    listenedFraction(item.podcastHistoryItem, item.podcastEpisode.total_time) >= 0.95
+        ? { ...item, podcastHistoryItem: null }
+        : item
 
 type ZustandStore = {
     podcastEpisodeRecord: components['schemas']['PodcastWatchedEpisodeModelWithPodcastEpisode'] | undefined
@@ -16,6 +47,12 @@ type ZustandStore = {
         podcast?: components['schemas']['PodcastDto'],
         history?: components['schemas']['EpisodeDto'] | null,
     ) => void
+    /** The episodes that play after the current one. */
+    upNext: QueueItem[]
+    /** Plays the episode at `index`; the rest of the list follows. */
+    playList: (items: QueueItem[], index: number) => void
+    /** Goes on with the first episode of `upNext`, if there is one. */
+    playNext: () => void
     audioPlayer: AudioPlayer | undefined
     setAudioPlayer: (player: AudioPlayer) => void
     stopAndClearPlayer: () => void
@@ -99,7 +136,7 @@ export const useStore = create<ZustandStore>()(
                 const audioPlayer = get().audioPlayer
                 if (
                     podcastEpisodeRecord &&
-                    podcastEpisodeRecord.podcastEpisode.local_url === e.podcastEpisode.local_url &&
+                    podcastEpisodeRecord.podcastEpisode.episode_id === e.podcastEpisode.episode_id &&
                     audioPlayer
                 ) {
                     // Use position from episode object (in seconds) for seeking
@@ -107,11 +144,14 @@ export const useStore = create<ZustandStore>()(
                     audioPlayer.seekTo(position)
                     return
                 }
-                set({
-                    podcastEpisodeRecord: e,
-                })
+                set({ podcastEpisodeRecord: e, upNext: [] })
             },
-            playEpisode: (episode, podcast, history) => {
+            playEpisode: (episode, podcast, history) =>
+                get().playList([{ podcastEpisode: episode, podcast, podcastHistoryItem: history }], 0),
+            upNext: [],
+            playList: (items, index) => {
+                const item = items[index]
+                if (!item) return
                 const oldPlayer = get().audioPlayer
                 if (oldPlayer) {
                     try {
@@ -120,23 +160,16 @@ export const useStore = create<ZustandStore>()(
                         log.warn('Error stopping old player:', e)
                     }
                 }
-
-                const record: components['schemas']['PodcastWatchedEpisodeModelWithPodcastEpisode'] = {
-                    podcastEpisode: episode,
-                    podcast: podcast || ({} as components['schemas']['PodcastDto']),
-                    episode: history || {
-                        podcast: podcast?.rssfeed || '',
-                        episode: episode.url,
-                        timestamp: new Date().toISOString(),
-                        guid: episode.guid,
-                        action: 'play',
-                        started: 0,
-                        position: 0,
-                        total: episode.total_time,
-                        device: 'mobile',
-                    },
-                }
-                set({ podcastEpisodeRecord: record, audioPlayer: undefined, isPlaying: false })
+                set({
+                    podcastEpisodeRecord: recordOf(item),
+                    upNext: items.slice(index + 1),
+                    audioPlayer: undefined,
+                    isPlaying: false,
+                })
+            },
+            playNext: () => {
+                const [next, ...rest] = get().upNext
+                if (next) get().playList([fromStartIfFinished(next), ...rest], 0)
             },
             audioPlayer: undefined,
             setAudioPlayer: (player) => {

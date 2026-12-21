@@ -1,5 +1,6 @@
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
 import { type ReactNode, useEffect, useRef } from 'react'
+import { useAutoAdvance } from '@/hooks/useAutoAdvance'
 import { usePlaybackUrl } from '@/hooks/usePlaybackUrl'
 import { useSkipSegments } from '@/hooks/useSkipSegments'
 import { useStore } from '@/store/store'
@@ -31,6 +32,7 @@ export const AudioProvider = ({ children }: { children: ReactNode }) => {
     const status = useAudioPlayerStatus(player)
 
     useSkipSegments(player, status.currentTime, episode?.id)
+    useAutoAdvance(status)
 
     // The store hands the player to the controls; it pauses a previous one.
     useEffect(() => {
