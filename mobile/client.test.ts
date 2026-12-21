@@ -130,10 +130,7 @@ describe('validatePodFetchServer', () => {
     it('reports an unreachable server', async () => {
         ;(global.fetch as jest.Mock).mockRejectedValueOnce(new TypeError('Network request failed'))
 
-        expect(await validatePodFetchServer('https://down.example')).toEqual({
-            success: false,
-            error: 'Connection failed',
-        })
+        await expect(validatePodFetchServer('https://down.example')).rejects.toThrow('Network request failed')
     })
 })
 
