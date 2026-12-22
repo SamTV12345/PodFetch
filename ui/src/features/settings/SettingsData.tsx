@@ -114,6 +114,12 @@ const SettingsForm = ({ initial }: { initial: Setting }) => {
                     onChange={(autoTranscodeOpus) => update({ autoTranscodeOpus })}
                 />
                 <SwitchSetting
+                    id="normalize-loudness"
+                    withHelp
+                    checked={settings.normalizeLoudness ?? false}
+                    onChange={(normalizeLoudness) => update({ normalizeLoudness })}
+                />
+                <SwitchSetting
                     id="use-one-cover-for-all-episodes"
                     withHelp
                     checked={settings.useOneCoverForAllEpisodes}

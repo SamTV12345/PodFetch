@@ -352,7 +352,7 @@ impl MediaSettingsSource for SettingsAdapter {
 /// How the instance-wide and the podcast's own settings combine. Naming,
 /// cover, NFO and "one cover" follow the podcast's settings only when they
 /// are activated; numbering is on when either layer turns it on; the
-/// existing-file-name, direct-path and transcoding options are
+/// existing-file-name, direct-path, transcoding and loudness options are
 /// instance-wide; auto-transcription is per podcast; what of a YouTube
 /// video is downloaded follows the activated podcast settings, and is the
 /// audio otherwise; auto-download is on
@@ -374,6 +374,7 @@ pub fn resolve_media_settings(
         use_existing_filename: global.use_existing_filename,
         direct_paths: global.direct_paths,
         auto_transcode_opus: global.auto_transcode_opus,
+        normalize_loudness: global.normalize_loudness,
         use_one_cover: podfetch_media::rules::use_one_cover_from(
             own.map(|s| (s.activated, s.use_one_cover_for_all_episodes)),
             global.use_one_cover_for_all_episodes,
