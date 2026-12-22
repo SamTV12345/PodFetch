@@ -61,6 +61,9 @@ type ZustandStore = {
     togglePlaying: () => void
     audioProgress: number
     setAudioProgress: (progress: number) => void
+    /** How fast episodes play, 1 is normal. */
+    playbackRate: number
+    setPlaybackRate: (rate: number) => void
     // Server URL configuration
     serverUrl: string | null
     setServerUrl: (url: string) => void
@@ -208,6 +211,8 @@ export const useStore = create<ZustandStore>()(
             },
             audioProgress: 0,
             setAudioProgress: (progress) => set({ audioProgress: progress }),
+            playbackRate: 1,
+            setPlaybackRate: (rate) => set({ playbackRate: rate }),
             serverUrl: null,
             setServerUrl: (url) => set({ serverUrl: url }),
             clearServerUrl: () => set({ serverUrl: null }),
@@ -288,6 +293,7 @@ export const useStore = create<ZustandStore>()(
                 serverUrl: state.serverUrl,
                 offlineMode: state.offlineMode,
                 themePreference: state.themePreference,
+                playbackRate: state.playbackRate,
                 authType: state.authType,
                 basicAuthUsername: state.basicAuthUsername,
                 basicAuthPassword: state.basicAuthPassword,

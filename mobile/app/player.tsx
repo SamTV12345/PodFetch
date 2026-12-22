@@ -7,6 +7,7 @@ import { CastBottomSheet } from '@/components/CastBottomSheet'
 import { CastingPill } from '@/components/CastingPill'
 import { DownloadStatusIcon } from '@/components/DownloadButton'
 import { EpisodeVideo } from '@/components/player/EpisodeVideo'
+import { PlaybackOptions } from '@/components/player/PlaybackOptions'
 import { PlayerOptionsSheet } from '@/components/player/PlayerOptionsSheet'
 import { SeekBar } from '@/components/player/SeekBar'
 import { SkipButton } from '@/components/player/SkipButton'
@@ -184,6 +185,8 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
                     />
                 </View>
 
+                {/* Both belong to the phone's player. */}
+                {!isCasting && <PlaybackOptions />}
                 {/* The queue is the phone's: a cast device plays one episode. */}
                 {!isCasting && <UpNext />}
             </View>

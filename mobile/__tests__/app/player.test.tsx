@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { Share } from 'react-native'
 import PlayerScreen from '@/app/player'
+import { useSleepTimer } from '@/hooks/useSleepTimer'
 import { useStore } from '@/store/store'
 import { mockApi, requestsTo } from '@/test/api'
 import { anEpisode, aPodcast } from '@/test/fixtures'
@@ -136,6 +137,31 @@ it('seeks to where the slider was released', async () => {
     expect(audio.seekTo).toHaveBeenCalledWith(900)
 })
 
+it('changes the speed step by step and starts over after the fastest', async () => {
+    playing()
+    useStore.setState({ playbackRate: 1.5 })
+    await renderWithProviders(<PlayerScreen />)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'playback-speed' }))
+    expect(screen.getByText('2×')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'playback-speed' }))
+    expect(useStore.getState().playbackRate).toBe(0.5)
+})
+
+it('starts the sleep timer and turns it off again', async () => {
+    playing()
+    await renderWithProviders(<PlayerScreen />)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'sleep-timer' }))
+    expect(screen.queryByText('sleep-timer-off')).toBeNull()
+    await fireEvent.press(screen.getAllByText('minutes-short')[1])
+    expect(useSleepTimer.getState().endsAt).toBeGreaterThan(Date.now() + 14 * 60_000)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'sleep-timer-running' }))
+    await fireEvent.press(screen.getByText('sleep-timer-off'))
+    expect(useSleepTimer.getState().endsAt).toBeNull()
+})
+
 it('shows what plays next and goes there', async () => {
     playing()
     useStore.setState({ upNext: [{ podcastEpisode: anEpisode({ episode_id: 'ep-8', name: 'Folge 8' }) }] })
@@ -160,6 +186,8 @@ describe('while casting', () => {
     it('shows the position on the cast device and controls it', async () => {
         await renderWithProviders(<PlayerScreen />)
         expect(screen.getByText('10:00')).toBeOnTheScreen()
+        // Speed and sleep timer are the phone's.
+        expect(screen.queryByRole('button', { name: 'playback-speed' })).toBeNull()
 
         await fireEvent.press(screen.getByRole('button', { name: 'pause' }))
         await fireEvent.press(screen.getByRole('button', { name: 'skip-forward' }))
