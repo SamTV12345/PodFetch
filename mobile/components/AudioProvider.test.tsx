@@ -1,6 +1,7 @@
 import { act } from '@testing-library/react-native'
 import { Platform } from 'react-native'
 import { lockScreenMetadata } from '@/hooks/useLockScreen'
+import { useSleepTimer } from '@/hooks/useSleepTimer'
 import { offlineDB } from '@/store/offlineStore'
 import { useStore } from '@/store/store'
 import { mockApi, requestsTo } from '@/test/api'
@@ -18,6 +19,7 @@ const mockPlayer = {
     play: jest.fn(),
     pause: jest.fn(),
     seekTo: jest.fn(),
+    setPlaybackRate: jest.fn(),
     setActiveForLockScreen: jest.fn(),
     clearLockScreenControls: jest.fn(),
 }
@@ -63,6 +65,7 @@ beforeEach(() => {
         audioPlayer: undefined,
         isPlaying: false,
         castSession: null,
+        playbackRate: 1,
         serverUrl: 'https://pod.example',
         authType: 'basic',
         basicAuthUsername: 'anna',
@@ -243,4 +246,54 @@ it('saves the progress at most every ten seconds while playing', async () => {
 
     expect(useStore.getState().audioProgress).toBeCloseTo((72 / 1800) * 100)
     expect(requestsTo(SAVE).map((r) => (r.body as { time: number }).time)).toEqual([60, 72])
+})
+
+it('plays every episode at the chosen speed', async () => {
+    useStore.setState({ playbackRate: 1.5 })
+    await renderWithProviders(<AudioProvider>{null}</AudioProvider>)
+    await play(anEpisode({ local_url: '/a.mp3' }))
+    await started()
+    expect(mockPlayer.setPlaybackRate).toHaveBeenLastCalledWith(1.5)
+
+    await act(() => useStore.getState().setPlaybackRate(2))
+    expect(mockPlayer.setPlaybackRate).toHaveBeenLastCalledWith(2)
+})
+
+describe('the sleep timer', () => {
+    let now = 1_000_000
+    const tick = (playing = true) =>
+        act(async () => {
+            mockAudio.setStatus({ currentTime: now / 1000, duration: 18_000, playing })
+            await flush()
+        })
+
+    beforeEach(async () => {
+        await renderWithProviders(<AudioProvider>{null}</AudioProvider>)
+        await play(anEpisode({ local_url: '/a.mp3' }))
+        await started()
+        jest.spyOn(Date, 'now').mockImplementation(() => now)
+        useSleepTimer.getState().start(5)
+    })
+    afterEach(() => useSleepTimer.getState().cancel())
+
+    it('pauses with the first status after it ran out, no JS timer needed', async () => {
+        now += 299_000
+        await tick()
+        expect(mockPlayer.pause).not.toHaveBeenCalled()
+
+        now += 1_000
+        await tick()
+        expect(mockPlayer.pause).toHaveBeenCalledTimes(1)
+        expect(useStore.getState().isPlaying).toBe(false)
+        expect(useSleepTimer.getState().endsAt).toBeNull()
+    })
+
+    it('does not pause an episode resumed long after it ran out', async () => {
+        await tick(false)
+        now += 3_600_000
+        await tick()
+
+        expect(mockPlayer.pause).not.toHaveBeenCalled()
+        expect(useSleepTimer.getState().endsAt).toBeNull()
+    })
 })
