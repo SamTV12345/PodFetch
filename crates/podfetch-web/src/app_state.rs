@@ -49,11 +49,13 @@ use podfetch_identity::services::two_factor::service::TwoFactorService;
 use podfetch_identity::services::user_admin::service::UserAdminService;
 use podfetch_identity::services::user_auth::service::UserAuthService;
 use podfetch_identity::services::user_onboarding::service::UserOnboardingService;
+use podfetch_library::persistence::BookmarkRepositoryImpl;
 use podfetch_library::persistence::EpisodeTriageRepositoryImpl;
 use podfetch_library::persistence::FavoritePodcastEpisodeRepositoryImpl;
 use podfetch_library::persistence::FilterRepositoryImpl;
 use podfetch_library::persistence::PlaylistRepositoryImpl;
 use podfetch_library::persistence::TagRepositoryImpl;
+use podfetch_library::services::bookmark::BookmarkService;
 use podfetch_library::services::favorite_podcast_episode::FavoritePodcastEpisodeService;
 use podfetch_library::services::filter::FilterService;
 use podfetch_library::services::tag::TagService;
@@ -92,6 +94,7 @@ pub struct AppState {
     pub device_sync_group_service: Arc<DeviceSyncGroupService>,
     pub environment: Arc<EnvironmentService>,
     pub episode_triage_service: Arc<EpisodeTriageService>,
+    pub bookmark_service: Arc<BookmarkService>,
     pub favorite_podcast_episode_service: Arc<FavoritePodcastEpisodeService>,
     pub filter_service: Arc<FilterService>,
     pub gpodder_setting_service: Arc<GpodderSettingService>,
@@ -241,6 +244,8 @@ impl AppState {
             database.clone(),
             urls.clone(),
         ));
+        let bookmarks = Arc::new(BookmarkRepositoryImpl::new(database.clone()));
+        let bookmark_service = Arc::new(BookmarkService::new(bookmarks.clone()));
         let episode_triage_service = Arc::new(EpisodeTriageService::new(
             Arc::new(EpisodeTriageRepositoryImpl::new(database.clone())),
             episodes.clone(),
@@ -342,7 +347,11 @@ impl AppState {
         > = Arc::new(podfetch_library::persistence::FavoriteRepositoryImpl::new(
             database.clone(),
         ));
-        podfetch_library::handlers::subscribe_user_cleanup(&event_bus, favorites.clone());
+        podfetch_library::handlers::subscribe_user_cleanup(
+            &event_bus,
+            favorites.clone(),
+            bookmarks,
+        );
         podfetch_library::handlers::subscribe_favorite_sync(
             &event_bus,
             favorites,
@@ -441,6 +450,7 @@ impl AppState {
             device_sync_group_service,
             environment,
             episode_triage_service,
+            bookmark_service,
             favorite_podcast_episode_service,
             filter_service,
             gpodder_setting_service,

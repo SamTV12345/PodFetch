@@ -439,3 +439,46 @@ impl FavoriteRepository for FavoriteRepositoryImpl {
             .map_err(Into::into)
     }
 }
+
+// ── Bookmark ────────────────────────────────────────────────────────────────
+
+use crate::domain::bookmark::{Bookmark, BookmarkRepository};
+use crate::persistence::bookmark::DieselBookmarkRepository;
+
+pub struct BookmarkRepositoryImpl {
+    inner: DieselBookmarkRepository,
+}
+
+impl BookmarkRepositoryImpl {
+    pub fn new(database: Database) -> Self {
+        Self {
+            inner: DieselBookmarkRepository::new(database),
+        }
+    }
+}
+
+impl BookmarkRepository for BookmarkRepositoryImpl {
+    type Error = CustomError;
+
+    fn create(&self, bookmark: Bookmark) -> Result<Bookmark, Self::Error> {
+        self.inner.create(bookmark).map_err(Into::into)
+    }
+
+    fn list(&self, user_id: Uuid, episode_id: Uuid) -> Result<Vec<Bookmark>, Self::Error> {
+        self.inner.list(user_id, episode_id).map_err(Into::into)
+    }
+
+    fn delete(&self, user_id: Uuid, id: Uuid) -> Result<bool, Self::Error> {
+        self.inner.delete(user_id, id).map_err(Into::into)
+    }
+
+    fn delete_by_user_id(&self, user_id: Uuid) -> Result<usize, Self::Error> {
+        self.inner.delete_by_user_id(user_id).map_err(Into::into)
+    }
+
+    fn delete_by_episode_ids(&self, episode_ids: &[Uuid]) -> Result<usize, Self::Error> {
+        self.inner
+            .delete_by_episode_ids(episode_ids)
+            .map_err(Into::into)
+    }
+}

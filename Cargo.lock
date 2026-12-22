@@ -3135,6 +3135,7 @@ dependencies = [
  "podfetch-identity",
  "podfetch-kernel",
  "serde",
+ "thiserror 2.0.21",
  "tracing",
  "utoipa",
  "uuid",

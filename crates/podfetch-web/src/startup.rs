@@ -3,6 +3,7 @@ use crate::auth_middleware::{
     handle_basic_auth, handle_no_auth, handle_oidc_auth, handle_proxy_auth,
 };
 use crate::controllers::agent_ws_controller::get_agent_ws_router;
+use crate::controllers::bookmark_controller::get_bookmark_router;
 use crate::controllers::cast_controller::get_cast_router;
 use crate::controllers::discover_controller::get_discover_router;
 use crate::controllers::episode_triage_controller::get_episode_triage_router;
@@ -295,6 +296,7 @@ fn get_private_api(state: AppState) -> OpenApiRouter {
         .merge(get_notification_channel_router().with_state(state.clone()))
         .merge(get_event_router().with_state(state.clone()))
         .merge(get_podcast_episode_router().with_state(state.clone()))
+        .merge(get_bookmark_router().with_state(state.clone()))
         .merge(get_episode_triage_router().with_state(state.clone()))
         .merge(get_settings_router().with_state(state.clone()))
         .merge(get_sponsorblock_router().with_state(state.clone()))

@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/v1/bookmarks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["delete_bookmark"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cast/devices": {
         parameters: {
             query?: never;
@@ -544,6 +560,22 @@ export interface paths {
         get?: never;
         put: operations["set_episode_played"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/podcasts/episodes/{id}/bookmarks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_bookmarks"];
+        put?: never;
+        post: operations["create_bookmark"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1519,6 +1551,27 @@ export interface components {
         BatchActionResponse: {
             affected: number;
         };
+        Bookmark: {
+            /** Format: date-time */
+            createdAt: string;
+            id: string;
+            /** @description Empty when the user wrote nothing. */
+            note: string;
+            /**
+             * Format: int32
+             * @description Seconds from the start of the episode.
+             */
+            position: number;
+        };
+        BookmarkCreate: {
+            /** @description At most 500 characters. */
+            note?: string;
+            /**
+             * Format: int32
+             * @description Seconds from the start of the episode.
+             */
+            position: number;
+        };
         /** @description Request body for `POST /cast/sessions/:id/control`. */
         CastControlRequest: {
             /** @enum {string} */
@@ -2304,6 +2357,33 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    delete_bookmark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The bookmark is gone. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user has no bookmark with this id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_cast_devices: {
         parameters: {
             query?: never;
@@ -3219,6 +3299,68 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EpisodePlayedResponse"];
                 };
+            };
+            /** @description No episode with this id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_bookmarks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The user's bookmarks in the episode, in its order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bookmark"][];
+                };
+            };
+        };
+    };
+    create_bookmark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookmarkCreate"];
+            };
+        };
+        responses: {
+            /** @description Sets a bookmark in the episode. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bookmark"];
+                };
+            };
+            /** @description A negative position or a note that is too long. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description No episode with this id. */
             404: {

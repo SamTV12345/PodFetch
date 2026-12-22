@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { CastBottomSheet } from '@/components/CastBottomSheet'
 import { CastingPill } from '@/components/CastingPill'
 import { DownloadStatusIcon } from '@/components/DownloadButton'
+import { BookmarksSheet } from '@/components/player/BookmarksSheet'
 import { EpisodeContentsSheet } from '@/components/player/EpisodeContentsSheet'
 import { EpisodeVideo } from '@/components/player/EpisodeVideo'
 import { PlaybackOptions } from '@/components/player/PlaybackOptions'
@@ -49,9 +50,11 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
     const { episodeRecord, isCasting, isPlaying, togglePlay } = usePlayerControls()
     const skipSegments = usePlayingSkipSegments()
     const { current, duration, seekTo, skip } = useSeek(status)
-    const [sheet, setSheet] = useState<'options' | 'cast' | 'contents' | null>(null)
+    const [sheet, setSheet] = useState<'options' | 'cast' | 'contents' | 'bookmarks' | null>(null)
     const { chapters, hasTranscript } = useEpisodeContents(episodeRecord?.podcastEpisode.id)
     const chapter = chapters[chapterIndexAt(chapters, current)]
+    // Bookmarks are kept on the server.
+    const offline = useStore((state) => state.offlineMode)
 
     if (!episodeRecord) {
         return (
@@ -82,6 +85,13 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
                                 icon="list"
                                 accessibilityLabel={t('chapters-and-transcript')}
                                 onPress={() => setSheet('contents')}
+                            />
+                        )}
+                        {!offline && (
+                            <IconButton
+                                icon="bookmark-outline"
+                                accessibilityLabel={t('bookmarks')}
+                                onPress={() => setSheet('bookmarks')}
                             />
                         )}
                         <Pressable
@@ -215,6 +225,13 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
                 episodeId={episode.id}
                 chapters={chapters}
                 hasTranscript={hasTranscript}
+                position={current}
+                onSeek={seekTo}
+            />
+            <BookmarksSheet
+                visible={sheet === 'bookmarks'}
+                onClose={() => setSheet(null)}
+                episodeId={episode.id}
                 position={current}
                 onSeek={seekTo}
             />
