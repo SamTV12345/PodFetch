@@ -136,6 +136,53 @@ it('seeks to where the slider was released', async () => {
     expect(audio.seekTo).toHaveBeenCalledWith(900)
 })
 
+describe('bookmarks', () => {
+    const BOOKMARKS = '/api/v1/podcasts/episodes/{id}/bookmarks'
+    type Bookmark = { id: string; position: number; note: string; createdAt: string }
+    // A small server that keeps them.
+    let stored: Bookmark[] = []
+
+    beforeEach(() => {
+        stored = [{ id: 'b1', position: 65, note: 'Buchtipp', createdAt: '' }]
+        mockApi({
+            [`GET ${BOOKMARKS}`]: () => ({ json: stored }),
+            [`POST ${BOOKMARKS}`]: ({ body }) => {
+                const created = { ...(body as Bookmark), id: 'b2', createdAt: '' }
+                stored = [...stored, created]
+                return { json: created }
+            },
+            'DELETE /api/v1/bookmarks/{id}': ({ path }) => {
+                stored = stored.filter((bookmark) => !path.endsWith(bookmark.id))
+                return { json: {} }
+            },
+        })
+    })
+
+    it('sets one with a note at the current position and plays from it', async () => {
+        const audio = playing()
+        await renderWithProviders(<PlayerScreen />)
+        await fireEvent.press(screen.getByRole('button', { name: 'bookmarks' }))
+
+        await fireEvent.changeText(await screen.findByLabelText('bookmark-note'), 'Studie nachlesen')
+        await fireEvent.press(screen.getByRole('button', { name: 'bookmark-add' }))
+
+        expect(await screen.findByText('Studie nachlesen')).toBeOnTheScreen()
+        expect(requestsTo(`POST ${BOOKMARKS}`)[0].body).toEqual({ position: 100, note: 'Studie nachlesen' })
+        await fireEvent.press(screen.getByRole('button', { name: 'bookmark-play: Buchtipp' }))
+        expect(audio.seekTo).toHaveBeenCalledWith(65)
+    })
+
+    it('deletes one', async () => {
+        playing()
+        await renderWithProviders(<PlayerScreen />)
+        await fireEvent.press(screen.getByRole('button', { name: 'bookmarks' }))
+
+        await fireEvent.press(await screen.findByRole('button', { name: 'bookmark-delete' }))
+
+        expect(await screen.findByText('bookmarks-empty')).toBeOnTheScreen()
+    })
+})
+
 describe('while casting', () => {
     beforeEach(() => {
         mockApi({ [CONTROL]: { json: {} } })

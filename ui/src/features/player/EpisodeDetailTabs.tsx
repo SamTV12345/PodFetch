@@ -3,21 +3,22 @@ import { useTranslation } from 'react-i18next'
 import { SafeHtml } from '@/components/SafeHtml'
 import { TabButtons } from '@/components/TabButtons'
 import type { components } from '../../../schema'
+import { EpisodeBookmarks } from './EpisodeBookmarks'
 import { PodcastEpisodeChapterTable } from './PodcastEpisodeChapterTable'
 import { PodcastEpisodeTranscript } from './PodcastEpisodeTranscript'
 
-type Tab = 'description' | 'chapters' | 'transcript'
+type Tab = 'description' | 'chapters' | 'transcript' | 'bookmarks'
 
 type EpisodeDetailTabsProps = {
     /** Key this component on the episode: each episode starts on its default tab. */
     episode: components['schemas']['PodcastEpisodeDto']
 }
 
-/** Description, chapters and transcript of the playing episode (a video shows beside them, see VideoView). */
+/** Description, chapters, transcript and bookmarks of the playing episode (a video shows beside them, see VideoView). */
 export const EpisodeDetailTabs = ({ episode }: EpisodeDetailTabsProps) => {
     const { t } = useTranslation()
     const [tab, setTab] = useState<Tab>('description')
-    const tabs: Tab[] = ['description', 'chapters', 'transcript']
+    const tabs: Tab[] = ['description', 'chapters', 'transcript', 'bookmarks']
 
     return (
         <div>
@@ -38,6 +39,7 @@ export const EpisodeDetailTabs = ({ episode }: EpisodeDetailTabsProps) => {
                 )}
                 {tab === 'chapters' && <PodcastEpisodeChapterTable podcastEpisode={episode} />}
                 {tab === 'transcript' && <PodcastEpisodeTranscript podcastEpisode={episode} />}
+                {tab === 'bookmarks' && <EpisodeBookmarks podcastEpisode={episode} />}
             </div>
         </div>
     )

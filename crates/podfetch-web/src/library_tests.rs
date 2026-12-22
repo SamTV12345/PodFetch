@@ -160,4 +160,155 @@ mod tests {
             .unwrap();
         assert_eq!(names(&tagged), ["Bravo"]);
     }
+
+    fn episode(podcast_id: Uuid) -> Uuid {
+        use diesel::{ExpressionMethods, RunQueryDsl};
+        use podfetch_persistence::schema::podcast_episodes::dsl as pe;
+        let id = Uuid::new_v4();
+        diesel::insert_into(pe::podcast_episodes)
+            .values((
+                pe::id.eq(id.to_string()),
+                pe::podcast_id.eq(podcast_id.to_string()),
+                pe::episode_id.eq(format!("feed-{id}")),
+                pe::name.eq("Episode"),
+                pe::url.eq("https://example.com/episode.mp3"),
+                pe::date_of_recording.eq("2026-03-01T00:00:00Z"),
+                pe::image_url.eq("image.png"),
+                pe::total_time.eq(1800),
+                pe::description.eq(""),
+                pe::guid.eq(format!("guid-{id}")),
+                pe::episode_numbering_processed.eq(false),
+            ))
+            .execute(&mut crate::test_support::tests::test_connection())
+            .unwrap();
+        id
+    }
+
+    #[tokio::test]
+    async fn bookmarks_are_listed_in_the_order_of_the_episode_and_can_be_deleted() {
+        let ts = handle_test_startup().await;
+        let episode = episode(podcast(&format!("Bookmarks-{}", Uuid::new_v4())));
+        let path = format!("/api/v1/podcasts/episodes/{episode}/bookmarks");
+
+        for (position, note) in [(900, " Buchtipp "), (30, "")] {
+            let created = ts
+                .test_server
+                .post(&path)
+                .json(&serde_json::json!({ "position": position, "note": note }))
+                .await;
+            assert_eq!(created.status_code(), 200);
+        }
+        let listed: serde_json::Value = ts.test_server.get(&path).await.json();
+        assert_eq!(listed[0]["position"], 30);
+        assert_eq!(listed[1]["note"], "Buchtipp");
+
+        let first = listed[0]["id"].as_str().unwrap();
+        let url = format!("/api/v1/bookmarks/{first}");
+        assert_eq!(ts.test_server.delete(&url).await.status_code(), 204);
+        assert_eq!(ts.test_server.delete(&url).await.status_code(), 404);
+        let left: serde_json::Value = ts.test_server.get(&path).await.json();
+        assert_eq!(left.as_array().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_bookmark_needs_an_episode_and_a_valid_position() {
+        let ts = handle_test_startup().await;
+        let known = episode(podcast(&format!("Bookmarks-{}", Uuid::new_v4())));
+        for (id, position, status) in [(known, -1, 400), (Uuid::new_v4(), 10, 404)] {
+            let response = ts
+                .test_server
+                .post(&format!("/api/v1/podcasts/episodes/{id}/bookmarks"))
+                .json(&serde_json::json!({ "position": position }))
+                .await;
+            assert_eq!(response.status_code(), status);
+        }
+    }
+
+    #[tokio::test]
+    async fn nobody_sees_or_deletes_the_bookmarks_of_someone_else() {
+        let _ts = handle_test_startup().await;
+        let owner = create_user(&format!("owner-{}", Uuid::new_v4()));
+        let other = create_user(&format!("other-{}", Uuid::new_v4()));
+        let episode = episode(podcast(&format!("Bookmarks-{}", Uuid::new_v4())));
+        let service = crate::test_support::tests::app_state()
+            .bookmark_service
+            .clone();
+        let create = podfetch_library::dto::bookmark::BookmarkCreate {
+            position: 5,
+            note: String::new(),
+        };
+        let mine = service.create(owner.id.into(), episode, &create).unwrap();
+        let id = Uuid::parse_str(&mine.id).unwrap();
+
+        assert!(service.list(other.id.into(), episode).unwrap().is_empty());
+        assert!(service.delete(other.id.into(), id).is_err());
+        assert_eq!(service.list(owner.id.into(), episode).unwrap(), vec![mine]);
+    }
+
+    #[tokio::test]
+    async fn bookmarks_go_with_the_podcast() {
+        let _ts = handle_test_startup().await;
+        let user = create_user(&format!("reader-{}", Uuid::new_v4()));
+        let podcast_id = podcast(&format!("Bookmarks-{}", Uuid::new_v4()));
+        let (gone, kept) = (episode(podcast_id), episode(podcast_id));
+        let service = crate::test_support::tests::app_state()
+            .bookmark_service
+            .clone();
+        let create = podfetch_library::dto::bookmark::BookmarkCreate {
+            position: 5,
+            note: String::new(),
+        };
+        for id in [gone, kept] {
+            service.create(user.id.into(), id, &create).unwrap();
+        }
+
+        podfetch_library::services::podcast_removal::LibraryPodcastRemoval::new(database())
+            .forget_podcast(podcast_id, &[gone])
+            .unwrap();
+
+        assert!(service.list(user.id.into(), gone).unwrap().is_empty());
+        assert_eq!(service.list(user.id.into(), kept).unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn bookmarks_go_with_the_user() {
+        let _ts = handle_test_startup().await;
+        let user = create_user(&format!("leaving-{}", Uuid::new_v4()));
+        let episode = episode(podcast(&format!("Bookmarks-{}", Uuid::new_v4())));
+        let state = crate::test_support::tests::app_state();
+        let create = podfetch_library::dto::bookmark::BookmarkCreate {
+            position: 5,
+            note: String::new(),
+        };
+        let bookmarks = || {
+            state
+                .bookmark_service
+                .list(user.id.into(), episode)
+                .unwrap()
+                .len()
+        };
+        state
+            .bookmark_service
+            .create(user.id.into(), episode, &create)
+            .unwrap();
+        assert_eq!(bookmarks(), 1);
+
+        let processor = state.event_bus.spawn_processor();
+        state
+            .event_bus
+            .publish(&podfetch_identity::events::UserDeleted {
+                user_id: user.id,
+                username: user.username.clone(),
+            })
+            .unwrap();
+        for _ in 0..100 {
+            if bookmarks() == 0 {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        processor.stop(std::time::Duration::from_secs(1)).await;
+
+        assert_eq!(bookmarks(), 0);
+    }
 }

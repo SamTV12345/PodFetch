@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { CastBottomSheet } from '@/components/CastBottomSheet'
 import { CastingPill } from '@/components/CastingPill'
 import { DownloadStatusIcon } from '@/components/DownloadButton'
+import { BookmarksSheet } from '@/components/player/BookmarksSheet'
 import { EpisodeVideo } from '@/components/player/EpisodeVideo'
 import { PlayerOptionsSheet } from '@/components/player/PlayerOptionsSheet'
 import { SeekBar } from '@/components/player/SeekBar'
@@ -44,7 +45,9 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
     const { episodeRecord, isCasting, isPlaying, togglePlay } = usePlayerControls()
     const skipSegments = usePlayingSkipSegments()
     const { current, duration, seekTo, skip } = useSeek(status)
-    const [sheet, setSheet] = useState<'options' | 'cast' | null>(null)
+    const [sheet, setSheet] = useState<'options' | 'cast' | 'bookmarks' | null>(null)
+    // Bookmarks are kept on the server.
+    const offline = useStore((state) => state.offlineMode)
 
     if (!episodeRecord) {
         return (
@@ -70,6 +73,13 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
                 title={podcastName}
                 trailing={
                     <>
+                        {!offline && (
+                            <IconButton
+                                icon="bookmark-outline"
+                                accessibilityLabel={t('bookmarks')}
+                                onPress={() => setSheet('bookmarks')}
+                            />
+                        )}
                         <Pressable
                             accessibilityRole="button"
                             accessibilityLabel={t('cast-to')}
@@ -189,6 +199,13 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
                 onClose={() => setSheet(null)}
                 episode={episode}
                 podcast={episodeRecord.podcast}
+            />
+            <BookmarksSheet
+                visible={sheet === 'bookmarks'}
+                onClose={() => setSheet(null)}
+                episodeId={episode.id}
+                position={current}
+                onSeek={seekTo}
             />
             <CastBottomSheet visible={sheet === 'cast'} onClose={() => setSheet(null)} />
         </Screen>

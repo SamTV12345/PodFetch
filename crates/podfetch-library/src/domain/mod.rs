@@ -1,3 +1,4 @@
+pub mod bookmark;
 pub mod episode_triage;
 pub mod favorite;
 pub mod favorite_podcast_episode;
