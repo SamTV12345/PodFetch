@@ -93,17 +93,18 @@ pub fn download_hls_episode_to_path(
 }
 
 /// Re-encodes the file at `input_path` to Opus next to it and removes the
-/// original. Returns the path of the Opus file.
-pub fn transcode_to_opus(input_path: &str) -> Result<String, CustomError> {
+/// original. Returns the path of the Opus file. `filter` changes the audio on
+/// the way, e.g. its loudness.
+pub fn transcode_to_opus(input_path: &str, filter: Option<&str>) -> Result<String, CustomError> {
     let opus_path = {
         let p = std::path::Path::new(input_path);
         p.with_extension("opus").to_string_lossy().to_string()
     };
 
     let output = std::process::Command::new("ffmpeg")
-        .args([
-            "-i", input_path, "-c:a", "libopus", "-b:a", "48k", "-vn", "-y", &opus_path,
-        ])
+        .args(["-i", input_path])
+        .args(filter.map(|filter| ["-af", filter]).iter().flatten())
+        .args(["-c:a", "libopus", "-b:a", "48k", "-vn", "-y", &opus_path])
         .output()
         .map_err(|e| {
             CustomErrorInner::Conflict(format!("Failed to run ffmpeg: {e}"), ErrorSeverity::Warning)

@@ -11,6 +11,7 @@ import { CONTINUE_CARD_WIDTH, PodcastEpisodeCard } from '@/components/PodcastEpi
 import { EPISODE_CARD_WIDTH, TimelineEpisodeCard } from '@/components/TimelineEpisodeCard'
 import { AppText } from '@/components/ui/AppText'
 import { IconButton } from '@/components/ui/Button'
+import { ListCard, ListRow } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/Feedback'
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton'
 import { Screen, SectionHeader } from '@/components/ui/Screen'
@@ -115,6 +116,15 @@ const OnlineHome = () => {
                         />
                     )}
                 </View>
+
+                <ListCard>
+                    <ListRow
+                        icon="list-outline"
+                        title={t('playlists')}
+                        subtitle={t('playlists-hint')}
+                        onPress={() => router.push('/playlists')}
+                    />
+                </ListCard>
 
                 <View>
                     <SectionHeader title={t('your-podcasts')} />

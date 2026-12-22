@@ -41,6 +41,58 @@ describe('store', () => {
         })
     })
 
+    describe('the queue', () => {
+        const item = (id: string, position?: number) => ({
+            podcastEpisode: episode(id),
+            podcast,
+            podcastHistoryItem: position === undefined ? null : ({ position, total: 600 } as never),
+        })
+        const current = () => useStore.getState().podcastEpisodeRecord
+        const queued = () => useStore.getState().upNext.map((next) => next.podcastEpisode.episode_id)
+
+        it('plays an episode of a list and then the ones after it', () => {
+            useStore.getState().playList([item('a'), item('b'), item('c', 60)], 1)
+            expect(current()?.podcastEpisode.episode_id).toBe('b')
+            expect(queued()).toEqual(['c'])
+
+            useStore.getState().playNext()
+            expect(current()?.podcastEpisode.episode_id).toBe('c')
+            expect(current()?.episode.position).toBe(60)
+            expect(queued()).toEqual([])
+        })
+
+        it('keeps the last episode when the queue is empty', () => {
+            useStore.getState().playList([item('a')], 0)
+            const last = current()
+
+            useStore.getState().playNext()
+
+            expect(current()).toBe(last)
+        })
+
+        it('starts a finished episode over when the queue reaches it', () => {
+            useStore.getState().playList([item('a'), item('b', 599)], 0)
+
+            useStore.getState().playNext()
+
+            expect(current()?.episode.position).toBe(0)
+        })
+
+        it('ends when a single episode is played', () => {
+            useStore.getState().playList([item('a'), item('b')], 0)
+            useStore.getState().playEpisode(episode('x'), podcast)
+            expect(queued()).toEqual([])
+
+            useStore.getState().playList([item('a'), item('b')], 0)
+            useStore.getState().setPodcastEpisodeRecord({
+                podcastEpisode: episode('y'),
+                podcast,
+                episode: { position: 0 },
+            } as never)
+            expect(queued()).toEqual([])
+        })
+    })
+
     describe('setPodcastEpisodeRecord', () => {
         const recordFor = (id: string, position: number) =>
             ({ podcastEpisode: episode(id), podcast, episode: { position } }) as unknown as Record
@@ -54,6 +106,17 @@ describe('store', () => {
 
             expect(player.seekTo).toHaveBeenCalledWith(300)
             expect(useStore.getState().podcastEpisodeRecord).toBe(current)
+        })
+
+        it('switches between episodes the server has no file of', () => {
+            const player = { seekTo: jest.fn() }
+            const streamed = (id: string) =>
+                ({ podcastEpisode: episode(id, ''), podcast, episode: { position: 0 } }) as unknown as Record
+            useStore.setState({ podcastEpisodeRecord: streamed('a'), audioPlayer: player as never })
+
+            useStore.getState().setPodcastEpisodeRecord(streamed('b'))
+
+            expect(useStore.getState().podcastEpisodeRecord?.podcastEpisode.episode_id).toBe('b')
         })
 
         it('switches to another episode', () => {

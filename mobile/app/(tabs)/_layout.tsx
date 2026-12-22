@@ -9,19 +9,28 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { MiniPlayer } from '@/components/AudioPlayer'
 import { AppText } from '@/components/ui/AppText'
 import { useTheme } from '@/hooks/useTheme'
+import { useInboxCount } from '@/hooks/useTriage'
 import { useStore } from '@/store/store'
 
 type IconName = ComponentProps<typeof Ionicons>['name']
 
 const TABS: readonly {
     name: string
-    href: '/(tabs)' | '/(tabs)/downloads' | '/(tabs)/settings'
+    href: '/(tabs)' | '/(tabs)/inbox' | '/(tabs)/downloads' | '/(tabs)/settings'
     path: string
     icon: IconName
     activeIcon: IconName
     label: string
 }[] = [
     { name: 'home', href: '/(tabs)', path: '/', icon: 'home-outline', activeIcon: 'home', label: 'home' },
+    {
+        name: 'inbox',
+        href: '/(tabs)/inbox',
+        path: '/inbox',
+        icon: 'mail-outline',
+        activeIcon: 'mail',
+        label: 'inbox',
+    },
     {
         name: 'downloads',
         href: '/(tabs)/downloads',
@@ -46,6 +55,7 @@ export default function TabLayout() {
     const pathname = usePathname()
     const insets = useSafeAreaInsets()
     const hasEpisode = useStore((state) => !!state.podcastEpisodeRecord)
+    const inboxCount = useInboxCount()
     const [tabBarHeight, setTabBarHeight] = useState(64)
 
     return (
@@ -75,6 +85,7 @@ export default function TabLayout() {
             >
                 {TABS.map((tab) => {
                     const active = pathname === tab.path
+                    const count = tab.name === 'inbox' ? inboxCount : 0
                     const color = active ? colors.foreground : colors.mutedForeground
                     return (
                         <TabTrigger
@@ -82,9 +93,19 @@ export default function TabLayout() {
                             name={tab.name}
                             href={tab.href}
                             style={styles.trigger}
-                            accessibilityLabel={t(tab.label)}
+                            accessibilityLabel={count > 0 ? t('inbox-count', { count }) : t(tab.label)}
                         >
                             <Ionicons name={active ? tab.activeIcon : tab.icon} size={22} color={color} />
+                            {count > 0 && (
+                                <View style={[styles.count, { backgroundColor: colors.primary }]}>
+                                    <AppText
+                                        variant="captionStrong"
+                                        style={{ color: colors.primaryForeground, fontSize: 10, lineHeight: 13 }}
+                                    >
+                                        {count > 99 ? '99+' : count}
+                                    </AppText>
+                                </View>
+                            )}
                             <AppText
                                 variant={active ? 'captionStrong' : 'caption'}
                                 style={{ color, fontSize: 11, lineHeight: 14, marginTop: 3 }}
@@ -116,6 +137,18 @@ const styles = StyleSheet.create({
         paddingTop: 6,
         paddingHorizontal: 12,
         borderTopWidth: StyleSheet.hairlineWidth,
+    },
+    // On the icon's upper right corner.
+    count: {
+        position: 'absolute',
+        top: 0,
+        left: '50%',
+        marginLeft: 6,
+        minWidth: 17,
+        paddingHorizontal: 4,
+        paddingVertical: 1,
+        borderRadius: 9,
+        alignItems: 'center',
     },
     trigger: {
         flex: 1,
