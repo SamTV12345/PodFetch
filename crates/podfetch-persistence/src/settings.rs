@@ -27,6 +27,7 @@ diesel::table! {
         nfo_format -> Text,
         cover_filename -> Text,
         polling_interval -> Nullable<Integer>,
+        normalize_loudness -> Bool,
     }
 }
 
@@ -55,6 +56,7 @@ struct SettingEntity {
     nfo_format: String,
     cover_filename: String,
     polling_interval: Option<i32>,
+    normalize_loudness: bool,
 }
 
 impl From<SettingEntity> for Setting {
@@ -80,6 +82,7 @@ impl From<SettingEntity> for Setting {
             nfo_format: value.nfo_format,
             cover_filename: value.cover_filename,
             polling_interval: value.polling_interval,
+            normalize_loudness: value.normalize_loudness,
         }
     }
 }
@@ -107,6 +110,7 @@ impl From<Setting> for SettingEntity {
             nfo_format: value.nfo_format,
             cover_filename: value.cover_filename,
             polling_interval: value.polling_interval,
+            normalize_loudness: value.normalize_loudness,
         }
     }
 }

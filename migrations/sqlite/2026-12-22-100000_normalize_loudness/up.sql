@@ -1,0 +1,1 @@
+ALTER TABLE settings ADD COLUMN normalize_loudness BOOLEAN NOT NULL DEFAULT FALSE;

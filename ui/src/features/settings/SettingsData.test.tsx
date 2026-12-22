@@ -57,6 +57,23 @@ describe('SettingsData', () => {
         )
     })
 
+    it('turns on the same loudness for all episodes', async () => {
+        let saved: Setting | undefined
+        server.use(
+            apiGet('/api/v1/settings', settings),
+            http.put(`${API}/api/v1/settings`, async ({ request }) => {
+                saved = (await request.json()) as Setting
+                return HttpResponse.json(saved)
+            }),
+        )
+        renderWithProviders(<SettingsData />)
+
+        await userEvent.click(await screen.findByRole('switch', { name: /Same loudness/ }))
+        await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+        await waitFor(() => expect(saved?.normalizeLoudness).toBe(true))
+    })
+
     it('sets how often feeds are checked as a number and a unit, Standard meaning POLLING_INTERVAL', async () => {
         let saved: Setting | undefined
         server.use(
