@@ -3,6 +3,7 @@
 use crate::domain::bookmark::BookmarkRepository;
 use crate::domain::episode_triage::EpisodeTriageRepository;
 use crate::domain::favorite::FavoriteRepository;
+use crate::domain::playlist::PlaylistRepository;
 use crate::events::SubscriptionsChanged;
 use common_infrastructure::error::CustomError;
 use podfetch_events::{EventBus, HandlerError};
@@ -24,17 +25,20 @@ fn retry(error: CustomError) -> HandlerError {
     HandlerError::retry(error.to_string())
 }
 
-/// Removes the favorites, bookmarks and triage decisions of a deleted user.
+/// Removes the favorites, bookmarks, triage decisions and playlists of a
+/// deleted user.
 pub fn subscribe_user_cleanup(
     bus: &EventBus,
     favorites: Arc<dyn FavoriteRepository<Error = CustomError>>,
     bookmarks: Arc<dyn BookmarkRepository<Error = CustomError>>,
     triages: Arc<dyn EpisodeTriageRepository<Error = CustomError>>,
+    playlists: Arc<dyn PlaylistRepository<Error = CustomError>>,
 ) {
     bus.subscribe::<UserDeleted, _, _>(CLEANUP_ON_USER_DELETED, move |event, _| {
         let favorites = favorites.clone();
         let bookmarks = bookmarks.clone();
         let triages = triages.clone();
+        let playlists = playlists.clone();
         async move {
             favorites
                 .delete_by_user_id(event.user_id.as_uuid())
@@ -45,8 +49,18 @@ pub fn subscribe_user_cleanup(
             triages
                 .delete_by_user_id(event.user_id.as_uuid())
                 .map_err(retry)?;
+            let user_id = event.user_id.as_uuid();
+            for playlist in playlists.list_by_user(user_id).map_err(retry)? {
+                // The items reference their playlist, so they go first.
+                playlists
+                    .delete_items_by_playlist_id(&playlist.id)
+                    .map_err(retry)?;
+                playlists
+                    .delete_playlist(&playlist.id, user_id)
+                    .map_err(retry)?;
+            }
             tracing::info!(
-                "Removed favorites, bookmarks and triage decisions of deleted user {}",
+                "Removed favorites, bookmarks, triage decisions and playlists of deleted user {}",
                 event.username
             );
             Ok(())
