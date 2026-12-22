@@ -1192,6 +1192,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/transcripts/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search_transcripts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -2136,6 +2152,23 @@ export interface components {
             mimeType: string;
             source: string;
             status: string;
+        };
+        TranscriptSearchGroupDto: {
+            /**
+             * @description Full episode payload so the UI can render an episode card and start
+             *     playback without an extra per-episode request.
+             */
+            episode: components["schemas"]["PodcastEpisodeDto"];
+            episodeId: string;
+            hits: components["schemas"]["TranscriptSearchHitDto"][];
+        };
+        TranscriptSearchHitDto: {
+            /** Format: float */
+            rank: number;
+            snippet: string;
+            /** Format: int32 */
+            startMs?: number | null;
+            transcriptId: string;
         };
         TranscriptSegmentDto: {
             /** Format: int32 */
@@ -4268,6 +4301,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    search_transcripts: {
+        parameters: {
+            query: {
+                q: string;
+                podcastId?: string | null;
+                page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Transcript segments matching the query, grouped by episode. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptSearchGroupDto"][];
+                };
             };
         };
     };

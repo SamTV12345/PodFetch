@@ -126,6 +126,7 @@ export default function RootLayout() {
                         <Stack.Screen name="playlists/index" options={{ headerShown: false }} />
                         <Stack.Screen name="playlists/[id]" options={{ headerShown: false }} />
                         <Stack.Screen name="player" options={{ headerShown: false, presentation: 'modal' }} />
+                        <Stack.Screen name="search" options={{ headerShown: false }} />
                         <Stack.Screen name="users" options={{ ...subPageOptions, title: t('users') }} />
                         <Stack.Screen name="invites" options={{ ...subPageOptions, title: t('invites') }} />
                         <Stack.Screen name="add-podcast" options={{ ...subPageOptions, title: t('add-podcast') }} />
