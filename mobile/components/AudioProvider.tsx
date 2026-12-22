@@ -4,6 +4,7 @@ import { Platform } from 'react-native'
 import { showOnLockScreen, useBackgroundAudio } from '@/hooks/useLockScreen'
 import { usePlaybackUrl } from '@/hooks/usePlaybackUrl'
 import { useSkipSegments } from '@/hooks/useSkipSegments'
+import { useSleepTimerPause } from '@/hooks/useSleepTimer'
 import type { components } from '@/schema'
 import { useStore } from '@/store/store'
 import { syncService } from '@/store/syncService'
@@ -31,6 +32,7 @@ export const AudioProvider = ({ children }: { children: ReactNode }) => {
     const setAudioPlayer = useStore((state) => state.setAudioPlayer)
     const setAudioProgress = useStore((state) => state.setAudioProgress)
     const setIsPlaying = useStore((state) => state.setIsPlaying)
+    const playbackRate = useStore((state) => state.playbackRate)
     const loadedUrl = useRef<string | null>(null)
     const lastSave = useRef(0)
     /** What was started last, and the player's status from before that. */
@@ -45,6 +47,11 @@ export const AudioProvider = ({ children }: { children: ReactNode }) => {
 
     useBackgroundAudio(player)
     useSkipSegments(player, status?.currentTime ?? 0, episode?.id)
+    useSleepTimerPause(player, playerStatus)
+
+    useEffect(() => {
+        player.setPlaybackRate(playbackRate)
+    }, [player, playbackRate])
 
     const load = useEffectEvent((next: EpisodeRecord, url: string) => {
         if (loadedUrl.current !== url) player.replace(url)
