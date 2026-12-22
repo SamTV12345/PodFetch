@@ -356,4 +356,61 @@ mod tests {
         assert_eq!(triaged(&leaving), 0);
         assert_eq!(triaged(&staying), 1);
     }
+
+    #[tokio::test]
+    async fn playlists_go_with_the_user() {
+        use podfetch_library::domain::playlist::{Playlist, PlaylistItem, PlaylistRepository};
+
+        let _ts = handle_test_startup().await;
+        let leaving = create_user(&format!("leaving-{}", Uuid::new_v4()));
+        let staying = create_user(&format!("staying-{}", Uuid::new_v4()));
+        let episode = episode(podcast(&format!("Playlists-{}", Uuid::new_v4())));
+        let state = crate::test_support::tests::app_state();
+        let repository = podfetch_library::persistence::PlaylistRepositoryImpl::new(database());
+        let add_playlist = |user: &Principal| {
+            let id = Uuid::new_v4().to_string();
+            repository
+                .insert_playlist(Playlist {
+                    id: id.clone(),
+                    name: format!("list-{id}"),
+                    user_id: user.id.into(),
+                    rules: None,
+                })
+                .unwrap();
+            repository
+                .insert_playlist_item(PlaylistItem {
+                    playlist_id: id.clone(),
+                    episode,
+                    position: 0,
+                })
+                .unwrap();
+            id
+        };
+        let playlists = |user: &Principal| repository.list_by_user(user.id.into()).unwrap().len();
+        let items = |id: &str| repository.list_items_by_playlist_id(id).unwrap().len();
+        let removed = [add_playlist(&leaving), add_playlist(&leaving)];
+        let kept = add_playlist(&staying);
+        assert_eq!(playlists(&leaving), 2);
+
+        let processor = state.event_bus.spawn_processor();
+        state
+            .event_bus
+            .publish(&podfetch_identity::events::UserDeleted {
+                user_id: leaving.id,
+                username: leaving.username.clone(),
+            })
+            .unwrap();
+        for _ in 0..100 {
+            if playlists(&leaving) == 0 {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        processor.stop(std::time::Duration::from_secs(1)).await;
+
+        assert_eq!(playlists(&leaving), 0);
+        assert!(removed.iter().all(|id| items(id) == 0));
+        assert_eq!(playlists(&staying), 1);
+        assert_eq!(items(&kept), 1);
+    }
 }

@@ -253,8 +253,9 @@ impl AppState {
             watchtime_service.clone(),
             urls.clone(),
         ));
+        let playlists = Arc::new(PlaylistRepositoryImpl::new(database.clone()));
         let playlist_service = Arc::new(PlaylistService::new(
-            Arc::new(PlaylistRepositoryImpl::new(database.clone())),
+            playlists.clone(),
             episodes.clone(),
             watchtime_service.clone(),
             urls.clone(),
@@ -353,6 +354,7 @@ impl AppState {
             favorites.clone(),
             bookmarks,
             episode_triages,
+            playlists,
         );
         podfetch_library::handlers::subscribe_favorite_sync(
             &event_bus,
