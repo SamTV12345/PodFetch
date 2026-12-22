@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { CastBottomSheet } from '@/components/CastBottomSheet'
 import { CastingPill } from '@/components/CastingPill'
 import { DownloadStatusIcon } from '@/components/DownloadButton'
+import { EpisodeContentsSheet } from '@/components/player/EpisodeContentsSheet'
 import { EpisodeVideo } from '@/components/player/EpisodeVideo'
 import { PlaybackOptions } from '@/components/player/PlaybackOptions'
 import { PlayerOptionsSheet } from '@/components/player/PlayerOptionsSheet'
@@ -18,10 +19,12 @@ import { IconButton } from '@/components/ui/Button'
 import { Cover } from '@/components/ui/Cover'
 import { Screen, ScreenHeader } from '@/components/ui/Screen'
 import { radius, SCREEN_PADDING } from '@/constants/theme'
+import { useEpisodeContents } from '@/hooks/useEpisodeContents'
 import { usePlayerControls, useSeek } from '@/hooks/usePlayerControls'
 import { usePlayingSkipSegments } from '@/hooks/useSkipSegments'
 import { useTheme } from '@/hooks/useTheme'
 import { useStore } from '@/store/store'
+import { chapterIndexAt } from '@/utils/episodeContents'
 import { segmentRanges } from '@/utils/skipSegments'
 
 const SKIP_BACK = 15
@@ -46,7 +49,9 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
     const { episodeRecord, isCasting, isPlaying, togglePlay } = usePlayerControls()
     const skipSegments = usePlayingSkipSegments()
     const { current, duration, seekTo, skip } = useSeek(status)
-    const [sheet, setSheet] = useState<'options' | 'cast' | null>(null)
+    const [sheet, setSheet] = useState<'options' | 'cast' | 'contents' | null>(null)
+    const { chapters, hasTranscript } = useEpisodeContents(episodeRecord?.podcastEpisode.id)
+    const chapter = chapters[chapterIndexAt(chapters, current)]
 
     if (!episodeRecord) {
         return (
@@ -72,6 +77,13 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
                 title={podcastName}
                 trailing={
                     <>
+                        {(chapters.length > 0 || hasTranscript) && (
+                            <IconButton
+                                icon="list"
+                                accessibilityLabel={t('chapters-and-transcript')}
+                                onPress={() => setSheet('contents')}
+                            />
+                        )}
                         <Pressable
                             accessibilityRole="button"
                             accessibilityLabel={t('cast-to')}
@@ -136,7 +148,7 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
                         <DownloadStatusIcon episodeId={episode.episode_id} size={18} />
                     </View>
                     <AppText tone="muted" numberOfLines={1}>
-                        {podcastName}
+                        {[podcastName, chapter?.title].filter(Boolean).join(' · ')}
                     </AppText>
                 </View>
 
@@ -196,6 +208,15 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
                 onClose={() => setSheet(null)}
                 episode={episode}
                 podcast={episodeRecord.podcast}
+            />
+            <EpisodeContentsSheet
+                visible={sheet === 'contents'}
+                onClose={() => setSheet(null)}
+                episodeId={episode.id}
+                chapters={chapters}
+                hasTranscript={hasTranscript}
+                position={current}
+                onSeek={seekTo}
             />
             <CastBottomSheet visible={sheet === 'cast'} onClose={() => setSheet(null)} />
         </Screen>
