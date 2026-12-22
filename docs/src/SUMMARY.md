@@ -8,6 +8,7 @@
 - [Authorization](./AUTH.md)
 - [UI Walkthrough](./UIWalkthrough.md)
 - [Hosting](./HOSTING.md)
+- [Backup and restore](./Backup.md)
 - [Translations](./I18n.md)
 - [RSS Feed](./rss_feed.md)
 - [Transcripts](./transcripts.md)
