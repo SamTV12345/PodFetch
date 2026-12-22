@@ -35,6 +35,8 @@ pub struct Setting {
     /// How often feeds are checked, in minutes; None: the `POLLING_INTERVAL`
     /// environment variable.
     pub polling_interval: Option<i32>,
+    /// Bring newly downloaded episodes to the same loudness.
+    pub normalize_loudness: bool,
 }
 
 #[derive(Clone)]

@@ -45,6 +45,16 @@ impl Staging {
         })
     }
 
+    /// A second staging file in the same directory, for a changed version of
+    /// `other`.
+    fn beside(other: &Self) -> Self {
+        Self {
+            path: other
+                .path
+                .with_file_name(format!(".podfetch-download-{}.part", uuid::Uuid::new_v4())),
+        }
+    }
+
     pub(crate) fn path(&self) -> &Path {
         &self.path
     }
@@ -94,6 +104,37 @@ fn remove_leftovers(directory: &Path, older_than: std::time::Duration) {
             Err(error) => tracing::warn!("Could not remove {}: {error}", path.display()),
         }
     }
+}
+
+/// Brings the staged episode to the common loudness. An episode that becomes
+/// Opus is encoded then anyway: for it, this returns the ffmpeg filter to use
+/// instead of encoding it twice. A failure is logged and leaves the episode as
+/// it was downloaded.
+fn normalize(staging: &Staging, suffix: &str, becomes_opus: bool) -> Option<String> {
+    use crate::audio::loudness;
+    let result = loudness::normalizing_filter(staging.path()).and_then(|filter| {
+        let Some(filter) = filter else {
+            return Ok(None);
+        };
+        if becomes_opus {
+            return Ok(Some(filter));
+        }
+        let normalized = Staging::beside(staging);
+        if loudness::apply_filter(staging.path(), normalized.path(), suffix, &filter)? {
+            std::fs::rename(normalized.path(), staging.path()).map_err(|error| {
+                common_infrastructure::error::map_io_error(
+                    error,
+                    Some(staging.path().to_string_lossy().into_owned()),
+                    common_infrastructure::error::ErrorSeverity::Warning,
+                )
+            })?;
+        }
+        Ok(None)
+    });
+    result.unwrap_or_else(|error| {
+        tracing::warn!("Could not normalise the loudness, keeping the episode as it is: {error}");
+        None
+    })
 }
 
 /// Whether the downloaded file is an HLS playlist rather than audio; reads
@@ -208,6 +249,15 @@ impl Downloader {
             suffix =
                 crate::audio::convert::download_hls_episode_to_path(&episode.url, staging.path())?;
         }
+        // On S3 the transcode step below has no local file to work on.
+        let becomes_opus = settings.auto_transcode_opus
+            && !video_download
+            && *self.file_handler() == FileHandlerType::Local;
+        let loudness_filter = if settings.normalize_loudness && !video_download {
+            normalize(&staging, &suffix, becomes_opus)
+        } else {
+            None
+        };
         let episode_has_own_image =
             crate::rules::episode_has_own_image(&episode.image_url, &podcast.original_image_url);
         let podcast_main_image_downloaded =
@@ -349,7 +399,10 @@ impl Downloader {
         self.sync_duration_with_file(episode, &paths.filename);
 
         let final_episode_path = if settings.auto_transcode_opus && !video_download {
-            match crate::audio::convert::transcode_to_opus(&paths.filename) {
+            match crate::audio::convert::transcode_to_opus(
+                &paths.filename,
+                loudness_filter.as_deref(),
+            ) {
                 Ok(opus_path) => opus_path,
                 Err(e) => {
                     tracing::warn!("Opus transcoding failed, keeping original file: {e}");
@@ -1066,17 +1119,15 @@ echo "$folder/abc.$ext"
     /// when ffmpeg is not installed.
     #[cfg(unix)]
     fn playable_mp3() -> Option<Vec<u8>> {
+        tone("sine=duration=0.3")
+    }
+
+    /// An MP3 of an ffmpeg `lavfi` source.
+    #[cfg(unix)]
+    fn tone(source: &str) -> Option<Vec<u8>> {
         let path = std::env::temp_dir().join(format!("podfetch-tone-{}.mp3", uuid::Uuid::new_v4()));
         let made = std::process::Command::new("ffmpeg")
-            .args([
-                "-loglevel",
-                "error",
-                "-f",
-                "lavfi",
-                "-i",
-                "sine=duration=0.3",
-                "-y",
-            ])
+            .args(["-loglevel", "error", "-f", "lavfi", "-i", source, "-y"])
             .arg(&path)
             .status()
             .is_ok_and(|status| status.success());
@@ -1209,6 +1260,63 @@ echo "$folder/abc.$ext"
             std::fs::read(dir.join("Episode/image.jpg")).unwrap(),
             b"jpeg bytes"
         );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Downloads a quiet tone with loudness normalisation on; returns the
+    /// folder and the stored file. `None` without ffmpeg.
+    #[cfg(unix)]
+    fn download_quiet_episode(opus: bool) -> Option<(std::path::PathBuf, String)> {
+        let base_url = serve(tone("sine=duration=3,volume=-15dB")?);
+        let dir = podcast_dir();
+        let f = fixture(MediaSettings {
+            normalize_loudness: true,
+            auto_transcode_opus: opus,
+            ..settings()
+        });
+
+        f.downloader
+            .download(&episode(&base_url), &podcast(&dir))
+            .unwrap();
+
+        let stored = f.files.file("e1").unwrap().file_episode_path.unwrap();
+        Some((dir, stored))
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_quiet_episode_is_stored_louder_whether_it_stays_mp3_or_becomes_opus() {
+        for (opus, extension) in [(false, ".mp3"), (true, ".opus")] {
+            let Some((dir, stored)) = download_quiet_episode(opus) else {
+                return;
+            };
+
+            assert!(stored.ends_with(extension), "{stored}");
+            assert_eq!(
+                crate::audio::loudness::normalizing_filter(Path::new(&stored)).unwrap(),
+                None,
+                "{stored} is at the target loudness"
+            );
+            assert_eq!(staging_files(&dir), Vec::<String>::new());
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+    }
+
+    #[test]
+    fn an_episode_ffmpeg_cannot_read_is_stored_as_downloaded() {
+        let base_url = serve(mp3_bytes());
+        let dir = podcast_dir();
+        let f = fixture(MediaSettings {
+            normalize_loudness: true,
+            ..settings()
+        });
+
+        f.downloader
+            .download(&episode(&base_url), &podcast(&dir))
+            .unwrap();
+
+        assert!(dir.join("Episode/podcast.mp3").exists());
+        assert_eq!(staging_files(&dir), Vec::<String>::new());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
