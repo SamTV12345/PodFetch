@@ -138,6 +138,15 @@ impl EpisodeTriageRepository for DieselEpisodeTriageRepository {
             .map_err(Into::into)
     }
 
+    fn delete_by_user_id(&self, user_id: Uuid) -> Result<usize, Self::Error> {
+        use self::episode_triages::dsl as et_dsl;
+        use self::episode_triages::table as et_table;
+
+        diesel::delete(et_table.filter(et_dsl::user_id.eq(user_id.to_string())))
+            .execute(&mut self.database.connection()?)
+            .map_err(Into::into)
+    }
+
     fn list_episode_ids_by_status(
         &self,
         user_id: Uuid,

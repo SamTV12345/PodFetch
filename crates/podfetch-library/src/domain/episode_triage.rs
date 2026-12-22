@@ -62,6 +62,9 @@ pub trait EpisodeTriageRepository: Send + Sync {
     /// deletion) across all users.
     fn delete_by_episode_id(&self, episode_id: Uuid) -> Result<usize, Self::Error>;
 
+    /// Remove every triage row of a user (e.g. on user deletion).
+    fn delete_by_user_id(&self, user_id: Uuid) -> Result<usize, Self::Error>;
+
     /// Episode ids the user has triaged into a specific status.
     fn list_episode_ids_by_status(
         &self,

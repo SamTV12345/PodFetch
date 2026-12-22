@@ -1,6 +1,7 @@
 //! Event handlers of the library context.
 
 use crate::domain::bookmark::BookmarkRepository;
+use crate::domain::episode_triage::EpisodeTriageRepository;
 use crate::domain::favorite::FavoriteRepository;
 use crate::events::SubscriptionsChanged;
 use common_infrastructure::error::CustomError;
@@ -23,15 +24,17 @@ fn retry(error: CustomError) -> HandlerError {
     HandlerError::retry(error.to_string())
 }
 
-/// Removes the favorites and bookmarks of a deleted user.
+/// Removes the favorites, bookmarks and triage decisions of a deleted user.
 pub fn subscribe_user_cleanup(
     bus: &EventBus,
     favorites: Arc<dyn FavoriteRepository<Error = CustomError>>,
     bookmarks: Arc<dyn BookmarkRepository<Error = CustomError>>,
+    triages: Arc<dyn EpisodeTriageRepository<Error = CustomError>>,
 ) {
     bus.subscribe::<UserDeleted, _, _>(CLEANUP_ON_USER_DELETED, move |event, _| {
         let favorites = favorites.clone();
         let bookmarks = bookmarks.clone();
+        let triages = triages.clone();
         async move {
             favorites
                 .delete_by_user_id(event.user_id.as_uuid())
@@ -39,8 +42,11 @@ pub fn subscribe_user_cleanup(
             bookmarks
                 .delete_by_user_id(event.user_id.as_uuid())
                 .map_err(retry)?;
+            triages
+                .delete_by_user_id(event.user_id.as_uuid())
+                .map_err(retry)?;
             tracing::info!(
-                "Removed favorites and bookmarks of deleted user {}",
+                "Removed favorites, bookmarks and triage decisions of deleted user {}",
                 event.username
             );
             Ok(())

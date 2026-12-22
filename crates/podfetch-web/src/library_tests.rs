@@ -311,4 +311,49 @@ mod tests {
 
         assert_eq!(bookmarks(), 0);
     }
+
+    #[tokio::test]
+    async fn triage_decisions_go_with_the_user() {
+        use podfetch_library::domain::episode_triage::{EpisodeTriageRepository, TriageStatus};
+
+        let _ts = handle_test_startup().await;
+        let leaving = create_user(&format!("leaving-{}", Uuid::new_v4()));
+        let staying = create_user(&format!("staying-{}", Uuid::new_v4()));
+        let episode = episode(podcast(&format!("Triage-{}", Uuid::new_v4())));
+        let state = crate::test_support::tests::app_state();
+        let repository =
+            podfetch_library::persistence::adapters::EpisodeTriageRepositoryImpl::new(database());
+        let triaged = |user: &Principal| {
+            repository
+                .list_triaged_episode_ids(user.id.into())
+                .unwrap()
+                .len()
+        };
+        for user in [&leaving, &staying] {
+            state
+                .episode_triage_service
+                .set_status(user.id.into(), episode, TriageStatus::Queued)
+                .unwrap();
+            assert_eq!(triaged(user), 1);
+        }
+
+        let processor = state.event_bus.spawn_processor();
+        state
+            .event_bus
+            .publish(&podfetch_identity::events::UserDeleted {
+                user_id: leaving.id,
+                username: leaving.username.clone(),
+            })
+            .unwrap();
+        for _ in 0..100 {
+            if triaged(&leaving) == 0 {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        processor.stop(std::time::Duration::from_secs(1)).await;
+
+        assert_eq!(triaged(&leaving), 0);
+        assert_eq!(triaged(&staying), 1);
+    }
 }
