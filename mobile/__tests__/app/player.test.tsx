@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { Share } from 'react-native'
 import PlayerScreen from '@/app/player'
+import { useSleepTimer } from '@/hooks/useSleepTimer'
 import { useStore } from '@/store/store'
 import { mockApi, requestsTo } from '@/test/api'
 import { anEpisode, aPodcast } from '@/test/fixtures'
@@ -136,6 +137,102 @@ it('seeks to where the slider was released', async () => {
     expect(audio.seekTo).toHaveBeenCalledWith(900)
 })
 
+it('changes the speed step by step and starts over after the fastest', async () => {
+    playing()
+    useStore.setState({ playbackRate: 1.5 })
+    await renderWithProviders(<PlayerScreen />)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'playback-speed' }))
+    expect(screen.getByText('2×')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'playback-speed' }))
+    expect(useStore.getState().playbackRate).toBe(0.5)
+})
+
+it('starts the sleep timer and turns it off again', async () => {
+    playing()
+    await renderWithProviders(<PlayerScreen />)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'sleep-timer' }))
+    expect(screen.queryByText('sleep-timer-off')).toBeNull()
+    await fireEvent.press(screen.getAllByText('minutes-short')[1])
+    expect(useSleepTimer.getState().endsAt).toBeGreaterThan(Date.now() + 14 * 60_000)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'sleep-timer-running' }))
+    await fireEvent.press(screen.getByText('sleep-timer-off'))
+    expect(useSleepTimer.getState().endsAt).toBeNull()
+})
+
+it('shows what plays next and goes there', async () => {
+    playing()
+    useStore.setState({ upNext: [{ podcastEpisode: anEpisode({ episode_id: 'ep-8', name: 'Folge 8' }) }] })
+    await renderWithProviders(<PlayerScreen />)
+    expect(screen.getByText('up-next')).toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'next-episode' }))
+
+    expect(useStore.getState().podcastEpisodeRecord?.podcastEpisode.name).toBe('Folge 8')
+    expect(screen.queryByText('up-next')).toBeNull()
+})
+
+describe('chapters and transcript', () => {
+    const CHAPTERS = 'GET /api/v1/podcasts/episodes/{id}/chapters'
+    const TRANSCRIPTS = 'GET /api/v1/podcasts/episodes/{id}/transcripts'
+    const TRANSCRIPT = 'GET /api/v1/podcasts/episodes/{id}/transcript'
+    const chapters = [
+        { id: 'c1', title: 'Begrüßung', startTime: 0, endTime: 60 },
+        { id: 'c2', title: 'Interview', startTime: 60, endTime: 900 },
+    ]
+    const open = async () => fireEvent.press(await screen.findByRole('button', { name: 'chapters-and-transcript' }))
+
+    it('names the chapter that plays and jumps to another one', async () => {
+        mockApi({ [CHAPTERS]: { json: chapters }, [TRANSCRIPTS]: { json: [] } })
+        const audio = playing()
+        await renderWithProviders(<PlayerScreen />)
+        expect(await screen.findByText('Der Podcast · Interview')).toBeOnTheScreen()
+
+        await open()
+        expect(screen.getByRole('button', { name: /Interview/ })).toBeSelected()
+        await fireEvent.press(screen.getByText('Begrüßung'))
+
+        expect(audio.seekTo).toHaveBeenCalledWith(0)
+        expect(requestsTo(TRANSCRIPT)).toHaveLength(0)
+    })
+
+    it('marks what is being said and plays from a tapped line', async () => {
+        mockApi({
+            [CHAPTERS]: { json: chapters },
+            [TRANSCRIPTS]: { json: [{ id: 't', status: 'parsed' }] },
+            [TRANSCRIPT]: {
+                json: {
+                    segments: [
+                        { idx: 0, startMs: 99_000, speaker: 'Anna', text: 'Heute: Transkripte.' },
+                        { idx: 1, startMs: 130_500, text: 'Danach Musik.' },
+                    ],
+                },
+            },
+        })
+        const audio = playing()
+        await renderWithProviders(<PlayerScreen />)
+        await screen.findByText('Der Podcast · Interview')
+        await open()
+        await fireEvent.press(await screen.findByRole('tab', { name: 'transcript' }))
+
+        expect(await screen.findByRole('button', { name: /Anna: Heute/ })).toBeSelected()
+        await fireEvent.press(screen.getByText('Danach Musik.'))
+
+        expect(audio.seekTo).toHaveBeenCalledWith(130.5)
+    })
+
+    it('offers nothing when the episode has neither', async () => {
+        mockApi({ [CHAPTERS]: { json: [] }, [TRANSCRIPTS]: { json: [{ id: 't', status: 'failed' }] } })
+        playing()
+        await renderWithProviders(<PlayerScreen />)
+
+        await waitFor(() => expect(requestsTo(TRANSCRIPTS)).toHaveLength(1))
+        expect(screen.queryByRole('button', { name: 'chapters-and-transcript' })).toBeNull()
+    })
+})
+
 describe('bookmarks', () => {
     const BOOKMARKS = '/api/v1/podcasts/episodes/{id}/bookmarks'
     type Bookmark = { id: string; position: number; note: string; createdAt: string }
@@ -195,6 +292,8 @@ describe('while casting', () => {
     it('shows the position on the cast device and controls it', async () => {
         await renderWithProviders(<PlayerScreen />)
         expect(screen.getByText('10:00')).toBeOnTheScreen()
+        // Speed and sleep timer are the phone's.
+        expect(screen.queryByRole('button', { name: 'playback-speed' })).toBeNull()
 
         await fireEvent.press(screen.getByRole('button', { name: 'pause' }))
         await fireEvent.press(screen.getByRole('button', { name: 'skip-forward' }))

@@ -180,6 +180,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/episodes/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_inbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/episodes/inbox/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_inbox_count"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/episodes/inbox/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["clear_inbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/episodes/waiting-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_waiting_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/episodes/{id}": {
         parameters: {
             query?: never;
@@ -208,6 +272,23 @@ export interface paths {
         post?: never;
         /** * id is the episode id (uuid) */
         delete: operations["delete_podcast_episode_locally"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/episodes/{id}/triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** `id` is the episode id (uuid or legacy integer). */
+        put: operations["set_episode_triage"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -525,6 +606,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_episode_sponsorblock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/podcasts/episodes/{id}/transcript": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_preferred_transcript"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/podcasts/episodes/{id}/transcripts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_transcripts_of_episode"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1111,6 +1224,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/transcripts/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search_transcripts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -1526,6 +1655,9 @@ export interface components {
             /** Format: int32 */
             podindexId: number;
         };
+        ClearInboxResponse: {
+            dismissed: number;
+        };
         /** @enum {string} */
         Color: "Red" | "Green" | "Blue";
         ConfigModel: {
@@ -1638,6 +1770,9 @@ export interface components {
         GPodderAvailablePodcast: {
             device: string;
             podcast: string;
+        };
+        InboxCountResponse: {
+            count: number;
         };
         Invite: {
             /** Format: date-time */
@@ -2063,6 +2198,54 @@ export interface components {
             podcastId: string;
             podcastName: string;
         };
+        TranscriptDto: {
+            error?: string | null;
+            id: string;
+            language?: string | null;
+            mimeType: string;
+            source: string;
+            status: string;
+        };
+        TranscriptSearchGroupDto: {
+            /**
+             * @description Full episode payload so the UI can render an episode card and start
+             *     playback without an extra per-episode request.
+             */
+            episode: components["schemas"]["PodcastEpisodeDto"];
+            episodeId: string;
+            hits: components["schemas"]["TranscriptSearchHitDto"][];
+        };
+        TranscriptSearchHitDto: {
+            /** Format: float */
+            rank: number;
+            snippet: string;
+            /** Format: int32 */
+            startMs?: number | null;
+            transcriptId: string;
+        };
+        TranscriptSegmentDto: {
+            /** Format: int32 */
+            endMs?: number | null;
+            /** Format: int32 */
+            idx: number;
+            speaker?: string | null;
+            /** Format: int32 */
+            startMs?: number | null;
+            text: string;
+        };
+        TranscriptWithSegmentsDto: {
+            error?: string | null;
+            id: string;
+            language?: string | null;
+            mimeType: string;
+            segments: components["schemas"]["TranscriptSegmentDto"][];
+            source: string;
+            status: string;
+        };
+        TriageStatusPut: {
+            /** @description One of `queued`, `archived` or `dismissed`. */
+            status: string;
+        };
         UpdateNameSettings: {
             directPaths: boolean;
             episodeFormat: string;
@@ -2474,6 +2657,94 @@ export interface operations {
             };
         };
     };
+    get_inbox: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Exclusive `date_of_recording` cursor for keyset pagination. Pass the
+                 *     `date_of_recording` of the last item from the previous page.
+                 */
+                lastEpisodeDate?: string | null;
+                /** @description Page size. Defaults to 30, capped at 100. */
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description New, not-yet-triaged episodes (the inbox). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PodcastEpisodeWithHistory"][];
+                };
+            };
+        };
+    };
+    get_inbox_count: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many episodes are in the inbox. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxCountResponse"];
+                };
+            };
+        };
+    };
+    clear_inbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dismisses every episode currently in the inbox. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearInboxResponse"];
+                };
+            };
+        };
+    };
+    get_waiting_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Episodes the user picked to listen to. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PodcastEpisodeWithHistory"][];
+                };
+            };
+        };
+    };
     get_podcast_episode_by_id: {
         parameters: {
             query?: never;
@@ -2511,6 +2782,30 @@ export interface operations {
         responses: {
             /** @description Removes the download of a given podcast episode. This very episode won't be included in further checks/downloads unless done by user. */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    set_episode_triage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TriageStatusPut"];
+            };
+        };
+        responses: {
+            /** @description Records the triage decision for an episode. */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3094,6 +3389,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PodcastChapterDto"][];
+                };
+            };
+        };
+    };
+    get_preferred_transcript: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The episode's preferred transcript with its segments. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptWithSegmentsDto"];
+                };
+            };
+            /** @description The episode has no preferred (parsed) transcript yet. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_transcripts_of_episode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lists every transcript known for the episode. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptDto"][];
                 };
             };
         };
@@ -4097,6 +4443,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    search_transcripts: {
+        parameters: {
+            query: {
+                q: string;
+                podcastId?: string | null;
+                page?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Transcript segments matching the query, grouped by episode. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptSearchGroupDto"][];
+                };
             };
         };
     };

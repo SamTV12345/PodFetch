@@ -78,6 +78,8 @@
   "auto-download": "Automatycznie pobieranie podcastów",
   "auto-transcode-opus": "Konwertuj do Opus",
   "auto-transcode-opus-explanation": "Automatycznie konwertuj pobrane odcinki do formatu Opus. Może to zmniejszyć zużycie pamięci o nawet 50% w porównaniu z MP3. Wymaga zainstalowania ffmpeg na serwerze.",
+  "normalize-loudness": "Jednakowa głośność wszystkich odcinków",
+  "normalize-loudness-explanation": "Podczas pobierania podgłaśnia ciche odcinki i ścisza głośne do -16 LUFS, aby nie trzeba było zmieniać głośności między podcastami. Dźwięk jest ponownie kodowany w tym samym formacie, co zajmuje czas procesora. Dotyczy nowych pobrań, nie filmów. Wymaga ffmpeg na serwerze.",
   "use-one-cover-for-all-episodes": "Użyj jednej okładki dla wszystkich odcinków",
   "use-one-cover-for-all-episodes-explanation": "Po włączeniu nie będzie pobierana osobna okładka dla każdego odcinka. Zamiast tego używana będzie wspólna okładka katalogu podcastu (image.jpg), oszczędzając miejsce na dysku.",
   "save": "Zapisz",

@@ -9,7 +9,7 @@ import * as SystemUI from 'expo-system-ui'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import '../i18n/i18n'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import 'react-native-reanimated'
 
 import { AudioPlayer } from '@/components/AudioPlayer'
@@ -27,6 +27,11 @@ import { useStore } from '@/store/store'
 SplashScreen.preventAutoHideAsync()
 
 const queryClient = new QueryClient()
+
+// By default query results reach the components through setTimeout, which
+// Android does not run while the app is in the background. The next episode
+// looks up what it plays from there.
+notifyManager.setScheduler(queueMicrotask)
 
 const CastSessionWatcher = () => {
     useCastSessionPolling()
@@ -118,7 +123,10 @@ export default function RootLayout() {
                         <Stack.Screen name="podcasts/[id]/info" options={{ headerShown: false }} />
                         <Stack.Screen name="podcasts/[id]/details" options={{ headerShown: false }} />
                         <Stack.Screen name="episodes/[id]/index" options={{ headerShown: false }} />
+                        <Stack.Screen name="playlists/index" options={{ headerShown: false }} />
+                        <Stack.Screen name="playlists/[id]" options={{ headerShown: false }} />
                         <Stack.Screen name="player" options={{ headerShown: false, presentation: 'modal' }} />
+                        <Stack.Screen name="search" options={{ headerShown: false }} />
                         <Stack.Screen name="users" options={{ ...subPageOptions, title: t('users') }} />
                         <Stack.Screen name="invites" options={{ ...subPageOptions, title: t('invites') }} />
                         <Stack.Screen name="add-podcast" options={{ ...subPageOptions, title: t('add-podcast') }} />

@@ -7,20 +7,25 @@ import { CastBottomSheet } from '@/components/CastBottomSheet'
 import { CastingPill } from '@/components/CastingPill'
 import { DownloadStatusIcon } from '@/components/DownloadButton'
 import { BookmarksSheet } from '@/components/player/BookmarksSheet'
+import { EpisodeContentsSheet } from '@/components/player/EpisodeContentsSheet'
 import { EpisodeVideo } from '@/components/player/EpisodeVideo'
+import { PlaybackOptions } from '@/components/player/PlaybackOptions'
 import { PlayerOptionsSheet } from '@/components/player/PlayerOptionsSheet'
 import { SeekBar } from '@/components/player/SeekBar'
 import { SkipButton } from '@/components/player/SkipButton'
 import { SkipNotice } from '@/components/player/SkipNotice'
+import { UpNext } from '@/components/player/UpNext'
 import { AppText } from '@/components/ui/AppText'
 import { IconButton } from '@/components/ui/Button'
 import { Cover } from '@/components/ui/Cover'
 import { Screen, ScreenHeader } from '@/components/ui/Screen'
 import { radius, SCREEN_PADDING } from '@/constants/theme'
+import { useEpisodeContents } from '@/hooks/useEpisodeContents'
 import { usePlayerControls, useSeek } from '@/hooks/usePlayerControls'
 import { usePlayingSkipSegments } from '@/hooks/useSkipSegments'
 import { useTheme } from '@/hooks/useTheme'
 import { useStore } from '@/store/store'
+import { chapterIndexAt } from '@/utils/episodeContents'
 import { segmentRanges } from '@/utils/skipSegments'
 
 const SKIP_BACK = 15
@@ -45,7 +50,9 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
     const { episodeRecord, isCasting, isPlaying, togglePlay } = usePlayerControls()
     const skipSegments = usePlayingSkipSegments()
     const { current, duration, seekTo, skip } = useSeek(status)
-    const [sheet, setSheet] = useState<'options' | 'cast' | 'bookmarks' | null>(null)
+    const [sheet, setSheet] = useState<'options' | 'cast' | 'contents' | 'bookmarks' | null>(null)
+    const { chapters, hasTranscript } = useEpisodeContents(episodeRecord?.podcastEpisode.id)
+    const chapter = chapters[chapterIndexAt(chapters, current)]
     // Bookmarks are kept on the server.
     const offline = useStore((state) => state.offlineMode)
 
@@ -73,6 +80,13 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
                 title={podcastName}
                 trailing={
                     <>
+                        {(chapters.length > 0 || hasTranscript) && (
+                            <IconButton
+                                icon="list"
+                                accessibilityLabel={t('chapters-and-transcript')}
+                                onPress={() => setSheet('contents')}
+                            />
+                        )}
                         {!offline && (
                             <IconButton
                                 icon="bookmark-outline"
@@ -144,7 +158,7 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
                         <DownloadStatusIcon episodeId={episode.episode_id} size={18} />
                     </View>
                     <AppText tone="muted" numberOfLines={1}>
-                        {podcastName}
+                        {[podcastName, chapter?.title].filter(Boolean).join(' · ')}
                     </AppText>
                 </View>
 
@@ -192,6 +206,11 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
                         onPress={() => skip(SKIP_FORWARD)}
                     />
                 </View>
+
+                {/* Both belong to the phone's player. */}
+                {!isCasting && <PlaybackOptions />}
+                {/* The queue is the phone's: a cast device plays one episode. */}
+                {!isCasting && <UpNext />}
             </View>
 
             <PlayerOptionsSheet
@@ -199,6 +218,15 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
                 onClose={() => setSheet(null)}
                 episode={episode}
                 podcast={episodeRecord.podcast}
+            />
+            <EpisodeContentsSheet
+                visible={sheet === 'contents'}
+                onClose={() => setSheet(null)}
+                episodeId={episode.id}
+                chapters={chapters}
+                hasTranscript={hasTranscript}
+                position={current}
+                onSeek={seekTo}
             />
             <BookmarksSheet
                 visible={sheet === 'bookmarks'}

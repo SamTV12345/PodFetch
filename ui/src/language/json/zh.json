@@ -40,6 +40,8 @@
   "used-cpu": "已用 CPU",
   "auto-transcode-opus": "转码为 Opus",
   "auto-transcode-opus-explanation": "自动将已下载单集转换为 Opus 格式。与 MP3 相比，这最多可减少 50% 的存储占用。需要服务器已安装 ffmpeg。",
+  "normalize-loudness": "统一所有单集的响度",
+  "normalize-loudness-explanation": "下载时将过轻的单集调高、过响的单集调低至 -16 LUFS，切换播客时无需再调音量。音频会以原格式重新编码，需要占用 CPU 时间。仅适用于新下载的单集，不适用于视频。服务器需安装 ffmpeg。",
   "use-one-cover-for-all-episodes": "所有单集使用同一封面",
   "use-one-cover-for-all-episodes-explanation": "启用后，不再为每个单集下载单独封面图片，而是使用共享的播客目录封面（image.jpg），从而节省磁盘空间。",
   "rescan-audio-files": "重新扫描音频文件",

@@ -2647,6 +2647,11 @@ export interface components {
             maxParallelDownloads?: number;
             /** @description Defaulted on deserialize so older clients that omit it keep working. */
             nfoFormat?: string;
+            /**
+             * @description Bring newly downloaded episodes to the same loudness. Defaulted on
+             *     deserialize so older clients that omit it keep working.
+             */
+            normalizeLoudness?: boolean;
             podcastFormat: string;
             /** Format: int32 */
             podcastPrefill: number;

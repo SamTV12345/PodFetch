@@ -171,6 +171,8 @@
   "data-retention": "Downloads & Speicher",
   "auto-transcode-opus": "Zu Opus konvertieren",
   "auto-transcode-opus-explanation": "Heruntergeladene Episoden automatisch ins Opus-Format konvertieren. Dies kann den Speicherverbrauch im Vergleich zu MP3 um bis zu 50% reduzieren. Erfordert ffmpeg auf dem Server.",
+  "normalize-loudness": "Gleiche Lautstärke für alle Episoden",
+  "normalize-loudness-explanation": "Hebt leise Episoden beim Herunterladen an und senkt laute ab, auf -16 LUFS, damit du zwischen Podcasts nicht an der Lautstärke drehen musst. Das Audio wird dafür im selben Format neu kodiert, was Rechenzeit kostet. Gilt für neue Downloads, nicht für Videos. Erfordert ffmpeg auf dem Server.",
   "max-parallel-downloads": "Maximale parallele Downloads",
   "max-parallel-downloads-explanation": "Wie viele Episoden gleichzeitig heruntergeladen werden (mindestens 1, Standard 3). Da die Opus-Konvertierung Teil jedes Downloads ist, begrenzt dies auch, wie viele Episoden gleichzeitig konvertiert werden — bei langsamer CPU niedriger setzen.",
   "use-one-cover-for-all-episodes": "Ein Cover für alle Episoden verwenden",

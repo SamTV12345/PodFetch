@@ -15,6 +15,8 @@ pub struct MediaSettings {
     /// Put episode files straight into the podcast directory.
     pub direct_paths: bool,
     pub auto_transcode_opus: bool,
+    /// Bring every episode to the same loudness.
+    pub normalize_loudness: bool,
     /// Keep only the podcast's cover, no per-episode images.
     pub use_one_cover: bool,
     /// Prefix titles in the files with the episode number.
