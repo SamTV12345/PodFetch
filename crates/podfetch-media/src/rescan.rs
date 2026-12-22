@@ -134,7 +134,7 @@ impl EpisodeRescanner {
             && settings.auto_transcode_opus
             && extension_lower(&working_audio_path).as_deref() == Some("mp3")
         {
-            match crate::audio::convert::transcode_to_opus(&working_audio_path) {
+            match crate::audio::convert::transcode_to_opus(&working_audio_path, None) {
                 Ok(new_path) => {
                     working_audio_path = new_path;
                     stats.transcoded += 1;

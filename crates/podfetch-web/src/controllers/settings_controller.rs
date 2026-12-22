@@ -521,6 +521,20 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn loudness_normalisation_is_off_until_it_is_turned_on() {
+        let server = handle_test_startup().await;
+        let mut body: serde_json::Value = server.test_server.get("/api/v1/settings").await.json();
+        assert_eq!(body["normalizeLoudness"], json!(false));
+
+        body["normalizeLoudness"] = json!(true);
+        let updated = server.test_server.put("/api/v1/settings").json(&body).await;
+        assert_eq!(updated.status_code(), 200);
+
+        let stored: serde_json::Value = server.test_server.get("/api/v1/settings").await.json();
+        assert_eq!(stored["normalizeLoudness"], json!(true));
+    }
+
+    #[tokio::test]
     async fn the_polling_interval_is_set_in_the_settings_and_null_means_the_default() {
         let server = handle_test_startup().await;
         let body = |interval: serde_json::Value| {
@@ -686,6 +700,7 @@ mod tests {
                 nfo_format: "off".to_string(),
                 cover_filename: "image".to_string(),
                 polling_interval: None,
+                normalize_loudness: false,
             }),
         )
         .await;

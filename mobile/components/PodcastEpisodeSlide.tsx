@@ -8,13 +8,13 @@ import { AppText } from '@/components/ui/AppText'
 import { ProgressBar } from '@/components/ui/Feedback'
 import type { Theme } from '@/constants/theme'
 import { useTheme, useThemedStyles } from '@/hooks/useTheme'
-import type { components } from '@/schema'
-import { useStore } from '@/store/store'
+import { type QueueItem, useStore } from '@/store/store'
 import { listenedFraction } from '@/utils/progress'
 
 type PodcastEpisodeSlideProps = {
-    episode: components['schemas']['PodcastEpisodeWithHistory']
-    podcast?: components['schemas']['PodcastDto']
+    /** The list the row is in; playing an episode queues the rest of it. */
+    list: QueueItem[]
+    index: number
 }
 
 const makeStyles = ({ colors }: Theme) =>
@@ -39,11 +39,13 @@ const makeStyles = ({ colors }: Theme) =>
     })
 
 /** One episode in a podcast's list, like the web's EpisodeRow: play, title and meta, download. */
-const PodcastEpisodeSlideInner = ({ episode, podcast }: PodcastEpisodeSlideProps) => {
+const PodcastEpisodeSlideInner = ({ list, index }: PodcastEpisodeSlideProps) => {
+    const episode = list[index]
+    const podcast = episode.podcast
     const { t, i18n } = useTranslation()
     const { colors } = useTheme()
     const styles = useThemedStyles(makeStyles)
-    const playEpisode = useStore((state) => state.playEpisode)
+    const playList = useStore((state) => state.playList)
     const currentEpisode = useStore((state) => state.podcastEpisodeRecord)
     const isPlaying = useStore((state) => state.isPlaying)
     const audioPlayer = useStore((state) => state.audioPlayer)
@@ -68,7 +70,7 @@ const PodcastEpisodeSlideInner = ({ episode, podcast }: PodcastEpisodeSlideProps
             }
         } else {
             // Neue Episode starten - mit History für die gespeicherte Position
-            playEpisode(episode.podcastEpisode, podcast, episode.podcastHistoryItem)
+            playList(list, index)
         }
     }
 

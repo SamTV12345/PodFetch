@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
+import { router } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { $api } from '@/client'
@@ -9,6 +10,7 @@ import { PODCAST_CARD_WIDTH, PodcastCard } from '@/components/PodcastCard'
 import { CONTINUE_CARD_WIDTH, PodcastEpisodeCard } from '@/components/PodcastEpisodeCard'
 import { EPISODE_CARD_WIDTH, TimelineEpisodeCard } from '@/components/TimelineEpisodeCard'
 import { AppText } from '@/components/ui/AppText'
+import { ListCard, ListRow } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/Feedback'
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton'
 import { Screen, SectionHeader } from '@/components/ui/Screen'
@@ -110,6 +112,15 @@ const OnlineHome = () => {
                         />
                     )}
                 </View>
+
+                <ListCard>
+                    <ListRow
+                        icon="list-outline"
+                        title={t('playlists')}
+                        subtitle={t('playlists-hint')}
+                        onPress={() => router.push('/playlists')}
+                    />
+                </ListCard>
 
                 <View>
                     <SectionHeader title={t('your-podcasts')} />

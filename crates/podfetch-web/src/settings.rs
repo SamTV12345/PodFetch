@@ -44,6 +44,10 @@ pub struct Setting {
     /// (`POLLING_INTERVAL`).
     #[serde(default)]
     pub polling_interval: Option<i32>,
+    /// Bring newly downloaded episodes to the same loudness. Defaulted on
+    /// deserialize so older clients that omit it keep working.
+    #[serde(default)]
+    pub normalize_loudness: bool,
 }
 
 fn default_max_parallel_downloads() -> i32 {
@@ -85,6 +89,7 @@ impl From<podfetch_domain::settings::Setting> for Setting {
             nfo_format: value.nfo_format,
             cover_filename: value.cover_filename,
             polling_interval: value.polling_interval,
+            normalize_loudness: value.normalize_loudness,
         }
     }
 }
@@ -112,6 +117,7 @@ impl From<Setting> for podfetch_domain::settings::Setting {
             nfo_format: value.nfo_format,
             cover_filename: value.cover_filename,
             polling_interval: value.polling_interval,
+            normalize_loudness: value.normalize_loudness,
         }
     }
 }

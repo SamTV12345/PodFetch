@@ -59,6 +59,8 @@
   "used-cpu": "Used CPU",
   "auto-transcode-opus": "Transcode to Opus",
   "auto-transcode-opus-explanation": "Automatically convert downloaded episodes to Opus format. This can reduce storage usage by up to 50% compared to MP3. Requires ffmpeg to be installed on the server.",
+  "normalize-loudness": "Same loudness for all episodes",
+  "normalize-loudness-explanation": "Raises quiet episodes and lowers loud ones to -16 LUFS when they are downloaded, so you don't have to change the volume between podcasts. The audio is encoded again in its format, which takes CPU time. Applies to new downloads, not to videos. Requires ffmpeg on the server.",
   "max-parallel-downloads": "Max parallel downloads",
   "max-parallel-downloads-explanation": "How many episodes are downloaded at the same time (minimum 1, default 3). Because Opus transcoding runs as part of each download, this also limits how many episodes are transcoded simultaneously — lower it on a slow CPU.",
   "use-one-cover-for-all-episodes": "Use one cover for all episodes",
