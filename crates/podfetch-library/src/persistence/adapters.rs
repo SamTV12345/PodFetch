@@ -143,6 +143,10 @@ impl EpisodeTriageRepository for EpisodeTriageRepositoryImpl {
             .map_err(Into::into)
     }
 
+    fn delete_by_user_id(&self, user_id: Uuid) -> Result<usize, Self::Error> {
+        self.inner.delete_by_user_id(user_id).map_err(Into::into)
+    }
+
     fn list_episode_ids_by_status(
         &self,
         user_id: Uuid,
