@@ -12,6 +12,7 @@ import { PlayerOptionsSheet } from '@/components/player/PlayerOptionsSheet'
 import { SeekBar } from '@/components/player/SeekBar'
 import { SkipButton } from '@/components/player/SkipButton'
 import { SkipNotice } from '@/components/player/SkipNotice'
+import { UpNext } from '@/components/player/UpNext'
 import { AppText } from '@/components/ui/AppText'
 import { IconButton } from '@/components/ui/Button'
 import { Cover } from '@/components/ui/Cover'
@@ -186,6 +187,8 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
 
                 {/* Both belong to the phone's player. */}
                 {!isCasting && <PlaybackOptions />}
+                {/* The queue is the phone's: a cast device plays one episode. */}
+                {!isCasting && <UpNext />}
             </View>
 
             <PlayerOptionsSheet
