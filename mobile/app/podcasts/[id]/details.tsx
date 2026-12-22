@@ -1,14 +1,13 @@
 import { router } from 'expo-router'
 import { startTransition, useOptimistic } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FlatList, Image, Share, StyleSheet, View } from 'react-native'
-import { PodcastEpisodeSlide } from '@/components/PodcastEpisodeSlide'
+import { Image, Share, StyleSheet, View } from 'react-native'
+import { EpisodeList } from '@/components/EpisodeList'
 import { AppText } from '@/components/ui/AppText'
 import { Button, IconButton } from '@/components/ui/Button'
 import { Badge, EmptyState, LoadingView } from '@/components/ui/Feedback'
 import { Screen, ScreenHeader, SectionHeader } from '@/components/ui/Screen'
-import { radius, SCREEN_PADDING } from '@/constants/theme'
-import { useAudioPlayerPadding } from '@/hooks/useAudioPlayerPadding'
+import { radius } from '@/constants/theme'
 import { useDetailsPodcast } from '@/hooks/useDetailsPodcast'
 import { useTheme } from '@/hooks/useTheme'
 import type { components } from '@/schema'
@@ -28,13 +27,12 @@ export default function PodcastDetailScreen() {
     const { podcastDetailedData, dataEpisodes, updateFavored } = useDetailsPodcast()
     const { t } = useTranslation()
     const { colors } = useTheme()
-    const { isPlayerActive } = useAudioPlayerPadding()
-    const playEpisode = useStore((state) => state.playEpisode)
+    const playList = useStore((state) => state.playList)
     // Download and duration settings are instance-wide, so only admins change them, and they need the server.
     const canConfigure = useStore((state) => state.userProfile?.role === 'admin' && !state.offlineMode)
 
     const podcast = podcastDetailedData.data
-    const episodes = dataEpisodes.data ?? []
+    const episodes = (dataEpisodes.data ?? []).map((item) => ({ ...item, podcast }))
     // The heart flips at once; React drops the optimistic value if saving fails.
     const [favored, setOptimisticFavored] = useOptimistic(podcast?.favorites ?? false)
 
@@ -88,10 +86,7 @@ export default function PodcastDetailScreen() {
                     icon="play"
                     label={t('play-latest')}
                     disabled={episodes.length === 0}
-                    onPress={() => {
-                        const latest = episodes[0]
-                        if (latest) playEpisode(latest.podcastEpisode, podcast, latest.podcastHistoryItem)
-                    }}
+                    onPress={() => playList(episodes, 0)}
                     style={{ flex: 1 }}
                 />
                 <Button
@@ -148,48 +143,24 @@ export default function PodcastDetailScreen() {
                     </>
                 }
             />
-            {/* Virtualized: a podcast can have hundreds of episodes. */}
-            <FlatList
-                data={episodes}
-                keyExtractor={(item) => item.podcastEpisode.id}
-                renderItem={({ item, index }) => (
-                    <View
-                        style={[
-                            styles.segment,
-                            { backgroundColor: colors.card, borderColor: colors.border },
-                            index === 0 && styles.first,
-                            index === episodes.length - 1 && styles.last,
-                        ]}
-                    >
-                        {index > 0 && <View style={[styles.divider, { backgroundColor: colors.border }]} />}
-                        <PodcastEpisodeSlide episode={item} podcast={podcast} />
-                    </View>
-                )}
-                ListHeaderComponent={header}
-                ListHeaderComponentStyle={{ marginBottom: 4 }}
-                ListEmptyComponent={
+            <EpisodeList
+                items={episodes}
+                header={header}
+                empty={
                     dataEpisodes.isLoading ? (
                         <LoadingView style={{ padding: 24 }} />
                     ) : (
                         <EmptyState icon="list-outline" title={t('no-episodes')} />
                     )
                 }
-                overScrollMode="never"
-                contentContainerStyle={[styles.content, { paddingBottom: isPlayerActive ? 110 : 32 }]}
             />
         </Screen>
     )
 }
 
 const styles = StyleSheet.create({
-    content: { paddingHorizontal: SCREEN_PADDING, paddingTop: 8 },
     header: { flexDirection: 'row', alignItems: 'flex-end', gap: 16 },
     cover: { width: 128, height: 128, borderRadius: radius.xl },
     tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: -8 },
     actions: { flexDirection: 'row', gap: 10 },
-    // The rows together look like one ListCard.
-    segment: { borderLeftWidth: 1, borderRightWidth: 1, overflow: 'hidden' },
-    first: { borderTopWidth: 1, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl },
-    last: { borderBottomWidth: 1, borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl },
-    divider: { height: StyleSheet.hairlineWidth },
 })

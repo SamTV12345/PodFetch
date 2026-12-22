@@ -297,3 +297,22 @@ describe('the sleep timer', () => {
         expect(useSleepTimer.getState().endsAt).toBeNull()
     })
 })
+
+it('goes on with the next episode of the list when one ends', async () => {
+    await renderWithProviders(<AudioProvider>{null}</AudioProvider>)
+    const item = (id: string) => ({
+        podcastEpisode: anEpisode({ episode_id: id, local_url: `/${id}.mp3` }),
+        podcast: aPodcast(),
+    })
+    await act(() => useStore.getState().playList([item('a'), item('b')], 0))
+    await started()
+
+    await act(async () => {
+        mockAudio.setStatus({ currentTime: 1800, duration: 1800, playing: false, didJustFinish: true })
+    })
+    await started()
+
+    expect(mockPlayer.source).toBe('https://pod.example/b.mp3?apiKey=key-1')
+    expect(mockPlayer.play).toHaveBeenCalledTimes(2)
+    expect(useStore.getState().upNext).toEqual([])
+})

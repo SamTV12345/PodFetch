@@ -1,6 +1,7 @@
 import { type AudioStatus, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Platform } from 'react-native'
+import { useAutoAdvance } from '@/hooks/useAutoAdvance'
 import { showOnLockScreen, useBackgroundAudio } from '@/hooks/useLockScreen'
 import { usePlaybackUrl } from '@/hooks/usePlaybackUrl'
 import { useSkipSegments } from '@/hooks/useSkipSegments'
@@ -47,6 +48,7 @@ export const AudioProvider = ({ children }: { children: ReactNode }) => {
 
     useBackgroundAudio(player)
     useSkipSegments(player, status?.currentTime ?? 0, episode?.id)
+    useAutoAdvance(playerStatus)
     useSleepTimerPause(player, playerStatus)
 
     useEffect(() => {

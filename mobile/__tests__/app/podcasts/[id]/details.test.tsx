@@ -77,6 +77,20 @@ it('plays the latest episode from where it was left', async () => {
     expect(record?.episode.position).toBe(300)
 })
 
+it('queues the rest of the list behind the played episode', async () => {
+    server([episodeWithHistory('c', 'C'), episodeWithHistory('b', 'B'), episodeWithHistory('a', 'A')])
+    await renderWithProviders(<PodcastDetailScreen />)
+    await screen.findByText('B')
+
+    await fireEvent.press(screen.getAllByRole('button', { name: 'play' })[1])
+
+    const { podcastEpisodeRecord, upNext } = useStore.getState()
+    expect(podcastEpisodeRecord?.podcastEpisode.episode_id).toBe('b')
+    expect(upNext.map((item) => [item.podcastEpisode.episode_id, item.podcast?.name])).toEqual([
+        ['a', 'Lage der Nation'],
+    ])
+})
+
 it('cannot play anything without episodes', async () => {
     server([])
 
