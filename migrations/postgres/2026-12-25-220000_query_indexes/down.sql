@@ -1,3 +1,13 @@
+CREATE INDEX audiobookshelf_media_progress_user_idx ON audiobookshelf_media_progress (user_id);
+CREATE INDEX audiobookshelf_book_series_book_idx ON audiobookshelf_book_series (book_id);
+CREATE INDEX audiobookshelf_book_narrators_book_idx ON audiobookshelf_book_narrators (book_id);
+CREATE INDEX audiobookshelf_book_authors_book_idx ON audiobookshelf_book_authors (book_id);
+CREATE INDEX idx_tags_name ON tags (name);
+CREATE INDEX idx_transcripts_episode ON podcast_episode_transcripts (episode_id);
+CREATE INDEX podcast_episodes_podcast_id_index ON podcast_episodes (podcast_id);
+CREATE INDEX idx_podcast_episodes ON podcast_episodes (podcast_id);
+CREATE INDEX podcast_episode_url_index ON podcast_episodes (url);
+
 DROP INDEX idx_episode_triages_episode;
 DROP INDEX idx_favorite_podcast_episodes_episode;
 DROP INDEX idx_playlist_items_episode;
