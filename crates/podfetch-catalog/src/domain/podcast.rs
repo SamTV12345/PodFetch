@@ -69,6 +69,7 @@ pub trait PodcastRepository: Send + Sync {
     /// durable RSS/episode links). Returns `None` for rows created after the
     /// UUID migration (which have no `legacy_id`).
     fn find_by_legacy_id(&self, legacy_id: i64) -> Result<Option<Podcast>, Self::Error>;
+    /// The podcast with this feed URL, or the one that moved away from it.
     fn find_by_rss_feed(&self, rss_feed: &str) -> Result<Option<Podcast>, Self::Error>;
     fn find_by_directory_id(&self, directory_id: &str) -> Result<Option<Podcast>, Self::Error>;
     fn find_by_track_id(&self, track_id: i64) -> Result<Option<Podcast>, Self::Error>;
@@ -81,6 +82,10 @@ pub trait PodcastRepository: Send + Sync {
     fn update_active(&self, id: Uuid, active: bool) -> Result<(), Self::Error>;
     fn update_name(&self, id: Uuid, name: &str) -> Result<(), Self::Error>;
     fn update_rss_feed(&self, id: Uuid, rss_feed: &str) -> Result<(), Self::Error>;
+    /// Stores the URL the podcast's feed moved to and remembers the old one.
+    fn move_feed(&self, id: Uuid, new_url: &str) -> Result<(), Self::Error>;
+    /// Remembers `feed_url` as one the podcast had before.
+    fn remember_former_feed(&self, id: Uuid, feed_url: &str) -> Result<(), Self::Error>;
     fn update_original_image_url(&self, id: Uuid, image_url: &str) -> Result<(), Self::Error>;
     fn update_image_url_and_download_location(
         &self,

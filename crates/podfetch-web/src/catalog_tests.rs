@@ -450,6 +450,49 @@ mod tests {
         assert_eq!(episodes[0].url, "https://example.com/new/g1.mp3");
     }
 
+    /// The podcast stays known under the URL it moved away from.
+    fn assert_known_as(feed_url: &str, podcast: Uuid) {
+        let found = app_state().catalog.podcast_by_feed(feed_url).unwrap();
+        assert_eq!(found.map(|found| found.id), Some(podcast), "{feed_url}");
+    }
+
+    #[tokio::test]
+    async fn a_podcast_that_moved_is_still_known_under_its_old_feed_urls() {
+        let _ts = handle_test_startup().await;
+        let (sync, feeds, podcast) = sync_fixture();
+        let second = "https://example.com/second.xml";
+        let third = "https://example.com/third.xml";
+        feeds.redirect(FEED, second, true);
+        feeds.set(second, rss("", ""));
+        sync.sync(&podcast).unwrap();
+        // The second move is announced in the feed instead.
+        let podcast = app_state().catalog.podcast(podcast.id).unwrap().unwrap();
+        feeds.set(
+            second,
+            rss(
+                &format!("<itunes:new-feed-url>{third}</itunes:new-feed-url>"),
+                "",
+            ),
+        );
+        sync.sync(&podcast).unwrap();
+
+        for url in [FEED, second, third] {
+            assert_known_as(url, podcast.id);
+        }
+
+        // Back to where it came from.
+        let podcast = app_state().catalog.podcast(podcast.id).unwrap().unwrap();
+        assert_eq!(podcast.rssfeed, third);
+        feeds.redirect(third, FEED, true);
+        feeds.redirect(FEED, FEED, false);
+        feeds.set(FEED, rss("", ""));
+        sync.sync(&podcast).unwrap();
+
+        let stored = app_state().catalog.podcast(podcast.id).unwrap().unwrap();
+        assert_eq!(stored.rssfeed, FEED);
+        assert_known_as(third, podcast.id);
+    }
+
     #[tokio::test]
     async fn a_temporary_redirect_keeps_the_feed_url() {
         let _ts = handle_test_startup().await;
@@ -647,6 +690,43 @@ mod tests {
             "{err:?}"
         );
         assert_eq!(storage.directories.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn the_old_url_of_a_moved_feed_is_a_conflict() {
+        let _ts = handle_test_startup().await;
+        let (subscriptions, feeds, storage) = subscribe_fixture(0);
+        feeds.set(NEW_FEED, rss("", ""));
+        let podcast = subscriptions.subscribe(request(NEW_FEED)).unwrap();
+        // The catalog never saw this move, e.g. because it happened before
+        // it remembered old URLs.
+        let old = "http://example.com/old.xml";
+        feeds.redirect(old, NEW_FEED, true);
+
+        for _ in 0..2 {
+            let err = subscriptions.subscribe(request(old)).unwrap_err();
+            assert!(
+                matches!(err.inner, CustomErrorInner::Conflict(..)),
+                "{err:?}"
+            );
+        }
+
+        assert_eq!(storage.directories.lock().unwrap().len(), 1);
+        assert_known_as(old, podcast.id);
+    }
+
+    #[tokio::test]
+    async fn a_feed_that_only_redirects_for_now_is_its_own_podcast() {
+        let _ts = handle_test_startup().await;
+        let (subscriptions, feeds, _) = subscribe_fixture(0);
+        feeds.set(NEW_FEED, rss("", ""));
+        subscriptions.subscribe(request(NEW_FEED)).unwrap();
+        let other = "https://example.com/other.xml";
+        feeds.redirect(other, NEW_FEED, false);
+
+        let podcast = subscriptions.subscribe(request(other)).unwrap();
+
+        assert_eq!(podcast.rssfeed, other);
     }
 
     #[tokio::test]

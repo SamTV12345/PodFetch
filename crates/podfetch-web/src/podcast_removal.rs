@@ -92,6 +92,7 @@ mod tests {
         "podcast_episode_chapters",
         "podcast_settings",
         "feed_checks",
+        "former_feed_urls",
     ];
 
     #[derive(diesel::QueryableByName)]
@@ -264,6 +265,9 @@ mod tests {
             format!("INSERT INTO podcast_settings (podcast_id) VALUES ('{podcast_id}')"),
             format!(
                 "INSERT INTO feed_checks (podcast_id, last_checked_at) VALUES ('{podcast_id}', {now})"
+            ),
+            format!(
+                "INSERT INTO former_feed_urls (feed_url, podcast_id) VALUES ('https://example.com/removal-old.xml', '{podcast_id}')"
             ),
             format!(
                 "INSERT INTO episode_files (episode_id, file_episode_path, deleted) VALUES ('{e}', 'removal/0.mp3', FALSE)"

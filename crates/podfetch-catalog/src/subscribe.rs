@@ -151,13 +151,16 @@ impl Subscriptions {
         request.feed_url = resolved.url;
         request.image_url = request.image_url.or(resolved.image_url);
         if self.podcasts.find_by_rss_feed(&request.feed_url)?.is_some() {
-            return Err(CustomErrorInner::Conflict(
-                format!("Podcast with feed url {} already exists", request.feed_url),
-                ErrorSeverity::Warning,
-            )
-            .into());
+            return Err(already_exists(&request.feed_url));
         }
         let fetched = self.feeds.fetch(&request.feed_url)?;
+        if fetched.moved_permanently
+            && let Some(known) = self.podcasts.find_by_rss_feed(&fetched.url)?
+        {
+            self.podcasts
+                .remember_former_feed(known.id, &request.feed_url)?;
+            return Err(already_exists(&request.feed_url));
+        }
         let channel = Channel::read_from(fetched.content.as_bytes()).map_err(|e| {
             CustomError::from(CustomErrorInner::BadRequest(
                 format!("Invalid podcast feed: {e}"),
@@ -197,6 +200,14 @@ impl Subscriptions {
             .find_by_id(podcast.id)?
             .ok_or_else(|| CustomErrorInner::NotFound(ErrorSeverity::Error).into())
     }
+}
+
+fn already_exists(feed_url: &str) -> CustomError {
+    CustomErrorInner::Conflict(
+        format!("Podcast with feed url {feed_url} already exists"),
+        ErrorSeverity::Warning,
+    )
+    .into()
 }
 
 /// The feed URLs of all leaf outlines of an OPML file, depth-first.
