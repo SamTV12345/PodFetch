@@ -1,9 +1,10 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import HomeScreen from '@/app/(tabs)/index'
+import { CONTINUE_CARD_WIDTH } from '@/components/PodcastEpisodeCard'
 import { offlineDB } from '@/store/offlineStore'
 import { useStore } from '@/store/store'
-import { mockApi, requests } from '@/test/api'
+import { mockApi, requests, requestsTo } from '@/test/api'
 import { anEpisode, aPodcast } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
 
@@ -84,6 +85,32 @@ it('greets the user and shows what to continue, what is new and the podcasts', a
     await jumpToEnd(rows[1], 10 * 158 + 22)
     expect(await screen.findByText('Neu 10')).toBeOnTheScreen()
     expect(screen.queryByText('Neu 11')).toBeNull()
+})
+
+it('loads more started episodes when the end of the shelf comes near', async () => {
+    const started = Array.from({ length: 25 }, (_, i) => ({
+        podcastEpisode: anEpisode({ episode_id: `s${i + 1}`, name: `Angefangen ${i + 1}`, total_time: 1000 }),
+        podcast: aPodcast(),
+        episode: { position: 500, total: 1000, timestamp: `2026-05-01T12:00:${59 - i}` },
+    }))
+    server({
+        'GET /api/v1/podcasts/episode/lastwatched': (request: { url: string }) => {
+            const before = new URL(request.url).searchParams.get('lastTimestamp')
+            return { json: before ? started.slice(20) : started.slice(0, 20) }
+        },
+    })
+    const { container } = await renderWithProviders(<HomeScreen />)
+    await screen.findByText('Angefangen 1')
+
+    const rows = container.queryAll((node) => node.type === 'RCTScrollView' && node.props.horizontal === true)
+    await jumpToEnd(rows[0], 20 * (CONTINUE_CARD_WIDTH + 14) + 22)
+
+    await waitFor(() => expect(requestsTo('GET /api/v1/podcasts/episode/lastwatched')).toHaveLength(2))
+    const [first, second] = requestsTo('GET /api/v1/podcasts/episode/lastwatched').map(
+        (r) => new URL(r.url).searchParams,
+    )
+    expect(Object.fromEntries(first)).toEqual({ inProgress: 'true', limit: '20' })
+    expect(second.get('lastTimestamp')).toBe('2026-05-01T12:00:40')
 })
 
 it('invites to add a podcast when there are none', async () => {

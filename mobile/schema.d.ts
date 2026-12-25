@@ -3236,14 +3236,27 @@ export interface operations {
     };
     get_last_watched: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description Exclusive cursor: the `episode.timestamp` of the last item of the
+                 *     previous page.
+                 */
+                lastTimestamp?: string | null;
+                /**
+                 * @description Page size. Defaults to 30, capped at 100. A page can be longer when
+                 *     several episodes share its last timestamp; a shorter one is the last.
+                 */
+                limit?: number | null;
+                /** @description Only episodes that were started but not finished. */
+                inProgress?: boolean | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Gets the last watched podcast episodes. */
+            /** @description Gets the last watched podcast episodes, newest first, page by page. */
             200: {
                 headers: {
                     [name: string]: unknown;

@@ -15,7 +15,9 @@ use podfetch_identity::api::Principal;
 use podfetch_identity::persistence::adapters::UserAdminRepositoryImpl;
 use podfetch_library::domain::favorite_podcast_episode::FavoritePodcastEpisode;
 use podfetch_listening::domain::episode::Episode;
-use podfetch_listening::domain::episode::{EpisodeRepository, Listener, NewEpisode};
+use podfetch_listening::domain::episode::{
+    EpisodeRepository, LastPlayedPage, Listener, NewEpisode,
+};
 use podfetch_listening::domain::listening_event::NewListeningEvent;
 use podfetch_listening::persistence::episode::DieselEpisodeRepository;
 use std::sync::Arc;
@@ -275,21 +277,51 @@ impl WatchtimeUseCase {
             .map_err(Into::into)
     }
 
-    /// Episodes the user played last, newest first, with their podcast.
-    /// API composition: the actions come from listening, episode and
-    /// podcast from the catalog; actions without a known episode are left
-    /// out.
+    /// Episodes the user played last, newest first, with their podcast. Fewer
+    /// than `page.limit` means that there are no more.
     pub fn get_last_watched_episodes(
         &self,
         user: &Principal,
+        mut page: LastPlayedPage,
+    ) -> Result<Vec<(PodcastEpisode, Episode, Podcast)>, CustomError> {
+        let listener = Listener::new(user.id.as_uuid(), user.username.clone());
+        let limit = usize::try_from(page.limit).unwrap_or(0);
+        let mut items = Vec::new();
+        // Actions can drop out below, so one read does not always fill a page.
+        while items.len() < limit {
+            let played = self
+                .actions
+                .find_last_played(&listener, &page)
+                .map_err(CustomError::from)?;
+            let exhausted = played.len() < limit;
+            page.before = played.last().map(|action| action.timestamp);
+            items.extend(
+                self.with_catalog(played)?
+                    .into_iter()
+                    .filter(|(episode, action, _)| {
+                        !page.in_progress || is_in_progress(action, episode)
+                    }),
+            );
+            if exhausted {
+                break;
+            }
+        }
+        // Paging goes on by timestamp: never cut between two equal ones.
+        if let Some((_, last, _)) = limit.checked_sub(1).and_then(|n| items.get(n)) {
+            let last = last.timestamp;
+            items.retain(|(_, action, _)| action.timestamp >= last);
+        }
+        Ok(items)
+    }
+
+    /// API composition: the actions come from listening, episode and podcast
+    /// from the catalog; actions without a known episode are left out.
+    fn with_catalog(
+        &self,
+        played: Vec<Episode>,
     ) -> Result<Vec<(PodcastEpisode, Episode, Podcast)>, CustomError> {
         use std::collections::HashMap;
 
-        let listener = Listener::new(user.id.as_uuid(), user.username.clone());
-        let played = self
-            .actions
-            .find_last_played(&listener)
-            .map_err(CustomError::from)?;
         let guids: Vec<String> = played.iter().filter_map(|a| a.guid.clone()).collect();
         let episodes: HashMap<String, PodcastEpisode> = self
             .episodes
@@ -547,6 +579,16 @@ impl WatchtimeUseCase {
     }
 }
 
+/// Started but not finished, by the same measure as the UI and the app.
+fn is_in_progress(action: &Episode, episode: &PodcastEpisode) -> bool {
+    let position = f64::from(action.position.unwrap_or(0));
+    let total = action
+        .total
+        .filter(|total| *total > 0)
+        .unwrap_or(episode.total_time);
+    total > 0 && position > 0.0 && position / f64::from(total) < 0.98
+}
+
 impl WatchtimeApplicationService for WatchtimeUseCase {
     type Error = CustomError;
     type EpisodeDto = EpisodeDto;
@@ -564,10 +606,11 @@ impl WatchtimeApplicationService for WatchtimeUseCase {
     fn get_last_watched(
         &self,
         user: &Principal,
+        page: LastPlayedPage,
         api_key: Option<&str>,
         server_url: &str,
     ) -> Result<Vec<Self::LastWatchedItem>, Self::Error> {
-        self.get_last_watched_episodes(user).map(|items| {
+        self.get_last_watched_episodes(user, page).map(|items| {
             items
                 .into_iter()
                 .map(|(podcast_episode, episode, podcast)| {

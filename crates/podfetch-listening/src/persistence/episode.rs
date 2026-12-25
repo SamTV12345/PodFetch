@@ -1,6 +1,6 @@
-use crate::domain::episode::{Episode, EpisodeRepository, Listener, NewEpisode};
+use crate::domain::episode::{Episode, EpisodeRepository, LastPlayedPage, Listener, NewEpisode};
 use chrono::NaiveDateTime;
-use common_infrastructure::db::{Database, PersistenceError};
+use common_infrastructure::db::{DBType, Database, PersistenceError};
 use diesel::prelude::*;
 use diesel::{BoolExpressionMethods, ExpressionMethods, OptionalExtension, QueryDsl, RunQueryDsl};
 use std::collections::HashMap;
@@ -59,6 +59,35 @@ impl EpisodeRow {
 
 fn listener_of(episode: &Episode) -> Listener {
     Listener::new(episode.user_id, episode.username.clone())
+}
+
+/// The latest action of each episode of the listener, if it is a `play`.
+fn last_played(
+    listener: &Listener,
+    in_progress: bool,
+) -> episodes::BoxedQuery<'static, <DBType as diesel::Connection>::Backend> {
+    let newer = diesel::alias!(episodes as newer);
+    let user_id = listener.id.to_string();
+    let query = episodes::table
+        .filter(episodes::user_id.eq(user_id.clone()))
+        .filter(episodes::action.eq("play"))
+        .filter(diesel::dsl::not(diesel::dsl::exists(
+            newer
+                .filter(newer.field(episodes::user_id).eq(user_id))
+                .filter(newer.field(episodes::episode).eq(episodes::episode))
+                .filter(newer.field(episodes::timestamp).gt(episodes::timestamp)),
+        )))
+        .into_boxed();
+    if in_progress {
+        query.filter(episodes::position.gt(0)).filter(
+            episodes::total
+                .is_null()
+                .or(episodes::total.le(0))
+                .or(episodes::position.lt(episodes::total)),
+        )
+    } else {
+        query
+    }
 }
 
 pub struct DieselEpisodeRepository {
@@ -230,32 +259,40 @@ impl EpisodeRepository for DieselEpisodeRepository {
             .map_err(Into::into)
     }
 
-    fn find_last_played(&self, listener: &Listener) -> Result<Vec<Episode>, Self::Error> {
-        let (latest, other) = diesel::alias!(episodes as latest, episodes as other);
-        let user_id = listener.id.to_string();
-        // The newest timestamp per episode URL of this user.
-        let newest = other
-            .select(diesel::dsl::max(other.field(episodes::timestamp)))
-            .filter(
-                other
-                    .field(episodes::episode)
-                    .eq(latest.field(episodes::episode)),
-            )
-            .filter(other.field(episodes::user_id).eq(user_id.clone()))
-            .group_by(other.field(episodes::episode));
-        latest
-            .filter(latest.field(episodes::user_id).eq(user_id))
-            .filter(latest.field(episodes::timestamp).nullable().eq_any(newest))
-            .filter(latest.field(episodes::action).eq("play"))
-            .order_by(latest.field(episodes::timestamp).desc())
-            .select(latest.fields(episodes::all_columns))
-            .load::<EpisodeRow>(&mut self.database.connection()?)
-            .map(|rows| {
-                rows.into_iter()
-                    .map(|row| row.into_domain(listener))
-                    .collect()
-            })
-            .map_err(Into::into)
+    fn find_last_played(
+        &self,
+        listener: &Listener,
+        page: &LastPlayedPage,
+    ) -> Result<Vec<Episode>, Self::Error> {
+        let conn = &mut self.database.connection()?;
+        let mut query = last_played(listener, page.in_progress)
+            .order_by((episodes::timestamp.desc(), episodes::id.desc()))
+            .limit(page.limit);
+        if let Some(before) = page.before {
+            query = query.filter(episodes::timestamp.lt(before));
+        }
+        let mut rows = query.load::<EpisodeRow>(conn)?;
+
+        if let Some(last) = rows.last()
+            && i64::try_from(rows.len()).unwrap_or(i64::MAX) >= page.limit
+        {
+            let same_time = last.timestamp;
+            let loaded: Vec<String> = rows
+                .iter()
+                .filter(|row| row.timestamp == same_time)
+                .map(|row| row.id.clone())
+                .collect();
+            rows.extend(
+                last_played(listener, page.in_progress)
+                    .filter(episodes::timestamp.eq(same_time))
+                    .filter(episodes::id.ne_all(loaded))
+                    .load::<EpisodeRow>(conn)?,
+            );
+        }
+        Ok(rows
+            .into_iter()
+            .map(|row| row.into_domain(listener))
+            .collect())
     }
 
     fn guids_with_actions(&self, listener: &Listener) -> Result<Vec<String>, Self::Error> {

@@ -196,6 +196,105 @@ mod tests {
         );
     }
 
+    /// Records that the admin played the episode to `position` at a minute of
+    /// one fixed hour.
+    fn played(key: &str, minute: u32, position: i32, total: Option<i32>) {
+        use podfetch_listening::domain::episode::NewEpisode;
+        let (id, name) = admin();
+        podfetch_listening::persistence::episode::DieselEpisodeRepository::new(
+            app_state().database.clone(),
+        )
+        .create(NewEpisode {
+            listener: Listener::new(id, name),
+            device: "phone".to_string(),
+            podcast: "https://example.com/feed.xml".to_string(),
+            episode: format!("https://example.com/{key}.mp3"),
+            timestamp: chrono::NaiveDate::from_ymd_opt(2026, 5, 1)
+                .unwrap()
+                .and_hms_opt(12, minute, 0)
+                .unwrap(),
+            guid: Some(format!("guid-{key}")),
+            action: "play".to_string(),
+            started: Some(0),
+            position: Some(position),
+            total,
+        })
+        .unwrap();
+    }
+
+    async fn last_watched(server: &axum_test::TestServer, query: &str) -> Vec<Value> {
+        let response = server
+            .get(&format!("/api/v1/podcasts/episode/lastwatched?{query}"))
+            .await;
+        assert_eq!(response.status_code(), 200);
+        response.json::<Vec<Value>>()
+    }
+
+    #[tokio::test]
+    async fn last_watched_comes_in_pages_that_lose_no_episode() {
+        let server = handle_test_startup().await;
+        let podcast = podcast("Last watched pages");
+        // Three share a timestamp; "gone" is not in the catalog any more.
+        for (key, minute) in [
+            ("p1", 50),
+            ("gone", 45),
+            ("p2", 40),
+            ("p3", 40),
+            ("p4", 40),
+            ("p5", 10),
+        ] {
+            if key != "gone" {
+                episode(&podcast, key, "2026-01-01");
+            }
+            played(key, minute, 10, Some(60));
+        }
+
+        let first = last_watched(&server.test_server, "limit=2").await;
+        let mut found = keys(&first, "/podcastEpisode/episode_id");
+        assert_eq!(found[0], "p1");
+        assert_eq!(found.len(), 4, "equal timestamps stay on one page");
+        let cursor = first.last().unwrap()["episode"]["timestamp"]
+            .as_str()
+            .unwrap();
+        let second = last_watched(
+            &server.test_server,
+            &format!("limit=2&lastTimestamp={cursor}"),
+        )
+        .await;
+        found.extend(keys(&second, "/podcastEpisode/episode_id"));
+
+        found.sort();
+        assert_eq!(found, ["p1", "p2", "p3", "p4", "p5"]);
+        assert_eq!(second.len(), 1, "a short page is the last one");
+    }
+
+    #[tokio::test]
+    async fn last_watched_can_leave_out_what_is_not_in_progress() {
+        let server = handle_test_startup().await;
+        let podcast = podcast("Last watched progress");
+        for (key, minute, position, total) in [
+            ("finished", 50, 60, Some(60)),
+            ("nearly", 49, 59, Some(60)),
+            ("unplayed", 48, 0, Some(60)),
+            ("half", 47, 30, Some(60)),
+            // The client did not say how long it is; the catalog knows.
+            ("no-total", 46, 30, None),
+            ("no-total-finished", 45, 100, None),
+        ] {
+            episode(&podcast, key, "2026-01-01");
+            played(key, minute, position, total);
+        }
+
+        let page = last_watched(&server.test_server, "inProgress=true&limit=1").await;
+        assert_eq!(keys(&page, "/podcastEpisode/episode_id"), ["half"]);
+        let all = last_watched(&server.test_server, "inProgress=true").await;
+        assert_eq!(
+            keys(&all, "/podcastEpisode/episode_id"),
+            ["half", "no-total"]
+        );
+        assert_eq!(last_watched(&server.test_server, "").await.len(), 6);
+    }
+
     /// Listening removes the actions of a deleted user when it handles
     /// `identity.user_deleted`, without relying on the foreign key cascade.
     #[tokio::test]

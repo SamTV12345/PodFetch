@@ -25,12 +25,14 @@ interface CardShelfProps<T> {
     cardWidth: number
     keyExtractor: (item: T) => string
     renderItem: ListRenderItem<T>
+    /** Called when the end comes near, to load more. */
+    onEndReached?: () => void
 }
 
 /** Lay out the visible row and one adjacent screen on either side.
  * Fixed widths keep fast swipes independent of the total number of shows.
  */
-export function CardShelf<T>({ items, cardWidth, keyExtractor, renderItem }: CardShelfProps<T>) {
+export function CardShelf<T>({ items, cardWidth, keyExtractor, renderItem, onEndReached }: CardShelfProps<T>) {
     const { width } = useWindowDimensions()
     const stride = cardWidth + GAP
     const visible = Math.max(1, Math.ceil(width / stride))
@@ -45,6 +47,7 @@ export function CardShelf<T>({ items, cardWidth, keyExtractor, renderItem }: Car
             data={items}
             keyExtractor={keyExtractor}
             renderItem={renderItem}
+            onEndReached={onEndReached}
             initialNumToRender={visible}
             maxToRenderPerBatch={visible}
             windowSize={3}

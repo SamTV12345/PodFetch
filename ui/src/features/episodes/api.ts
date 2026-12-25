@@ -77,6 +77,28 @@ export const useTriageList = (path: TriageListPath) =>
             lastPage.length < TRIAGE_PAGE_SIZE ? undefined : lastPage.at(-1)?.podcastEpisode.date_of_recording,
     })
 
+const LAST_WATCHED_PATH = '/api/v1/podcasts/episode/lastwatched'
+const CONTINUE_PAGE_SIZE = 12
+
+/** The episodes the user started but did not finish, last played first, loaded page by page. */
+export const useContinueListening = () =>
+    useInfiniteQuery({
+        queryKey: [...getKey(LAST_WATCHED_PATH), INFINITE] as const,
+        queryFn: async ({ pageParam, signal }) => {
+            const { data, error } = await client.GET(LAST_WATCHED_PATH, {
+                signal,
+                params: { query: { inProgress: true, limit: CONTINUE_PAGE_SIZE, lastTimestamp: pageParam } },
+            })
+            if (error) {
+                throw error
+            }
+            return data ?? []
+        },
+        initialPageParam: undefined as string | undefined,
+        getNextPageParam: (lastPage) =>
+            lastPage.length < CONTINUE_PAGE_SIZE ? undefined : lastPage.at(-1)?.episode.timestamp,
+    })
+
 /** Drops episodes from the inbox or the archive (`all` empties it). */
 export const removeFromTriageList = (queryClient: QueryClient, path: TriageListPath, episodeId: string | 'all') => {
     queryClient.setQueryData<InfiniteData<EpisodeWithHistory[], string | undefined>>(
@@ -205,7 +227,7 @@ const LIBRARY_EPISODE_LISTS = [
     '/api/v1/episodes/inbox/count',
     '/api/v1/episodes/archive',
     '/api/v1/episodes/waiting-list',
-    '/api/v1/podcasts/episode/lastwatched',
+    LAST_WATCHED_PATH,
     EPISODES_PATH,
 ] as const
 
