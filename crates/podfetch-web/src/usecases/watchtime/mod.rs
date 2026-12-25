@@ -122,9 +122,15 @@ impl WatchtimeUseCase {
             if !is_duplicate {
                 self.record_gpodder_listening_event(&episode, Some(&existing));
             }
+            // The stored action may be a `download`: a play turns it into one.
             if let Some(position) = episode.position {
-                repo.update_position(existing.id, position, episode.timestamp)
-                    .map_err(CustomError::from)?;
+                if episode.action.eq_ignore_ascii_case("play") {
+                    let total = episode.total.filter(|total| *total > 0);
+                    repo.update_progress(existing.id, position, total, episode.timestamp)
+                } else {
+                    repo.update_position(existing.id, position, episode.timestamp)
+                }
+                .map_err(CustomError::from)?;
             }
             return repo
                 .find_latest_by_guid(&Self::listener_of(&episode), guid)
@@ -503,7 +509,7 @@ impl WatchtimeUseCase {
                     return Ok(false);
                 }
                 self.actions
-                    .update_progress(existing.id, position, total, at)
+                    .update_progress(existing.id, position, Some(total), at)
                     .map_err(CustomError::from)?;
             }
             None => {

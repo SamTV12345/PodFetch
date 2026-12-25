@@ -246,6 +246,61 @@ pub mod tests {
         );
     }
 
+    /// AntennaPod downloads an episode first and plays it later.
+    #[tokio::test]
+    async fn a_play_after_a_download_is_stored_as_a_play_with_its_total() {
+        let mut test_server = handle_test_startup().await;
+        let user = app_state()
+            .user_admin_service
+            .create_user(UserTestDataBuilder::new().build())
+            .unwrap();
+        create_auth_gpodder(&mut test_server, &user).await;
+        let guid = uuid::Uuid::new_v4().to_string();
+        let action = |extra: serde_json::Value| {
+            let mut action = serde_json::json!({
+                "podcast": "https://example.com/feed.xml",
+                "episode": "https://example.com/b.mp3",
+                "guid": guid,
+                "device": "phone",
+            });
+            action
+                .as_object_mut()
+                .unwrap()
+                .extend(extra.as_object().unwrap().clone());
+            serde_json::json!([action])
+        };
+        let url = format!("/api/2/episodes/{}", user.username);
+
+        for upload in [
+            action(serde_json::json!({"action": "download", "timestamp": "2026-12-24T09:00:00"})),
+            action(
+                serde_json::json!({"action": "play", "timestamp": "2026-12-24T10:00:00",
+                "started": 0, "position": 200, "total": 300}),
+            ),
+            // Without a total the known one stays.
+            action(
+                serde_json::json!({"action": "play", "timestamp": "2026-12-24T11:00:00",
+                "started": 200, "position": 250}),
+            ),
+            // Downloading it once more does not take the progress away.
+            action(serde_json::json!({"action": "download", "timestamp": "2026-12-24T12:00:00"})),
+        ] {
+            let response = test_server.test_server.post(&url).json(&upload).await;
+            assert_eq!(response.status_code(), 200);
+        }
+
+        let actions = test_server
+            .test_server
+            .get(&format!("{url}?since=0"))
+            .await
+            .json::<EpisodeActionResponse>()
+            .actions;
+        assert_eq!(actions.len(), 1);
+        assert_eq!(actions[0].action, crate::history::EpisodeAction::Play);
+        assert_eq!(actions[0].position, Some(250));
+        assert_eq!(actions[0].total, Some(300));
+    }
+
     #[tokio::test]
     async fn test_get_favorites_empty() {
         let mut test_server = handle_test_startup().await;

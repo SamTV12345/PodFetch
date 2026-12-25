@@ -329,7 +329,7 @@ impl EpisodeRepository for DieselEpisodeRepository {
         &self,
         id: Uuid,
         position: i32,
-        total: i32,
+        total: Option<i32>,
         timestamp: NaiveDateTime,
     ) -> Result<(), Self::Error> {
         diesel::update(episodes::table.filter(episodes::id.eq(id.to_string())))
@@ -337,7 +337,7 @@ impl EpisodeRepository for DieselEpisodeRepository {
                 episodes::action.eq("play"),
                 episodes::started.eq(position),
                 episodes::position.eq(position),
-                episodes::total.eq(total),
+                total.map(|total| episodes::total.eq(total)),
                 episodes::timestamp.eq(timestamp),
             ))
             .execute(&mut self.database.connection()?)

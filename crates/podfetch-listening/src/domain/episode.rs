@@ -142,12 +142,13 @@ pub trait EpisodeRepository: Send + Sync {
         timestamp: NaiveDateTime,
     ) -> Result<(), Self::Error>;
 
-    /// Sets position and total (e.g. `position == total` marks it played).
+    /// Makes the action a `play` at `position` (e.g. `position == total` marks
+    /// it played). Without a `total` the stored one stays.
     fn update_progress(
         &self,
         id: Uuid,
         position: i32,
-        total: i32,
+        total: Option<i32>,
         timestamp: NaiveDateTime,
     ) -> Result<(), Self::Error>;
 
