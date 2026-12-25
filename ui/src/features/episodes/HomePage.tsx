@@ -1,6 +1,7 @@
 import { ListPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { CustomButtonSecondary } from '@/components/CustomButtonSecondary'
 import { Heading1 } from '@/components/Heading1'
 import { Heading2 } from '@/components/Heading2'
 import { ListCard } from '@/components/Panel'
@@ -8,6 +9,7 @@ import { LoadingPodcastCard } from '@/components/ui/LoadingPodcastCard'
 import { useCurrentUser } from '@/features/auth/useCurrentUser'
 import { $api } from '@/lib/http'
 import { placeholderKeys } from '@/lib/placeholderKeys'
+import { useContinueListening } from './api'
 import { ContinueCard } from './ContinueCard'
 import { EpisodeCard } from './EpisodeCard'
 import { EpisodeTriageRow } from './EpisodeTriageRow'
@@ -29,16 +31,17 @@ export const greetingKey = (hour: number) =>
 
 const ContinueListening = () => {
     const { t } = useTranslation()
-    const lastWatched = $api.useQuery('get', '/api/v1/podcasts/episode/lastwatched')
-    const inProgress = (lastWatched.data ?? []).filter((item) => isInProgress(item.episode))
+    const started = useContinueListening()
+    // The card shows how far the listener got, which takes a length in the history.
+    const inProgress = started.data?.pages.flat().filter((item) => isInProgress(item.episode)) ?? []
 
-    if (lastWatched.isSuccess && inProgress.length === 0) return null
+    if (started.isSuccess && inProgress.length === 0 && !started.hasNextPage) return null
 
     return (
         <section aria-labelledby="home-continue" className="flex flex-col gap-3.5">
             <Heading2 id="home-continue">{t('continue-listening')}</Heading2>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {lastWatched.isPending
+                {started.isPending
                     ? placeholderKeys(3).map((key) => <div key={key} className="h-24 rounded-xl bg-muted" />)
                     : inProgress.map((item) => (
                           <ContinueCard
@@ -49,6 +52,15 @@ const ContinueListening = () => {
                           />
                       ))}
             </div>
+            {started.hasNextPage && (
+                <CustomButtonSecondary
+                    className="self-start"
+                    disabled={started.isFetchingNextPage}
+                    onClick={() => started.fetchNextPage()}
+                >
+                    {t('show-more')}
+                </CustomButtonSecondary>
+            )}
         </section>
     )
 }

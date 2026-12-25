@@ -17,11 +17,11 @@ import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton'
 import { Screen, SectionHeader } from '@/components/ui/Screen'
 import { SCREEN_PADDING } from '@/constants/theme'
 import { useAudioPlayerPadding } from '@/hooks/useAudioPlayerPadding'
+import { useContinueListening } from '@/hooks/useContinueListening'
 import { problemOf, useServerStatus } from '@/hooks/useServerStatus'
 import { useTheme } from '@/hooks/useTheme'
 import { useStore } from '@/store/store'
 import { greetingKey } from '@/utils/greeting'
-import { isInProgress } from '@/utils/progress'
 
 const NEW_EPISODES = 10
 
@@ -35,7 +35,7 @@ const OnlineHome = () => {
 
     const enabled = Boolean(serverUrl) && server.problem === null
     const podcasts = $api.useQuery('get', '/api/v1/podcasts', {}, { enabled })
-    const lastWatched = $api.useQuery('get', '/api/v1/podcasts/episode/lastwatched', {}, { enabled })
+    const started = useContinueListening(enabled)
     const timeline = $api.useQuery(
         'get',
         '/api/v1/podcasts/timeline',
@@ -44,14 +44,12 @@ const OnlineHome = () => {
     )
 
     const refresh = useMutation({
-        mutationFn: () => Promise.all([podcasts.refetch(), lastWatched.refetch(), timeline.refetch()]),
+        mutationFn: () => Promise.all([podcasts.refetch(), started.refetch(), timeline.refetch()]),
     })
 
     // A request the server refused tells as much as the explicit check.
     const problem = server.problem ?? problemOf(podcasts.error)
-    const inProgress = (lastWatched.data ?? []).filter((item) =>
-        isInProgress(item.episode, item.podcastEpisode.total_time),
-    )
+    const inProgress = started.data ?? []
     const hour = new Date().getHours()
     const greeting = username ? t(greetingKey(hour), { name: username }) : t(`${greetingKey(hour)}-plain`)
 
@@ -79,10 +77,10 @@ const OnlineHome = () => {
 
                 {problem && <ConnectionNotice problem={problem} />}
 
-                {(lastWatched.isLoading || inProgress.length > 0) && (
+                {(started.isLoading || inProgress.length > 0) && (
                     <View>
                         <SectionHeader title={t('continue-listening')} />
-                        {lastWatched.isLoading ? (
+                        {started.isLoading ? (
                             <Shelf>
                                 {placeholders(2, (key) => (
                                     <LoadingSkeleton key={key} variant="row" width={CONTINUE_CARD_WIDTH} />
@@ -94,6 +92,9 @@ const OnlineHome = () => {
                                 cardWidth={CONTINUE_CARD_WIDTH}
                                 keyExtractor={(item) => item.podcastEpisode.episode_id}
                                 renderItem={({ item }) => <PodcastEpisodeCard podcastEpisode={item} />}
+                                onEndReached={() => {
+                                    if (started.hasNextPage && !started.isFetchingNextPage) started.fetchNextPage()
+                                }}
                             />
                         )}
                     </View>

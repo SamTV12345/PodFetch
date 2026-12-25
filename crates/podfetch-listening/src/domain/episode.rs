@@ -67,6 +67,16 @@ pub struct NewEpisode {
     pub total: Option<i32>,
 }
 
+/// Which part of the last played episodes to read.
+#[derive(Debug, Clone)]
+pub struct LastPlayedPage {
+    /// Only actions before this time: the last timestamp of the page before.
+    pub before: Option<NaiveDateTime>,
+    pub limit: i64,
+    /// Leaves out episodes that were not started or were played to the end.
+    pub in_progress: bool,
+}
+
 pub trait EpisodeRepository: Send + Sync {
     type Error;
 
@@ -113,8 +123,13 @@ pub trait EpisodeRepository: Send + Sync {
     ) -> Result<Vec<Episode>, Self::Error>;
 
     /// Per episode the latest action, if that action is a `play`; newest
-    /// first.
-    fn find_last_played(&self, listener: &Listener) -> Result<Vec<Episode>, Self::Error>;
+    /// first, one page at a time. A page holds more than `limit` actions when
+    /// several share the last timestamp, so paging by timestamp loses none.
+    fn find_last_played(
+        &self,
+        listener: &Listener,
+        page: &LastPlayedPage,
+    ) -> Result<Vec<Episode>, Self::Error>;
 
     /// Every episode guid the listener has any action for.
     /// GUIDs of the episodes the listener got past position 0 in.

@@ -7,11 +7,13 @@ use crate::watchtime::{
     self, PodcastWatchedEpisodeModelWithPodcastEpisode, PodcastWatchedPostModel,
     WatchtimeControllerError,
 };
-use axum::extract::Path;
 use axum::extract::State;
+use axum::extract::{Path, Query};
 use axum::http::HeaderMap;
 use axum::{Extension, Json};
+use chrono::NaiveDateTime;
 use podfetch_identity::api::Principal;
+use podfetch_listening::domain::episode::LastPlayedPage;
 use reqwest::StatusCode;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
@@ -22,6 +24,36 @@ use common_infrastructure::error::{CustomError, CustomErrorInner};
 
 pub type LastWatchedItem =
     PodcastWatchedEpisodeModelWithPodcastEpisode<PodcastEpisodeDto, PodcastDto, EpisodeDto>;
+
+const DEFAULT_PAGE_SIZE: i64 = 30;
+const MAX_PAGE_SIZE: i64 = 100;
+
+#[derive(Debug, serde::Deserialize, utoipa::IntoParams)]
+#[serde(rename_all = "camelCase")]
+#[into_params(parameter_in = Query)]
+pub struct LastWatchedQuery {
+    /// Exclusive cursor: the `episode.timestamp` of the last item of the
+    /// previous page.
+    pub last_timestamp: Option<NaiveDateTime>,
+    /// Page size. Defaults to 30, capped at 100. A page can be longer when
+    /// several episodes share its last timestamp; a shorter one is the last.
+    pub limit: Option<i64>,
+    /// Only episodes that were started but not finished.
+    pub in_progress: Option<bool>,
+}
+
+impl From<LastWatchedQuery> for LastPlayedPage {
+    fn from(query: LastWatchedQuery) -> Self {
+        Self {
+            before: query.last_timestamp,
+            limit: query
+                .limit
+                .unwrap_or(DEFAULT_PAGE_SIZE)
+                .clamp(1, MAX_PAGE_SIZE),
+            in_progress: query.in_progress.unwrap_or(false),
+        }
+    }
+}
 
 #[utoipa::path(
 post,
@@ -49,14 +81,16 @@ pub async fn log_watchtime(
 #[utoipa::path(
 get,
 path="/podcasts/episode/lastwatched",
+params(LastWatchedQuery),
 responses(
-(status = 200, description = "Gets the last watched podcast episodes.", body= Vec<LastWatchedItem>)),
+(status = 200, description = "Gets the last watched podcast episodes, newest first, page by page.", body= Vec<LastWatchedItem>)),
 tag="watchtime"
 )]
 pub async fn get_last_watched(
     State(state): State<AppState>,
     Extension(requester): Extension<Principal>,
     Extension(api_key): Extension<FeedApiKey>,
+    Query(query): Query<LastWatchedQuery>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<LastWatchedItem>>, CustomError> {
     let server_url =
@@ -64,6 +98,7 @@ pub async fn get_last_watched(
     let episodes = watchtime::get_last_watched(
         state.watchtime_service.as_ref(),
         &requester,
+        query.into(),
         api_key.as_deref(),
         &server_url,
     )

@@ -1,4 +1,5 @@
 use podfetch_identity::api::Principal;
+use podfetch_listening::domain::episode::LastPlayedPage;
 use serde::{Deserialize, Serialize};
 use std::fmt::Display;
 use utoipa::ToSchema;
@@ -31,6 +32,7 @@ pub trait WatchtimeApplicationService {
     fn get_last_watched(
         &self,
         user: &Principal,
+        page: LastPlayedPage,
         api_key: Option<&str>,
         server_url: &str,
     ) -> Result<Vec<Self::LastWatchedItem>, Self::Error>;
@@ -66,6 +68,7 @@ where
 pub fn get_last_watched<S>(
     service: &S,
     user: &Principal,
+    page: LastPlayedPage,
     api_key: Option<&str>,
     server_url: &str,
 ) -> Result<Vec<S::LastWatchedItem>, WatchtimeControllerError<S::Error>>
@@ -74,7 +77,7 @@ where
     S::Error: Display,
 {
     service
-        .get_last_watched(user, api_key, server_url)
+        .get_last_watched(user, page, api_key, server_url)
         .map_err(WatchtimeControllerError::Service)
 }
 
