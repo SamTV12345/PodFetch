@@ -15,6 +15,9 @@ use std::collections::HashSet;
 use std::sync::Arc;
 use uuid::Uuid;
 
+/// How many episodes a search returns. A short text can match nearly all of them.
+const SEARCH_LIMIT: i64 = 100;
+
 /// A catalog episode with its file state.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct PodcastEpisodeEntity {
@@ -445,11 +448,12 @@ impl Episodes {
         Ok(liked)
     }
 
-    /// The episodes whose text matches the query, with their file states.
+    /// The best matches among the episodes whose text contains the query, with
+    /// their file states.
     pub fn search(&self, query: &str) -> Result<Vec<PodcastEpisodeEntity>, CustomError> {
         let found = self
             .catalog
-            .search_by_text(query)
+            .search_by_text(query, SEARCH_LIMIT)
             .map_err(CustomError::from)?;
         self.compose(found)
     }

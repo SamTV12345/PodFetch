@@ -85,8 +85,10 @@ pub trait PodcastEpisodeRepository: Send + Sync {
         guids: Option<&[String]>,
     ) -> Result<i64, Self::Error>;
 
-    /// Episodes whose name or description contains `text`.
-    fn search_by_text(&self, text: &str) -> Result<Vec<PodcastEpisode>, Self::Error>;
+    /// At most `limit` episodes whose name or description contains `text`,
+    /// upper or lower case. Hits in the name come first, newer ones before
+    /// older ones.
+    fn search_by_text(&self, text: &str, limit: i64) -> Result<Vec<PodcastEpisode>, Self::Error>;
 
     /// Episodes with any of the given guids.
     fn find_by_guids(&self, guids: &[String]) -> Result<Vec<PodcastEpisode>, Self::Error>;

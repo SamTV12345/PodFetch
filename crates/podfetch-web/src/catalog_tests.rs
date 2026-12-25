@@ -5,7 +5,7 @@ mod tests {
 
     use crate::test_support::tests::test_connection as get_connection;
     use crate::test_support::tests::{app_state, handle_test_startup};
-    use diesel::{ExpressionMethods, RunQueryDsl};
+    use diesel::{ExpressionMethods, QueryDsl, RunQueryDsl};
     use podfetch_persistence::schema::podcast_episodes::dsl as pe;
     use uuid::Uuid;
 
@@ -43,6 +43,99 @@ mod tests {
             .execute(&mut get_connection())
             .unwrap();
         id
+    }
+
+    /// The names of the found episodes, in the order of the response.
+    async fn search(server: &axum_test::TestServer, text: &str) -> Vec<String> {
+        let response = server.get(&format!("/api/v1/podcasts/{text}/query")).await;
+        assert_eq!(response.status_code(), 200);
+        response
+            .json::<serde_json::Value>()
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| e["name"].as_str().unwrap().to_owned())
+            .collect()
+    }
+
+    fn describe(id: Uuid, name: &str, description: &str) {
+        diesel::update(pe::podcast_episodes.filter(pe::id.eq(id.to_string())))
+            .set((pe::name.eq(name), pe::description.eq(description)))
+            .execute(&mut get_connection())
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn the_search_finds_text_inside_words_with_hits_in_the_name_first() {
+        let ts = handle_test_startup().await;
+        let podcast = podcast("Search");
+        let add = |key: &str, date: &str, name: &str, description: &str| {
+            let id = episode(podcast, key, date);
+            describe(id, name, description);
+            id
+        };
+        add(
+            "s1",
+            "2026-01-01",
+            "Cybersicherheit im Alltag",
+            "Ein Gespraech",
+        );
+        add(
+            "s2",
+            "2026-03-01",
+            "Neues vom Tage",
+            "Es geht um SICHERHEIT und mehr",
+        );
+        add("s3", "2026-02-01", "Sicherheit zuerst", "Ein Gespraech");
+        add("s4", "2026-04-01", "Kochen", "Nudeln");
+
+        assert_eq!(
+            search(&ts.test_server, "sicherheit").await,
+            [
+                "Sicherheit zuerst",
+                "Cybersicherheit im Alltag",
+                "Neues vom Tage"
+            ]
+        );
+        // Shorter than a trigram.
+        assert_eq!(search(&ts.test_server, "nu").await, ["Kochen"]);
+        assert!(search(&ts.test_server, "quantenphysik").await.is_empty());
+    }
+
+    #[tokio::test]
+    async fn the_search_follows_changed_and_deleted_episodes() {
+        let ts = handle_test_startup().await;
+        let podcast = podcast("Search changes");
+        let id = episode(podcast, "c1", "2026-01-01");
+        describe(id, "Alter Titel", "Zwetschgenkuchen");
+        assert_eq!(search(&ts.test_server, "zwetschge").await, ["Alter Titel"]);
+
+        describe(id, "Neuer Titel", "Apfelstrudel");
+        assert!(search(&ts.test_server, "zwetschge").await.is_empty());
+        assert_eq!(search(&ts.test_server, "strudel").await, ["Neuer Titel"]);
+
+        diesel::delete(pe::podcast_episodes.filter(pe::id.eq(id.to_string())))
+            .execute(&mut get_connection())
+            .unwrap();
+        assert!(search(&ts.test_server, "strudel").await.is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_search_that_matches_almost_everything_stays_small() {
+        let ts = handle_test_startup().await;
+        let podcast = podcast("Search limit");
+        for n in 0..105 {
+            describe(
+                episode(podcast, &format!("l{n}"), &format!("2026-01-01T00:{n:03}")),
+                &format!("Folge {n}"),
+                "Rhabarber",
+            );
+        }
+
+        let found = search(&ts.test_server, "rhabarber").await;
+
+        assert_eq!(found.len(), 100);
+        assert_eq!(found[0], "Folge 104", "the newest come first");
     }
 
     #[tokio::test]
