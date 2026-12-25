@@ -243,7 +243,7 @@ impl FeedSync {
 
         if fetched.moved_permanently && fetched.url != podcast.rssfeed {
             tracing::info!("The podcast {} has moved to {}", podcast.name, fetched.url);
-            self.podcasts.update_rss_feed(podcast.id, &fetched.url)?;
+            self.podcasts.move_feed(podcast.id, &fetched.url)?;
             // The enclosure URLs are taken over below, with every item.
         }
         self.follow_new_feed_url(podcast, &channel)?;
@@ -435,7 +435,7 @@ impl FeedSync {
         else {
             return Ok(());
         };
-        self.podcasts.update_rss_feed(podcast.id, new_url)?;
+        self.podcasts.move_feed(podcast.id, new_url)?;
 
         // As before: the refetch goes to the feed URL the podcast was loaded
         // with, not to the new one.

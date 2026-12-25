@@ -2,10 +2,17 @@ use crate::domain::ordering::{OrderCriteria, OrderOption};
 use crate::domain::podcast::{
     NewPodcast, Podcast, PodcastMetadataUpdate, PodcastQuery, PodcastRepository,
 };
-use common_infrastructure::db::{Database, PersistenceError};
+use common_infrastructure::db::{DBType, Database, PersistenceError};
 use diesel::prelude::*;
 use diesel::{ExpressionMethods, JoinOnDsl, OptionalExtension, QueryDsl, RunQueryDsl};
 use uuid::Uuid;
+
+diesel::table! {
+    former_feed_urls (feed_url) {
+        feed_url -> Text,
+        podcast_id -> Text,
+    }
+}
 
 diesel::table! {
     podcasts (id) {
@@ -155,6 +162,23 @@ impl From<NewPodcast> for NewPodcastEntity {
     }
 }
 
+/// The latest podcast that moved away from a URL is the one it stands for.
+fn remember(
+    conn: &mut DBType,
+    podcast_id: &str,
+    feed_url: &str,
+) -> Result<(), diesel::result::Error> {
+    diesel::delete(former_feed_urls::table.filter(former_feed_urls::feed_url.eq(feed_url)))
+        .execute(conn)?;
+    diesel::insert_into(former_feed_urls::table)
+        .values((
+            former_feed_urls::feed_url.eq(feed_url),
+            former_feed_urls::podcast_id.eq(podcast_id),
+        ))
+        .execute(conn)?;
+    Ok(())
+}
+
 pub struct DieselPodcastRepository {
     database: Database,
 }
@@ -195,11 +219,27 @@ impl PodcastRepository for DieselPodcastRepository {
     }
 
     fn find_by_rss_feed(&self, rss_feed: &str) -> Result<Option<Podcast>, Self::Error> {
-        podcasts::table
+        let mut conn = self.database.connection()?;
+        let current = podcasts::table
             .filter(podcasts::rssfeed.eq(rss_feed))
-            .first::<PodcastEntity>(&mut self.database.connection()?)
+            .first::<PodcastEntity>(&mut conn)
+            .optional()?;
+        if let Some(podcast) = current {
+            return Ok(Some(podcast.into()));
+        }
+        let moved = former_feed_urls::table
+            .filter(former_feed_urls::feed_url.eq(rss_feed))
+            .select(former_feed_urls::podcast_id)
+            .first::<String>(&mut conn)
+            .optional()?;
+        let Some(podcast_id) = moved else {
+            return Ok(None);
+        };
+        podcasts::table
+            .filter(podcasts::id.eq(podcast_id))
+            .first::<PodcastEntity>(&mut conn)
             .optional()
-            .map(|opt| opt.map(Into::into))
+            .map(|podcast| podcast.map(Into::into))
             .map_err(Into::into)
     }
 
@@ -314,6 +354,34 @@ impl PodcastRepository for DieselPodcastRepository {
             .set(podcasts::rssfeed.eq(rss_feed))
             .execute(&mut self.database.connection()?)
             .map(|_| ())
+            .map_err(Into::into)
+    }
+
+    fn move_feed(&self, id: Uuid, new_url: &str) -> Result<(), Self::Error> {
+        let id = id.to_string();
+        self.database
+            .connection()?
+            .transaction::<_, diesel::result::Error, _>(|conn| {
+                let old_url = podcasts::table
+                    .filter(podcasts::id.eq(&id))
+                    .select(podcasts::rssfeed)
+                    .first::<String>(conn)?;
+                if old_url == new_url {
+                    return Ok(());
+                }
+                remember(conn, &id, &old_url)?;
+                diesel::update(podcasts::table.filter(podcasts::id.eq(&id)))
+                    .set(podcasts::rssfeed.eq(new_url))
+                    .execute(conn)?;
+                Ok(())
+            })
+            .map_err(Into::into)
+    }
+
+    fn remember_former_feed(&self, id: Uuid, feed_url: &str) -> Result<(), Self::Error> {
+        self.database
+            .connection()?
+            .transaction(|conn| remember(conn, &id.to_string(), feed_url))
             .map_err(Into::into)
     }
 

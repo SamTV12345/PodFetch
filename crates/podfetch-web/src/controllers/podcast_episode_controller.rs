@@ -650,6 +650,8 @@ fn join_error(err: tokio::task::JoinError) -> CustomError {
 #[cfg(test)]
 mod tests {
     use crate::app_state::AppState;
+    use podfetch_catalog::domain::podcast::PodcastRepository;
+    use podfetch_catalog::persistence::podcast::DieselPodcastRepository;
 
     use crate::episodes::PodcastEpisodeEntity as PodcastEpisode;
     use crate::test_support::tests::ENVIRONMENT_SERVICE;
@@ -875,6 +877,16 @@ mod tests {
                 subs_dsl::deleted.eq::<Option<chrono::NaiveDateTime>>(None),
             ))
             .execute(&mut get_connection())
+            .unwrap();
+
+        // Nor is one it has under the URL the feed moved to.
+        let moved = crate::test_support::tests::app_state()
+            .podcasts
+            .find_by_rss_feed("https://example.com/already-here.xml")
+            .unwrap()
+            .unwrap();
+        DieselPodcastRepository::new(crate::test_support::tests::test_database())
+            .move_feed(moved.id, "https://example.com/moved.xml")
             .unwrap();
 
         let response = server
