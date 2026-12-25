@@ -1,0 +1,10 @@
+DROP INDEX idx_episode_triages_episode;
+DROP INDEX idx_favorite_podcast_episodes_episode;
+DROP INDEX idx_playlist_items_episode;
+DROP INDEX idx_listening_events_episode_db_id;
+DROP INDEX idx_episode_files_image_path;
+DROP INDEX idx_episode_files_episode_path;
+DROP INDEX idx_episodes_user_guid_time;
+DROP INDEX idx_episodes_user_episode_time;
+DROP INDEX idx_podcast_episodes_date;
+DROP INDEX idx_podcast_episodes_podcast_date;
