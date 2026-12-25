@@ -2,12 +2,14 @@ use crate::domain::podcast_episode::{
     EpisodeFilter, NewPodcastEpisode, PodcastEpisode, PodcastEpisodeRepository,
 };
 use crate::domain::visibility::HiddenReason;
-use common_infrastructure::db::{Database, PersistenceError};
+use common_infrastructure::db::{DBType, Database, PersistenceError};
+#[cfg(feature = "sqlite")]
+use diesel::dsl::sql;
 use diesel::prelude::*;
-use diesel::{
-    BoolExpressionMethods, ExpressionMethods, OptionalExtension, QueryDsl, RunQueryDsl,
-    TextExpressionMethods,
-};
+#[cfg(feature = "sqlite")]
+use diesel::sql_types::{Bool, Text};
+use diesel::{ExpressionMethods, OptionalExtension, QueryDsl, RunQueryDsl, TextExpressionMethods};
+use std::ops::DerefMut;
 use uuid::Uuid;
 
 diesel::table! {
@@ -337,19 +339,47 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
             .map_err(Into::into)
     }
 
-    fn search_by_text(&self, text: &str) -> Result<Vec<PodcastEpisode>, Self::Error> {
+    fn search_by_text(&self, text: &str, limit: i64) -> Result<Vec<PodcastEpisode>, Self::Error> {
         let pattern = format!("%{text}%");
-        podcast_episodes::table
-            .select(podcast_episodes::all_columns)
-            .filter(podcast_episodes::hidden_reason.is_null())
-            .filter(
-                podcast_episodes::name
-                    .like(pattern.clone())
-                    .or(podcast_episodes::description.like(pattern)),
-            )
-            .load::<EpisodeRow>(&mut self.database.connection()?)
-            .map(|rows| rows.into_iter().map(Into::into).collect())
-            .map_err(Into::into)
+        let rows = match self.database.connection()?.deref_mut() {
+            #[cfg(feature = "sqlite")]
+            DBType::Sqlite(conn) => podcast_episodes::table
+                .select(podcast_episodes::all_columns)
+                .filter(podcast_episodes::hidden_reason.is_null())
+                .filter(
+                    // One lookup per column: with an OR, FTS5 cannot use its index.
+                    sql::<Bool>(
+                        "podcast_episodes.rowid IN (\
+                         SELECT rowid FROM podcast_episodes_fts WHERE name LIKE ",
+                    )
+                    .bind::<Text, _>(pattern.clone())
+                    .sql(" UNION SELECT rowid FROM podcast_episodes_fts WHERE description LIKE ")
+                    .bind::<Text, _>(pattern.clone())
+                    .sql(")"),
+                )
+                .order((
+                    podcast_episodes::name.like(pattern).desc(),
+                    podcast_episodes::date_of_recording.desc(),
+                ))
+                .limit(limit)
+                .load::<EpisodeRow>(conn)?,
+            #[cfg(feature = "postgresql")]
+            DBType::Postgresql(conn) => podcast_episodes::table
+                .select(podcast_episodes::all_columns)
+                .filter(podcast_episodes::hidden_reason.is_null())
+                .filter(
+                    podcast_episodes::name
+                        .ilike(pattern.clone())
+                        .or(podcast_episodes::description.ilike(pattern.clone())),
+                )
+                .order((
+                    podcast_episodes::name.ilike(pattern).desc(),
+                    podcast_episodes::date_of_recording.desc(),
+                ))
+                .limit(limit)
+                .load::<EpisodeRow>(conn)?,
+        };
+        Ok(rows.into_iter().map(Into::into).collect())
     }
 
     fn find_by_guids(&self, guids: &[String]) -> Result<Vec<PodcastEpisode>, Self::Error> {
