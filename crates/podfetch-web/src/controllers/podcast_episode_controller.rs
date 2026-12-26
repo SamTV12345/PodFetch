@@ -603,7 +603,7 @@ pub async fn delete_all_downloaded_files(
 )]
 pub async fn retrieve_episode_sample_format(
     sample_string: Json<EpisodeFormatDto>,
-) -> Result<String, CustomError> {
+) -> Result<Json<String>, CustomError> {
     // Sample episode for formatting
     let episode = EpisodeNaming {
         name: "My Homelab".to_string(),
@@ -620,7 +620,7 @@ pub async fn retrieve_episode_sample_format(
     };
     let result = podfetch_media::naming::episode_file_stem(&rules, &episode, 1, None)?;
 
-    Ok(result)
+    Ok(Json(result))
 }
 
 pub fn get_podcast_episode_router() -> OpenApiRouter<AppState> {
@@ -740,7 +740,7 @@ mod tests {
             }))
             .await;
         assert_eq!(response.status_code(), 200);
-        assert_eq!(response.text(), "My Homelab-2023-12-24");
+        assert_eq!(response.json::<String>(), "My Homelab-2023-12-24");
     }
 
     #[tokio::test]
