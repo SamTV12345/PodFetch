@@ -223,6 +223,59 @@ describe('chapters and transcript', () => {
         expect(audio.seekTo).toHaveBeenCalledWith(130.5)
     })
 
+    it('marks the picked lines as an ad and takes it back', async () => {
+        const SPONSORBLOCK = 'GET /api/v1/podcasts/episodes/{id}/sponsorblock'
+        const MARK = 'POST /api/v1/podcasts/episodes/{id}/marked-ads'
+        const UNMARK = 'DELETE /api/v1/marked-ads/{id}'
+        let marked: object[] = []
+        const line = (idx: number, text: string) => ({ idx, startMs: idx * 10_000, endMs: (idx + 1) * 10_000, text })
+        mockApi({
+            [CHAPTERS]: { json: [] },
+            [TRANSCRIPTS]: { json: [{ id: 't', status: 'parsed' }] },
+            [TRANSCRIPT]: { json: { segments: [line(0, 'Hallo.'), line(1, 'Kauft Socken.'), line(2, 'Mit Rabatt.')] } },
+            [SPONSORBLOCK]: () => ({ json: { segments: marked, preferences: { enabled: false } } }),
+            [MARK]: ({ body }) => {
+                marked = [{ ...(body as object), uuid: 'marked-a1', markedAdId: 'a1', source: 'marked' }]
+                return { json: { id: 'a1', text: 'ad' } }
+            },
+            [UNMARK]: () => {
+                marked = []
+                return { status: 204 }
+            },
+        })
+        const audio = playing()
+        await renderWithProviders(<PlayerScreen />)
+        await open()
+
+        await fireEvent.press(await screen.findByRole('button', { name: 'mark-ad' }))
+        await fireEvent.press(screen.getByText('Mit Rabatt.'))
+        await fireEvent.press(screen.getByText('Kauft Socken.'))
+        // Picking a line must not play from it.
+        expect(audio.seekTo).not.toHaveBeenCalled()
+        await fireEvent.press(screen.getByRole('button', { name: 'mark-ad-save' }))
+
+        expect(await screen.findByText('marked-ad')).toBeOnTheScreen()
+        expect(requestsTo(MARK)[0]?.body).toEqual({ startMs: 10_000, endMs: 30_000 })
+        await fireEvent.press(screen.getByRole('button', { name: 'unmark-ad' }))
+        await waitFor(() => expect(screen.queryByText('marked-ad')).toBeNull())
+        expect(requestsTo(UNMARK)).toHaveLength(1)
+    })
+
+    it('offers marking ads only to those the server lets', async () => {
+        useStore.setState({ authType: 'basic', userProfile: { role: 'user' } as never })
+        mockApi({
+            [CHAPTERS]: { json: [] },
+            [TRANSCRIPTS]: { json: [{ id: 't', status: 'parsed' }] },
+            [TRANSCRIPT]: { json: { segments: [{ idx: 0, startMs: 0, endMs: 10_000, text: 'Hallo.' }] } },
+        })
+        playing()
+        await renderWithProviders(<PlayerScreen />)
+        await open()
+
+        expect(await screen.findByText('Hallo.')).toBeOnTheScreen()
+        expect(screen.queryByRole('button', { name: 'mark-ad' })).toBeNull()
+    })
+
     it('offers nothing when the episode has neither', async () => {
         mockApi({ [CHAPTERS]: { json: [] }, [TRANSCRIPTS]: { json: [{ id: 't', status: 'failed' }] } })
         playing()

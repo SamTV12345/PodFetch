@@ -1,4 +1,6 @@
-use crate::sponsorblock::domain::{SkipPreferences, SponsorSegment, SponsorblockRepository};
+use crate::sponsorblock::domain::{
+    MarkedAd, SkipPreferences, SponsorSegment, SponsorblockRepository,
+};
 use chrono::NaiveDateTime;
 use common_infrastructure::db::{Database, PersistenceError};
 use common_infrastructure::error::CustomError;
@@ -34,6 +36,46 @@ diesel::table! {
         skip_filler -> Bool,
         skip_music_offtopic -> Bool,
         skip_detected_ads -> Bool,
+    }
+}
+
+diesel::table! {
+    marked_ads (id) {
+        id -> Text,
+        podcast_id -> Text,
+        text -> Text,
+        created_at -> Timestamp,
+    }
+}
+
+#[derive(Queryable, Insertable, Debug, Clone, PartialEq)]
+#[diesel(table_name = marked_ads)]
+struct MarkedAdRow {
+    id: String,
+    podcast_id: String,
+    text: String,
+    created_at: NaiveDateTime,
+}
+
+impl From<&MarkedAd> for MarkedAdRow {
+    fn from(ad: &MarkedAd) -> Self {
+        Self {
+            id: ad.id.clone(),
+            podcast_id: ad.podcast_id.clone(),
+            text: ad.text.clone(),
+            created_at: ad.created_at,
+        }
+    }
+}
+
+impl From<MarkedAdRow> for MarkedAd {
+    fn from(row: MarkedAdRow) -> Self {
+        Self {
+            id: row.id,
+            podcast_id: row.podcast_id,
+            text: row.text,
+            created_at: row.created_at,
+        }
     }
 }
 
@@ -229,6 +271,37 @@ impl SponsorblockRepository for DieselSponsorblockRepository {
     fn delete_preferences(&self, user_id: UserId) -> Result<(), CustomError> {
         use sponsorblock_user_settings::dsl as u;
         diesel::delete(u::sponsorblock_user_settings.filter(u::user_id.eq(user_id.to_string())))
+            .execute(&mut self.database.connection()?)
+            .map_err(PersistenceError::from)?;
+        Ok(())
+    }
+
+    fn add_marked_ad(&self, ad: &MarkedAd) -> Result<(), CustomError> {
+        diesel::insert_into(marked_ads::table)
+            .values(MarkedAdRow::from(ad))
+            .execute(&mut self.database.connection()?)
+            .map_err(PersistenceError::from)?;
+        Ok(())
+    }
+
+    fn marked_ads(&self, podcast_id: &str) -> Result<Vec<MarkedAd>, CustomError> {
+        let rows = marked_ads::table
+            .filter(marked_ads::podcast_id.eq(podcast_id))
+            .order(marked_ads::created_at.asc())
+            .load::<MarkedAdRow>(&mut self.database.connection()?)
+            .map_err(PersistenceError::from)?;
+        Ok(rows.into_iter().map(Into::into).collect())
+    }
+
+    fn delete_marked_ad(&self, id: &str) -> Result<bool, CustomError> {
+        let deleted = diesel::delete(marked_ads::table.filter(marked_ads::id.eq(id)))
+            .execute(&mut self.database.connection()?)
+            .map_err(PersistenceError::from)?;
+        Ok(deleted > 0)
+    }
+
+    fn forget_marked_ads(&self, podcast_id: &str) -> Result<(), CustomError> {
+        diesel::delete(marked_ads::table.filter(marked_ads::podcast_id.eq(podcast_id)))
             .execute(&mut self.database.connection()?)
             .map_err(PersistenceError::from)?;
         Ok(())

@@ -77,6 +77,15 @@ impl ApiError {
         Self::code("TOTP_TOO_MANY_ATTEMPTS", StatusCode::TOO_MANY_REQUESTS)
     }
 
+    /// Too few words to find the ad by in other episodes.
+    pub fn marked_ad_too_short() -> Self {
+        Self::code("MARKED_AD_TOO_SHORT", StatusCode::BAD_REQUEST)
+    }
+
+    pub fn marked_ad_too_long() -> Self {
+        Self::code("MARKED_AD_TOO_LONG", StatusCode::BAD_REQUEST)
+    }
+
     pub fn transcription_job_already_exists() -> Self {
         ApiError {
             value: ApiErrorValue {
