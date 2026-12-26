@@ -19,6 +19,16 @@ pub struct SponsorSegment {
     pub fetched_at: NaiveDateTime,
 }
 
+/// An ad someone marked in a transcript of the podcast.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MarkedAd {
+    pub id: String,
+    pub podcast_id: String,
+    /// What is said in it; finds the ad in the podcast's other episodes.
+    pub text: String,
+    pub created_at: NaiveDateTime,
+}
+
 /// Which segments a user wants the player to skip.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SkipPreferences {
@@ -74,4 +84,11 @@ pub trait SponsorblockRepository: Send + Sync {
         preferences: &SkipPreferences,
     ) -> Result<(), CustomError>;
     fn delete_preferences(&self, user_id: UserId) -> Result<(), CustomError>;
+    fn add_marked_ad(&self, ad: &MarkedAd) -> Result<(), CustomError>;
+    /// The ads marked in the podcast, oldest first.
+    fn marked_ads(&self, podcast_id: &str) -> Result<Vec<MarkedAd>, CustomError>;
+    /// Whether there was one with this id.
+    fn delete_marked_ad(&self, id: &str) -> Result<bool, CustomError>;
+    /// Forgets the podcast's marked ads (it leaves the catalog).
+    fn forget_marked_ads(&self, podcast_id: &str) -> Result<(), CustomError>;
 }

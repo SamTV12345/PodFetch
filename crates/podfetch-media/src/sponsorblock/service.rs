@@ -2,10 +2,17 @@
 //! and preferences the player asks for.
 
 use super::client::{FetchedSegment, SponsorblockClient};
-use super::domain::{SkipPreferences, SponsorSegment, SponsorblockRepository};
-use common_infrastructure::error::CustomError;
+use super::detect::TimedText;
+use super::domain::{MarkedAd, SkipPreferences, SponsorSegment, SponsorblockRepository};
+use super::marked::{MIN_WORDS, MarkedAdHit, find_marked_ads, words};
+use common_infrastructure::error::{
+    ApiError, CustomError, CustomErrorInner, ErrorSeverity, ErrorType,
+};
 use podfetch_kernel::UserId;
 use std::sync::Arc;
+
+/// A longer selection is the show with an ad in it.
+const MAX_MARKED_AD_MS: i64 = 600_000;
 
 /// Port to the settings: whether the admin turned SponsorBlock on.
 pub trait SponsorblockSwitch: Send + Sync {
@@ -118,6 +125,71 @@ impl SponsorblockService {
     pub fn delete_preferences(&self, user_id: UserId) -> Result<(), CustomError> {
         self.repository.delete_preferences(user_id)
     }
+
+    /// Keeps what is said between the two times as an ad of the podcast.
+    /// `lines` is the transcript of the episode it was marked in.
+    pub fn mark_ad(
+        &self,
+        podcast_id: &str,
+        lines: &[TimedText<'_>],
+        start_ms: i64,
+        end_ms: i64,
+    ) -> Result<MarkedAd, ErrorType> {
+        if end_ms.saturating_sub(start_ms) > MAX_MARKED_AD_MS {
+            return Err(ApiError::marked_ad_too_long().into());
+        }
+        // Lines the selection only touches are not part of it.
+        let text = lines
+            .iter()
+            .filter(|line| {
+                let middle = line.start_ms.midpoint(line.end_ms);
+                start_ms <= middle && middle <= end_ms
+            })
+            .map(|line| line.text.trim())
+            .collect::<Vec<_>>()
+            .join(" ");
+        if words(&text).len() < MIN_WORDS {
+            return Err(ApiError::marked_ad_too_short().into());
+        }
+        let ad = MarkedAd {
+            id: uuid::Uuid::new_v4().to_string(),
+            podcast_id: podcast_id.to_string(),
+            text,
+            created_at: chrono::Utc::now().naive_utc(),
+        };
+        self.repository.add_marked_ad(&ad)?;
+        Ok(ad)
+    }
+
+    pub fn has_marked_ads(&self, podcast_id: &str) -> Result<bool, CustomError> {
+        Ok(!self.repository.marked_ads(podcast_id)?.is_empty())
+    }
+
+    /// Where the podcast's marked ads are in an episode with this transcript.
+    pub fn marked_ads_in(
+        &self,
+        podcast_id: &str,
+        lines: &[TimedText<'_>],
+    ) -> Result<Vec<MarkedAdHit>, CustomError> {
+        Ok(find_marked_ads(
+            lines,
+            &self.repository.marked_ads(podcast_id)?,
+        ))
+    }
+
+    /// The marked text is no ad after all, in any episode.
+    pub fn unmark_ad(&self, id: &str) -> Result<(), CustomError> {
+        if self.repository.delete_marked_ad(id)? {
+            Ok(())
+        } else {
+            Err(CustomErrorInner::NotFound(ErrorSeverity::Info).into())
+        }
+    }
+
+    /// Forgets the marked ads of a podcast that leaves the catalog.
+    pub fn forget_podcast(&self, podcast_id: &str) -> Result<(), CustomError> {
+        self.repository.forget_marked_ads(podcast_id)
+    }
 }
 
 #[cfg(test)]
@@ -129,6 +201,7 @@ mod tests {
     struct MemoryRepository {
         segments: Mutex<Vec<(String, SponsorSegment)>>,
         preferences: Mutex<Vec<(UserId, SkipPreferences)>>,
+        marked: Mutex<Vec<MarkedAd>>,
     }
 
     impl SponsorblockRepository for MemoryRepository {
@@ -188,6 +261,35 @@ mod tests {
                 .lock()
                 .unwrap()
                 .retain(|(id, _)| *id != user_id);
+            Ok(())
+        }
+
+        fn add_marked_ad(&self, ad: &MarkedAd) -> Result<(), CustomError> {
+            self.marked.lock().unwrap().push(ad.clone());
+            Ok(())
+        }
+
+        fn marked_ads(&self, podcast_id: &str) -> Result<Vec<MarkedAd>, CustomError> {
+            let marked = self.marked.lock().unwrap();
+            Ok(marked
+                .iter()
+                .filter(|ad| ad.podcast_id == podcast_id)
+                .cloned()
+                .collect())
+        }
+
+        fn delete_marked_ad(&self, id: &str) -> Result<bool, CustomError> {
+            let mut marked = self.marked.lock().unwrap();
+            let before = marked.len();
+            marked.retain(|ad| ad.id != id);
+            Ok(marked.len() < before)
+        }
+
+        fn forget_marked_ads(&self, podcast_id: &str) -> Result<(), CustomError> {
+            self.marked
+                .lock()
+                .unwrap()
+                .retain(|ad| ad.podcast_id != podcast_id);
             Ok(())
         }
     }

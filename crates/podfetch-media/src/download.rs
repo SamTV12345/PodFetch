@@ -720,7 +720,7 @@ mod tests {
     use crate::files::{EpisodeFile, EpisodeFileRepository};
     use crate::naming::NamingRules;
     use crate::sponsorblock::{
-        SkipPreferences, SponsorSegment, SponsorblockClient, SponsorblockRepository,
+        MarkedAd, SkipPreferences, SponsorSegment, SponsorblockClient, SponsorblockRepository,
         SponsorblockSwitch,
     };
     use common_infrastructure::ytdlp::DownloadQuality;
@@ -859,6 +859,18 @@ mod tests {
             Ok(())
         }
         fn delete_preferences(&self, _: UserId) -> Result<(), CustomError> {
+            Ok(())
+        }
+        fn add_marked_ad(&self, _: &MarkedAd) -> Result<(), CustomError> {
+            Ok(())
+        }
+        fn marked_ads(&self, _: &str) -> Result<Vec<MarkedAd>, CustomError> {
+            Ok(vec![])
+        }
+        fn delete_marked_ad(&self, _: &str) -> Result<bool, CustomError> {
+            Ok(false)
+        }
+        fn forget_marked_ads(&self, _: &str) -> Result<(), CustomError> {
             Ok(())
         }
     }

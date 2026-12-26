@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { FlatList, Pressable, StyleSheet } from 'react-native'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { FlatList, Pressable, StyleSheet, View } from 'react-native'
 import { AppText } from '@/components/ui/AppText'
 import { useTheme } from '@/hooks/useTheme'
 import { formatTime } from '@/utils/progress'
@@ -10,6 +10,10 @@ export type TimedRow = {
     seconds: number | null
     text: string
     speaker?: string | null
+    /** Shown over the row, e.g. that an ad starts here. */
+    header?: ReactNode
+    /** Belongs to an ad. */
+    isAd?: boolean
 }
 
 type TimedListProps = {
@@ -17,22 +21,25 @@ type TimedListProps = {
     /** The row that plays now, -1 for none. */
     active: number
     onSeek: (seconds: number) => void
+    /** Tapping picks rows instead of playing from them; the list then holds still. */
+    picking?: { picked: (key: string) => boolean; onPick: (key: string) => void }
 }
 
 /** How often to try for a row that is not laid out yet. */
 const MAX_ATTEMPTS = 5
 
 /** Rows with a time: tap one to play from there. Follows the playback until the reader scrolls. */
-export const TimedList = ({ rows, active, onSeek }: TimedListProps) => {
+export const TimedList = ({ rows, active, onSeek, picking }: TimedListProps) => {
     const { colors } = useTheme()
     const list = useRef<FlatList<TimedRow>>(null)
     const [following, setFollowing] = useState(true)
     const attempts = useRef(0)
+    const isPicking = picking !== undefined
 
     useEffect(() => {
         attempts.current = 0
-        if (following && active >= 0) list.current?.scrollToIndex({ index: active, viewPosition: 0.3 })
-    }, [following, active])
+        if (following && !isPicking && active >= 0) list.current?.scrollToIndex({ index: active, viewPosition: 0.3 })
+    }, [following, isPicking, active])
 
     return (
         <FlatList
@@ -53,20 +60,26 @@ export const TimedList = ({ rows, active, onSeek }: TimedListProps) => {
             style={{ flexShrink: 1 }}
             renderItem={({ item, index }) => {
                 const isActive = index === active
+                const isPicked = picking?.picked(item.key) ?? false
                 const { seconds } = item
-                return (
+                const row = (
                     <Pressable
                         accessibilityRole={seconds === null ? 'text' : 'button'}
-                        aria-selected={isActive}
+                        aria-selected={picking ? isPicked : isActive}
                         disabled={seconds === null}
                         onPress={() => {
                             if (seconds === null) return
+                            if (picking) {
+                                picking.onPick(item.key)
+                                return
+                            }
                             onSeek(seconds)
                             setFollowing(true)
                         }}
                         style={({ pressed }) => [
                             styles.row,
-                            isActive && { backgroundColor: colors.primarySoft },
+                            item.isAd && { borderLeftWidth: 2, borderLeftColor: colors.primary, borderRadius: 0 },
+                            (isActive || isPicked) && { backgroundColor: colors.primarySoft },
                             pressed && { backgroundColor: colors.accent },
                         ]}
                     >
@@ -75,10 +88,18 @@ export const TimedList = ({ rows, active, onSeek }: TimedListProps) => {
                                 {formatTime(seconds)}
                             </AppText>
                         )}
-                        <AppText tone={isActive ? 'default' : 'muted'} style={{ flex: 1 }}>
+                        <AppText tone={isActive || isPicked ? 'default' : 'muted'} style={{ flex: 1 }}>
                             {item.speaker ? `${item.speaker}: ${item.text}` : item.text}
                         </AppText>
                     </Pressable>
+                )
+                return item.header ? (
+                    <View>
+                        {item.header}
+                        {row}
+                    </View>
+                ) : (
+                    row
                 )
             }}
         />

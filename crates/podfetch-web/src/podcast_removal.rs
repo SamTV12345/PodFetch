@@ -20,7 +20,7 @@ use uuid::Uuid;
 /// Removes everything the other contexts keep about the podcast and its
 /// episodes: library (favorites, tags, playlist entries, triage),
 /// listening (events, gPodder episode actions), transcripts and the media
-/// library's records (file state, SponsorBlock). Files on disk are not
+/// library's records (file state, SponsorBlock, marked ads). Files on disk are not
 /// touched here.
 pub fn clear_references(
     state: &AppState,
@@ -33,6 +33,10 @@ pub fn clear_references(
     let episode_ids: Vec<String> = episode_ids.iter().map(Uuid::to_string).collect();
     state.media.files.forget(&episode_ids)?;
     state.media.sponsorblock.forget_episodes(&episode_ids)?;
+    state
+        .media
+        .sponsorblock
+        .forget_podcast(&podcast_id.to_string())?;
     Ok(())
 }
 
@@ -221,6 +225,7 @@ mod tests {
             (unique("tag"), unique("pl"), unique("ch"), unique("sb"));
         let (tr_removal, seg_removal, job_removal, le_removal) =
             (unique("tr"), unique("seg"), unique("job"), unique("le"));
+        let ad_removal = unique("ad");
         let now = "'2026-05-01 00:00:00'";
         for sql in [
             format!(
@@ -263,6 +268,9 @@ mod tests {
                 "INSERT INTO listening_events (id, user_id, device, podcast_episode_id, podcast_id, podcast_episode_db_id, delta_seconds, start_position, end_position, listened_at) VALUES ('{le_removal}', '{user_id}', 'web', 'removal-0', '{podcast_id}', '{e}', 10, 0, 10, {now})"
             ),
             format!("INSERT INTO podcast_settings (podcast_id) VALUES ('{podcast_id}')"),
+            format!(
+                "INSERT INTO marked_ads (id, podcast_id, text, created_at) VALUES ('{ad_removal}', '{podcast_id}', 'an ad', {now})"
+            ),
             format!(
                 "INSERT INTO feed_checks (podcast_id, last_checked_at) VALUES ('{podcast_id}', {now})"
             ),

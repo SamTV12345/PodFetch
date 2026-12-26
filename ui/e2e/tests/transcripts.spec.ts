@@ -61,6 +61,25 @@ test('transcript tab highlights the active segment and offers auto-scroll', asyn
     ).not.toHaveAttribute('aria-current')
 })
 
+test('an ad marked in the transcript is skipped until it is unmarked', async ({ page }) => {
+    await page.goto(detailPage)
+    await playEpisode(page, 'Smoke Episode 1')
+    await openDetailedPlayer(page)
+    await page.getByText('Transcript', { exact: true }).click()
+
+    await page.getByRole('button', { name: 'Mark an ad' }).click()
+    await page.getByText('Welcome to the transcript smoke test episode.').click()
+    await page.getByText('We are talking about the zephyrquark keyword').click()
+    await page.getByRole('button', { name: 'Mark as ad' }).click()
+
+    await expect(page.getByText('Marked ad', { exact: true })).toBeVisible()
+    // The two lines end at 9.5 seconds; the player is still in the first one.
+    await expect.poll(() => audioCurrentTime(page)).toBeGreaterThanOrEqual(9.4)
+
+    await page.getByRole('button', { name: 'Not an ad' }).click()
+    await expect(page.getByText('Marked ad', { exact: true })).toBeHidden()
+})
+
 test('player shows a hint when the episode has no transcript', async ({ page }) => {
     await page.goto(detailPage)
     await playEpisode(page, 'Plain Episode 2')
