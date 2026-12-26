@@ -48,6 +48,10 @@ pub struct Setting {
     /// deserialize so older clients that omit it keep working.
     #[serde(default)]
     pub normalize_loudness: bool,
+    /// The number the oldest episode of a podcast gets, in file names, title
+    /// tags and NFO files. Defaulted so older clients keep working.
+    #[serde(default)]
+    pub first_episode_number: i32,
 }
 
 fn default_max_parallel_downloads() -> i32 {
@@ -90,6 +94,7 @@ impl From<podfetch_domain::settings::Setting> for Setting {
             cover_filename: value.cover_filename,
             polling_interval: value.polling_interval,
             normalize_loudness: value.normalize_loudness,
+            first_episode_number: value.first_episode_number,
         }
     }
 }
@@ -118,6 +123,7 @@ impl From<Setting> for podfetch_domain::settings::Setting {
             cover_filename: value.cover_filename,
             polling_interval: value.polling_interval,
             normalize_loudness: value.normalize_loudness,
+            first_episode_number: value.first_episode_number,
         }
     }
 }

@@ -39,23 +39,24 @@ impl NfoWriter {
         episode: &MediaEpisode,
         audio_path: &str,
     ) {
-        let format = match self.settings.for_podcast(&podcast.id) {
-            Ok(settings) => settings.nfo_format,
+        let settings = match self.settings.for_podcast(&podcast.id) {
+            Ok(settings) => settings,
             Err(err) => {
                 tracing::warn!("NFO: could not load the settings: {err}");
                 return;
             }
         };
-        match format {
+        match settings.nfo_format {
             NfoFormat::Off => {}
             NfoFormat::Tvshow => {
                 let position = self
                     .catalog
                     .position_of_episode(&podcast.id, &episode.date_of_recording)
-                    .unwrap_or(0) as i64;
+                    .unwrap_or(0);
+                let episode_number = (position + settings.first_episode_number) as i64;
                 self.write(
                     &nfo_path_for(audio_path),
-                    &builders::build_episodedetails_nfo(podcast, episode, position),
+                    &builders::build_episodedetails_nfo(podcast, episode, episode_number),
                 );
                 self.write(
                     &format!("{}/tvshow.nfo", podcast.directory_name),

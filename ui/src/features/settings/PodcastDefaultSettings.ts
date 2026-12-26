@@ -32,6 +32,7 @@ export const generatePodcastDefaultSettings = (
         autoTranscribe: false,
         downloadQuality: 'audio',
         pollingInterval: null,
+        firstEpisodeNumber: null,
         minDurationSeconds: null,
         maxDurationSeconds: null,
     } satisfies components['schemas']['PodcastSetting']

@@ -177,6 +177,25 @@ export const PodcastSettingsForm: FC<PodcastSettingsFormProps> = ({ settings, on
 
                 <GroupHeading>{t('settings-group-naming')}</GroupHeading>
                 <SettingRow
+                    id="podcast-first-episode-number"
+                    label={t('first-episode-number')}
+                    help={{ headerKey: 'first-episode-number', textKey: 'podcast-first-episode-number-explanation' }}
+                >
+                    <CustomInput
+                        id="podcast-first-episode-number"
+                        type="number"
+                        min={0}
+                        // Empty: the number from the general settings.
+                        placeholder={String(instance.data?.firstEpisodeNumber ?? 0)}
+                        value={draft.firstEpisodeNumber ?? ''}
+                        onChange={(e) => {
+                            const typed = Number.parseInt(e.target.value, 10)
+                            update('firstEpisodeNumber', Number.isNaN(typed) ? null : Math.max(0, typed))
+                        }}
+                    />
+                </SettingRow>
+
+                <SettingRow
                     id="podcast-colon-replacement"
                     label={t('colon-replacement')}
                     help={{ headerKey: 'colon-replacement', textKey: 'colon-replacement-explanation' }}

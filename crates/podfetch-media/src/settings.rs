@@ -21,6 +21,8 @@ pub struct MediaSettings {
     pub use_one_cover: bool,
     /// Prefix titles in the files with the episode number.
     pub numbering: bool,
+    /// The number the podcast's oldest episode gets.
+    pub first_episode_number: usize,
     /// Base name of the podcast's cover file.
     pub cover_filename: String,
     pub nfo_format: NfoFormat,

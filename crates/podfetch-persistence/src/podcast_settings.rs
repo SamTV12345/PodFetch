@@ -27,6 +27,7 @@ diesel::table! {
         auto_transcribe -> Bool,
         download_quality -> Text,
         polling_interval -> Nullable<Integer>,
+        first_episode_number -> Nullable<Integer>,
         min_duration_seconds -> Nullable<Integer>,
         max_duration_seconds -> Nullable<Integer>,
     }
@@ -58,6 +59,7 @@ struct PodcastSettingEntity {
     auto_transcribe: bool,
     download_quality: String,
     polling_interval: Option<i32>,
+    first_episode_number: Option<i32>,
     min_duration_seconds: Option<i32>,
     max_duration_seconds: Option<i32>,
 }
@@ -85,6 +87,7 @@ impl From<PodcastSettingEntity> for PodcastSetting {
             auto_transcribe: value.auto_transcribe,
             download_quality: value.download_quality,
             polling_interval: value.polling_interval,
+            first_episode_number: value.first_episode_number,
             min_duration_seconds: value.min_duration_seconds,
             max_duration_seconds: value.max_duration_seconds,
         }
@@ -114,6 +117,7 @@ impl From<PodcastSetting> for PodcastSettingEntity {
             auto_transcribe: value.auto_transcribe,
             download_quality: value.download_quality,
             polling_interval: value.polling_interval,
+            first_episode_number: value.first_episode_number,
             min_duration_seconds: value.min_duration_seconds,
             max_duration_seconds: value.max_duration_seconds,
         }

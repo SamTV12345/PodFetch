@@ -1157,6 +1157,7 @@ pub mod tests {
             auto_transcribe: false,
             download_quality: "video-720".to_string(),
             polling_interval: Some(15),
+            first_episode_number: Some(1),
             min_duration_seconds: None,
             max_duration_seconds: None,
         };
@@ -1179,6 +1180,7 @@ pub mod tests {
         assert!(persisted.auto_download);
         assert_eq!(persisted.replacement_strategy, "replace-with-dash");
         assert_eq!(persisted.polling_interval, Some(15));
+        assert_eq!(persisted.first_episode_number, Some(1));
         assert_eq!(persisted.download_quality, "video-720");
 
         // Back to the instance-wide interval.

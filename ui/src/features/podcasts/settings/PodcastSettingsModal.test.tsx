@@ -121,6 +121,23 @@ describe('PodcastSettingsModal', () => {
         expect(saved[0]).toMatchObject({ minDurationSeconds: 300, maxDurationSeconds: 3600 })
     })
 
+    it('numbers the episodes from the general start unless the podcast has its own', async () => {
+        const { saved, open } = setup()
+        const dialog = await open()
+
+        const first = await within(dialog).findByRole('spinbutton', { name: 'Number of the first episode' })
+        expect(first).toHaveValue(null)
+        await userEvent.type(first, '1')
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+        await waitFor(() => expect(saved).toHaveLength(1))
+        expect(saved[0]?.firstEpisodeNumber).toBe(1)
+
+        await userEvent.clear(first)
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+        await waitFor(() => expect(saved).toHaveLength(2))
+        expect(saved[1]?.firstEpisodeNumber).toBeNull()
+    })
+
     it('does not save a minimum that is longer than the maximum', async () => {
         const { saved, open } = setup()
         const dialog = await open()

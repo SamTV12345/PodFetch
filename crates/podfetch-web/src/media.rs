@@ -355,7 +355,8 @@ impl MediaSettingsSource for SettingsAdapter {
 /// existing-file-name, direct-path, transcoding and loudness options are
 /// instance-wide; auto-transcription is per podcast; what of a YouTube
 /// video is downloaded follows the activated podcast settings, and is the
-/// audio otherwise; auto-download is on
+/// audio otherwise; the first episode number is the podcast's own one when
+/// it has one; auto-download is on
 /// when either layer turns it on, and how many episodes it keeps follows
 /// the activated podcast settings.
 pub fn resolve_media_settings(
@@ -383,6 +384,11 @@ pub fn resolve_media_settings(
             own.map(|s| s.episode_numbering),
             Some(global.episode_numbering),
         ),
+        first_episode_number: own
+            .and_then(|s| s.first_episode_number)
+            .unwrap_or(global.first_episode_number)
+            .try_into()
+            .unwrap_or(0),
         cover_filename,
         nfo_format: NfoFormat::from_str(nfo_format).unwrap_or_default(),
         auto_download: own.is_some_and(|s| s.auto_download) || global.auto_download,
@@ -618,5 +624,28 @@ mod tests {
             DownloadQuality::Audio
         );
         assert_eq!(quality(Some(&own(true, ""))), DownloadQuality::Audio);
+    }
+
+    #[test]
+    fn a_podcast_can_start_counting_at_its_own_number() {
+        let first = |instance: i32, own: Option<i32>| {
+            let global = crate::settings::Setting {
+                first_episode_number: instance,
+                ..Default::default()
+            };
+            let own = PodcastSetting {
+                first_episode_number: own,
+                ..PodcastSetting::default()
+            };
+            resolve_media_settings(&global, Some(&own)).first_episode_number
+        };
+
+        assert_eq!(first(0, None), 0);
+        assert_eq!(first(1, None), 1);
+        assert_eq!(first(1, Some(0)), 0);
+        assert_eq!(first(0, Some(100)), 100);
+        // A negative number from a client would end up as "-5" in file names.
+        assert_eq!(first(-5, None), 0);
+        assert_eq!(first(1, Some(-5)), 0);
     }
 }

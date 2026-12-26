@@ -18,6 +18,7 @@ const RETENTION_LABELS = [
     'Automatically update podcasts',
     'Automatically download new episodes',
     'Add the episode number to the title tag',
+    'Number of the first episode',
     'Number of initial podcasts to download',
     'Max parallel downloads',
     'Transcode to Opus',

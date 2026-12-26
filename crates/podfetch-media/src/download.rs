@@ -605,7 +605,8 @@ impl Downloader {
     ) -> Result<EpisodeTags, CustomError> {
         let index = self
             .catalog
-            .position_of_episode(&episode.podcast_id, &episode.date_of_recording)?;
+            .position_of_episode(&episode.podcast_id, &episode.date_of_recording)?
+            + settings.first_episode_number;
         let track_number = self
             .catalog
             .track_number(&podcast.id, &episode.date_of_recording)
@@ -642,8 +643,11 @@ impl Downloader {
         let episode_number = self
             .catalog
             .position_of_episode(&episode.podcast_id, &episode.date_of_recording)?
-            as i64;
-        let total_episode_count = self.catalog.episode_count(&episode.podcast_id)?;
+            + settings.first_episode_number;
+        // Counted from 0 the width stays that of the episode count, so the
+        // names of existing files don't change.
+        let widest_number = self.catalog.episode_count(&episode.podcast_id)?
+            + settings.first_episode_number.saturating_sub(1);
         crate::naming::episode_file_stem(
             &settings.naming,
             &EpisodeNaming {
@@ -654,8 +658,8 @@ impl Downloader {
                 description: episode.description.clone(),
                 total_time: episode.total_time,
             },
-            episode_number,
-            Some(total_episode_count),
+            episode_number as i64,
+            Some(widest_number),
         )
     }
 
@@ -1586,6 +1590,37 @@ echo "$folder/abc.$ext"
         assert_eq!(paths.len(), ids.len());
         assert!(paths.iter().all(|path| Path::new(path).exists()));
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// The fixture's episode is the fourth oldest of ten.
+    fn numbered_from(first_episode_number: usize) -> (String, String) {
+        let mut settings = MediaSettings {
+            numbering: true,
+            first_episode_number,
+            ..settings()
+        };
+        settings.naming.episode_format = "{episodeNumber}".to_string();
+        let f = fixture(settings.clone());
+        let episode = episode("https://example.com/feed");
+        let stem = f.downloader.episode_stem(&episode, &settings).unwrap();
+        let tags = f
+            .downloader
+            .episode_tags(&episode, &podcast(&std::env::temp_dir()), &settings)
+            .unwrap();
+        let (title, _) = tags.title.unwrap();
+        (stem, title.split(" - ").next().unwrap().to_string())
+    }
+
+    #[test]
+    fn episodes_are_numbered_from_the_chosen_start() {
+        assert_eq!(numbered_from(0), ("03".to_string(), "3".to_string()));
+        assert_eq!(numbered_from(1), ("04".to_string(), "4".to_string()));
+    }
+
+    #[test]
+    fn numbers_are_as_wide_as_the_highest_one_so_files_sort_in_order() {
+        // 95 to 104: the fourth is 98.
+        assert_eq!(numbered_from(95).0, "098");
     }
 
     #[test]

@@ -95,6 +95,12 @@ const SettingsForm = ({ initial }: { initial: Setting }) => {
                     onChange={(episodeNumbering) => update({ episodeNumbering })}
                 />
                 <NumberSetting
+                    id="first-episode-number"
+                    withHelp
+                    value={settings.firstEpisodeNumber ?? 0}
+                    onChange={(firstEpisodeNumber) => update({ firstEpisodeNumber })}
+                />
+                <NumberSetting
                     id="number-of-podcasts-to-download"
                     withHelp
                     value={settings.podcastPrefill}

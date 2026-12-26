@@ -26,6 +26,9 @@ pub struct PodcastSetting {
     /// How often this podcast's feed is checked, in minutes; None: the
     /// instance-wide interval.
     pub polling_interval: Option<i32>,
+    /// The number this podcast's oldest episode gets; None: the instance-wide
+    /// one.
+    pub first_episode_number: Option<i32>,
     /// Episodes shorter than this many seconds are hidden; None: no minimum.
     pub min_duration_seconds: Option<i32>,
     /// Episodes longer than this many seconds are hidden; None: no maximum.
