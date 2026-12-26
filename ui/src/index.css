@@ -21,10 +21,13 @@
   --color-paper-400: #e5ded2;
   --color-paper-500: #d3cabb;
   --color-ink-500: #8a8174;
+  --color-ink-550: #746c60;
   --color-ink-600: #5e574d;
   --color-ink-700: #463f36;
   --color-ink-900: #1f1b16;
   --color-night-500: #a9a192;
+  --color-night-540: #948b7c;
+  --color-night-560: #766e61;
   --color-night-600: #453e35;
   --color-night-700: #3a342d;
   --color-night-800: #26221d;
@@ -169,7 +172,10 @@
     --sidebar-ring: var(--color-ochre-500);
 
     --field: var(--color-paper-50);
-    --subtle-foreground: var(--color-ink-500);
+    /* Placeholders: at least 4.5:1 on a field. */
+    --subtle-foreground: var(--color-ink-550);
+    /* The edge of a control where it must stand out: at least 3:1. */
+    --input-strong: var(--color-ink-500);
     --success: var(--color-green-800);
     --shadow-opacity: 0.08;
     --sidebar-shadow-color: rgb(31 27 22 / 0.18);
@@ -213,7 +219,8 @@
     --sidebar-ring: var(--color-ochre-300);
 
     --field: var(--color-night-800);
-    --subtle-foreground: var(--color-night-600);
+    --subtle-foreground: var(--color-night-540);
+    --input-strong: var(--color-night-560);
     --success: var(--color-green-400);
     --shadow-opacity: 0.6;
     --sidebar-shadow-color: rgb(0 0 0 / 0.6);

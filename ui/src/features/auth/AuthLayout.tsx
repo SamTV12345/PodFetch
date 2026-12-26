@@ -9,7 +9,8 @@ export const AuthLayout = ({ title, children }: { title: string; children: React
             <Mic className="text-foreground" size={22} aria-hidden="true" />
             <span className="font-bold">Podfetch</span>
         </span>
-        <div className="bg-background max-w-sm p-8 rounded-2xl shadow-raised w-full">
+        {/* --input: the edges of the fields and the checkbox in the forms. */}
+        <div className="bg-card border border-border max-w-sm p-8 rounded-2xl shadow-raised w-full [--input:var(--input-strong)]">
             <Heading2 className="mb-10 text-center">{title}</Heading2>
             {children}
         </div>
