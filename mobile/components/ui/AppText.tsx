@@ -12,15 +12,7 @@ import { useTheme } from '@/hooks/useTheme'
  * - overline: small uppercase group label (settings groups)
  */
 export type TextVariant =
-    | 'display'
-    | 'title'
-    | 'heading'
-    | 'body'
-    | 'bodyStrong'
-    | 'label'
-    | 'caption'
-    | 'captionStrong'
-    | 'overline'
+    'display' | 'title' | 'heading' | 'body' | 'bodyStrong' | 'label' | 'caption' | 'captionStrong' | 'overline'
 
 export type TextTone = 'default' | 'muted' | 'subtle' | 'primary' | 'destructive' | 'success' | 'onPrimary'
 
