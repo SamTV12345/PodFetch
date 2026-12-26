@@ -12,7 +12,8 @@ const lazyRoutes = (list: RouteObject[], parent = ''): [string, NonNullable<Rout
 
 describe('routes', () => {
     // A renamed export or moved page only fails when someone opens the page; catch it here.
-    it.each(lazyRoutes(routes))('%s loads a page component', async (_path, lazy) => {
+    // The first page loads everything the pages share, which takes a slow CI machine longer than the usual limit.
+    it.each(lazyRoutes(routes))('%s loads a page component', { timeout: 60_000 }, async (_path, lazy) => {
         const module = await (lazy as () => Promise<{ Component?: unknown }>)()
         expect(typeof module.Component).toBe('function')
     })
