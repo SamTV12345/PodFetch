@@ -115,13 +115,13 @@ pub fn podcast_directory_name(
 pub const MAX_STEM_BYTES: usize = 240;
 
 /// The file name of an episode, without extension. `episode_number` is the
-/// episode's position in the podcast; with `total_episode_count` the number
-/// is zero-padded to the width of the count.
+/// episode's number in the podcast; with `widest_number` it is zero-padded to
+/// the width of that number.
 pub fn episode_file_stem(
     rules: &NamingRules,
     episode: &EpisodeNaming,
     episode_number: i64,
-    total_episode_count: Option<usize>,
+    widest_number: Option<usize>,
 ) -> Result<String, CustomError> {
     let escaped_episode_title = sanitize_title(&episode.name, rules.replacement);
     let episode_format = &rules.episode_format;
@@ -131,9 +131,9 @@ pub fn episode_file_stem(
     }
 
     let total_time = episode.total_time.to_string();
-    let episode_number_str = match total_episode_count {
-        Some(total) if total > 0 => {
-            let digits = (total as f64).log10().floor() as usize + 1;
+    let episode_number_str = match widest_number {
+        Some(widest) if widest > 0 => {
+            let digits = (widest as f64).log10().floor() as usize + 1;
             format!("{episode_number:0>digits$}")
         }
         _ => episode_number.to_string(),

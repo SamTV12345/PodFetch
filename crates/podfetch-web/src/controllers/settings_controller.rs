@@ -535,6 +535,27 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn the_first_episode_number_is_0_until_it_is_set() {
+        let server = handle_test_startup().await;
+        let mut settings = server
+            .test_server
+            .get("/api/v1/settings")
+            .await
+            .json::<Setting>();
+        assert_eq!(settings.first_episode_number, 0);
+
+        settings.first_episode_number = 1;
+        let set = server
+            .test_server
+            .put("/api/v1/settings")
+            .json(&settings)
+            .await;
+        assert_eq!(set.status_code(), 200);
+        let read = server.test_server.get("/api/v1/settings").await;
+        assert_eq!(read.json::<Setting>().first_episode_number, 1);
+    }
+
+    #[tokio::test]
     async fn the_polling_interval_is_set_in_the_settings_and_null_means_the_default() {
         let server = handle_test_startup().await;
         let body = |interval: serde_json::Value| {
@@ -701,6 +722,7 @@ mod tests {
                 cover_filename: "image".to_string(),
                 polling_interval: None,
                 normalize_loudness: false,
+                first_episode_number: 0,
             }),
         )
         .await;

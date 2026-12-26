@@ -2532,6 +2532,12 @@ export interface components {
             episodeNumbering: boolean;
             /**
              * Format: int32
+             * @description The number this podcast's oldest episode gets; null: the
+             *     instance-wide one.
+             */
+            firstEpisodeNumber?: number | null;
+            /**
+             * Format: int32
              * @description Episodes longer than this many seconds are hidden; null: no maximum.
              */
             maxDurationSeconds?: number | null;
@@ -2639,6 +2645,12 @@ export interface components {
              *     deserialize so older clients that omit it keep working.
              */
             episodeNumbering?: boolean;
+            /**
+             * Format: int32
+             * @description The number the oldest episode of a podcast gets, in file names, title
+             *     tags and NFO files. Defaulted so older clients keep working.
+             */
+            firstEpisodeNumber?: number;
             id: string;
             /**
              * Format: int32

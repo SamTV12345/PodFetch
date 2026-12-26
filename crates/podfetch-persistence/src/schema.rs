@@ -194,6 +194,7 @@ diesel::table! {
         auto_transcribe -> Bool,
         download_quality -> Text,
         polling_interval -> Nullable<Integer>,
+        first_episode_number -> Nullable<Integer>,
         min_duration_seconds -> Nullable<Integer>,
         max_duration_seconds -> Nullable<Integer>,
     }

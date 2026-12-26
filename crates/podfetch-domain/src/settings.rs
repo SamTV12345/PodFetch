@@ -37,6 +37,8 @@ pub struct Setting {
     pub polling_interval: Option<i32>,
     /// Bring newly downloaded episodes to the same loudness.
     pub normalize_loudness: bool,
+    /// The number the oldest episode of a podcast gets.
+    pub first_episode_number: i32,
 }
 
 #[derive(Clone)]
