@@ -58,16 +58,19 @@ export const PodcastInfoModal: FC<PodcastInfoModalProps> = ({ open, onOpenChange
               the dialog growing past the viewport).
             */}
             <DialogContent className="w-full max-w-2xl sm:max-w-2xl max-h-[85vh] flex flex-col">
-                <div className="mb-4 shrink-0">
+                {/* The right padding keeps the buttons clear of the dialog's close button. */}
+                <div className="mb-4 flex shrink-0 items-start gap-2 pr-6">
                     <DialogTitle
-                        render={
-                            <Heading2 className="inline align-middle mr-2 break-normal">{episode?.name || ''}</Heading2>
-                        }
+                        render={<Heading2 className="min-w-0 flex-1 wrap-anywhere">{episode?.name || ''}</Heading2>}
                     />
                     <DialogDescription className="sr-only">{t('podcast-episode-details')}</DialogDescription>
                     <IconButton
                         label={t('download-computer')}
-                        className={`inline-block align-middle ${episode ? 'cursor-pointer text-muted-foreground hover:text-foreground' : 'text-subtle-foreground'}`}
+                        className={
+                            episode
+                                ? 'cursor-pointer text-muted-foreground hover:text-foreground'
+                                : 'text-subtle-foreground'
+                        }
                         onClick={() => {
                             if (episode) {
                                 const extension = inferExtension(episode.local_url || episode.url)
@@ -81,7 +84,7 @@ export const PodcastInfoModal: FC<PodcastInfoModalProps> = ({ open, onOpenChange
                     {episode?.status && (
                         <IconButton
                             label={t('delete')}
-                            className="inline-block align-middle ml-2 cursor-pointer text-destructive hover:text-destructive/80"
+                            className="cursor-pointer text-destructive hover:text-destructive/80"
                             onClick={() => deleteEpisodeDownloadOnServer(episode?.episode_id)}
                         >
                             <Trash2 size={20} aria-hidden="true" />
