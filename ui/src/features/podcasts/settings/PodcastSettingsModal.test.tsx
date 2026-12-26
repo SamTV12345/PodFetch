@@ -74,12 +74,37 @@ describe('PodcastSettingsModal', () => {
         await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
         dialog = await open()
+        await userEvent.click(within(dialog).getByRole('switch', { name: 'Override the general settings' }))
         await userEvent.click(await within(dialog).findByRole('combobox', { name: 'YouTube download' }))
         await userEvent.click(await screen.findByRole('option', { name: 'Video up to 1080p' }))
         await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
 
         await waitFor(() => expect(saved).toHaveLength(2))
         expect(saved[1]?.downloadQuality).toBe('video-1080')
+    })
+
+    it('only lets settings be changed that the server will use', async () => {
+        const { open } = setup()
+        const dialog = await open()
+        const overriding = () => [
+            within(dialog).getByRole('combobox', { name: 'YouTube download' }),
+            within(dialog).getByRole('spinbutton', { name: 'Number of initial podcasts to download' }),
+            within(dialog).getByRole('combobox', { name: 'Colon replacement' }),
+            within(dialog).getByRole('switch', { name: 'Use one cover for all episodes' }),
+            within(dialog).getByRole('textbox', { name: 'Cover filename' }),
+            within(dialog).getByRole('combobox', { name: 'NFO format' }),
+        ]
+
+        const override = await within(dialog).findByRole('switch', { name: 'Override the general settings' })
+        for (const control of overriding()) {
+            expect(control).toBeDisabled()
+        }
+        expect(within(dialog).getByRole('spinbutton', { name: /Days to keep/ })).toBeEnabled()
+
+        await userEvent.click(override)
+        for (const control of overriding()) {
+            expect(control).toBeEnabled()
+        }
     })
 
     it('saves the duration limits in seconds, entered in minutes', async () => {
