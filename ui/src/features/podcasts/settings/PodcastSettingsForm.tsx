@@ -4,6 +4,7 @@ import { CustomButtonPrimary } from '@/components/CustomButtonPrimary'
 import { CustomButtonSecondary } from '@/components/CustomButtonSecondary'
 import { CustomInput } from '@/components/CustomInput'
 import { CustomSelect } from '@/components/CustomSelect'
+import { Heading3 } from '@/components/Heading3'
 import { Switcher } from '@/components/Switcher'
 import { IntervalField } from '@/features/settings/IntervalField'
 import { NFO_FORMATS } from '@/features/settings/nfoFormats'
@@ -27,7 +28,15 @@ type PodcastSettingsFormProps = {
     cancel: React.ReactNode
 }
 
-/** The podcast's settings as an editable draft; nothing changes until Save. */
+const GroupHeading = ({ children }: { children: string }) => (
+    <Heading3 className="col-span-3 mt-4 border-b border-border pb-2">{children}</Heading3>
+)
+
+/**
+ * The podcast's settings as an editable draft; nothing changes until Save.
+ * The server reads some of them only while the podcast overrides the general
+ * settings (`activated`); those can only be changed then.
+ */
 export const PodcastSettingsForm: FC<PodcastSettingsFormProps> = ({ settings, onSave, isSaving, cancel }) => {
     const { t } = useTranslation()
     const [draft, setDraft] = useState(settings)
@@ -49,54 +58,19 @@ export const PodcastSettingsForm: FC<PodcastSettingsFormProps> = ({ settings, on
     return (
         <>
             <div className="grid grid-cols-3 gap-5">
-                <SettingRow id="podcast-episode-numbering" label={t('episode-numbering')}>
+                <SettingRow
+                    id="podcast-activated"
+                    label={t('activated')}
+                    help={{ headerKey: 'activated', textKey: 'activated-explanation' }}
+                >
                     <Switcher
-                        id="podcast-episode-numbering"
-                        checked={draft.episodeNumbering}
-                        onChange={(v) => update('episodeNumbering', v)}
+                        id="podcast-activated"
+                        checked={draft.activated}
+                        onChange={(v) => update('activated', v)}
                     />
                 </SettingRow>
 
-                <SettingRow
-                    id="podcast-first-episode-number"
-                    label={t('first-episode-number')}
-                    help={{ headerKey: 'first-episode-number', textKey: 'podcast-first-episode-number-explanation' }}
-                >
-                    <CustomInput
-                        id="podcast-first-episode-number"
-                        type="number"
-                        min={0}
-                        // Empty: the number from the general settings.
-                        placeholder={String(instance.data?.firstEpisodeNumber ?? 0)}
-                        value={draft.firstEpisodeNumber ?? ''}
-                        onChange={(e) => {
-                            const typed = Number.parseInt(e.target.value, 10)
-                            update('firstEpisodeNumber', Number.isNaN(typed) ? null : Math.max(0, typed))
-                        }}
-                    />
-                </SettingRow>
-
-                <span className="text-foreground">{t('auto-cleanup')}</span>
-                <CustomButtonSecondary onClick={() => runCleanup.mutate({})}>{t('run-cleanup')}</CustomButtonSecondary>
-                <Switcher
-                    checked={draft.autoCleanup}
-                    aria-label={t('auto-cleanup')}
-                    onChange={(v) => update('autoCleanup', v)}
-                />
-
-                <SettingRow
-                    id="podcast-days-to-keep"
-                    label={t('days-to-keep')}
-                    help={{ headerKey: 'days-to-keep', textKey: 'days-to-keep-explanation' }}
-                >
-                    <CustomInput
-                        id="podcast-days-to-keep"
-                        type="number"
-                        value={draft.autoCleanupDays}
-                        onChange={(e) => update('autoCleanupDays', Number(e.target.value))}
-                    />
-                </SettingRow>
-
+                <GroupHeading>{t('settings-group-downloading')}</GroupHeading>
                 <SettingRow id="podcast-auto-update" label={t('auto-update')}>
                     <Switcher
                         id="podcast-auto-update"
@@ -112,9 +86,52 @@ export const PodcastSettingsForm: FC<PodcastSettingsFormProps> = ({ settings, on
                 >
                     <IntervalField
                         id="podcast-polling-interval"
+                        // The amount and its unit need the whole width of a phone.
+                        className="max-sm:col-span-3"
                         value={draft.pollingInterval}
                         standardMinutes={instanceInterval}
                         onChange={(v) => update('pollingInterval', v)}
+                    />
+                </SettingRow>
+
+                <SettingRow id="podcast-auto-download" label={t('auto-download')}>
+                    <Switcher
+                        id="podcast-auto-download"
+                        checked={draft.autoDownload}
+                        onChange={(v) => update('autoDownload', v)}
+                    />
+                </SettingRow>
+
+                <SettingRow
+                    id="podcast-number-of-podcasts-to-download"
+                    label={t('number-of-podcasts-to-download')}
+                    help={{
+                        headerKey: 'number-of-podcasts-to-download',
+                        textKey: 'number-of-podcasts-to-download-explanation',
+                    }}
+                >
+                    <CustomInput
+                        id="podcast-number-of-podcasts-to-download"
+                        className="disabled:cursor-not-allowed disabled:opacity-50"
+                        disabled={!draft.activated}
+                        type="number"
+                        value={draft.podcastPrefill}
+                        onChange={(e) => update('podcastPrefill', Number(e.target.value))}
+                    />
+                </SettingRow>
+
+                <SettingRow
+                    id="podcast-download-quality"
+                    label={t('download-quality')}
+                    help={{ headerKey: 'download-quality', textKey: 'download-quality-explanation' }}
+                >
+                    <CustomSelect
+                        id="podcast-download-quality"
+                        className="max-w-full"
+                        disabled={!draft.activated}
+                        value={draft.downloadQuality ?? 'audio'}
+                        options={DOWNLOAD_QUALITIES}
+                        onChange={(v) => update('downloadQuality', v)}
                     />
                 </SettingRow>
 
@@ -148,27 +165,6 @@ export const PodcastSettingsForm: FC<PodcastSettingsFormProps> = ({ settings, on
                     </p>
                 )}
 
-                <SettingRow id="podcast-auto-download" label={t('auto-download')}>
-                    <Switcher
-                        id="podcast-auto-download"
-                        checked={draft.autoDownload}
-                        onChange={(v) => update('autoDownload', v)}
-                    />
-                </SettingRow>
-
-                <SettingRow
-                    id="podcast-download-quality"
-                    label={t('download-quality')}
-                    help={{ headerKey: 'download-quality', textKey: 'download-quality-explanation' }}
-                >
-                    <CustomSelect
-                        id="podcast-download-quality"
-                        value={draft.downloadQuality ?? 'audio'}
-                        options={DOWNLOAD_QUALITIES}
-                        onChange={(v) => update('downloadQuality', v)}
-                    />
-                </SettingRow>
-
                 {transcriptionEnabled && (
                     <SettingRow id="podcast-auto-transcribe" label={t('auto-transcribe')}>
                         <Switcher
@@ -179,6 +175,26 @@ export const PodcastSettingsForm: FC<PodcastSettingsFormProps> = ({ settings, on
                     </SettingRow>
                 )}
 
+                <GroupHeading>{t('settings-group-naming')}</GroupHeading>
+                <SettingRow
+                    id="podcast-first-episode-number"
+                    label={t('first-episode-number')}
+                    help={{ headerKey: 'first-episode-number', textKey: 'podcast-first-episode-number-explanation' }}
+                >
+                    <CustomInput
+                        id="podcast-first-episode-number"
+                        type="number"
+                        min={0}
+                        // Empty: the number from the general settings.
+                        placeholder={String(instance.data?.firstEpisodeNumber ?? 0)}
+                        value={draft.firstEpisodeNumber ?? ''}
+                        onChange={(e) => {
+                            const typed = Number.parseInt(e.target.value, 10)
+                            update('firstEpisodeNumber', Number.isNaN(typed) ? null : Math.max(0, typed))
+                        }}
+                    />
+                </SettingRow>
+
                 <SettingRow
                     id="podcast-colon-replacement"
                     label={t('colon-replacement')}
@@ -186,9 +202,24 @@ export const PodcastSettingsForm: FC<PodcastSettingsFormProps> = ({ settings, on
                 >
                     <CustomSelect
                         id="podcast-colon-replacement"
+                        className="max-w-full"
+                        disabled={!draft.activated}
                         options={REPLACEMENT_STRATEGIES}
                         value={draft.replacementStrategy}
                         onChange={(v) => update('replacementStrategy', v)}
+                    />
+                </SettingRow>
+
+                <GroupHeading>{t('settings-group-covers')}</GroupHeading>
+                <SettingRow
+                    id="podcast-episode-numbering"
+                    label={t('episode-numbering')}
+                    help={{ headerKey: 'episode-numbering', textKey: 'episode-numbering-explanation' }}
+                >
+                    <Switcher
+                        id="podcast-episode-numbering"
+                        checked={draft.episodeNumbering}
+                        onChange={(v) => update('episodeNumbering', v)}
                     />
                 </SettingRow>
 
@@ -202,50 +233,53 @@ export const PodcastSettingsForm: FC<PodcastSettingsFormProps> = ({ settings, on
                 >
                     <Switcher
                         id="podcast-use-one-cover-for-all-episodes"
+                        disabled={!draft.activated}
                         checked={draft.useOneCoverForAllEpisodes}
                         onChange={(v) => update('useOneCoverForAllEpisodes', v)}
-                    />
-                </SettingRow>
-
-                <SettingRow id="podcast-nfo-format" label={t('nfo-format')}>
-                    <CustomSelect
-                        id="podcast-nfo-format"
-                        value={draft.nfoFormat ?? 'off'}
-                        options={NFO_FORMATS}
-                        onChange={(v) => update('nfoFormat', v)}
                     />
                 </SettingRow>
 
                 <SettingRow id="podcast-cover-filename" label={t('cover-filename')}>
                     <CustomInput
                         id="podcast-cover-filename"
+                        className="disabled:cursor-not-allowed disabled:opacity-50"
+                        disabled={!draft.activated}
                         placeholder="image"
                         value={draft.coverFilename}
                         onChange={(e) => update('coverFilename', e.target.value)}
                     />
                 </SettingRow>
 
-                <SettingRow
-                    id="podcast-number-of-podcasts-to-download"
-                    label={t('number-of-podcasts-to-download')}
-                    help={{
-                        headerKey: 'number-of-podcasts-to-download',
-                        textKey: 'number-of-podcasts-to-download-explanation',
-                    }}
-                >
-                    <CustomInput
-                        id="podcast-number-of-podcasts-to-download"
-                        type="number"
-                        value={draft.podcastPrefill}
-                        onChange={(e) => update('podcastPrefill', Number(e.target.value))}
+                <SettingRow id="podcast-nfo-format" label={t('nfo-format')}>
+                    <CustomSelect
+                        id="podcast-nfo-format"
+                        className="max-w-full"
+                        disabled={!draft.activated}
+                        value={draft.nfoFormat ?? 'off'}
+                        options={NFO_FORMATS}
+                        onChange={(v) => update('nfoFormat', v)}
                     />
                 </SettingRow>
 
-                <SettingRow id="podcast-activated" label={t('activated')}>
-                    <Switcher
-                        id="podcast-activated"
-                        checked={draft.activated}
-                        onChange={(v) => update('activated', v)}
+                <GroupHeading>{t('settings-group-cleanup')}</GroupHeading>
+                <span className="text-foreground">{t('auto-cleanup')}</span>
+                <CustomButtonSecondary onClick={() => runCleanup.mutate({})}>{t('run-cleanup')}</CustomButtonSecondary>
+                <Switcher
+                    checked={draft.autoCleanup}
+                    aria-label={t('auto-cleanup')}
+                    onChange={(v) => update('autoCleanup', v)}
+                />
+
+                <SettingRow
+                    id="podcast-days-to-keep"
+                    label={t('days-to-keep')}
+                    help={{ headerKey: 'days-to-keep', textKey: 'days-to-keep-explanation' }}
+                >
+                    <CustomInput
+                        id="podcast-days-to-keep"
+                        type="number"
+                        value={draft.autoCleanupDays}
+                        onChange={(e) => update('autoCleanupDays', Number(e.target.value))}
                     />
                 </SettingRow>
             </div>
