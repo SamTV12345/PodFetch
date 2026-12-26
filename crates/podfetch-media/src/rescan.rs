@@ -449,7 +449,23 @@ impl EpisodeRescanner {
         let suffix = extension_lower(current_audio_path).unwrap_or_else(|| "mp3".to_string());
         let image_suffix = extension_lower(current_image_path).unwrap_or_else(|| "jpg".to_string());
 
-        let episode_stem = self.downloader.episode_stem(episode, settings)?;
+        let mut episode_stem = self.downloader.episode_stem(episode, settings)?;
+        if direct_paths {
+            // Keep `<stem>-<n>` when the episode has it; never move onto the
+            // file of another episode.
+            episode_stem = match crate::download::own_stem(
+                current_audio_path,
+                &podcast.directory_name,
+                &episode_stem,
+            ) {
+                Some(current) => current,
+                None => self
+                    .downloader
+                    .reserve_stem(&podcast.directory_name, &episode_stem, &episode.id)?
+                    .stem
+                    .clone(),
+            };
+        }
         let cover_filename = &settings.cover_filename;
 
         // When `direct_paths` is off, FilenameBuilder calls into our

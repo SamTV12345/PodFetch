@@ -99,6 +99,25 @@ impl EpisodeFileRepository for DieselEpisodeFileRepository {
         Ok(row.map(Into::into))
     }
 
+    fn audio_below(&self, directory: &str) -> Result<Vec<(String, String)>, CustomError> {
+        let escaped = directory
+            .replace('\\', "\\\\")
+            .replace('%', "\\%")
+            .replace('_', "\\_");
+        episode_files::table
+            .filter(
+                episode_files::file_episode_path
+                    .like(format!("{escaped}%"))
+                    .escape('\\'),
+            )
+            .select((
+                episode_files::episode_id,
+                episode_files::file_episode_path.assume_not_null(),
+            ))
+            .load::<(String, String)>(&mut self.database.connection()?)
+            .map_err(|e| PersistenceError::from(e).into())
+    }
+
     fn select(&self, selection: &FileSelection) -> Result<Vec<String>, CustomError> {
         let mut query = episode_files::table
             .select(episode_files::episode_id)

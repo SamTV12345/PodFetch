@@ -73,6 +73,9 @@ pub trait EpisodeFileRepository: Send + Sync {
     /// The file whose audio or image is stored at `path`.
     fn find_by_path(&self, path: &str) -> Result<Option<EpisodeFile>, CustomError>;
 
+    /// The episodes whose audio is stored below `directory`, with its path.
+    fn audio_below(&self, directory: &str) -> Result<Vec<(String, String)>, CustomError>;
+
     /// The ids of the episodes whose files are selected.
     fn select(&self, selection: &FileSelection) -> Result<Vec<String>, CustomError>;
 

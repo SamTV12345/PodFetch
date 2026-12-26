@@ -728,6 +728,13 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+
+        // An underscore stands for itself, not for any character.
+        files.set_paths(&old, None, "/s_l/s3.mp3").unwrap();
+        assert_eq!(
+            files.audio_below("/s_l").unwrap(),
+            [(old.clone(), "/s_l/s3.mp3".to_string())]
+        );
     }
 
     /// The inbox leaves out what users deleted, even when a whole page of
