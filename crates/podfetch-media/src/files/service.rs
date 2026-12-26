@@ -45,6 +45,11 @@ impl EpisodeFileService {
         self.repository.find_by_path(path)
     }
 
+    /// The episodes whose audio is stored below `directory`, with its path.
+    pub fn audio_below(&self, directory: &str) -> Result<Vec<(String, String)>, CustomError> {
+        self.repository.audio_below(directory)
+    }
+
     /// The ids of the episodes whose files are selected.
     pub fn select(&self, selection: &FileSelection) -> Result<Vec<String>, CustomError> {
         self.repository.select(selection)
@@ -130,6 +135,10 @@ mod tests {
                         || f.file_image_path.as_deref() == Some(path)
                 })
                 .cloned())
+        }
+
+        fn audio_below(&self, _: &str) -> Result<Vec<(String, String)>, CustomError> {
+            unreachable!("not used by these tests")
         }
 
         fn select(&self, selection: &FileSelection) -> Result<Vec<String>, CustomError> {

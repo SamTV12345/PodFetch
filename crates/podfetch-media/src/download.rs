@@ -11,15 +11,17 @@ use crate::sponsorblock::{EpisodeToCheck, SponsorblockService};
 use common_infrastructure::config::{EnvironmentService, FileHandlerType};
 use common_infrastructure::error::{CustomError, map_reqwest_error};
 use common_infrastructure::http::{COMMON_USER_AGENT, get_sync_client};
+use common_infrastructure::mutex::LockResultExt;
 use common_infrastructure::runtime::{PODCAST_FILENAME, is_default_image_url};
 use podfetch_storage::{
     FileHandleWrapper, FileRequest, FileType, FilenameBuilder, FilenameBuilderReturn,
     create_available_directory, determine_file_extension, resolve_file_handler_type,
 };
 use reqwest::header::{ACCEPT_ENCODING, HeaderMap, HeaderValue, USER_AGENT};
+use std::collections::HashSet;
 use std::io::Read;
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 /// Where an episode is downloaded to before it gets its name, removed when
 /// dropped unless it was moved away. For local storage it sits in the
@@ -163,6 +165,49 @@ pub struct Downloader {
     pub(crate) nfo: Arc<NfoWriter>,
     pub(crate) probe: Arc<dyn DurationProbe>,
     pub(crate) storage: FileHandleWrapper,
+    /// Where running downloads will store their files: not recorded yet, but
+    /// not free either. Name (see `stem_key`) and episode id.
+    reserved: Mutex<Vec<(String, String)>>,
+}
+
+/// Keeps a file name for one episode until its path is recorded.
+pub(crate) struct ReservedStem<'a> {
+    pub(crate) stem: String,
+    entry: (String, String),
+    reserved: &'a Mutex<Vec<(String, String)>>,
+}
+
+impl Drop for ReservedStem<'_> {
+    fn drop(&mut self) {
+        let mut reserved = self.reserved.lock().ignore_poison();
+        if let Some(position) = reserved.iter().position(|entry| *entry == self.entry) {
+            reserved.swap_remove(position);
+        }
+    }
+}
+
+/// `path` without its extension, the same for every way of writing it. Two
+/// episodes must not differ by the extension alone: they would share the
+/// cover, the NFO file and the name after a conversion to Opus.
+fn stem_key(path: &str) -> String {
+    let path = path.replace('\\', "/").to_lowercase();
+    match path.rsplit_once('.') {
+        Some((stem, extension)) if !extension.contains('/') => stem.to_string(),
+        _ => path,
+    }
+}
+
+/// The stem of the file at `path` if it is `stem` or `stem-<n>` directly in
+/// `directory`.
+pub(crate) fn own_stem(path: &str, directory: &str, stem: &str) -> Option<String> {
+    let key = stem_key(path);
+    let wanted = stem_key(&format!("{directory}/{stem}.mp3"));
+    let number = key.strip_prefix(&wanted)?;
+    let fits = number.is_empty()
+        || number
+            .strip_prefix('-')
+            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+    fits.then(|| format!("{stem}{number}"))
 }
 
 impl Downloader {
@@ -185,7 +230,51 @@ impl Downloader {
             sponsorblock,
             nfo,
             probe,
+            reserved: Mutex::default(),
         }
+    }
+
+    /// The file name for an episode whose file lies directly in the podcast's
+    /// directory: `stem`, or `stem-<n>` when another episode has that one.
+    /// An episode that has one of these names already keeps it.
+    pub(crate) fn reserve_stem(
+        &self,
+        directory: &str,
+        stem: &str,
+        episode_id: &str,
+    ) -> Result<ReservedStem<'_>, CustomError> {
+        let mut reserved = self.reserved.lock().ignore_poison();
+        let (own, others): (Vec<_>, Vec<_>) = self
+            .files
+            .audio_below(directory)?
+            .into_iter()
+            .partition(|(id, _)| id == episode_id);
+        let mut taken: HashSet<String> = others.iter().map(|(_, path)| stem_key(path)).collect();
+        taken.extend(
+            reserved
+                .iter()
+                .filter(|(_, id)| id != episode_id)
+                .map(|(key, _)| key.clone()),
+        );
+        // Any extension will do, `stem_key` drops it.
+        let key_of = |stem: &str| stem_key(&format!("{directory}/{stem}.mp3"));
+        let current = own
+            .iter()
+            .find_map(|(_, path)| own_stem(path, directory, stem));
+        let numbered = (1_u32..).map(|n| format!("{stem}-{n}"));
+        let stem = current
+            .into_iter()
+            .chain([stem.to_string()])
+            .chain(numbered)
+            .find(|candidate| !taken.contains(&key_of(candidate)))
+            .expect("there are more numbers than episodes");
+        let entry = (key_of(&stem), episode_id.to_string());
+        reserved.push(entry.clone());
+        Ok(ReservedStem {
+            stem,
+            entry,
+            reserved: &self.reserved,
+        })
     }
 
     pub(crate) fn file_handler(&self) -> &FileHandlerType {
@@ -296,7 +385,16 @@ impl Downloader {
             None
         };
 
-        let episode_stem = self.episode_stem(episode, &settings)?;
+        let mut episode_stem = self.episode_stem(episode, &settings)?;
+        // Kept until the end, when the path is recorded.
+        let _reserved = if settings.direct_paths {
+            let reserved =
+                self.reserve_stem(&podcast.directory_name, &episode_stem, &episode.id)?;
+            episode_stem.clone_from(&reserved.stem);
+            Some(reserved)
+        } else {
+            None
+        };
         let paths = FilenameBuilder::default()
             .with_podcast_directory(&podcast.directory_name)
             .with_episode_stem(&episode_stem)
@@ -726,6 +824,16 @@ mod tests {
         }
         fn find_by_path(&self, _: &str) -> Result<Option<EpisodeFile>, CustomError> {
             unreachable!("downloads don't look files up by path")
+        }
+        fn audio_below(&self, directory: &str) -> Result<Vec<(String, String)>, CustomError> {
+            Ok(self
+                .0
+                .lock()
+                .unwrap()
+                .values()
+                .filter_map(|file| Some((file.episode_id.clone(), file.file_episode_path.clone()?)))
+                .filter(|(_, path)| path.starts_with(directory))
+                .collect())
         }
         fn select(&self, _: &crate::files::FileSelection) -> Result<Vec<String>, CustomError> {
             unreachable!("downloads don't select files")
@@ -1360,6 +1468,124 @@ echo "$folder/abc.$ext"
         );
 
         assert!(result.is_err());
+    }
+
+    fn direct(id: &str, base_url: &str) -> MediaEpisode {
+        MediaEpisode {
+            id: id.to_string(),
+            episode_id: format!("feed-{id}"),
+            ..episode(base_url)
+        }
+    }
+
+    /// Settings under which the files of all episodes share one directory.
+    fn direct_settings() -> MediaSettings {
+        MediaSettings {
+            direct_paths: true,
+            use_existing_filename: true,
+            ..settings()
+        }
+    }
+
+    #[test]
+    fn episodes_with_the_same_file_name_do_not_overwrite_each_other() {
+        let base_url = serve(mp3_bytes());
+        let dir = podcast_dir();
+        let f = fixture(direct_settings());
+        for id in ["e1", "e2", "e3"] {
+            f.downloader
+                .download(&direct(id, &base_url), &podcast(&dir))
+                .unwrap();
+        }
+
+        let path = |id: &str| f.files.file(id).unwrap().file_episode_path.unwrap();
+        let name = |id: &str| {
+            let path = path(id);
+            assert!(Path::new(&path).exists(), "{path}");
+            Path::new(&path)
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .into_owned()
+        };
+        assert_eq!(
+            ["e1", "e2", "e3"].map(name),
+            ["episode.mp3", "episode-1.mp3", "episode-2.mp3"]
+        );
+
+        // Downloading one again replaces its own file only.
+        f.downloader
+            .download(&direct("e2", &base_url), &podcast(&dir))
+            .unwrap();
+        assert_eq!(name("e2"), "episode-1.mp3");
+
+        // It keeps its name even when the plain one has become free.
+        f.files.clear_download("e1").unwrap();
+        f.downloader
+            .download(&direct("e2", &base_url), &podcast(&dir))
+            .unwrap();
+        assert_eq!(name("e2"), "episode-1.mp3");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Before this was prevented, the episodes were recorded with one file.
+    #[test]
+    fn an_episode_that_lost_its_file_gets_one_of_its_own_again() {
+        let base_url = serve(mp3_bytes());
+        let dir = podcast_dir();
+        let f = fixture(direct_settings());
+        let shared = dir.join("episode.mp3").to_string_lossy().into_owned();
+        std::fs::write(&shared, b"audio of e2").unwrap();
+        for id in ["e1", "e2"] {
+            f.files.set_paths(id, None, &shared).unwrap();
+        }
+
+        f.downloader
+            .download(&direct("e1", &base_url), &podcast(&dir))
+            .unwrap();
+
+        let path = f.files.file("e1").unwrap().file_episode_path.unwrap();
+        assert!(path.ends_with("episode-1.mp3"), "{path}");
+        assert_eq!(std::fs::read(&shared).unwrap(), b"audio of e2");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn only_a_numbered_variant_counts_as_the_own_name() {
+        let own = |path| own_stem(path, "podcasts/P", "audio");
+        assert_eq!(own("podcasts/P/audio.mp3").as_deref(), Some("audio"));
+        assert_eq!(
+            own("podcasts\\P\\audio-12.opus").as_deref(),
+            Some("audio-12")
+        );
+        assert_eq!(own("podcasts/P/audio-book.mp3"), None);
+        assert_eq!(own("podcasts/P/audio/podcast.mp3"), None);
+        assert_eq!(own("podcasts/P/other.mp3"), None);
+    }
+
+    #[test]
+    fn episodes_downloaded_at_the_same_time_do_not_overwrite_each_other() {
+        let base_url = serve(mp3_bytes());
+        let dir = podcast_dir();
+        let f = fixture(direct_settings());
+        let ids: Vec<String> = (0..6).map(|n| format!("e{n}")).collect();
+        std::thread::scope(|scope| {
+            for id in &ids {
+                scope.spawn(|| {
+                    f.downloader
+                        .download(&direct(id, &base_url), &podcast(&dir))
+                        .unwrap();
+                });
+            }
+        });
+
+        let paths: std::collections::HashSet<String> = ids
+            .iter()
+            .map(|id| f.files.file(id).unwrap().file_episode_path.unwrap())
+            .collect();
+        assert_eq!(paths.len(), ids.len());
+        assert!(paths.iter().all(|path| Path::new(path).exists()));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
