@@ -1,0 +1,2 @@
+DROP INDEX idx_podcast_episodes_episode_id;
+DROP INDEX idx_podcast_episodes_guid;
