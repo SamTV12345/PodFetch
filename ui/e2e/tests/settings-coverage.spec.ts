@@ -17,7 +17,7 @@ const RETENTION_LABELS = [
     'Days to keep',
     'Automatically update podcasts',
     'Automatically download new episodes',
-    'Episode numbering',
+    'Add the episode number to the title tag',
     'Number of initial podcasts to download',
     'Max parallel downloads',
     'Transcode to Opus',
@@ -95,7 +95,7 @@ test('every data retention toggle persists across a reload', async ({ page }) =>
 
 const NAMING_LABELS = [
     'Rename podcasts',
-    'Use existing filenames',
+    'Name files like in the feed',
     'Replace illegal characters in filenames with a dash',
     'Colon replacement',
     'Standard episode format',
@@ -184,7 +184,7 @@ test('podcast settings modal shows every label on the settings tab', async ({ pa
     await expect(dialog.getByRole('tab', { name: 'Batch actions' })).toBeVisible()
 
     for (const label of [
-        'Episode numbering',
+        'Add the episode number to the title tag',
         'Automatic cleanup',
         'Days to keep',
         'Automatically update podcasts',
@@ -195,11 +195,28 @@ test('podcast settings modal shows every label on the settings tab', async ({ pa
         'NFO format',
         'Cover filename',
         'Number of initial podcasts to download',
-        'Activated',
+        'Override the general settings',
+        'Updating and downloading',
+        'File naming',
+        'Covers and metadata',
+        'Cleanup',
     ]) {
         await expect(dialog.getByText(label, { exact: true })).toBeVisible()
     }
     await expect(dialog.getByRole('button', { name: 'Save' })).toBeVisible()
+})
+
+test('podcast settings can be scrolled to and saved on a small screen', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 })
+    const dialog = await openPodcastSettings(page)
+    await expect(dialog.getByRole('switch', { name: 'Override the general settings' })).toBeAttached()
+
+    // Every control stays inside the dialog: nothing to scroll sideways to.
+    expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+    await expect(dialog.getByRole('heading', { name: 'Settings', exact: true })).toBeInViewport()
+    const save = dialog.getByRole('button', { name: 'Save' })
+    await save.scrollIntoViewIfNeeded()
+    await expect(save).toBeInViewport()
 })
 
 test('podcast settings modal shows every batch action', async ({ page }) => {
@@ -237,7 +254,7 @@ test('per-podcast download-range action queues episodes', async ({ page }) => {
 test('per-podcast episode-numbering toggle persists', async ({ page }) => {
     const dialog = await openPodcastSettings(page)
 
-    const numbering = dialog.getByRole('switch', { name: 'Episode numbering' })
+    const numbering = dialog.getByRole('switch', { name: 'Add the episode number to the title tag' })
     const before = await numbering.isChecked()
 
     // The switch's track is the label around the visually hidden checkbox.
@@ -246,7 +263,7 @@ test('per-podcast episode-numbering toggle persists', async ({ page }) => {
 
     // Reopen and confirm the new value was stored server-side.
     const reopened = await openPodcastSettings(page)
-    const after = reopened.getByRole('switch', { name: 'Episode numbering' })
+    const after = reopened.getByRole('switch', { name: 'Add the episode number to the title tag' })
     await expect(after).toBeChecked({ checked: !before })
 
     // Restore.

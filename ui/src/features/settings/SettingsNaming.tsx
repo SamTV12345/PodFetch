@@ -15,7 +15,7 @@ import { REPLACEMENT_STRATEGIES } from './replacementStrategies'
 type Setting = components['schemas']['Setting']
 type NameSettings = components['schemas']['UpdateNameSettings']
 
-const EPISODE_PLACEHOLDERS = ['title', 'date', 'description', 'duration', 'guid', 'url']
+const EPISODE_PLACEHOLDERS = ['title', 'episodeNumber', 'date', 'description', 'duration', 'guid', 'url']
 const PODCAST_PLACEHOLDERS = ['title', 'description', 'language', 'explicit', 'keywords']
 
 const toNameSettings = (settings: Setting): NameSettings => ({
@@ -30,11 +30,13 @@ const toNameSettings = (settings: Setting): NameSettings => ({
 type CheckboxOptionProps = {
     id: string
     label?: string
+    /** Translation keys of the explanation shown behind the info icon. */
+    help?: { headerKey: string; textKey: string }
     checked: boolean
     onChange: (checked: boolean) => void
 }
 
-const CheckboxOption = ({ id, label, checked, onChange }: CheckboxOptionProps) => (
+const CheckboxOption = ({ id, label, help, checked, onChange }: CheckboxOptionProps) => (
     <div className="flex">
         <CustomCheckbox id={id} value={checked} onChange={onChange} />
         {label && (
@@ -42,6 +44,7 @@ const CheckboxOption = ({ id, label, checked, onChange }: CheckboxOptionProps) =
                 {label}
             </label>
         )}
+        {help && <SettingsInfoIcon headerKey={help.headerKey} textKey={help.textKey} />}
     </div>
 )
 
@@ -68,6 +71,10 @@ const NamingForm = ({ initial }: { initial: NameSettings }) => {
                         <CheckboxOption
                             id="use-existing-filenames"
                             label={t('use-existing-filenames')}
+                            help={{
+                                headerKey: 'use-existing-filenames',
+                                textKey: 'use-existing-filenames-explanation',
+                            }}
                             checked={settings.useExistingFilename}
                             onChange={(useExistingFilename) => update({ useExistingFilename })}
                         />

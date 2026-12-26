@@ -55,7 +55,7 @@ describe('SettingsNaming', () => {
             },
         )
 
-        await userEvent.click(screen.getByRole('checkbox', { name: 'Use existing filenames' }))
+        await userEvent.click(screen.getByRole('checkbox', { name: 'Name files like in the feed' }))
         await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
         await waitFor(() =>

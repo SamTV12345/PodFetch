@@ -93,7 +93,7 @@ export const PodcastSettingsModal: FC<{ podcast: components['schemas']['PodcastD
                 }
             />
 
-            <DialogContent className="max-w-3xl sm:max-w-3xl">
+            <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-3xl overflow-y-auto sm:max-w-3xl">
                 <DialogTitle>{t('settings')}</DialogTitle>
                 <DialogDescription>{t('settings-configure')}</DialogDescription>
                 <hr className="mb-5 mt-1 border-border" />
