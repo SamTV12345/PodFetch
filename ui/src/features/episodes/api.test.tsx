@@ -122,6 +122,22 @@ describe('usePodcastEpisodes', () => {
         expect(cursors).toEqual([null, '2026-02-01T00:00:00Z', '2026-01-01T00:00:00Z'])
     })
 
+    it('stops at the episodes without a date instead of starting over', async () => {
+        server.use(
+            http.get(`${API}/api/v1/podcasts/:id/episodes`, () =>
+                HttpResponse.json([anEpisode({ episode_id: 'undated', date_of_recording: '' })]),
+            ),
+        )
+        const queryClient = newClient()
+        const wrapper = ({ children }: { children: ReactNode }) => (
+            <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        )
+        const { result } = renderHook(() => usePodcastEpisodes('podcast-1', 'all'), { wrapper })
+
+        await waitFor(() => expect(result.current.isSuccess).toBe(true))
+        expect(result.current.hasNextPage).toBe(false)
+    })
+
     it('keeps its pages apart from a plain query of the same path', () => {
         expect(podcastEpisodesKey('podcast-1', 'all').at(-1)).toBe(INFINITE)
     })

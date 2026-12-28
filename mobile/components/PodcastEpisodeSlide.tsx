@@ -9,6 +9,7 @@ import { ProgressBar } from '@/components/ui/Feedback'
 import type { Theme } from '@/constants/theme'
 import { useTheme, useThemedStyles } from '@/hooks/useTheme'
 import { type QueueItem, useStore } from '@/store/store'
+import { publishedDay } from '@/utils/episode'
 import { listenedFraction } from '@/utils/progress'
 
 type PodcastEpisodeSlideProps = {
@@ -75,7 +76,7 @@ const PodcastEpisodeSlideInner = ({ list, index }: PodcastEpisodeSlideProps) => 
     }
 
     const meta = [
-        new Date(episode.podcastEpisode.date_of_recording).toLocaleDateString(i18n.language),
+        publishedDay(episode.podcastEpisode.date_of_recording, i18n.language),
         minutes > 0 ? t('minutes-short', { minutes }) : undefined,
         history && played > 0 && !finished
             ? t('minutes-remaining-short', { minutes: Math.max(1, Math.round((1 - played) * minutes)) })

@@ -1,5 +1,5 @@
 import type { DownloadedEpisode } from '@/store/offlineStore'
-import { fileExtension, isVideoUrl, resumeHistory, toPlayableEpisode } from './episode'
+import { fileExtension, isVideoUrl, publishedDay, resumeHistory, toPlayableEpisode } from './episode'
 
 const download: DownloadedEpisode = {
     episodeId: 'ep-1',
@@ -14,6 +14,11 @@ const download: DownloadedEpisode = {
     podcastName: 'Podcast',
     podcastImageUrl: 'https://cdn.example/podcast.jpg',
 }
+
+it('publishedDay is empty for an episode without a date', () => {
+    expect(publishedDay('2026-11-14T12:00:00+00:00', 'en-US')).toBe('11/14/2026')
+    expect(publishedDay('', 'en-US')).toBe('')
+})
 
 it.each([
     ['https://x/a.MP4?t=1', 'mp4'],

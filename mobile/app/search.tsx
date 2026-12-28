@@ -17,6 +17,7 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { usePlayFound } from '@/hooks/usePlayFound'
 import { useTheme } from '@/hooks/useTheme'
 import type { components } from '@/schema'
+import { publishedDay } from '@/utils/episode'
 import { formatTime } from '@/utils/progress'
 import { matchesPodcast, snippetParts } from '@/utils/search'
 
@@ -116,7 +117,7 @@ export default function SearchScreen() {
             title={episode.name}
             subtitle={[
                 podcastOf(episode)?.name,
-                new Date(episode.date_of_recording).toLocaleDateString(i18n.language),
+                publishedDay(episode.date_of_recording, i18n.language),
                 episode.total_time > 0 ? formatTime(episode.total_time) : undefined,
             ]
                 .filter(Boolean)
