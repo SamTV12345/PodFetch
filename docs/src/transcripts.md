@@ -54,8 +54,18 @@ volumes:
 Transcription is enabled as soon as `TRANSCRIPTION_API_BASE_URL` is set. The
 UI then shows a *Transcribe* action on downloaded episodes and an
 *Auto-transcribe* toggle in each podcast's settings. Jobs run in a background
-queue; failures are retried up to three times and their status is pushed live
+queue, one at a time; a job gets three attempts and its status is pushed live
 to the UI.
+
+### Long episodes
+
+A request that takes longer than `TRANSCRIPTION_TIMEOUT_SECONDS` (10 minutes
+if unset) is cut off and counts as a failed attempt. Set it above the time your
+server needs for your longest episode, for example `14400` (4 hours). If a
+reverse proxy or gateway sits in between, raise its timeout too.
+
+A server that answers HTTP 429 (busy) is asked again after a pause, for up to
+the same time, before that counts as a failed attempt.
 
 ## Environment variables
 
@@ -64,6 +74,7 @@ to the UI.
 | `TRANSCRIPTION_API_BASE_URL` | yes (to enable the feature) | – | Base URL of the OpenAI-compatible API, e.g. `http://speaches:8000` or `https://api.openai.com` |
 | `TRANSCRIPTION_API_KEY` | no | – | Bearer token sent to the transcription API, if it requires one |
 | `TRANSCRIPTION_MODEL` | no | `whisper-1` | Model name passed to the API, e.g. `Systran/faster-whisper-small` |
+| `TRANSCRIPTION_TIMEOUT_SECONDS` | no | `600` | Seconds one transcription request may take, see [Long episodes](#long-episodes). Anything but a whole number above 0 is ignored with a warning |
 
 ## Re-parsing archived transcripts
 

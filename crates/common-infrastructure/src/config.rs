@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::env;
 use std::env::var;
 use std::fmt::{Display, Formatter};
+use std::time::Duration;
 use utoipa::ToSchema;
 
 pub const TELEGRAM_BOT_TOKEN: &str = "TELEGRAM_BOT_TOKEN";
@@ -72,6 +73,8 @@ pub const TRANSCRIPTION_API_BASE_URL: &str = "TRANSCRIPTION_API_BASE_URL";
 pub const TRANSCRIPTION_API_KEY: &str = "TRANSCRIPTION_API_KEY";
 pub const TRANSCRIPTION_MODEL: &str = "TRANSCRIPTION_MODEL";
 pub const DEFAULT_TRANSCRIPTION_MODEL: &str = "whisper-1";
+pub const TRANSCRIPTION_TIMEOUT_SECONDS: &str = "TRANSCRIPTION_TIMEOUT_SECONDS";
+pub const DEFAULT_TRANSCRIPTION_TIMEOUT_SECONDS: u32 = 600;
 
 pub fn is_env_var_present_and_true(env_var: &str) -> bool {
     match var(env_var) {
@@ -332,6 +335,9 @@ pub struct TranscriptionConfig {
     pub base_url: String,
     pub api_key: Option<String>,
     pub model: String,
+    /// How long one transcription request may take, and how long a busy
+    /// service (HTTP 429) is waited for.
+    pub timeout: Duration,
 }
 
 impl Default for EnvironmentService {
@@ -542,7 +548,25 @@ impl EnvironmentService {
             base_url: base_url.trim_end_matches('/').to_string(),
             api_key: var(TRANSCRIPTION_API_KEY).ok(),
             model: var(TRANSCRIPTION_MODEL).unwrap_or(DEFAULT_TRANSCRIPTION_MODEL.to_string()),
+            timeout: Self::handle_transcription_timeout(),
         })
+    }
+
+    fn handle_transcription_timeout() -> Duration {
+        let value = var(TRANSCRIPTION_TIMEOUT_SECONDS).unwrap_or_default();
+        let seconds = match value.trim().parse::<u32>() {
+            Ok(seconds) if seconds > 0 => seconds,
+            _ => {
+                if !value.trim().is_empty() {
+                    tracing::warn!(
+                        "{TRANSCRIPTION_TIMEOUT_SECONDS} must be a whole number of seconds above 0, \
+                         not '{value}'; using {DEFAULT_TRANSCRIPTION_TIMEOUT_SECONDS}"
+                    );
+                }
+                DEFAULT_TRANSCRIPTION_TIMEOUT_SECONDS
+            }
+        };
+        Duration::from_secs(seconds.into())
     }
 
     pub fn get_polling_interval(&self) -> u32 {
@@ -644,6 +668,7 @@ mod transcription_config_tests {
             env::remove_var(TRANSCRIPTION_API_BASE_URL);
             env::remove_var(TRANSCRIPTION_API_KEY);
             env::remove_var(TRANSCRIPTION_MODEL);
+            env::remove_var(TRANSCRIPTION_TIMEOUT_SECONDS);
         }
     }
 
@@ -706,6 +731,36 @@ mod transcription_config_tests {
 
         assert_eq!(config.model, "custom-model");
         assert_eq!(config.api_key, None);
+
+        clear_transcription_env();
+    }
+
+    #[test]
+    #[serial]
+    fn transcription_timeout_is_the_given_seconds_and_600_for_anything_unusable() {
+        clear_transcription_env();
+        assert_eq!(
+            EnvironmentService::handle_transcription_timeout(),
+            Duration::from_secs(600)
+        );
+        for (value, seconds) in [
+            ("14400", 14400),
+            (" 90 ", 90),
+            ("", 600),
+            ("0", 600),
+            ("-1", 600),
+            ("4h", 600),
+            ("99999999999999999999", 600),
+        ] {
+            unsafe {
+                env::set_var(TRANSCRIPTION_TIMEOUT_SECONDS, value);
+            }
+            assert_eq!(
+                EnvironmentService::handle_transcription_timeout(),
+                Duration::from_secs(seconds),
+                "value '{value}'"
+            );
+        }
 
         clear_transcription_env();
     }
