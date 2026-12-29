@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="podfetch_auto_continue">Weiterhören</string>
+  <string name="podfetch_auto_latest">Neueste</string>
+  <string name="podfetch_auto_podcasts">Podcasts</string>
+  <string name="podfetch_auto_playlists">Playlists</string>
+  <string name="podfetch_auto_sign_in">Öffne PodFetch auf dem Handy und melde dich an einem Server an.</string>
+  <string name="podfetch_auto_unreachable">Dein PodFetch-Server ist nicht erreichbar.</string>
+</resources>

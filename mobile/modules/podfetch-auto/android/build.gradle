@@ -1,0 +1,28 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.podfetchauto'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.podfetchauto"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+repositories {
+  mavenCentral()
+  google()
+}
+
+dependencies {
+  // Same Media3 as expo-audio, so the app carries one copy.
+  def media3Version = "1.9.0"
+  implementation "androidx.media3:media3-session:$media3Version"
+  implementation "androidx.media3:media3-exoplayer:$media3Version"
+  implementation "androidx.media3:media3-datasource:$media3Version"
+}
