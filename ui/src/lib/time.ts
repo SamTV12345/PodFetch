@@ -30,3 +30,11 @@ export const formatTime = (isoDate: string | null | undefined, now = Date.now())
     const [unit, size] = UNITS.find(([, unitSeconds]) => Math.abs(seconds) >= unitSeconds) ?? ['second', 1]
     return formatterFor(i18n.language || 'en').format(Math.round(seconds / size), unit)
 }
+
+/** A position in an episode, e.g. "75:03". */
+export const formatTimestamp = (ms: number) => {
+    const totalSeconds = Math.floor(ms / 1000)
+    const minutes = Math.floor(totalSeconds / 60)
+    const seconds = totalSeconds % 60
+    return `${minutes}:${seconds.toString().padStart(2, '0')}`
+}
