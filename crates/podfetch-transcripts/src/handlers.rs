@@ -1,5 +1,6 @@
 //! Event handlers of the transcripts context.
 
+use crate::backend::TranscriptionBackend;
 use crate::inbound::EpisodeDownloaded;
 use crate::service::{TranscriptEpisode, TranscriptService};
 use common_infrastructure::error::CustomError;
@@ -18,23 +19,24 @@ pub trait DownloadedEpisodes: Send + Sync {
     fn auto_transcribe(&self, podcast_id: Uuid) -> Result<bool, CustomError>;
 }
 
-/// Registers the handlers of this context. `transcription_configured`:
-/// a Whisper backend is set up, so generation jobs can be enqueued.
+/// Registers the handlers of this context. Generation jobs are only enqueued
+/// while a transcription service is set up in `backend`.
 pub fn subscribe(
     bus: &EventBus,
     service: Arc<TranscriptService>,
     episodes: Arc<dyn DownloadedEpisodes>,
-    transcription_configured: bool,
+    backend: Arc<TranscriptionBackend>,
 ) {
     bus.subscribe::<EpisodeDownloaded, _, _>(ON_DOWNLOAD, move |event, _| {
         let service = service.clone();
         let episodes = episodes.clone();
+        let backend = backend.clone();
         async move {
             tokio::task::spawn_blocking(move || {
                 after_download(
                     &service,
                     episodes.as_ref(),
-                    transcription_configured,
+                    backend.is_configured()?,
                     &event,
                 )
             })

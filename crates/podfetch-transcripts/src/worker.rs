@@ -8,6 +8,7 @@
 //! `tokio::task::spawn_blocking` since `WhisperClient::transcribe` is a
 //! blocking HTTP call that can legitimately run for minutes.
 
+use crate::backend::TranscriptionBackend;
 use crate::domain::{TranscriptionJob, TranscriptionJobRepository, TranscriptionJobStatus};
 use crate::handlers::DownloadedEpisodes;
 use crate::service::{TranscriptEpisode, TranscriptService};
@@ -103,9 +104,10 @@ fn transcribe_job(
 
 /// Works through the transcription jobs until `stop` is set: resets jobs a
 /// crash left running, then claims and transcribes one job after another,
-/// sleeping while the queue is empty.
+/// sleeping while the queue is empty or no service is set up. Each job uses
+/// the service as it is set up when the job starts.
 pub async fn run_worker(
-    config: TranscriptionConfig,
+    backend: Arc<TranscriptionBackend>,
     job_repo: Arc<dyn TranscriptionJobRepository<Error = CustomError>>,
     service: Arc<TranscriptService>,
     episodes: Arc<dyn DownloadedEpisodes>,
@@ -135,13 +137,22 @@ pub async fn run_worker(
             }
         };
 
-        let client = WhisperClient::new(config);
+        let mut client: Option<(TranscriptionConfig, WhisperClient)> = None;
         while !stop.load(Ordering::Relaxed) {
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let Some(config) = backend.current()? else {
+                    return Ok(false);
+                };
+                if client.as_ref().is_none_or(|(used, _)| *used != config) {
+                    client = Some((config.clone(), WhisperClient::new(config)));
+                }
+                let Some((_, client)) = &client else {
+                    return Ok(false);
+                };
                 process_one_job(
                     job_repo.as_ref(),
                     service.as_ref(),
-                    &client,
+                    client,
                     episodes.as_ref(),
                     listener.as_ref(),
                 )
@@ -196,15 +207,19 @@ mod tests {
     #[tokio::test]
     async fn worker_survives_startup_inside_the_async_runtime() {
         let _guard = lock_and_prepare_db();
-        let config = TranscriptionConfig {
-            base_url: "http://127.0.0.1:1".to_string(),
-            api_key: None,
-            model: "whisper-1".to_string(),
-        };
+        let backend = TranscriptionBackend::new(
+            common_infrastructure::config::TranscriptionEnvironment {
+                base_url: Some("http://127.0.0.1:1".to_string()),
+                ..Default::default()
+            },
+            Arc::new(crate::persistence::StoredBackendRepositoryImpl::new(
+                database(),
+            )),
+        );
 
         let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let handle = tokio::spawn(run_worker(
-            config,
+            Arc::new(backend),
             Arc::new(job_repo()),
             Arc::new(transcript_service()),
             Arc::new(SeededFiles),
@@ -364,6 +379,7 @@ mod tests {
             base_url,
             api_key: None,
             model: "whisper-1".to_string(),
+            timeout: Duration::from_secs(30),
         }
     }
 

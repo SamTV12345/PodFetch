@@ -51,7 +51,11 @@ volumes:
   hf-hub-cache:
 ```
 
-Transcription is enabled as soon as `TRANSCRIPTION_API_BASE_URL` is set. The
+Instead of environment variables, an admin can also set the service up under
+*Settings → Transcription*, without a restart. An environment variable wins over
+the value entered there.
+
+Transcription is enabled as soon as the address of the service is set. The
 UI then shows a *Transcribe* action on downloaded episodes and an
 *Auto-transcribe* toggle in each podcast's settings. Jobs run in a background
 queue; failures are retried up to three times and their status is pushed live
@@ -61,9 +65,14 @@ to the UI.
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
-| `TRANSCRIPTION_API_BASE_URL` | yes (to enable the feature) | – | Base URL of the OpenAI-compatible API, e.g. `http://speaches:8000` or `https://api.openai.com` |
+| `TRANSCRIPTION_API_BASE_URL` | no (can be set in the UI) | – | Base URL of the OpenAI-compatible API, e.g. `http://speaches:8000` or `https://api.openai.com` |
 | `TRANSCRIPTION_API_KEY` | no | – | Bearer token sent to the transcription API, if it requires one |
 | `TRANSCRIPTION_MODEL` | no | `whisper-1` | Model name passed to the API, e.g. `Systran/faster-whisper-small` |
+| `TRANSCRIPTION_TIMEOUT_SECONDS` | no | `600` | Seconds one transcription may take before it is cut off and counts as a failed attempt. Anything but a whole number above 0 is ignored with a warning |
+
+An API key entered in the UI is stored in the database in plain text, like the
+tokens of the notification channels. Use the environment variable to keep it out
+of there.
 
 ## Re-parsing archived transcripts
 

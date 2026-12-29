@@ -1,14 +1,24 @@
 import type { components } from '../../schema'
 
-export const getConfigFromHtmlFile = (): components['schemas']['ConfigModel'] | undefined => {
+type ConfigModel = components['schemas']['ConfigModel']
+
+export const getConfigFromHtmlFile = (): ConfigModel | undefined => {
     const config = document.getElementById('config')
 
     const dataJson = config?.getAttribute('data-config')
 
-    let configObj: components['schemas']['ConfigModel'] | undefined
+    let configObj: ConfigModel | undefined
 
     if (dataJson) {
         configObj = JSON.parse(dataJson)
     }
     return configObj
+}
+
+/** Keeps the config the page was loaded with up to date after a setting changed. */
+export const updateConfigInHtmlFile = (patch: Partial<ConfigModel>) => {
+    const config = getConfigFromHtmlFile()
+    if (config) {
+        document.getElementById('config')?.setAttribute('data-config', JSON.stringify({ ...config, ...patch }))
+    }
 }

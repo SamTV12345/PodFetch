@@ -18,7 +18,7 @@ import { limitsContradict } from './durationLimit'
 import { SettingRow } from './SettingRow'
 import type { PodcastSetting } from './usePodcastSettings'
 
-const transcriptionEnabled = getConfigFromHtmlFile()?.transcriptionEnabled ?? false
+const isTranscriptionEnabled = () => getConfigFromHtmlFile()?.transcriptionEnabled ?? false
 
 type PodcastSettingsFormProps = {
     settings: PodcastSetting
@@ -165,7 +165,7 @@ export const PodcastSettingsForm: FC<PodcastSettingsFormProps> = ({ settings, on
                     </p>
                 )}
 
-                {transcriptionEnabled && (
+                {isTranscriptionEnabled() && (
                     <SettingRow id="podcast-auto-transcribe" label={t('auto-transcribe')}>
                         <Switcher
                             id="podcast-auto-transcribe"

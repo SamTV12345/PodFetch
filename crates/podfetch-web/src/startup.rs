@@ -131,19 +131,20 @@ fn resolve_index_assets(assets: &OnceLock<(String, String)>) -> &(String, String
 }
 
 pub fn transform_index_files(
-    environment: &EnvironmentService,
-    assets: &OnceLock<(String, String)>,
+    state: &AppState,
     headers: &http::HeaderMap,
-) -> String {
+) -> Result<String, CustomError> {
+    let environment = &state.environment;
     let dir = format!("{}/ui/", sub_directory(environment));
     let manifest_json_location = format!("{}/manifest.json", sub_directory(environment));
-    let (js_file, css_file) = resolve_index_assets(assets);
+    let (js_file, css_file) = resolve_index_assets(&state.index_assets);
 
     let resolved_server_url = crate::url_rewriting::resolve_server_url_from_headers(
         headers,
         environment.sub_directory.as_deref(),
     );
-    let base_config = environment.get_config(&resolved_server_url);
+    let mut base_config = environment.get_config(&resolved_server_url);
+    base_config.transcription_enabled = state.transcription_backend.is_configured()?;
     let public_config = crate::sys::get_public_config(base_config, &resolved_server_url, None);
     let config_string = serde_json::to_string(&public_config)
         .expect("the public config only contains JSON-serialisable values");
@@ -169,16 +170,15 @@ pub fn transform_index_files(
             }
         }
     };
-    html.0
+    Ok(html.0)
 }
 
 #[utoipa::path(get, path = "/index.html")]
-async fn index(State(state): State<AppState>, headers: http::HeaderMap) -> Html<String> {
-    Html(transform_index_files(
-        &state.environment,
-        &state.index_assets,
-        &headers,
-    ))
+async fn index(
+    State(state): State<AppState>,
+    headers: http::HeaderMap,
+) -> Result<Html<String>, CustomError> {
+    transform_index_files(&state, &headers).map(Html)
 }
 
 pub fn get_ui_config(state: AppState) -> OpenApiRouter {
@@ -225,11 +225,7 @@ async fn handle_ui_access(
         Ok(e) => Ok::<Vec<u8>, CustomError>(e),
         Err(_) => {
             file_path = format!("{}{}", "./static", "/ui/index.html");
-            Ok(
-                transform_index_files(&state.environment, &state.index_assets, &headers)
-                    .as_bytes()
-                    .to_vec(),
-            )
+            Ok(transform_index_files(&state, &headers)?.as_bytes().to_vec())
         }
     }?;
     let content_type = mime_guess::from_path(&file_path).first_or_octet_stream();

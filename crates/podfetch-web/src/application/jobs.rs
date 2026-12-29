@@ -15,7 +15,7 @@ use crate::polling::Polling;
 /// Handles to everything [`BackgroundJobs::start`] spawned.
 pub(super) struct BackgroundJobs {
     scheduler_running: Arc<AtomicBool>,
-    transcription_worker: Option<tokio::task::JoinHandle<()>>,
+    transcription_worker: tokio::task::JoinHandle<()>,
     event_processor: podfetch_events::ProcessorHandle,
 }
 
@@ -24,19 +24,15 @@ impl BackgroundJobs {
         let scheduler_running = Arc::new(AtomicBool::new(true));
         spawn_scheduler(state, config, scheduler_running.clone());
 
-        // Gated on a configured backend, although the worker itself no-ops
-        // without one, so no task exists at all when the feature is off.
-        let transcription_worker = config.transcription_config.is_some().then(|| {
-            tokio::spawn(
-                crate::services::transcript::worker::run_transcription_worker(
-                    state.broadcaster.clone(),
-                    state.media.transcript_sources(),
-                    state.database.clone(),
-                    state.transcript_service.clone(),
-                    state.environment.clone(),
-                ),
-            )
-        });
+        let transcription_worker = tokio::spawn(
+            crate::services::transcript::worker::run_transcription_worker(
+                state.broadcaster.clone(),
+                state.media.transcript_sources(),
+                state.database.clone(),
+                state.transcript_service.clone(),
+                state.transcription_backend.clone(),
+            ),
+        );
 
         if let Some(oidc_config) = config.oidc_config.as_ref() {
             crate::services::oidc::discovery::spawn_endpoint_discovery(oidc_config);
@@ -54,9 +50,7 @@ impl BackgroundJobs {
     /// their leases expire and they are retried after the next start.
     pub(super) async fn stop(self, grace: Duration) {
         self.scheduler_running.store(false, Ordering::Relaxed);
-        if let Some(worker) = self.transcription_worker {
-            worker.abort();
-        }
+        self.transcription_worker.abort();
         self.event_processor.stop(grace).await;
         info!("Background jobs stopped");
     }

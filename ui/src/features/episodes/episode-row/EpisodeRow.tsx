@@ -13,7 +13,7 @@ import type { EpisodeDto, EpisodeWithHistory } from '../api'
 import { TranscriptButton } from './TranscriptButton'
 import { useEpisodeActions } from './useEpisodeActions'
 
-const transcriptionEnabled = getConfigFromHtmlFile()?.transcriptionEnabled ?? false
+const isTranscriptionEnabled = () => getConfigFromHtmlFile()?.transcriptionEnabled ?? false
 
 const ignore = () => {
     // reported by the HTTP middleware
@@ -142,7 +142,9 @@ export const EpisodeRow: FC<EpisodeRowProps> = ({
                         <CloudDownload size={18} aria-hidden="true" />
                     </IconButton>
                 )}
-                {transcriptionEnabled && podcastEpisode.status && <TranscriptButton episodeId={podcastEpisode.id} />}
+                {isTranscriptionEnabled() && podcastEpisode.status && (
+                    <TranscriptButton episodeId={podcastEpisode.id} />
+                )}
                 <IconButton
                     label={t(finished ? 'mark-as-unplayed' : 'mark-as-played')}
                     aria-pressed={finished}

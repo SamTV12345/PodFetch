@@ -2,7 +2,8 @@
 //! transcripts, fetching the preferred one (with segments), streaming a
 //! transcript's archived file (session auth or apiKey-in-path for feed
 //! clients), enqueueing a Whisper-generated transcript job, full-text search
-//! across transcript segments, and an admin-only reparse-all action.
+//! across transcript segments, an admin-only reparse-all action, and
+//! the settings of the transcription service.
 
 use crate::app_state::AppState;
 use crate::auth_middleware::FeedApiKey;
@@ -15,6 +16,7 @@ use axum::{Extension, http};
 use common_infrastructure::error::ErrorSeverity::Warning;
 use common_infrastructure::error::{CustomError, CustomErrorInner};
 use podfetch_identity::api::Principal;
+use podfetch_transcripts::backend::{BackendUpdate, BackendView};
 use podfetch_transcripts::domain::PodcastEpisodeTranscript;
 use podfetch_transcripts::domain::TranscriptSegment;
 use serde::{Deserialize, Serialize};
@@ -24,6 +26,53 @@ use utoipa_axum::routes;
 use uuid::Uuid;
 
 // ── DTOs ──────────────────────────────────────────────────────────────────
+
+/// The transcription service in use. A `…Fixed` value is set by an
+/// environment variable and can't be changed here.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct TranscriptionSettingsDto {
+    /// Empty while transcription is off.
+    pub base_url: String,
+    pub model: String,
+    pub timeout_seconds: u32,
+    /// Whether there is an API key; the key itself is never sent.
+    pub has_api_key: bool,
+    pub base_url_fixed: bool,
+    pub model_fixed: bool,
+    pub timeout_fixed: bool,
+    pub api_key_fixed: bool,
+}
+
+impl From<BackendView> for TranscriptionSettingsDto {
+    fn from(view: BackendView) -> Self {
+        Self {
+            base_url: view.base_url,
+            model: view.model,
+            timeout_seconds: view.timeout_seconds,
+            has_api_key: view.has_api_key,
+            base_url_fixed: view.base_url_fixed,
+            model_fixed: view.model_fixed,
+            timeout_fixed: view.timeout_fixed,
+            api_key_fixed: view.api_key_fixed,
+        }
+    }
+}
+
+// No Debug: it would print the key.
+#[derive(Clone, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct TranscriptionSettingsUpdate {
+    /// Empty turns transcription off.
+    pub base_url: String,
+    /// Empty: the default model.
+    pub model: String,
+    #[schema(minimum = 1)]
+    pub timeout_seconds: u32,
+    /// Left out or null keeps the stored key, an empty one removes it.
+    #[serde(default)]
+    pub api_key: Option<String>,
+}
 
 #[derive(Debug, Clone, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
@@ -350,7 +399,7 @@ pub async fn enqueue_transcription(
         return Err(CustomError::from(CustomErrorInner::Forbidden(Warning)).into());
     }
 
-    if state.environment.transcription_config.is_none() {
+    if !state.transcription_backend.is_configured()? {
         return Ok((
             StatusCode::SERVICE_UNAVAILABLE,
             "no transcription backend is configured",
@@ -459,6 +508,53 @@ pub async fn reparse_transcripts(
     Ok(Json(ReparseReportDto::from(report)))
 }
 
+#[utoipa::path(
+    get,
+    path = "/settings/transcription",
+    responses(
+        (status = 200, description = "The transcription service in use (admins only).", body = TranscriptionSettingsDto),
+        (status = 403, description = "Only admins see these settings.")
+    ),
+    tag = "transcripts"
+)]
+pub async fn get_transcription_settings(
+    State(state): State<AppState>,
+    Extension(requester): Extension<Principal>,
+) -> Result<Json<TranscriptionSettingsDto>, CustomError> {
+    if !requester.is_admin() {
+        return Err(CustomErrorInner::Forbidden(Warning).into());
+    }
+    Ok(Json(state.transcription_backend.view()?.into()))
+}
+
+#[utoipa::path(
+    put,
+    path = "/settings/transcription",
+    request_body = TranscriptionSettingsUpdate,
+    responses(
+        (status = 200, description = "Saved; the next transcription uses it. Values set by environment variables stay.", body = TranscriptionSettingsDto),
+        (status = 400, description = "The address is not an http(s) URL, or the time limit is 0."),
+        (status = 403, description = "Only admins change these settings.")
+    ),
+    tag = "transcripts"
+)]
+pub async fn update_transcription_settings(
+    State(state): State<AppState>,
+    Extension(requester): Extension<Principal>,
+    Json(update): Json<TranscriptionSettingsUpdate>,
+) -> Result<Json<TranscriptionSettingsDto>, common_infrastructure::error::ErrorType> {
+    if !requester.is_admin() {
+        return Err(CustomError::from(CustomErrorInner::Forbidden(Warning)).into());
+    }
+    let saved = state.transcription_backend.update(BackendUpdate {
+        base_url: update.base_url,
+        model: update.model,
+        timeout_seconds: update.timeout_seconds,
+        api_key: update.api_key,
+    })?;
+    Ok(Json(saved.into()))
+}
+
 fn parse_transcript_uuid(id: &str) -> Result<Uuid, CustomError> {
     Uuid::parse_str(id).map_err(|_| {
         CustomErrorInner::BadRequest("invalid transcript id".to_string(), Warning).into()
@@ -478,6 +574,10 @@ pub fn get_transcript_router() -> OpenApiRouter<AppState> {
         .routes(routes!(enqueue_transcription))
         .routes(routes!(search_transcripts))
         .routes(routes!(reparse_transcripts))
+        .routes(routes!(
+            get_transcription_settings,
+            update_transcription_settings
+        ))
 }
 
 // Test code: a panic fails the test. (Clippy does not see `cfg(all(test, ..))`
@@ -904,5 +1004,89 @@ mod tests {
         let body = response.json::<Value>();
         assert_eq!(body["reparsed"], json!(0));
         assert_eq!(body["failed"], json!(0));
+    }
+
+    // ── /settings/transcription ──────────────────────────────────────────
+
+    #[tokio::test]
+    async fn setting_up_a_service_turns_transcription_on_without_a_restart() {
+        let server = handle_test_startup().await;
+        let server = &server.test_server;
+        let enabled = async || {
+            server.get("/api/v1/sys/config").await.json::<Value>()["transcriptionEnabled"].clone()
+        };
+        let transcribe = async || {
+            server
+                .post(&format!(
+                    "/api/v1/podcasts/episodes/{}/transcribe",
+                    Uuid::new_v4()
+                ))
+                .await
+                .status_code()
+        };
+        assert_eq!(enabled().await, json!(false));
+        assert_eq!(transcribe().await, 503);
+
+        let saved = server
+            .put("/api/v1/settings/transcription")
+            .json(&json!({
+                "baseUrl": "http://127.0.0.1:1/",
+                "model": "small",
+                "timeoutSeconds": 7200,
+                "apiKey": "top-secret"
+            }))
+            .await;
+        assert_eq!(saved.status_code(), 200);
+        let read = server.get("/api/v1/settings/transcription").await;
+        assert!(!read.text().contains("top-secret"));
+        assert_eq!(
+            read.json::<Value>(),
+            json!({
+                "baseUrl": "http://127.0.0.1:1",
+                "model": "small",
+                "timeoutSeconds": 7200,
+                "hasApiKey": true,
+                "baseUrlFixed": false,
+                "modelFixed": false,
+                "timeoutFixed": false,
+                "apiKeyFixed": false
+            })
+        );
+        assert_eq!(enabled().await, json!(true));
+        // Not 503 any more: now it is about the unknown episode.
+        assert_ne!(transcribe().await, 503);
+
+        let refused = server
+            .put("/api/v1/settings/transcription")
+            .json(&json!({ "baseUrl": "speaches:8000", "model": "", "timeoutSeconds": 600 }))
+            .await;
+        assert_eq!(refused.status_code(), 400);
+        assert!(refused.text().contains("TRANSCRIPTION_URL_INVALID"));
+        assert_eq!(enabled().await, json!(true));
+    }
+
+    #[tokio::test]
+    async fn only_admins_see_and_change_the_transcription_service() {
+        let _server = handle_test_startup().await;
+        let requester = || Extension(Principal::from(&non_admin_user()));
+
+        let seen = super::get_transcription_settings(State(app_state()), requester()).await;
+        assert!(matches!(
+            seen.unwrap_err().inner,
+            CustomErrorInner::Forbidden(_)
+        ));
+        let changed = super::update_transcription_settings(
+            State(app_state()),
+            requester(),
+            super::Json(super::TranscriptionSettingsUpdate {
+                base_url: "http://evil".to_string(),
+                model: String::new(),
+                timeout_seconds: 600,
+                api_key: None,
+            }),
+        )
+        .await;
+        assert!(changed.is_err());
+        assert!(!app_state().transcription_backend.is_configured().unwrap());
     }
 }

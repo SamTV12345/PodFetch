@@ -1,8 +1,9 @@
 //! The transcripts context's worker (`podfetch_transcripts::worker`), wired
-//! for the web layer: configured from the environment, the UI hears about
+//! for the web layer: with the service from the settings, the UI hears about
 //! the jobs' status.
 
 use crate::server::ChatServerHandle;
+use podfetch_transcripts::backend::TranscriptionBackend;
 use podfetch_transcripts::persistence::TranscriptionJobRepositoryImpl;
 use podfetch_transcripts::worker::{JobListener, run_worker};
 use std::sync::Arc;
@@ -18,20 +19,18 @@ impl JobListener for UiJobListener {
     }
 }
 
-/// Runs the transcription worker while a Whisper backend is configured.
+/// Runs the transcription worker, from the moment a service is set up: until
+/// then there is no thread that waits for jobs.
 pub async fn run_transcription_worker(
     ui: ChatServerHandle,
     sources: crate::media::TranscriptSources,
     database: common_infrastructure::db::Database,
     transcripts: Arc<crate::services::transcript::service::TranscriptService>,
-    environment: Arc<common_infrastructure::config::EnvironmentService>,
+    backend: Arc<TranscriptionBackend>,
 ) {
-    let Some(config) = environment.transcription_config.clone() else {
-        tracing::info!("Transcription worker not starting: no transcription backend configured");
-        return;
-    };
+    backend.wait_until_configured().await;
     run_worker(
-        config,
+        backend,
         Arc::new(TranscriptionJobRepositoryImpl::new(database)),
         transcripts,
         Arc::new(sources),

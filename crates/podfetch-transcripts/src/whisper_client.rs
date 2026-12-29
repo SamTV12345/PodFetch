@@ -16,11 +16,6 @@ use common_infrastructure::error::{
 };
 use serde::Deserialize;
 use std::path::Path;
-use std::time::Duration;
-
-/// Transcription of a long episode can take a long time; give the server
-/// plenty of room rather than timing out a legitimate in-progress job.
-const TRANSCRIBE_TIMEOUT: Duration = Duration::from_secs(600);
 
 pub struct WhisperClient {
     config: TranscriptionConfig,
@@ -33,7 +28,7 @@ impl WhisperClient {
         // configuration, none of which we set here; fall back to the
         // unconfigured default client rather than ever panicking in `new`.
         let client = reqwest::blocking::Client::builder()
-            .timeout(TRANSCRIBE_TIMEOUT)
+            .timeout(config.timeout)
             .build()
             .unwrap_or_else(|_| reqwest::blocking::Client::new());
         Self { config, client }
@@ -170,6 +165,7 @@ mod tests {
     use axum::routing::post;
     use std::io::Write;
     use std::sync::{Arc, Mutex};
+    use std::time::Duration;
 
     // ── segments_to_vtt (Step 1a) ────────────────────────────────────────
 
@@ -346,6 +342,7 @@ mod tests {
             base_url,
             api_key: Some("test-secret-key".to_string()),
             model: "whisper-1".to_string(),
+            timeout: Duration::from_secs(30),
         };
         let client = WhisperClient::new(config);
         let audio_path = temp_audio_file();
@@ -393,6 +390,7 @@ mod tests {
             base_url,
             api_key: None,
             model: "whisper-1".to_string(),
+            timeout: Duration::from_secs(30),
         };
         let client = WhisperClient::new(config);
         let audio_path = temp_audio_file();
@@ -423,6 +421,7 @@ mod tests {
             base_url,
             api_key: None,
             model: "whisper-1".to_string(),
+            timeout: Duration::from_secs(30),
         };
         let client = WhisperClient::new(config);
         let audio_path = temp_audio_file();
@@ -454,6 +453,7 @@ mod tests {
             base_url,
             api_key: None,
             model: "whisper-1".to_string(),
+            timeout: Duration::from_secs(30),
         };
         let client = WhisperClient::new(config);
         let audio_path = temp_audio_file();

@@ -271,3 +271,40 @@ test('per-podcast episode-numbering toggle persists', async ({ page }) => {
     await after.locator('xpath=..').click()
     await reopened.getByRole('button', { name: 'Save' }).click()
 })
+
+test('the transcription settings are kept, the key is hidden and the environment wins', async ({ page }) => {
+    const address = page.getByRole('textbox', { name: 'Address of the service' })
+    const model = page.getByRole('textbox', { name: 'Model' })
+    const limit = page.getByRole('spinbutton', { name: 'Time limit per episode (seconds)' })
+    const key = page.locator('#transcription-api-key')
+    const save = async () => {
+        const saved = page.waitForResponse(
+            (response) =>
+                response.url().includes('/api/v1/settings/transcription') && response.request().method() === 'PUT',
+        )
+        await page.getByRole('button', { name: 'Save' }).click()
+        expect((await saved).status()).toBe(200)
+    }
+
+    await page.goto('/ui/settings/transcription')
+    // servers/start-podfetch.sh sets the address.
+    await expect(address).toBeDisabled()
+    await expect(page.getByText('TRANSCRIPTION_API_BASE_URL')).toBeVisible()
+
+    const defaultModel = await model.inputValue()
+    await model.fill('e2e-model')
+    await limit.fill('7200')
+    await key.fill('e2e-secret')
+    await save()
+
+    await page.reload()
+    await expect(model).toHaveValue('e2e-model')
+    await expect(limit).toHaveValue('7200')
+    await expect(key).toHaveValue('')
+    await expect(key).toHaveAttribute('placeholder', 'A key is stored')
+
+    await model.fill(defaultModel)
+    await limit.fill('600')
+    await page.getByText('Remove the stored API key').click()
+    await save()
+})

@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::env;
 use std::env::var;
 use std::fmt::{Display, Formatter};
+use std::time::Duration;
 use utoipa::ToSchema;
 
 pub const TELEGRAM_BOT_TOKEN: &str = "TELEGRAM_BOT_TOKEN";
@@ -72,6 +73,8 @@ pub const TRANSCRIPTION_API_BASE_URL: &str = "TRANSCRIPTION_API_BASE_URL";
 pub const TRANSCRIPTION_API_KEY: &str = "TRANSCRIPTION_API_KEY";
 pub const TRANSCRIPTION_MODEL: &str = "TRANSCRIPTION_MODEL";
 pub const DEFAULT_TRANSCRIPTION_MODEL: &str = "whisper-1";
+pub const TRANSCRIPTION_TIMEOUT_SECONDS: &str = "TRANSCRIPTION_TIMEOUT_SECONDS";
+pub const DEFAULT_TRANSCRIPTION_TIMEOUT_SECONDS: u32 = 600;
 
 pub fn is_env_var_present_and_true(env_var: &str) -> bool {
     match var(env_var) {
@@ -266,7 +269,7 @@ pub struct EnvironmentService {
     pub default_podfetch_folder: String,
     pub s3_config: S3Config,
     pub user_podcast_limit: u32,
-    pub transcription_config: Option<TranscriptionConfig>,
+    pub transcription: TranscriptionEnvironment,
 }
 
 #[derive(Clone, Default)]
@@ -327,11 +330,24 @@ pub struct TelegramConfig {
     pub telegram_chat_id: String,
 }
 
-#[derive(Clone)]
+/// The transcription service to send episodes to.
+#[derive(Clone, PartialEq, Eq)]
 pub struct TranscriptionConfig {
     pub base_url: String,
     pub api_key: Option<String>,
     pub model: String,
+    /// How long one transcription request may take.
+    pub timeout: Duration,
+}
+
+/// The parts of the transcription service set by environment variables. The
+/// rest comes from the settings in the UI.
+#[derive(Clone, Default)]
+pub struct TranscriptionEnvironment {
+    pub base_url: Option<String>,
+    pub api_key: Option<String>,
+    pub model: Option<String>,
+    pub timeout_seconds: Option<u32>,
 }
 
 impl Default for EnvironmentService {
@@ -483,7 +499,7 @@ impl EnvironmentService {
                 .ok()
                 .and_then(|v| v.parse::<u32>().ok())
                 .unwrap_or(DEFAULT_USER_PODCAST_LIMIT),
-            transcription_config: Self::handle_transcription_config(),
+            transcription: Self::handle_transcription_environment(),
         }
     }
 
@@ -533,16 +549,24 @@ impl EnvironmentService {
         }
     }
 
-    fn handle_transcription_config() -> Option<TranscriptionConfig> {
-        let base_url = var(TRANSCRIPTION_API_BASE_URL)
-            .ok()
-            .filter(|value| !value.is_empty())?;
-
-        Some(TranscriptionConfig {
-            base_url: base_url.trim_end_matches('/').to_string(),
-            api_key: var(TRANSCRIPTION_API_KEY).ok(),
-            model: var(TRANSCRIPTION_MODEL).unwrap_or(DEFAULT_TRANSCRIPTION_MODEL.to_string()),
-        })
+    fn handle_transcription_environment() -> TranscriptionEnvironment {
+        let filled = |name| var(name).ok().filter(|value| !value.trim().is_empty());
+        TranscriptionEnvironment {
+            base_url: filled(TRANSCRIPTION_API_BASE_URL)
+                .map(|url| url.trim_end_matches('/').to_string()),
+            api_key: filled(TRANSCRIPTION_API_KEY),
+            model: filled(TRANSCRIPTION_MODEL),
+            timeout_seconds: filled(TRANSCRIPTION_TIMEOUT_SECONDS).and_then(|value| {
+                let seconds = value.trim().parse().ok().filter(|seconds| *seconds > 0);
+                if seconds.is_none() {
+                    tracing::warn!(
+                        "{TRANSCRIPTION_TIMEOUT_SECONDS} must be a whole number of seconds above 0, \
+                         not '{value}'; ignoring it"
+                    );
+                }
+                seconds
+            }),
+        }
     }
 
     pub fn get_polling_interval(&self) -> u32 {
@@ -599,7 +623,8 @@ impl EnvironmentService {
                 .map(|config| config.with_discovered_endpoints(DISCOVERED_OIDC_ENDPOINTS.get())),
             ws_url: String::new(),
             mopidy_integration_enabled: self.mopidy_integration_enabled,
-            transcription_enabled: self.transcription_config.is_some(),
+            // The web layer adds what is set up in the UI.
+            transcription_enabled: self.transcription.base_url.is_some(),
             polling_interval_default: self.polling_interval,
         }
     }
@@ -644,84 +669,60 @@ mod transcription_config_tests {
             env::remove_var(TRANSCRIPTION_API_BASE_URL);
             env::remove_var(TRANSCRIPTION_API_KEY);
             env::remove_var(TRANSCRIPTION_MODEL);
+            env::remove_var(TRANSCRIPTION_TIMEOUT_SECONDS);
         }
     }
 
     #[test]
     #[serial]
-    fn transcription_config_is_none_when_base_url_not_set() {
-        clear_transcription_env();
-
-        let config = EnvironmentService::handle_transcription_config();
-
-        assert!(config.is_none());
-    }
-
-    #[test]
-    #[serial]
-    fn transcription_config_is_some_with_fields_and_default_model_when_base_url_set() {
-        clear_transcription_env();
-        unsafe {
-            env::set_var(TRANSCRIPTION_API_BASE_URL, "http://localhost:9500");
-            env::set_var(TRANSCRIPTION_API_KEY, "secret-key");
-        }
-
-        let config = EnvironmentService::handle_transcription_config()
-            .expect("expected transcription config to be present");
-
-        assert_eq!(config.base_url, "http://localhost:9500");
-        assert_eq!(config.api_key, Some("secret-key".to_string()));
-        assert_eq!(config.model, "whisper-1");
-
-        clear_transcription_env();
-    }
-
-    #[test]
-    #[serial]
-    fn transcription_config_strips_trailing_slash_from_base_url() {
+    fn only_filled_transcription_variables_count_as_set() {
         clear_transcription_env();
         unsafe {
             env::set_var(TRANSCRIPTION_API_BASE_URL, "http://localhost:9500/");
+            env::set_var(TRANSCRIPTION_API_KEY, "");
         }
+        let environment = EnvironmentService::new().transcription;
+        assert_eq!(
+            environment.base_url.as_deref(),
+            Some("http://localhost:9500")
+        );
+        assert_eq!(environment.api_key, None);
+        assert_eq!(environment.model, None);
+        assert_eq!(environment.timeout_seconds, None);
 
-        let config = EnvironmentService::handle_transcription_config()
-            .expect("expected transcription config to be present");
-
-        assert_eq!(config.base_url, "http://localhost:9500");
-
-        clear_transcription_env();
-    }
-
-    #[test]
-    #[serial]
-    fn transcription_config_uses_custom_model_and_no_api_key_when_unset() {
         clear_transcription_env();
         unsafe {
-            env::set_var(TRANSCRIPTION_API_BASE_URL, "http://localhost:9500");
+            env::set_var(TRANSCRIPTION_API_KEY, "secret-key");
             env::set_var(TRANSCRIPTION_MODEL, "custom-model");
         }
-
-        let config = EnvironmentService::handle_transcription_config()
-            .expect("expected transcription config to be present");
-
-        assert_eq!(config.model, "custom-model");
-        assert_eq!(config.api_key, None);
+        let environment = EnvironmentService::handle_transcription_environment();
+        assert_eq!(environment.base_url, None);
+        assert_eq!(environment.api_key.as_deref(), Some("secret-key"));
+        assert_eq!(environment.model.as_deref(), Some("custom-model"));
 
         clear_transcription_env();
     }
 
     #[test]
     #[serial]
-    fn environment_service_new_populates_transcription_config_from_env() {
+    fn an_unusable_transcription_time_limit_is_ignored() {
         clear_transcription_env();
-        unsafe {
-            env::set_var(TRANSCRIPTION_API_BASE_URL, "http://localhost:9500");
+        for (value, seconds) in [
+            ("14400", Some(14400)),
+            (" 90 ", Some(90)),
+            ("0", None),
+            ("-1", None),
+            ("4h", None),
+        ] {
+            unsafe {
+                env::set_var(TRANSCRIPTION_TIMEOUT_SECONDS, value);
+            }
+            assert_eq!(
+                EnvironmentService::handle_transcription_environment().timeout_seconds,
+                seconds,
+                "value '{value}'"
+            );
         }
-
-        let env_service = EnvironmentService::new();
-
-        assert!(env_service.transcription_config.is_some());
-
         clear_transcription_env();
     }
 }
