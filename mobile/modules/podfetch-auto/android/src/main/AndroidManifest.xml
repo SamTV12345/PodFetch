@@ -1,0 +1,31 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+
+  <application>
+    <!-- Tells Android Auto that the app is a media app. -->
+    <meta-data
+      android:name="com.google.android.gms.car.application"
+      android:resource="@xml/automotive_app_desc" />
+
+    <!-- The library the car browses and plays from. -->
+    <service
+      android:name="expo.modules.podfetchauto.PodfetchAutoService"
+      android:exported="true"
+      android:foregroundServiceType="mediaPlayback"
+      android:label="@string/podfetch_auto_name">
+      <intent-filter>
+        <action android:name="androidx.media3.session.MediaLibraryService" />
+        <action android:name="android.media.browse.MediaBrowserService" />
+      </intent-filter>
+    </service>
+
+    <!-- Covers for the car: it loads artwork from content:// only. Serves
+         only covers the library listed, cached on the phone. -->
+    <provider
+      android:name="expo.modules.podfetchauto.ArtworkProvider"
+      android:authorities="${applicationId}.podfetchauto.artwork"
+      android:exported="true" />
+  </application>
+</manifest>

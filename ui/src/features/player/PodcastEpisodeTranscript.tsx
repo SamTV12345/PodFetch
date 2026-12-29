@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { CustomButtonPrimary } from '@/components/CustomButtonPrimary'
 import { CustomButtonSecondary } from '@/components/CustomButtonSecondary'
 import { $api } from '@/lib/http'
+import { formatTimestamp } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import type { components } from '../../../schema'
 import useAudioPlayer from './AudioPlayerSlice'
@@ -12,13 +13,6 @@ import { usePlayback } from './usePlayback'
 type PodcastEpisodeTranscriptProps = {
     podcastEpisode: components['schemas']['PodcastEpisodeDto']
     className?: string
-}
-
-export const formatTimestamp = (ms: number) => {
-    const totalSeconds = Math.floor(ms / 1000)
-    const minutes = Math.floor(totalSeconds / 60)
-    const seconds = totalSeconds % 60
-    return `${minutes}:${seconds.toString().padStart(2, '0')}`
 }
 
 type Segment = components['schemas']['TranscriptSegmentDto']
