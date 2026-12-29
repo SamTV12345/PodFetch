@@ -147,13 +147,24 @@ impl EpisodeTriageRepository for EpisodeTriageRepositoryImpl {
         self.inner.delete_by_user_id(user_id).map_err(Into::into)
     }
 
-    fn list_episode_ids_by_status(
+    fn list_waiting(&self, user_id: Uuid) -> Result<Vec<Uuid>, Self::Error> {
+        self.inner.list_waiting(user_id).map_err(Into::into)
+    }
+
+    fn set_waiting_order(&self, user_id: Uuid, order: &[Uuid]) -> Result<(), Self::Error> {
+        self.inner
+            .set_waiting_order(user_id, order)
+            .map_err(Into::into)
+    }
+
+    fn leave_waiting_list(
         &self,
         user_id: Uuid,
+        only: Option<&[Uuid]>,
         status: TriageStatus,
-    ) -> Result<Vec<Uuid>, Self::Error> {
+    ) -> Result<usize, Self::Error> {
         self.inner
-            .list_episode_ids_by_status(user_id, status)
+            .leave_waiting_list(user_id, only, status)
             .map_err(Into::into)
     }
 

@@ -9,21 +9,27 @@ use crate::watchtime::{
     WatchtimeApplicationService,
 };
 use chrono::{NaiveDateTime, Utc};
+use common_infrastructure::db::DBType;
 use common_infrastructure::error::CustomError;
+use diesel::QueryResult;
 use podfetch_catalog::persistence::podcast::PodcastEntity as Podcast;
+use podfetch_events::{EventBus, EventBusError};
 use podfetch_identity::api::Principal;
 use podfetch_identity::persistence::adapters::UserAdminRepositoryImpl;
 use podfetch_library::domain::favorite_podcast_episode::FavoritePodcastEpisode;
 use podfetch_listening::domain::episode::Episode;
 use podfetch_listening::domain::episode::{
-    EpisodeRepository, LastPlayedPage, Listener, NewEpisode,
+    EpisodeRepository, LastPlayedPage, Listener, NewEpisode, is_finished,
 };
 use podfetch_listening::domain::listening_event::NewListeningEvent;
-use podfetch_listening::persistence::episode::DieselEpisodeRepository;
+use podfetch_listening::events::EpisodesFinished;
+use podfetch_listening::persistence::episode::{
+    DieselEpisodeRepository, create_on, update_position_on, update_progress_on,
+};
 use std::sync::Arc;
 
 use common_infrastructure::error::CustomErrorInner;
-use common_infrastructure::error::ErrorSeverity::Warning;
+use common_infrastructure::error::ErrorSeverity::{self, Warning};
 use common_infrastructure::runtime::DEFAULT_DEVICE;
 use uuid::Uuid;
 
@@ -35,9 +41,15 @@ pub struct WatchtimeUseCase {
     listening_events: Arc<podfetch_listening::services::listening_event::ListeningEventService>,
     identity: Arc<podfetch_identity::api::Identity>,
     urls: crate::url_rewriting::UrlConfig,
+    events: Arc<EventBus>,
 }
 
 const LISTENING_DELTA_GRACE_SECONDS: i64 = 15;
+
+fn map_event_error(error: EventBusError) -> CustomError {
+    tracing::error!("Could not store the progress: {error}");
+    CustomErrorInner::Unknown(ErrorSeverity::Error).into()
+}
 
 impl WatchtimeUseCase {
     pub fn new(
@@ -45,9 +57,11 @@ impl WatchtimeUseCase {
         podcasts: std::sync::Arc<crate::services::podcast::service::PodcastService>,
         database: common_infrastructure::db::Database,
         urls: crate::url_rewriting::UrlConfig,
+        events: Arc<EventBus>,
     ) -> Self {
         Self {
             urls,
+            events,
             episodes,
             podcasts,
             actions: Arc::new(DieselEpisodeRepository::new(database.clone())),
@@ -78,6 +92,24 @@ impl WatchtimeUseCase {
             .principal_by_username(username)?
             .map(|principal| Listener::new(principal.id.as_uuid(), principal.username))
             .ok_or_else(|| CustomErrorInner::NotFound(Warning).into())
+    }
+
+    /// Runs `write` and, with `finished`, publishes in the same transaction
+    /// that the user finished those episodes.
+    fn store_progress<T>(
+        &self,
+        finished: Option<EpisodesFinished>,
+        write: impl FnOnce(&mut DBType) -> QueryResult<T>,
+    ) -> Result<T, CustomError> {
+        self.events
+            .transaction(|tx| -> Result<T, EventBusError> {
+                let stored = write(tx.conn())?;
+                if let Some(event) = finished {
+                    tx.publish(&event)?;
+                }
+                Ok(stored)
+            })
+            .map_err(map_event_error)
     }
 
     fn listener_of(action: &podfetch_listening::domain::episode::Episode) -> Listener {
@@ -126,11 +158,14 @@ impl WatchtimeUseCase {
             if let Some(position) = episode.position {
                 if episode.action.eq_ignore_ascii_case("play") {
                     let total = episode.total.filter(|total| *total > 0);
-                    repo.update_progress(existing.id, position, total, episode.timestamp)
+                    let finished = self.finished_by_client(&episode, Some(&existing))?;
+                    self.store_progress(finished, |conn| {
+                        update_progress_on(conn, existing.id, position, total, episode.timestamp)
+                    })?;
                 } else {
                     repo.update_position(existing.id, position, episode.timestamp)
+                        .map_err(CustomError::from)?;
                 }
-                .map_err(CustomError::from)?;
             }
             return repo
                 .find_latest_by_guid(&Self::listener_of(&episode), guid)
@@ -151,9 +186,36 @@ impl WatchtimeUseCase {
             return Ok(existing);
         }
 
-        let inserted = repo.insert_episode(&episode).map_err(CustomError::from)?;
+        let finished = self.finished_by_client(&episode, None)?;
+        let inserted = self.store_progress(finished, |conn| {
+            create_on(conn, NewEpisode::from(episode.clone()))
+        })?;
         self.record_gpodder_listening_event(&episode, None);
         Ok(inserted)
+    }
+
+    /// The event for an uploaded `play` that brings a catalog episode to its end.
+    fn finished_by_client(
+        &self,
+        action: &Episode,
+        previous: Option<&Episode>,
+    ) -> Result<Option<EpisodesFinished>, CustomError> {
+        let total = action
+            .total
+            .filter(|total| *total > 0)
+            .or(previous.and_then(|previous| previous.total));
+        if !action.action.eq_ignore_ascii_case("play")
+            || !comes_to_the_end(previous, action.position.unwrap_or(0), total.unwrap_or(0))
+        {
+            return Ok(None);
+        }
+        let Some(episode) = self.find_podcast_episode_for_action(action)? else {
+            return Ok(None);
+        };
+        Ok(Some(EpisodesFinished {
+            user_id: action.user_id,
+            episode_ids: vec![Self::parse_id(&episode.id)?],
+        }))
     }
 
     /// Create a listening event for a `play` action uploaded by a GPodder client.
@@ -384,11 +446,24 @@ impl WatchtimeUseCase {
         let now = Utc::now().naive_utc();
         let user_id = self.get_user_id_by_username(&username)?;
 
-        match self.get_watchlog_by_device_and_episode(
+        let episode_db_id = Self::parse_id(&found_episode.id)?;
+        let existing = self.get_watchlog_by_device_and_episode(
             &username,
             &found_episode.guid,
             DEFAULT_DEVICE,
-        )? {
+        )?;
+        let total = existing
+            .as_ref()
+            .and_then(|existing| existing.total)
+            .filter(|total| *total > 0)
+            .unwrap_or(found_episode.total_time);
+        let finished =
+            comes_to_the_end(existing.as_ref(), watch_time, total).then(|| EpisodesFinished {
+                user_id,
+                episode_ids: vec![episode_db_id],
+            });
+
+        match existing {
             Some(episode) => {
                 let listened_delta_seconds = Self::calculate_listened_delta(
                     episode.position,
@@ -402,7 +477,7 @@ impl WatchtimeUseCase {
                         device: DEFAULT_DEVICE.to_string(),
                         podcast_episode_id: found_episode.episode_id.clone(),
                         podcast_id: podcast_uuid,
-                        podcast_episode_db_id: Self::parse_id(&found_episode.id)?,
+                        podcast_episode_db_id: episode_db_id,
                         delta_seconds: listened_delta_seconds,
                         start_position: watch_time.saturating_sub(listened_delta_seconds),
                         end_position: watch_time,
@@ -410,25 +485,24 @@ impl WatchtimeUseCase {
                     })?;
                 }
 
-                self.actions
-                    .update_position(episode.id, watch_time, now)
-                    .map_err(CustomError::from)?;
+                self.store_progress(finished, |conn| {
+                    update_position_on(conn, episode.id, watch_time, now)
+                })?;
             }
             None => {
-                self.actions
-                    .create(NewEpisode {
-                        listener: Listener::new(user_id, username),
-                        device: DEFAULT_DEVICE.to_string(),
-                        podcast: podcast.rssfeed,
-                        episode: found_episode.url,
-                        timestamp: now,
-                        guid: Some(found_episode.guid),
-                        action: "play".to_string(),
-                        started: Some(watch_time),
-                        position: Some(watch_time),
-                        total: Some(found_episode.total_time),
-                    })
-                    .map_err(CustomError::from)?;
+                let action = NewEpisode {
+                    listener: Listener::new(user_id, username),
+                    device: DEFAULT_DEVICE.to_string(),
+                    podcast: podcast.rssfeed,
+                    episode: found_episode.url,
+                    timestamp: now,
+                    guid: Some(found_episode.guid),
+                    action: "play".to_string(),
+                    started: Some(watch_time),
+                    position: Some(watch_time),
+                    total: Some(found_episode.total_time),
+                };
+                self.store_progress(finished, |conn| create_on(conn, action))?;
             }
         }
 
@@ -456,9 +530,23 @@ impl WatchtimeUseCase {
             // URL, timestamp); feeds that reuse an enclosure URL would collide
             // with one shared timestamp.
             let at = now + chrono::Duration::microseconds(index as i64);
-            if self.set_played(&podcast, episode, &listener, username, played, at)? {
+            if self.set_played(&podcast, episode, &listener, played, at, None)? {
                 changed += 1;
             }
+        }
+        if played && !episodes.is_empty() {
+            // One event for the whole podcast. It names every episode, changed
+            // or not, so a second try makes up for one that failed half-way.
+            let episode_ids = episodes
+                .iter()
+                .map(|episode| Self::parse_id(&episode.id))
+                .collect::<Result<_, _>>()?;
+            self.events
+                .publish(&EpisodesFinished {
+                    user_id: listener.id,
+                    episode_ids,
+                })
+                .map_err(map_event_error)?;
         }
         Ok(changed)
     }
@@ -481,14 +569,16 @@ impl WatchtimeUseCase {
             .podcasts
             .get_podcast(Self::parse_id(&episode.podcast_id)?)?;
         let listener = self.listener(username)?;
-        self.set_played(
-            &podcast,
-            &episode,
-            &listener,
-            username,
-            played,
-            Utc::now().naive_utc(),
-        )
+        let finished = if played {
+            Some(EpisodesFinished {
+                user_id: listener.id,
+                episode_ids: vec![Self::parse_id(&episode.id)?],
+            })
+        } else {
+            None
+        };
+        let now = Utc::now().naive_utc();
+        self.set_played(&podcast, &episode, &listener, played, now, finished)
     }
 
     fn set_played(
@@ -496,21 +586,25 @@ impl WatchtimeUseCase {
         podcast: &Podcast,
         episode: &PodcastEpisode,
         listener: &Listener,
-        username: &str,
         played: bool,
         at: NaiveDateTime,
+        finished: Option<EpisodesFinished>,
     ) -> Result<bool, CustomError> {
         let total = episode.total_time.max(0);
         // position 0 is how "unplayed" is stored, and heard-filters skip it. That's way it is necessary to say max 1
         let position = if played { total.max(1) } else { 0 };
-        match self.get_watchlog_by_device_and_episode(username, &episode.guid, DEFAULT_DEVICE)? {
+        match self.get_watchlog_by_device_and_episode(
+            &listener.username,
+            &episode.guid,
+            DEFAULT_DEVICE,
+        )? {
             Some(existing) => {
                 if existing.position == Some(position) && existing.total == Some(total) {
                     return Ok(false);
                 }
-                self.actions
-                    .update_progress(existing.id, position, Some(total), at)
-                    .map_err(CustomError::from)?;
+                self.store_progress(finished, |conn| {
+                    update_progress_on(conn, existing.id, position, Some(total), at)
+                })?;
             }
             None => {
                 // Never started on this device: nothing to reset unless
@@ -524,20 +618,19 @@ impl WatchtimeUseCase {
                 {
                     return Ok(false);
                 }
-                self.actions
-                    .create(NewEpisode {
-                        listener: listener.clone(),
-                        device: DEFAULT_DEVICE.to_string(),
-                        podcast: podcast.rssfeed.clone(),
-                        episode: episode.url.clone(),
-                        timestamp: at,
-                        guid: Some(episode.guid.clone()),
-                        action: "play".to_string(),
-                        started: Some(position),
-                        position: Some(position),
-                        total: Some(total),
-                    })
-                    .map_err(CustomError::from)?;
+                let action = NewEpisode {
+                    listener: listener.clone(),
+                    device: DEFAULT_DEVICE.to_string(),
+                    podcast: podcast.rssfeed.clone(),
+                    episode: episode.url.clone(),
+                    timestamp: at,
+                    guid: Some(episode.guid.clone()),
+                    action: "play".to_string(),
+                    started: Some(position),
+                    position: Some(position),
+                    total: Some(total),
+                };
+                self.store_progress(finished, |conn| create_on(conn, action))?;
             }
         }
         Ok(true)
@@ -585,14 +678,25 @@ impl WatchtimeUseCase {
     }
 }
 
+/// Whether `position` is the end of the episode, and the action before was not.
+fn comes_to_the_end(previous: Option<&Episode>, position: i32, total: i32) -> bool {
+    let was_finished = previous.is_some_and(|previous| {
+        is_finished(
+            previous.position.unwrap_or(0),
+            previous.total.unwrap_or(total),
+        )
+    });
+    is_finished(position, total) && !was_finished
+}
+
 /// Started but not finished, by the same measure as the UI and the app.
 fn is_in_progress(action: &Episode, episode: &PodcastEpisode) -> bool {
-    let position = f64::from(action.position.unwrap_or(0));
+    let position = action.position.unwrap_or(0);
     let total = action
         .total
         .filter(|total| *total > 0)
         .unwrap_or(episode.total_time);
-    total > 0 && position > 0.0 && position / f64::from(total) < 0.98
+    total > 0 && position > 0 && !is_finished(position, total)
 }
 
 impl WatchtimeApplicationService for WatchtimeUseCase {
