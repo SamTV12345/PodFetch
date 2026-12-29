@@ -101,6 +101,8 @@ export default function RootLayout() {
     const subPageOptions = {
         headerBackTitle: t('settings'),
         headerStyle: { backgroundColor: colors.background },
+        // Expo Router 58 lets the content run under the header on iOS 26 and later.
+        headerTransparent: false,
         headerShadowVisible: false,
         headerTintColor: colors.foreground,
         headerTitleStyle: { fontFamily: fonts.heading, fontSize: 18, color: colors.foreground },

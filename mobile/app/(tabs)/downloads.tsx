@@ -144,7 +144,7 @@ export default function DownloadsScreen() {
                             title={t('no-downloads')}
                             message={t('no-downloads-hint')}
                         />
-                    ) : null
+                    ) : undefined
                 }
                 contentContainerStyle={[styles.list, { paddingBottom: listPaddingBottom }]}
                 onRefresh={refresh}
