@@ -14,8 +14,16 @@ use common_infrastructure::config::TranscriptionConfig;
 use common_infrastructure::error::{
     CustomError, CustomErrorInner, ErrorSeverity, map_reqwest_error,
 };
+use reqwest::StatusCode;
+use reqwest::blocking::Response;
 use serde::Deserialize;
 use std::path::Path;
+use std::time::{Duration, Instant};
+
+/// First pause before a busy service is asked again; it doubles up to
+/// [`MAX_BUSY_PAUSE`], because every try uploads the whole file.
+const FIRST_BUSY_PAUSE: Duration = Duration::from_secs(30);
+const MAX_BUSY_PAUSE: Duration = Duration::from_secs(300);
 
 pub struct WhisperClient {
     config: TranscriptionConfig,
@@ -37,10 +45,45 @@ impl WhisperClient {
     /// POSTs the audio file at `audio_path` to the configured Whisper-compatible
     /// endpoint and returns the parsed segments alongside the detected
     /// language (when the server reports one).
+    ///
+    /// HTTP 429 means the service is busy, for instance still working on a
+    /// request this server gave up on or lost in a restart. It is asked again
+    /// for as long as one request may take, so the refusals don't use up the
+    /// job's attempts.
     pub fn transcribe(
         &self,
         audio_path: &Path,
     ) -> Result<(Vec<TranscriptSegment>, Option<String>), CustomError> {
+        let started = Instant::now();
+        let mut pause = FIRST_BUSY_PAUSE;
+        let response = loop {
+            let response = self.send(audio_path)?;
+            let left = self.config.timeout.saturating_sub(started.elapsed());
+            if response.status() != StatusCode::TOO_MANY_REQUESTS || left.is_zero() {
+                break response;
+            }
+            let wait = pause.min(left);
+            tracing::info!(
+                "Transcription service is busy, trying again in {}s",
+                wait.as_secs()
+            );
+            std::thread::sleep(wait);
+            pause = (pause * 2).min(MAX_BUSY_PAUSE);
+        };
+
+        let status = response.status();
+        if !status.is_success() {
+            let body = response.text().unwrap_or_default();
+            return Err(CustomError::from(CustomErrorInner::Conflict(
+                format!("whisper transcription request failed with HTTP status {status}: {body}"),
+                ErrorSeverity::Warning,
+            )));
+        }
+
+        Self::parse(response)
+    }
+
+    fn send(&self, audio_path: &Path) -> Result<Response, CustomError> {
         let form = reqwest::blocking::multipart::Form::new()
             .file("file", audio_path)
             .map_err(|err| {
@@ -58,16 +101,10 @@ impl WhisperClient {
             request = request.bearer_auth(api_key);
         }
 
-        let response = request.send().map_err(map_reqwest_error)?;
-        let status = response.status();
-        if !status.is_success() {
-            let body = response.text().unwrap_or_default();
-            return Err(CustomError::from(CustomErrorInner::Conflict(
-                format!("whisper transcription request failed with HTTP status {status}: {body}"),
-                ErrorSeverity::Warning,
-            )));
-        }
+        request.send().map_err(map_reqwest_error)
+    }
 
+    fn parse(response: Response) -> Result<(Vec<TranscriptSegment>, Option<String>), CustomError> {
         let parsed: WhisperResponse = response.json().map_err(|err| {
             CustomError::from(CustomErrorInner::Conflict(
                 format!("invalid whisper transcription response: {err}"),
@@ -164,8 +201,8 @@ mod tests {
     use axum::response::IntoResponse;
     use axum::routing::post;
     use std::io::Write;
+    use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::{Arc, Mutex};
-    use std::time::Duration;
 
     // ── segments_to_vtt (Step 1a) ────────────────────────────────────────
 
@@ -406,6 +443,60 @@ mod tests {
             "Authorization header must be absent when no api_key is configured"
         );
 
+        let _ = std::fs::remove_file(&audio_path);
+    }
+
+    /// A client of a service that refuses the first `refusals` requests.
+    fn busy_service(refusals: usize, timeout: Duration) -> (WhisperClient, Arc<AtomicUsize>) {
+        let requests = Arc::new(AtomicUsize::new(0));
+        let counter = requests.clone();
+        let app = Router::new().route(
+            "/v1/audio/transcriptions",
+            post(move |body: axum::body::Bytes| async move {
+                drop(body);
+                if counter.fetch_add(1, Ordering::SeqCst) < refusals {
+                    axum::http::StatusCode::TOO_MANY_REQUESTS.into_response()
+                } else {
+                    (
+                        [("content-type", "application/json")],
+                        VERBOSE_JSON_RESPONSE,
+                    )
+                        .into_response()
+                }
+            }),
+        );
+        let client = WhisperClient::new(TranscriptionConfig {
+            base_url: spawn_mock_server(app),
+            api_key: None,
+            model: "whisper-1".to_string(),
+            timeout,
+        });
+        (client, requests)
+    }
+
+    #[test]
+    fn a_busy_service_is_asked_again_until_it_takes_the_file() {
+        let (client, requests) = busy_service(1, Duration::from_secs(1));
+        let audio_path = temp_audio_file();
+
+        let (segments, _) = client
+            .transcribe(&audio_path)
+            .expect("the second request must be answered");
+
+        assert_eq!(segments.len(), 2);
+        assert_eq!(requests.load(Ordering::SeqCst), 2);
+        let _ = std::fs::remove_file(&audio_path);
+    }
+
+    #[test]
+    fn a_service_that_stays_busy_is_given_up_on_after_the_time_limit() {
+        let (client, requests) = busy_service(usize::MAX, Duration::from_secs(1));
+        let audio_path = temp_audio_file();
+
+        let error = client.transcribe(&audio_path).expect_err("still busy");
+
+        assert!(error.to_string().contains("429"), "got: {error}");
+        assert_eq!(requests.load(Ordering::SeqCst), 2);
         let _ = std::fs::remove_file(&audio_path);
     }
 

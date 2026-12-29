@@ -307,7 +307,7 @@ impl FeedSync {
         Ok(report)
     }
 
-    /// Takes over a changed title, enclosure, description or image.
+    /// Takes over a changed title, enclosure, date, description or image.
     fn update_known(
         &self,
         podcast: &Podcast,
@@ -322,6 +322,12 @@ impl FeedSync {
         updated.url = enclosure_url.to_owned();
         if let Some(media_type) = enclosure_type(item) {
             updated.media_type = Some(media_type);
+        }
+        // A date that can't be read doesn't replace a real one, but it does
+        // replace the made-up one of older versions.
+        let date = read::recording_date(item);
+        if !date.is_empty() || episode.date_of_recording == read::OLD_FALLBACK_DATE {
+            updated.date_of_recording = date;
         }
         if let Some(description) = &item.description {
             updated.description.clone_from(description);
@@ -340,6 +346,7 @@ impl FeedSync {
 
         if updated.name != episode.name
             || updated.url != episode.url
+            || updated.date_of_recording != episode.date_of_recording
             || updated.description != episode.description
             || updated.image_url != episode.image_url
             || updated.media_type != episode.media_type

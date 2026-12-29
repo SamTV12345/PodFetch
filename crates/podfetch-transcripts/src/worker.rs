@@ -4,9 +4,9 @@
 //! pending [`TranscriptionJob`], transcribe its episode's local audio file
 //! through a [`WhisperClient`], and persist the result via
 //! [`TranscriptService::store_generated`]. [`run_worker`] is the
-//! thin async loop that drives it forever, always inside
-//! `tokio::task::spawn_blocking` since `WhisperClient::transcribe` is a
-//! blocking HTTP call that can legitimately run for minutes.
+//! thin loop that drives it forever, on a thread of its own since
+//! `WhisperClient::transcribe` is a blocking HTTP call that can legitimately
+//! run for hours.
 
 use crate::backend::TranscriptionBackend;
 use crate::domain::{TranscriptionJob, TranscriptionJobRepository, TranscriptionJobStatus};
@@ -126,7 +126,12 @@ pub async fn run_worker(
         Err(err) => tracing::error!("Failed to reset stuck transcription jobs at startup: {err}"),
     }
 
-    let outcome = tokio::task::spawn_blocking(move || {
+    // A thread of its own, not `spawn_blocking`: the runtime waits for its
+    // blocking tasks on shutdown, so a running (or idle) worker would keep the
+    // server from ever exiting. A job cut off this way is picked up again by
+    // the reset above.
+    let (done, finished) = tokio::sync::oneshot::channel::<()>();
+    let worker = move || {
         // Sleeps in small slices so a stop request never waits a full poll interval.
         let sleep_unless_stopped = |stop: &std::sync::atomic::AtomicBool| {
             let slice = Duration::from_millis(200);
@@ -170,11 +175,18 @@ pub async fn run_worker(
                 }
             }
         }
-    })
-    .await;
+        let _ = done.send(());
+    };
+    if let Err(err) = std::thread::Builder::new()
+        .name("transcription".to_owned())
+        .spawn(worker)
+    {
+        tracing::error!("Could not start the transcription worker: {err}");
+        return;
+    }
 
-    if let Err(join_err) = outcome {
-        tracing::error!("Transcription worker stopped unexpectedly: {join_err}");
+    if finished.await.is_err() {
+        tracing::error!("Transcription worker stopped unexpectedly");
     }
 }
 
@@ -207,15 +219,7 @@ mod tests {
     #[tokio::test]
     async fn worker_survives_startup_inside_the_async_runtime() {
         let _guard = lock_and_prepare_db();
-        let backend = TranscriptionBackend::new(
-            common_infrastructure::config::TranscriptionEnvironment {
-                base_url: Some("http://127.0.0.1:1".to_string()),
-                ..Default::default()
-            },
-            Arc::new(crate::persistence::StoredBackendRepositoryImpl::new(
-                database(),
-            )),
-        );
+        let backend = unreachable_backend();
 
         let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let handle = tokio::spawn(run_worker(
@@ -235,7 +239,45 @@ mod tests {
         handle.await.unwrap();
     }
 
+    #[test]
+    fn the_runtime_shuts_down_while_the_worker_is_running() {
+        let _guard = lock_and_prepare_db();
+        let (done, finished) = std::sync::mpsc::channel();
+        let (repo, service) = (Arc::new(job_repo()), Arc::new(transcript_service()));
+        let backend = Arc::new(unreachable_backend());
+        std::thread::spawn(move || {
+            let runtime = tokio::runtime::Runtime::new().expect("build runtime");
+            let worker = runtime.spawn(run_worker(
+                backend,
+                repo,
+                service,
+                Arc::new(SeededFiles),
+                Arc::new(Silent),
+                Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            ));
+            runtime.block_on(async { tokio::time::sleep(Duration::from_millis(400)).await });
+            worker.abort();
+            drop(runtime);
+            let _ = done.send(());
+        });
+        finished
+            .recv_timeout(Duration::from_secs(10))
+            .expect("the runtime must not wait for the worker");
+    }
+
     use crate::test_db::database;
+
+    fn unreachable_backend() -> TranscriptionBackend {
+        TranscriptionBackend::new(
+            common_infrastructure::config::TranscriptionEnvironment {
+                base_url: Some("http://127.0.0.1:1".to_string()),
+                ..Default::default()
+            },
+            Arc::new(crate::persistence::StoredBackendRepositoryImpl::new(
+                database(),
+            )),
+        )
+    }
 
     fn get_connection() -> impl std::ops::DerefMut<Target = common_infrastructure::db::DBType> {
         database().connection().expect("test connection")

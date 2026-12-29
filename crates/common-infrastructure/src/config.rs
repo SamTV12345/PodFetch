@@ -336,7 +336,8 @@ pub struct TranscriptionConfig {
     pub base_url: String,
     pub api_key: Option<String>,
     pub model: String,
-    /// How long one transcription request may take.
+    /// How long one transcription request may take, and how long a busy
+    /// service (HTTP 429) is waited for.
     pub timeout: Duration,
 }
 

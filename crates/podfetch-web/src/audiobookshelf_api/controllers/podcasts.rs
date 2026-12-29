@@ -18,6 +18,7 @@ use common_infrastructure::error::ErrorSeverity::Error as ErrSeverityError;
 use common_infrastructure::error::{CustomError, CustomErrorInner, map_reqwest_error};
 use common_infrastructure::http::COMMON_USER_AGENT;
 use common_infrastructure::request::add_basic_auth_headers_conditionally;
+use podfetch_catalog::feed::read::recording_date;
 use podfetch_catalog::subscribe::SubscribeRequest;
 use podfetch_identity::api::Principal;
 use reqwest::header::HeaderMap as ReqwestHeaderMap;
@@ -223,7 +224,7 @@ fn shape_feed(channel: &Channel, feed_url: &str) -> Value {
                 })
             })?;
             let pub_date_str = item.pub_date().unwrap_or_default();
-            let published_at_ms = DateTime::parse_from_rfc2822(pub_date_str)
+            let published_at_ms = DateTime::parse_from_rfc3339(&recording_date(item))
                 .ok()
                 .map(|dt| dt.timestamp_millis());
             let it_ext = item.itunes_ext();
