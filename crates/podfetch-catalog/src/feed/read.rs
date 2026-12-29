@@ -39,14 +39,20 @@ pub fn recording_date(item: &Item) -> String {
 fn sloppy_date(date: &str) -> Option<DateTime<Utc>> {
     // The weekday adds nothing to the date, and is wrong in some feeds.
     let date = date.trim_start_matches(|c: char| !c.is_ascii_digit());
+    let date = &date.replacen(" Sept ", " Sep ", 1);
     let with_time = [
         "%d %B %Y %H:%M:%S",
         "%Y-%m-%d %H:%M:%S",
         "%Y-%m-%dT%H:%M:%S",
+        "%d %B %Y %H:%M",
+        "%Y-%m-%d %H:%M",
+        "%Y-%m-%dT%H:%M",
     ]
     .iter()
     .find_map(|format| NaiveDateTime::parse_and_remainder(date, format).ok());
     if let Some((time, zone)) = with_time {
+        // Fractions of a second, or seconds that can't be read, come first.
+        let zone = zone.trim_start_matches(|c: char| c.is_ascii_digit() || matches!(c, '.' | ':'));
         return Some(in_zone(time, zone.trim()));
     }
     ["%d %B %Y", "%Y-%m-%d"]
@@ -242,10 +248,22 @@ mod tests {
             ),
             ("2025-01-02 10:00:00", "2025-01-02T10:00:00+00:00"),
             ("2025-01-02T10:00:00+0100", "2025-01-02T09:00:00+00:00"),
+            // No seconds, or no colon before them.
+            ("Sat, 26 Dec 2026 16:56 UTC", "2026-12-26T16:56:00+00:00"),
+            ("Sun, 26 Dec 2026 16:56 +0100", "2026-12-26T15:56:00+00:00"),
+            ("2026-12-26T16:56+01:00", "2026-12-26T15:56:00+00:00"),
+            (
+                "Sat, 06 Nov 2021 12:0000 +0100",
+                "2021-11-06T11:00:00+00:00",
+            ),
+            (
+                "Sat, 26 Sept 2026 10:00:00 GMT",
+                "2026-09-26T10:00:00+00:00",
+            ),
             // Only the day can be read.
             ("2025-01-02", "2025-01-02T00:00:00+00:00"),
             (
-                "Sat, 06 Nov 2021 12:0000 +0000",
+                "Sat, 06 Nov 2021 24:00:00 +0000",
                 "2021-11-06T00:00:00+00:00",
             ),
             (
