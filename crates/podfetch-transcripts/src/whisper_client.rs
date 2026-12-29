@@ -25,6 +25,32 @@ use std::time::{Duration, Instant};
 const FIRST_BUSY_PAUSE: Duration = Duration::from_secs(30);
 const MAX_BUSY_PAUSE: Duration = Duration::from_secs(300);
 
+fn request_failed(status: StatusCode, body: &str) -> CustomError {
+    CustomError::from(CustomErrorInner::Conflict(
+        format!("whisper transcription request failed with HTTP status {status}: {body}"),
+        ErrorSeverity::Warning,
+    ))
+}
+
+/// The seconds of a `Retry-After` header; its other form, a date, is ignored.
+fn retry_after(response: &Response) -> Option<u64> {
+    let value = response.headers().get(reqwest::header::RETRY_AFTER)?;
+    value.to_str().ok()?.trim().parse().ok()
+}
+
+/// How long to wait for a busy service; `None` if there is no use in waiting
+/// because the time that is `left` is over before it takes the file.
+fn busy_pause(pause: Duration, retry_after: Option<u64>, left: Duration) -> Option<Duration> {
+    let asked = Duration::from_secs(retry_after.unwrap_or(0));
+    (!left.is_zero() && asked <= left).then(|| pause.max(asked).min(left))
+}
+
+/// Whether a 429 is OpenAI's "no credit left" rather than "busy".
+fn is_quota_used_up(body: &str) -> bool {
+    serde_json::from_str::<serde_json::Value>(body)
+        .is_ok_and(|answer| answer["error"]["code"] == "insufficient_quota")
+}
+
 pub struct WhisperClient {
     config: TranscriptionConfig,
     client: reqwest::blocking::Client,
@@ -49,7 +75,8 @@ impl WhisperClient {
     /// HTTP 429 means the service is busy, for instance still working on a
     /// request this server gave up on or lost in a restart. It is asked again
     /// for as long as one request may take, so the refusals don't use up the
-    /// job's attempts.
+    /// job's attempts. A used-up quota is answered with 429 as well, but
+    /// waiting doesn't help there.
     pub fn transcribe(
         &self,
         audio_path: &Path,
@@ -58,11 +85,16 @@ impl WhisperClient {
         let mut pause = FIRST_BUSY_PAUSE;
         let response = loop {
             let response = self.send(audio_path)?;
-            let left = self.config.timeout.saturating_sub(started.elapsed());
-            if response.status() != StatusCode::TOO_MANY_REQUESTS || left.is_zero() {
+            if response.status() != StatusCode::TOO_MANY_REQUESTS {
                 break response;
             }
-            let wait = pause.min(left);
+            let asked = retry_after(&response);
+            let body = response.text().unwrap_or_default();
+            let left = self.config.timeout.saturating_sub(started.elapsed());
+            let wait = match busy_pause(pause, asked, left) {
+                Some(wait) if !is_quota_used_up(&body) => wait,
+                _ => return Err(request_failed(StatusCode::TOO_MANY_REQUESTS, &body)),
+            };
             tracing::info!(
                 "Transcription service is busy, trying again in {}s",
                 wait.as_secs()
@@ -73,11 +105,7 @@ impl WhisperClient {
 
         let status = response.status();
         if !status.is_success() {
-            let body = response.text().unwrap_or_default();
-            return Err(CustomError::from(CustomErrorInner::Conflict(
-                format!("whisper transcription request failed with HTTP status {status}: {body}"),
-                ErrorSeverity::Warning,
-            )));
+            return Err(request_failed(status, &response.text().unwrap_or_default()));
         }
 
         Self::parse(response)
@@ -448,6 +476,16 @@ mod tests {
 
     /// A client of a service that refuses the first `refusals` requests.
     fn busy_service(refusals: usize, timeout: Duration) -> (WhisperClient, Arc<AtomicUsize>) {
+        refusing_service(refusals, timeout, "soon", "busy")
+    }
+
+    /// The same, with the `Retry-After` header and the body of the refusals.
+    fn refusing_service(
+        refusals: usize,
+        timeout: Duration,
+        retry_after: &'static str,
+        refusal: &'static str,
+    ) -> (WhisperClient, Arc<AtomicUsize>) {
         let requests = Arc::new(AtomicUsize::new(0));
         let counter = requests.clone();
         let app = Router::new().route(
@@ -455,7 +493,12 @@ mod tests {
             post(move |body: axum::body::Bytes| async move {
                 drop(body);
                 if counter.fetch_add(1, Ordering::SeqCst) < refusals {
-                    axum::http::StatusCode::TOO_MANY_REQUESTS.into_response()
+                    (
+                        axum::http::StatusCode::TOO_MANY_REQUESTS,
+                        [("retry-after", retry_after)],
+                        refusal,
+                    )
+                        .into_response()
                 } else {
                     (
                         [("content-type", "application/json")],
@@ -498,6 +541,55 @@ mod tests {
         assert!(error.to_string().contains("429"), "got: {error}");
         assert_eq!(requests.load(Ordering::SeqCst), 2);
         let _ = std::fs::remove_file(&audio_path);
+    }
+
+    #[test]
+    fn a_used_up_quota_is_not_waited_for() {
+        let (client, requests) = refusing_service(
+            usize::MAX,
+            Duration::from_secs(2),
+            "1",
+            r#"{"error":{"message":"You exceeded your current quota","type":"insufficient_quota","code":"insufficient_quota"}}"#,
+        );
+        let audio_path = temp_audio_file();
+
+        let error = client.transcribe(&audio_path).expect_err("no quota left");
+
+        assert!(error.to_string().contains("quota"), "got: {error}");
+        assert_eq!(requests.load(Ordering::SeqCst), 1);
+        let _ = std::fs::remove_file(&audio_path);
+    }
+
+    #[test]
+    fn a_service_busy_for_longer_than_the_time_limit_is_not_waited_for() {
+        let (client, requests) =
+            refusing_service(usize::MAX, Duration::from_secs(2), "3600", "busy");
+        let audio_path = temp_audio_file();
+
+        client.transcribe(&audio_path).expect_err("still busy");
+
+        assert_eq!(requests.load(Ordering::SeqCst), 1);
+        let _ = std::fs::remove_file(&audio_path);
+    }
+
+    #[test]
+    fn the_pause_is_never_shorter_than_the_service_asks_for() {
+        let pause = Duration::from_secs(30);
+        let left = Duration::from_secs(600);
+        assert_eq!(
+            busy_pause(pause, Some(120), left),
+            Some(Duration::from_secs(120))
+        );
+        // Every try uploads the whole file, so not every second either.
+        assert_eq!(busy_pause(pause, Some(1), left), Some(pause));
+        assert_eq!(busy_pause(pause, None, left), Some(pause));
+        // One last try at the end of the time limit.
+        assert_eq!(
+            busy_pause(pause, None, Duration::from_secs(5)),
+            Some(Duration::from_secs(5))
+        );
+        assert_eq!(busy_pause(pause, Some(601), left), None);
+        assert_eq!(busy_pause(pause, None, Duration::ZERO), None);
     }
 
     #[test]

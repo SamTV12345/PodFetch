@@ -65,7 +65,9 @@ server needs for your longest episode, for example `14400` (4 hours). If a
 reverse proxy or gateway sits in between, raise its timeout too.
 
 A server that answers HTTP 429 (busy) is asked again after a pause, for up to
-the same time, before that counts as a failed attempt.
+the same time, before that counts as a failed attempt. A `Retry-After` header
+is respected. If OpenAI reports that the quota is used up, the attempt fails
+right away.
 
 ## Environment variables
 
