@@ -1,3 +1,4 @@
+use crate::backend::{StoredBackend, StoredBackendRepository};
 use crate::domain::{
     PodcastEpisodeTranscript, PodcastEpisodeTranscriptRepository, TranscriptSearchHit,
     TranscriptSegment, TranscriptSource, TranscriptStatus, TranscriptionJob,
@@ -818,6 +819,75 @@ impl PodcastEpisodeTranscriptRepository for PodcastEpisodeTranscriptRepositoryIm
 }
 
 // ── TranscriptionJob ──────────────────────────────────────────────────────────
+
+diesel::table! {
+    transcription_settings (id) {
+        id -> Integer,
+        base_url -> Nullable<Text>,
+        api_key -> Nullable<Text>,
+        model -> Nullable<Text>,
+        timeout_seconds -> Nullable<Integer>,
+    }
+}
+
+#[derive(Queryable, Insertable)]
+#[diesel(table_name = transcription_settings)]
+struct TranscriptionSettingsEntity {
+    id: i32,
+    base_url: Option<String>,
+    api_key: Option<String>,
+    model: Option<String>,
+    timeout_seconds: Option<i32>,
+}
+
+/// The id of the only row in `transcription_settings`.
+const SETTINGS_ROW: i32 = 1;
+
+pub struct StoredBackendRepositoryImpl {
+    database: Database,
+}
+
+impl StoredBackendRepositoryImpl {
+    pub fn new(database: Database) -> Self {
+        Self { database }
+    }
+}
+
+impl StoredBackendRepository for StoredBackendRepositoryImpl {
+    fn load(&self) -> Result<StoredBackend, CustomError> {
+        let row = transcription_settings::table
+            .find(SETTINGS_ROW)
+            .first::<TranscriptionSettingsEntity>(&mut self.database.connection()?)
+            .optional()
+            .map_err(PersistenceError::from)?;
+        Ok(
+            row.map_or_else(StoredBackend::default, |row| StoredBackend {
+                base_url: row.base_url,
+                api_key: row.api_key,
+                model: row.model,
+                timeout_seconds: row.timeout_seconds,
+            }),
+        )
+    }
+
+    fn save(&self, backend: &StoredBackend) -> Result<(), CustomError> {
+        let mut conn = self.database.connection()?;
+        conn.transaction::<_, PersistenceError, _>(|conn| {
+            diesel::delete(transcription_settings::table).execute(conn)?;
+            diesel::insert_into(transcription_settings::table)
+                .values(TranscriptionSettingsEntity {
+                    id: SETTINGS_ROW,
+                    base_url: backend.base_url.clone(),
+                    api_key: backend.api_key.clone(),
+                    model: backend.model.clone(),
+                    timeout_seconds: backend.timeout_seconds,
+                })
+                .execute(conn)?;
+            Ok(())
+        })?;
+        Ok(())
+    }
+}
 
 pub struct TranscriptionJobRepositoryImpl {
     inner: DieselTranscriptionJobRepository,

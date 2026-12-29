@@ -86,6 +86,10 @@ impl ApiError {
         Self::code("MARKED_AD_TOO_LONG", StatusCode::BAD_REQUEST)
     }
 
+    pub fn transcription_url_invalid() -> Self {
+        Self::code("TRANSCRIPTION_URL_INVALID", StatusCode::BAD_REQUEST)
+    }
+
     pub fn transcription_job_already_exists() -> Self {
         ApiError {
             value: ApiErrorValue {

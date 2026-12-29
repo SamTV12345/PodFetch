@@ -88,12 +88,17 @@ tag="sys"
 pub async fn get_public_config(
     State(state): State<AppState>,
     headers: HeaderMap,
-) -> Json<ConfigModel> {
+) -> Result<Json<ConfigModel>, CustomError> {
     let resolved_server_url =
         resolve_server_url_from_headers(&headers, state.environment.sub_directory.as_deref());
-    let config = state.environment.get_config(&resolved_server_url);
+    let mut config = state.environment.get_config(&resolved_server_url);
+    config.transcription_enabled = state.transcription_backend.is_configured()?;
 
-    Json(sys::get_public_config(config, &resolved_server_url, None))
+    Ok(Json(sys::get_public_config(
+        config,
+        &resolved_server_url,
+        None,
+    )))
 }
 
 #[utoipa::path(
@@ -318,7 +323,7 @@ mod tests {
         assert_eq!(config.ws_url, "wss://podfetch.example.com/ui/socket.io");
         assert_eq!(
             config.transcription_enabled,
-            ENVIRONMENT_SERVICE.transcription_config.is_some()
+            ENVIRONMENT_SERVICE.transcription.base_url.is_some()
         );
     }
 

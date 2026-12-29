@@ -132,6 +132,8 @@ pub struct AppState {
     pub subscription_service: Arc<SubscriptionService>,
     pub tag_service: Arc<TagService>,
     pub transcript_service: Arc<TranscriptService>,
+    /// The transcription service in use (settings and environment).
+    pub transcription_backend: Arc<podfetch_transcripts::backend::TranscriptionBackend>,
     pub user_admin_service: Arc<UserAdminService>,
     pub user_auth_service: Arc<UserAuthService>,
     pub user_onboarding_service: Arc<UserOnboardingService>,
@@ -283,6 +285,15 @@ impl AppState {
                 podcasts.clone(),
             )),
         ));
+        let transcription_backend =
+            Arc::new(podfetch_transcripts::backend::TranscriptionBackend::new(
+                environment.transcription.clone(),
+                Arc::new(
+                    podfetch_transcripts::persistence::StoredBackendRepositoryImpl::new(
+                        database.clone(),
+                    ),
+                ),
+            ));
         let feeds = Arc::new(crate::feeds::FeedPipeline::new(
             database.clone(),
             environment.clone(),
@@ -375,7 +386,7 @@ impl AppState {
             &event_bus,
             transcript_service.clone(),
             Arc::new(media.transcript_sources()),
-            environment.transcription_config.is_some(),
+            transcription_backend.clone(),
         );
         let user_admin_service = Arc::new(UserAdminService::new(
             Arc::new(UserAdminRepositoryImpl::new(database.clone())),
@@ -485,6 +496,7 @@ impl AppState {
             subscription_service,
             tag_service,
             transcript_service,
+            transcription_backend,
             user_admin_service,
             user_auth_service,
             two_factor_service,

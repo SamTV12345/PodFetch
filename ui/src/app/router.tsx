@@ -176,6 +176,13 @@ export const routes: RouteObject[] = [
                                 ),
                             },
                             {
+                                path: 'transcription',
+                                lazy: page(
+                                    () => import('@/features/settings/SettingsTranscription'),
+                                    (module) => module.SettingsTranscription,
+                                ),
+                            },
+                            {
                                 path: 'podcasts',
                                 lazy: page(
                                     () => import('@/features/settings/SettingsPodcastDelete'),

@@ -1480,6 +1480,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings/transcription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_transcription_settings"];
+        put: operations["update_transcription_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings/transcripts/reparse": {
         parameters: {
             query?: never;
@@ -2891,6 +2907,33 @@ export interface components {
             segments: components["schemas"]["TranscriptSegmentDto"][];
             source: string;
             status: string;
+        };
+        /**
+         * @description The transcription service in use. A `…Fixed` value is set by an
+         *     environment variable and can't be changed here.
+         */
+        TranscriptionSettingsDto: {
+            apiKeyFixed: boolean;
+            /** @description Empty while transcription is off. */
+            baseUrl: string;
+            baseUrlFixed: boolean;
+            /** @description Whether there is an API key; the key itself is never sent. */
+            hasApiKey: boolean;
+            model: string;
+            modelFixed: boolean;
+            timeoutFixed: boolean;
+            /** Format: int32 */
+            timeoutSeconds: number;
+        };
+        TranscriptionSettingsUpdate: {
+            /** @description Left out or null keeps the stored key, an empty one removes it. */
+            apiKey?: string | null;
+            /** @description Empty turns transcription off. */
+            baseUrl: string;
+            /** @description Empty: the default model. */
+            model: string;
+            /** Format: int32 */
+            timeoutSeconds: number;
         };
         TriageStatusPut: {
             /** @description One of `queued`, `archived` or `dismissed`. */
@@ -5663,6 +5706,71 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SponsorblockUserSettingsDto"];
                 };
+            };
+        };
+    };
+    get_transcription_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The transcription service in use (admins only). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptionSettingsDto"];
+                };
+            };
+            /** @description Only admins see these settings. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_transcription_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranscriptionSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Saved; the next transcription uses it. Values set by environment variables stay. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscriptionSettingsDto"];
+                };
+            };
+            /** @description The address is not an http(s) URL, or the time limit is 0. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only admins change these settings. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
