@@ -68,7 +68,7 @@ describe('without devices', () => {
 
         await fireEvent.press(await screen.findByRole('button', { name: 'cast-find-api-key' }))
 
-        expect(router.push).toHaveBeenCalledWith('/(tabs)/settings')
+        expect(router.push).toHaveBeenCalledWith('/(tabs)/more')
     })
 })
 

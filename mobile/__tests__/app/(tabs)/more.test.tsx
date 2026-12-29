@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import * as Clipboard from 'expo-clipboard'
 import { router } from 'expo-router'
 import { Alert, type AlertButton } from 'react-native'
-import SettingsScreen from '@/app/(tabs)/settings'
+import MoreScreen from '@/app/(tabs)/more'
 import { useStore } from '@/store/store'
 import { mockApi, requestsTo } from '@/test/api'
 import { renderWithProviders } from '@/test/render'
@@ -49,7 +49,7 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks())
 
 it('shows the account with its role', async () => {
-    await renderWithProviders(<SettingsScreen />)
+    await renderWithProviders(<MoreScreen />)
 
     expect(screen.getByText('anna')).toBeOnTheScreen()
     expect(screen.getByText('role-user')).toBeOnTheScreen()
@@ -59,7 +59,7 @@ it('shows the account with its role', async () => {
 
 describe('changing the password', () => {
     const openForm = async () => {
-        await renderWithProviders(<SettingsScreen />)
+        await renderWithProviders(<MoreScreen />)
         await fireEvent.press(screen.getByRole('button', { name: 'change-password' }))
     }
 
@@ -133,7 +133,7 @@ describe('changing the password', () => {
 
 describe('api key', () => {
     it('copies the key', async () => {
-        await renderWithProviders(<SettingsScreen />)
+        await renderWithProviders(<MoreScreen />)
 
         await fireEvent.press(screen.getByRole('button', { name: 'copied' }))
 
@@ -143,7 +143,7 @@ describe('api key', () => {
 
     it('generates a new key after confirmation', async () => {
         mockApi({ [USER]: ({ body }) => ({ json: profile({ apiKey: (body as { apiKey: string }).apiKey }) }) })
-        await renderWithProviders(<SettingsScreen />)
+        await renderWithProviders(<MoreScreen />)
 
         await fireEvent.press(screen.getByRole('button', { name: 'generate-new-api-key' }))
         await answerAlert(alert, 'generate')
@@ -157,7 +157,7 @@ describe('api key', () => {
     it('is read-only for read-only accounts', async () => {
         loggedInAs({ readOnly: true })
 
-        await renderWithProviders(<SettingsScreen />)
+        await renderWithProviders(<MoreScreen />)
 
         expect(screen.getByText('read-only')).toBeOnTheScreen()
         expect(screen.queryByRole('button', { name: 'generate-new-api-key' })).toBeNull()
@@ -167,7 +167,7 @@ describe('api key', () => {
 
 it('reloads the profile from the server', async () => {
     mockApi({ [PROFILE]: { json: profile({ role: 'admin' }) } })
-    await renderWithProviders(<SettingsScreen />)
+    await renderWithProviders(<MoreScreen />)
 
     await fireEvent.press(screen.getByRole('button', { name: 'refresh' }))
 
@@ -176,7 +176,7 @@ it('reloads the profile from the server', async () => {
 })
 
 it('switches and remembers the theme', async () => {
-    await renderWithProviders(<SettingsScreen />)
+    await renderWithProviders(<MoreScreen />)
 
     await fireEvent.press(screen.getByRole('tab', { name: 'dark' }))
 
@@ -185,7 +185,7 @@ it('switches and remembers the theme', async () => {
 })
 
 it('turns offline mode on and explains what it means', async () => {
-    await renderWithProviders(<SettingsScreen />)
+    await renderWithProviders(<MoreScreen />)
 
     await fireEvent(screen.getByRole('switch', { name: 'offline-mode' }), 'valueChange', true)
 
@@ -202,7 +202,7 @@ describe('administration', () => {
         ['manage-users', '/users'],
         ['manage-invites', '/invites'],
     ])('opens %p', async (title, path) => {
-        await renderWithProviders(<SettingsScreen />)
+        await renderWithProviders(<MoreScreen />)
 
         await fireEvent.press(screen.getByText(title))
 
@@ -211,7 +211,7 @@ describe('administration', () => {
 
     it('is unavailable offline', async () => {
         useStore.setState({ offlineMode: true })
-        await renderWithProviders(<SettingsScreen />)
+        await renderWithProviders(<MoreScreen />)
 
         await fireEvent.press(screen.getByText('add-podcast'))
 
@@ -221,11 +221,20 @@ describe('administration', () => {
 })
 
 it('disconnects from the server after asking', async () => {
-    await renderWithProviders(<SettingsScreen />)
+    await renderWithProviders(<MoreScreen />)
 
     await fireEvent.press(screen.getByRole('button', { name: 'disconnect' }))
     await answerAlert(alert, 'disconnect')
 
     expect(router.replace).toHaveBeenCalledWith('/server-setup')
     expect(useStore.getState()).toMatchObject({ serverUrl: null, authType: 'none', basicAuthPassword: null })
+})
+
+it('leads to the downloads', async () => {
+    loggedInAs()
+    await renderWithProviders(<MoreScreen />)
+
+    await fireEvent.press(screen.getByRole('button', { name: /downloads/ }))
+
+    expect(router.push).toHaveBeenCalledWith('/downloads')
 })

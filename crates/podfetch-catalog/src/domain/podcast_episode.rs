@@ -52,6 +52,15 @@ pub struct EpisodeFilter {
     pub episode_ids: Option<Vec<Uuid>>,
 }
 
+/// The episodes of a podcast at a glance.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EpisodeSummary {
+    pub podcast_id: Uuid,
+    pub episodes: i64,
+    /// When the newest one was published.
+    pub newest: Option<String>,
+}
+
 /// Repository trait for PodcastEpisode persistence operations.
 pub trait PodcastEpisodeRepository: Send + Sync {
     type Error;
@@ -84,6 +93,10 @@ pub trait PodcastEpisodeRepository: Send + Sync {
         filter: &EpisodeFilter,
         guids: Option<&[String]>,
     ) -> Result<i64, Self::Error>;
+
+    /// The shown episodes of each podcast, restricted to `guids` when given.
+    /// Podcasts without such an episode are left out.
+    fn summarize(&self, guids: Option<&[String]>) -> Result<Vec<EpisodeSummary>, Self::Error>;
 
     /// At most `limit` episodes whose name or description contains `text`,
     /// upper or lower case. Hits in the name come first, newer ones before

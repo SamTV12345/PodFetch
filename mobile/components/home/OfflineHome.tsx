@@ -58,7 +58,7 @@ export const OfflineHome = () => {
                 tone="warning"
                 icon="cloud-offline-outline"
                 message={t('offline-mode-active', { defaultValue: 'Offline-Modus aktiv' })}
-                onPress={() => router.push('/(tabs)/settings')}
+                onPress={() => router.push('/(tabs)/more')}
             />
             {episodes.length > 0 && (
                 <AppText variant="caption">

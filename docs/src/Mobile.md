@@ -12,6 +12,9 @@ On iOS you can use the official Audiobookshelf app instead: PodFetch speaks its 
 3. Open the app and enter the url of the PodFetch instance server you want to connect to. Depending on your auth settings you might also need to enter your username and password. After that click on Connect and you should be able to see your podcasts and episodes, and they sync via the standard PodFetch API.
 4. You can also download episodes for offline listening. When you are back online the app will automatically sync your downloaded episodes with the server, so you can listen to them on other devices as well.
 
+## Library
+
+The **Library** tab shows all your podcasts as covers. The number on a cover is how many of its episodes you have not played to the end. The button at the top right sorts them by name, newest episode or unplayed episodes, and hides the titles. Downloads and settings are in the **More** tab.
 
 ## Android Auto
 

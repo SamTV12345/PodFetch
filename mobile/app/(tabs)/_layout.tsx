@@ -16,7 +16,7 @@ type IconName = ComponentProps<typeof Ionicons>['name']
 
 const TABS: readonly {
     name: string
-    href: '/(tabs)' | '/(tabs)/inbox' | '/(tabs)/downloads' | '/(tabs)/settings'
+    href: '/(tabs)' | '/(tabs)/inbox' | '/(tabs)/library' | '/(tabs)/more'
     path: string
     icon: IconName
     activeIcon: IconName
@@ -32,20 +32,20 @@ const TABS: readonly {
         label: 'inbox',
     },
     {
-        name: 'downloads',
-        href: '/(tabs)/downloads',
-        path: '/downloads',
-        icon: 'arrow-down-circle-outline',
-        activeIcon: 'arrow-down-circle',
-        label: 'downloads',
+        name: 'library',
+        href: '/(tabs)/library',
+        path: '/library',
+        icon: 'albums-outline',
+        activeIcon: 'albums',
+        label: 'library',
     },
     {
-        name: 'settings',
-        href: '/(tabs)/settings',
-        path: '/settings',
-        icon: 'settings-outline',
-        activeIcon: 'settings',
-        label: 'settings',
+        name: 'more',
+        href: '/(tabs)/more',
+        path: '/more',
+        icon: 'ellipsis-horizontal-circle-outline',
+        activeIcon: 'ellipsis-horizontal-circle',
+        label: 'more',
     },
 ]
 

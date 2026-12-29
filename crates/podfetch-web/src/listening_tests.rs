@@ -344,4 +344,83 @@ mod tests {
                 .is_empty()
         );
     }
+
+    /// `(unplayed, newest episode)` of a podcast in the overview.
+    async fn overview(server: &axum_test::TestServer, podcast_id: &str) -> Option<(i64, String)> {
+        server
+            .get("/api/v1/podcasts/overview")
+            .await
+            .json::<Vec<Value>>()
+            .iter()
+            .find(|podcast| podcast["podcastId"] == podcast_id)
+            .map(|podcast| {
+                (
+                    podcast["unplayed"].as_i64().unwrap(),
+                    podcast["newestEpisode"].as_str().unwrap().to_string(),
+                )
+            })
+    }
+
+    #[tokio::test]
+    async fn the_overview_counts_episodes_that_were_not_played_to_the_end() {
+        let ts = handle_test_startup().await;
+        let server = &ts.test_server;
+        let (admin_id, admin_name) = admin();
+        let podcast_id = podcast("Overview");
+        let other = podcast("Overview other");
+        let empty = podcast("Overview empty");
+        episode(&podcast_id, "o-old", "2026-03-01T00:00:00Z");
+        episode(&podcast_id, "o-new", "2026-03-03T00:00:00Z");
+        episode(&podcast_id, "o-mid", "2026-03-02T00:00:00Z");
+        episode(&podcast_id, "o-hidden", "2026-03-04T00:00:00Z");
+        diesel::update(pe::podcast_episodes)
+            .filter(pe::episode_id.eq("o-hidden"))
+            .set(pe::hidden_reason.eq("too_short"))
+            .execute(&mut get_connection())
+            .unwrap();
+        episode(&other, "o-other", "2026-01-01T00:00:00Z");
+        let newest = "2026-03-03T00:00:00Z".to_string();
+        assert_eq!(
+            overview(server, &podcast_id).await,
+            Some((3, newest.clone()))
+        );
+
+        listen(server, "o-old", 97).await;
+        listen(server, "o-new", 98).await;
+        assert_eq!(
+            overview(server, &podcast_id).await,
+            Some((2, newest.clone())),
+            "a started episode is still unplayed"
+        );
+
+        // Started over on another device later: unplayed again.
+        let watchtime = app_state().watchtime_service;
+        watchtime
+            .set_episode_played("o-mid", &admin_name, true)
+            .unwrap();
+        assert_eq!(
+            overview(server, &podcast_id).await,
+            Some((1, newest.clone()))
+        );
+        watchtime
+            .insert_episode(podfetch_listening::domain::episode::Episode {
+                id: Uuid::now_v7(),
+                user_id: admin_id,
+                username: admin_name.clone(),
+                device: "phone".to_string(),
+                podcast: "https://example.com/Overview.xml".to_string(),
+                episode: "https://example.com/o-mid.mp3".to_string(),
+                timestamp: chrono::Utc::now().naive_utc() + chrono::Duration::seconds(5),
+                guid: Some("guid-o-mid".to_string()),
+                action: "play".to_string(),
+                started: Some(0),
+                position: Some(10),
+                total: Some(100),
+            })
+            .unwrap();
+        assert_eq!(overview(server, &podcast_id).await, Some((2, newest)));
+
+        assert_eq!(overview(server, &other).await.unwrap().0, 1);
+        assert_eq!(overview(server, &empty).await, None);
+    }
 }

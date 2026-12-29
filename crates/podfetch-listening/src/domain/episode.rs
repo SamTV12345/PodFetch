@@ -53,6 +53,13 @@ impl Episode {
     }
 }
 
+/// Whether a position counts as the end: the last 2 % are usually credits,
+/// and players rarely report the very last second. The UI and the app measure
+/// the same way.
+pub fn is_finished(position: i32, total: i32) -> bool {
+    total > 0 && i64::from(position) * 100 >= i64::from(total) * 98
+}
+
 #[derive(Debug, Clone)]
 pub struct NewEpisode {
     pub listener: Listener,
@@ -134,6 +141,11 @@ pub trait EpisodeRepository: Send + Sync {
     /// Every episode guid the listener has any action for.
     /// GUIDs of the episodes the listener got past position 0 in.
     fn guids_with_actions(&self, listener: &Listener) -> Result<Vec<String>, Self::Error>;
+
+    /// GUIDs of the episodes the listener played to the end, going by the
+    /// latest action of each. An unknown length counts as played to the end
+    /// once it was started, as in [`Episode::counts_as_heard`].
+    fn finished_guids(&self, listener: &Listener) -> Result<Vec<String>, Self::Error>;
 
     fn update_position(
         &self,

@@ -1,4 +1,6 @@
-use crate::domain::episode::{Episode, EpisodeRepository, LastPlayedPage, Listener, NewEpisode};
+use crate::domain::episode::{
+    Episode, EpisodeRepository, LastPlayedPage, Listener, NewEpisode, is_finished,
+};
 use chrono::NaiveDateTime;
 use common_infrastructure::db::{DBType, Database, PersistenceError};
 use diesel::prelude::*;
@@ -306,6 +308,34 @@ impl EpisodeRepository for DieselEpisodeRepository {
             .distinct()
             .load::<String>(&mut self.database.connection()?)
             .map_err(Into::into)
+    }
+
+    fn finished_guids(&self, listener: &Listener) -> Result<Vec<String>, Self::Error> {
+        let actions = episodes::table
+            .filter(episodes::user_id.eq(listener.id.to_string()))
+            .filter(episodes::guid.is_not_null())
+            .order_by(episodes::timestamp.asc())
+            .select((
+                episodes::guid.assume_not_null(),
+                episodes::position,
+                episodes::total,
+            ))
+            .load::<(String, Option<i32>, Option<i32>)>(&mut self.database.connection()?)?;
+        // Oldest first, so the latest action of an episode is the one that stays.
+        let latest: HashMap<String, (i32, Option<i32>)> = actions
+            .into_iter()
+            .map(|(guid, position, total)| (guid, (position.unwrap_or(0), total)))
+            .collect();
+        Ok(latest
+            .into_iter()
+            .filter(|(_, (position, total))| {
+                *position > 0
+                    && total
+                        .filter(|total| *total > 0)
+                        .is_none_or(|total| is_finished(*position, total))
+            })
+            .map(|(guid, _)| guid)
+            .collect())
     }
 
     fn update_position(
