@@ -19,7 +19,7 @@ describe('useColorSchemeName', () => {
     })
 
     it('falls back to dark when the system has no preference', async () => {
-        systemScheme.mockReturnValue('unspecified')
+        systemScheme.mockReturnValue(null)
         expect((await renderHook(() => useColorSchemeName())).result.current).toBe('dark')
     })
 

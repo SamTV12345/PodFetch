@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { forwardRef, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, TextInput, type TextInputProps, View } from 'react-native'
+import { Pressable, StyleSheet, TextInput, type TextInputInstance, type TextInputProps, View } from 'react-native'
 import { AppText } from '@/components/ui/AppText'
 import type { IconName } from '@/components/ui/Button'
 import { CONTROL_HEIGHT, fonts, radius, type Theme } from '@/constants/theme'
@@ -44,7 +44,7 @@ type TextFieldProps = TextInputProps & {
 }
 
 /** The 44 px bordered field, the same look as buttons and selects. */
-export const TextField = forwardRef<TextInput, TextFieldProps>(
+export const TextField = forwardRef<TextInputInstance, TextFieldProps>(
     ({ label, error, hint, icon, password, trailing, style, onFocus, onBlur, ...rest }, ref) => {
         const { t } = useTranslation()
         const { colors } = useTheme()

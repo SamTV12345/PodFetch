@@ -8,7 +8,7 @@ import { mockApi, requests, requestsTo } from '@/test/api'
 import { renderWithProviders } from '@/test/render'
 
 jest.mock('expo-web-browser', () => ({
-    ...jest.requireActual('expo-web-browser/build/WebBrowser.types'),
+    ...jest.requireActual('expo-web-browser'),
     openAuthSessionAsync: jest.fn(),
     maybeCompleteAuthSession: jest.fn(),
 }))

@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { type StyleSheet, useColorScheme } from 'react-native'
+import { type ImageStyle, type TextStyle, useColorScheme, type ViewStyle } from 'react-native'
 import { type ColorSchemeName, type Theme, themeColors } from '@/constants/theme'
 import { useStore } from '@/store/store'
 
@@ -22,7 +22,9 @@ export const useTheme = (): Theme => {
  *     const makeStyles = (theme: Theme) => StyleSheet.create({...})
  *     const styles = useThemedStyles(makeStyles)
  */
-export const useThemedStyles = <T extends StyleSheet.NamedStyles<T>>(factory: (theme: Theme) => T): T => {
+export const useThemedStyles = <T extends Record<keyof T, ViewStyle | TextStyle | ImageStyle>>(
+    factory: (theme: Theme) => T,
+): T => {
     const theme = useTheme()
     return useMemo(() => factory(theme), [factory, theme])
 }

@@ -119,7 +119,7 @@ export default function ManagePodcastsScreen() {
             ListHeaderComponent={
                 podcasts.data?.length ? (
                     <AppText variant="caption">{t('podcasts-count', { count: podcasts.data.length })}</AppText>
-                ) : null
+                ) : undefined
             }
             ListEmptyComponent={
                 <EmptyState icon="mic-outline" title={t('no-podcasts-title')} message={t('no-podcasts-body')} />
