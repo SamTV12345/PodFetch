@@ -14,6 +14,10 @@ export const fileExtension = (url: string): string => {
 
 export const isVideoUrl = (url: string): boolean => VIDEO_EXTENSIONS.has(fileExtension(url))
 
+/** The day an episode was published; '' when the feed gives no readable date. */
+export const publishedDay = (date: string, language?: string): string =>
+    date ? new Date(date).toLocaleDateString(language) : ''
+
 /** A downloaded episode as the player expects it, playing the local file. */
 export const toPlayableEpisode = (download: DownloadedEpisode): EpisodeDto => ({
     id: download.episodeId,

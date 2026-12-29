@@ -47,7 +47,8 @@ export const usePodcastEpisodes = (podcastId: string, filter: EpisodeFilter) =>
             return data ?? []
         },
         initialPageParam: undefined as string | undefined,
-        getNextPageParam: (lastPage) => lastPage.at(-1)?.podcastEpisode.date_of_recording,
+        // Episodes without a date come last, and an empty cursor would load the first page again.
+        getNextPageParam: (lastPage) => lastPage.at(-1)?.podcastEpisode.date_of_recording || undefined,
         enabled: podcastId.length > 0,
     })
 
@@ -74,7 +75,9 @@ export const useTriageList = (path: TriageListPath) =>
         },
         initialPageParam: undefined as string | undefined,
         getNextPageParam: (lastPage) =>
-            lastPage.length < TRIAGE_PAGE_SIZE ? undefined : lastPage.at(-1)?.podcastEpisode.date_of_recording,
+            lastPage.length < TRIAGE_PAGE_SIZE
+                ? undefined
+                : lastPage.at(-1)?.podcastEpisode.date_of_recording || undefined,
     })
 
 const LAST_WATCHED_PATH = '/api/v1/podcasts/episode/lastwatched'

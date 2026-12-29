@@ -2,7 +2,7 @@
 //! images, metadata and the `<podcast:transcript>` tags.
 
 use crate::domain::podcast::PodcastMetadataUpdate;
-use chrono::{DateTime, TimeZone, Utc};
+use chrono::{DateTime, Datelike, NaiveDate, NaiveDateTime, NaiveTime, Utc};
 use rss::{Channel, Item};
 use uuid::Uuid;
 
@@ -14,31 +14,65 @@ pub struct FeedTranscript {
     pub language: Option<String>,
 }
 
-/// Normalises an item's `pubDate` to RFC 3339; empty when it has none.
-///
-/// Feeds are sloppy, so besides RFC 2822 and RFC 3339 this accepts an
-/// RFC 2822 date with a non-standard weekday ("Thurs, 2 Jan 2025 …").
-/// Unparseable dates fall back to 2021-01-01 so the episode is still kept.
+/// What versions up to 6.1.1 stored for a date they could not read.
+pub(crate) const OLD_FALLBACK_DATE: &str = "2021-01-01T00:00:00+00:00";
+
+/// Normalises an item's `pubDate` to RFC 3339 in UTC; empty when it has none
+/// or it can't be read. An invented date would sort the episode wrongly.
 pub fn recording_date(item: &Item) -> String {
-    let Some(date) = item.pub_date.as_deref() else {
+    let Some(date) = item.pub_date.as_deref().map(str::trim) else {
         return String::new();
-    };
-    let without_weekday = |s: &str| {
-        let (_, rest) = s.split_once(',')?;
-        DateTime::parse_from_str(rest.trim(), "%d %b %Y %H:%M:%S %z").ok()
     };
     DateTime::parse_from_rfc2822(date)
         .or_else(|_| DateTime::parse_from_rfc3339(date))
         .ok()
-        .or_else(|| without_weekday(date))
-        .map_or_else(
-            || {
-                Utc.with_ymd_and_hms(2021, 1, 1, 0, 0, 0)
-                    .unwrap()
-                    .to_rfc3339()
-            },
-            |parsed| parsed.with_timezone(&Utc).to_rfc3339(),
-        )
+        .map(|parsed| parsed.with_timezone(&Utc))
+        .or_else(|| sloppy_date(date))
+        // "0001-01-01" is how some feed generators write "no date".
+        .filter(|parsed| parsed.year() >= 1000)
+        .map_or_else(String::new, |parsed| parsed.to_rfc3339())
+}
+
+/// Reads the dates feeds write besides the standards: a wrong or odd weekday
+/// ("Thurs, 2 Jan 2025 …"), a month in full, a zone by another name ("UTC").
+/// If only the day can be read, the time is midnight UTC.
+fn sloppy_date(date: &str) -> Option<DateTime<Utc>> {
+    // The weekday adds nothing to the date, and is wrong in some feeds.
+    let date = date.trim_start_matches(|c: char| !c.is_ascii_digit());
+    let with_time = [
+        "%d %B %Y %H:%M:%S",
+        "%Y-%m-%d %H:%M:%S",
+        "%Y-%m-%dT%H:%M:%S",
+    ]
+    .iter()
+    .find_map(|format| NaiveDateTime::parse_and_remainder(date, format).ok());
+    if let Some((time, zone)) = with_time {
+        return Some(in_zone(time, zone.trim()));
+    }
+    ["%d %B %Y", "%Y-%m-%d"]
+        .iter()
+        .find_map(|format| NaiveDate::parse_and_remainder(date, format).ok())
+        .map(|(day, _)| day.and_time(NaiveTime::MIN).and_utc())
+}
+
+/// `time` in UTC; a missing or unknown zone counts as UTC.
+fn in_zone(time: NaiveDateTime, zone: &str) -> DateTime<Utc> {
+    // Names RFC 2822 doesn't know; only those that mean one offset.
+    let zone = match zone.to_ascii_uppercase().as_str() {
+        "WEST" | "CET" => "+0100",
+        "CEST" | "EET" => "+0200",
+        "EEST" | "MSK" => "+0300",
+        "JST" | "KST" => "+0900",
+        "AEST" => "+1000",
+        "AEDT" => "+1100",
+        "NZST" => "+1200",
+        "NZDT" => "+1300",
+        _ => zone,
+    };
+    let date = format!("{} {zone}", time.format("%d %b %Y %H:%M:%S"));
+    DateTime::parse_from_rfc2822(&date)
+        .or_else(|_| DateTime::parse_from_str(&date, "%d %b %Y %H:%M:%S %z"))
+        .map_or_else(|_| time.and_utc(), |parsed| parsed.with_timezone(&Utc))
 }
 
 /// An `itunes:duration` in seconds: `s`, `m:s`, `h:m:s` or `d:h:m:s`;
@@ -182,13 +216,60 @@ mod tests {
     }
 
     #[test]
-    fn recording_date_never_panics_on_garbage() {
-        // Used to slice `&date[5..]`, which panicked on short or non-ASCII input.
-        for garbage in ["", "abc", "äöüäöü", "Mo., 1 Jän 2025"] {
-            assert_eq!(
-                recording_date(&item_with_date(garbage)),
-                "2021-01-01T00:00:00+00:00"
-            );
+    fn recording_date_reads_the_forms_of_sloppy_feeds() {
+        for (date, expected) in [
+            ("Sat, 14 Nov 2026 17:08:57 UTC", "2026-11-14T17:08:57+00:00"),
+            ("Wed, 01 Nov 2023 07:26:13 CET", "2023-11-01T06:26:13+00:00"),
+            // Midnight in summer time is the day before in UTC.
+            (
+                "Wed, 12 Apr 2023 00:00:00 CEST",
+                "2023-04-11T22:00:00+00:00",
+            ),
+            // The 16th was a Tuesday.
+            ("Sun,16 Apr 2019 13:42:00 GMT", "2019-04-16T13:42:00+00:00"),
+            ("Sun, 16 Apr 2019 13:42:00 EST", "2019-04-16T18:42:00+00:00"),
+            (
+                "Wedn, 05 Mar 2008 15:30:00 GMT",
+                "2008-03-05T15:30:00+00:00",
+            ),
+            (
+                "Wed, 1 November 2006 23:00:00 GMT",
+                "2006-11-01T23:00:00+00:00",
+            ),
+            (
+                "Thurs, 02 Jan 2025 10:00:00 +01:00",
+                "2025-01-02T09:00:00+00:00",
+            ),
+            ("2025-01-02 10:00:00", "2025-01-02T10:00:00+00:00"),
+            ("2025-01-02T10:00:00+0100", "2025-01-02T09:00:00+00:00"),
+            // Only the day can be read.
+            ("2025-01-02", "2025-01-02T00:00:00+00:00"),
+            (
+                "Sat, 06 Nov 2021 12:0000 +0000",
+                "2021-11-06T00:00:00+00:00",
+            ),
+            (
+                " Thu, 02 Jan 2025 10:00:00 GMT\n",
+                "2025-01-02T10:00:00+00:00",
+            ),
+        ] {
+            assert_eq!(recording_date(&item_with_date(date)), expected, "{date}");
+        }
+    }
+
+    #[test]
+    fn an_unreadable_date_is_no_date() {
+        for garbage in [
+            "",
+            "abc",
+            "äöüäöü",
+            "Mo., 1 Jän 2025",
+            "01/02/2025",
+            "Thurs, 32 Jan 2025 10:00:00 GMT",
+            "Thurs, 2 Jan 25 10:00:00 +0000",
+            "Mon, 01 Jan 0001 00:00:00 GMT",
+        ] {
+            assert_eq!(recording_date(&item_with_date(garbage)), "", "{garbage}");
         }
     }
 

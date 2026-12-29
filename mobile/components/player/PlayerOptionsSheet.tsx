@@ -10,6 +10,7 @@ import { Sheet } from '@/components/ui/Sheet'
 import { radius, type ThemeColors } from '@/constants/theme'
 import { useTheme } from '@/hooks/useTheme'
 import type { components } from '@/schema'
+import { publishedDay } from '@/utils/episode'
 import { log } from '@/utils/log'
 import { formatTime } from '@/utils/progress'
 
@@ -45,6 +46,7 @@ export const PlayerOptionsSheet = ({ visible, onClose, episode, podcast }: Props
     const { t } = useTranslation()
     const { colors } = useTheme()
     const podcastName = podcast?.name || ''
+    const published = publishedDay(episode.date_of_recording)
 
     const share = async () => {
         try {
@@ -97,7 +99,12 @@ export const PlayerOptionsSheet = ({ visible, onClose, episode, podcast }: Props
                     <ListRow
                         icon="information-circle-outline"
                         title={t('episode-info')}
-                        subtitle={`${t('duration')}: ${formatTime(episode.total_time)} · ${t('published')}: ${new Date(episode.date_of_recording).toLocaleDateString()}`}
+                        subtitle={[
+                            `${t('duration')}: ${formatTime(episode.total_time)}`,
+                            published && `${t('published')}: ${published}`,
+                        ]
+                            .filter(Boolean)
+                            .join(' · ')}
                     />
                 </ListCard>
 

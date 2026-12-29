@@ -8,6 +8,7 @@ import { radius } from '@/constants/theme'
 import { useTheme } from '@/hooks/useTheme'
 import type { components } from '@/schema'
 import { useStore } from '@/store/store'
+import { publishedDay } from '@/utils/episode'
 import { listenedFraction } from '@/utils/progress'
 
 export type TriageAction = { icon: IconName; label: string; onPress: () => void }
@@ -29,7 +30,7 @@ export const TriageRow = ({ item, podcast, actions, disabled }: TriageRowProps) 
     const minutes = Math.round(episode.total_time / 60)
     const meta = [
         podcast?.name,
-        new Date(episode.date_of_recording).toLocaleDateString(i18n.language),
+        publishedDay(episode.date_of_recording, i18n.language),
         minutes > 0 ? t('minutes-short', { minutes }) : undefined,
     ]
 

@@ -383,6 +383,48 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_refresh_corrects_the_dates_of_known_episodes() {
+        let _ts = handle_test_startup().await;
+        let (sync, feeds, podcast) = sync_fixture();
+        let feed = |dates: [&str; 3]| {
+            let items: String = ["g1", "g2", "g3"]
+                .iter()
+                .zip(dates)
+                .map(|(guid, date)| {
+                    item(guid, guid, "").replace("Thu, 02 Jan 2025 10:00:00 +0000", date)
+                })
+                .collect();
+            rss("", &items)
+        };
+        // What older versions stored for a date they could not read.
+        let made_up = "Fri, 01 Jan 2021 00:00:00 +0000";
+        feeds.set(
+            FEED,
+            feed([made_up, made_up, "Thu, 02 Jan 2025 10:00:00 +0000"]),
+        );
+        sync.sync(&podcast).unwrap();
+
+        feeds.set(
+            FEED,
+            feed(["Sat, 14 Nov 2026 17:08:57 UTC", "someday", "someday"]),
+        );
+        sync.sync(&podcast).unwrap();
+
+        let episodes = app_state().catalog.episodes_of_podcast(podcast.id).unwrap();
+        let date_of = |guid: &str| {
+            let episode = episodes.iter().find(|e| e.guid == guid).unwrap();
+            episode.date_of_recording.as_str()
+        };
+        assert_eq!(date_of("g1"), "2026-11-14T17:08:57+00:00");
+        assert_eq!(date_of("g2"), "", "the made-up date is gone");
+        assert_eq!(
+            date_of("g3"),
+            "2025-01-02T10:00:00+00:00",
+            "a real date stays"
+        );
+    }
+
+    #[tokio::test]
     async fn a_new_feed_url_is_followed() {
         let _ts = handle_test_startup().await;
         let (sync, feeds, podcast) = sync_fixture();

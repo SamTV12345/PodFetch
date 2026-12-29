@@ -30,7 +30,8 @@ export const useTimeline = (filter: TimelineFilter, { enabled = true } = {}) =>
             if (lastPage.data.length === 0 || loaded >= lastPage.totalElements) {
                 return undefined
             }
-            return lastPage.data.at(-1)?.podcast_episode.date_of_recording
+            // Episodes without a date come last, and an empty cursor would load the first page again.
+            return lastPage.data.at(-1)?.podcast_episode.date_of_recording || undefined
         },
         enabled,
     })
