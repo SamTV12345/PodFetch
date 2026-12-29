@@ -12,7 +12,8 @@ export default defineConfig({
     },
     test: {
         environment: 'jsdom',
-        testTimeout: 15_000,
+        // The CI machine builds Rust at the same time and is then many times slower than a desktop.
+        testTimeout: 60_000,
         environmentOptions: {
             // The app derives its API base URL from the location (see utils/http.ts).
             jsdom: { url: 'http://localhost:3000/ui/' },
