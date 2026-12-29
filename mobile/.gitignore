@@ -38,6 +38,6 @@ yarn-error.*
 app-example
 .expo
 .idea
-android
+/android
 # Jest coverage report
 coverage/
