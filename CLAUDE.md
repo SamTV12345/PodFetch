@@ -18,7 +18,7 @@ downloaded files.
 | Web UI | `ui/` | React, Vite, TanStack Query, `openapi-react-query`, Biome, Vitest + MSW, Playwright |
 | Mobile app | `mobile/` | Expo / React Native |
 | Desktop app | `desktop/` | Tauri |
-| Database | `migrations/sqlite`, `migrations/postgres` | SQLite and PostgreSQL, same code for both |
+| Database | `migrations/sqlite`, `migrations/postgres`, `migrations/mysql` | SQLite, PostgreSQL and MySQL/MariaDB, same code for all |
 | User docs | `docs/src` | mdBook |
 | Design docs | `docs/superpowers/specs`, `docs/superpowers/plans` | one dated spec and one plan per larger feature |
 
@@ -163,7 +163,7 @@ events.rs      events this context publishes (optional)
 | A rule about podcasts, episodes, feeds | `podfetch-catalog` |
 | Downloading, tagging, converting, covers | `podfetch-media` |
 | A new REST endpoint | the context's `handlers.rs`/service, then a controller in `podfetch-web/src/controllers/` |
-| A table or column | a migration in **both** `migrations/sqlite` and `migrations/postgres` (section 5), then the context's `persistence/` |
+| A table or column | a migration in **each** of `migrations/sqlite`, `migrations/postgres` and `migrations/mysql` (section 5), then the context's `persistence/` |
 | Something that must happen "when X happens elsewhere" | an event in the publishing context's `events.rs`, a subscriber in the interested context |
 | A query that joins data of two contexts | not a SQL join across contexts: ask through a port or build it in `podfetch-web/src/usecases/` |
 | A new setting read from the environment | `common-infrastructure/src/config.rs` (`EnvironmentService`), passed in, never read with `std::env` elsewhere |
@@ -268,20 +268,36 @@ default that keeps old installations working. Tests use
 ## 5. Database and migrations
 
 * `common_infrastructure::db::Database` wraps an r2d2 pool of
-  `DBType`, a `diesel::MultiConnection` over SQLite and PostgreSQL.
-* The Cargo features `sqlite` and `postgresql` (both on by default) pick the
+  `DBType`, a `diesel::MultiConnection` over SQLite, PostgreSQL and MySQL.
+* The Cargo features `sqlite`, `postgresql` and `mysql` (all on by default) pick the
   supported databases. **Every change should compile and pass with each of
   `--no-default-features --features sqlite` and the default features.** CI
   only runs `cargo build --release`, so this is on you: run clippy and the
   tests for both sets yourself.
   Write portable SQL and portable Diesel; do not use a feature of one database
-  without a counterpart for the other. If you need `#[cfg(feature = …)]`, look
+  without a counterpart for the others. If you need `#[cfg(feature = …)]`, look
   at how `db.rs` does it first.
-* A new schema change is a pair of migrations with the same directory name in
-  `migrations/sqlite/` and `migrations/postgres/` (the older ones are not
-  identical in both):
+* `mysql` needs a client library at link time (`libmariadb-dev`; the release
+  workflow links it statically with vcpkg). Check a database change with
+  `--no-default-features --features mysql` as well.
+  What MySQL can't do, and shared code therefore must not use: `RETURNING`
+  (`get_result` on an insert or update does not compile; use
+  `common_infrastructure::write_returning!`), `LIMIT` in the subquery of an `IN`, an update of a table that its
+  own subquery reads, `$n` placeholders, and an index or unique key on text of
+  unknown length.
+* **No database pays for what another one can't do.** One shared query is fine
+  as long as it is as fast on every database. Otherwise each database gets its
+  own branch: `write_returning!` for writes, a `match` on `DBType` for the rest
+  (see `search_by_text` in `podcast_episode.rs`).
+* A new schema change is a migration with the same directory name in
+  `migrations/sqlite/`, `migrations/postgres/` and `migrations/mysql/`
+  (`migration_directories.rs` checks it; the older ones are not identical):
   `YYYY-MM-DD-HHMMSS_short_name/{up.sql,down.sql}`. `down.sql` must really
-  undo `up.sql`. `migrations/mysql` is not maintained; ignore it.
+  undo `up.sql`.
+* MySQL starts with `2026-12-30-120000_baseline`, which holds the result of
+  all migrations before it. There, text that is part of a key is a `VARCHAR`,
+  long text is kept unique by a generated hash column, and a schema change
+  can't be rolled back, so keep a migration small.
 * Tables are declared with `diesel::table!` next to the repository that uses
   them (`podfetch-catalog/src/persistence/…`), and the older shared ones in
   `crates/podfetch-persistence/src/schema.rs`. When you add a column, update
@@ -361,8 +377,9 @@ Rust
 * Integration tests use `crate::test_support::tests::handle_test_startup()`
   in `podfetch-web`. It returns a `TestServerWrapper` with an `axum_test`
   `TestServer` and its own migrated database (a temporary SQLite file, or a
-  database in a shared Postgres container for the Postgres build, which needs
-  Docker). Call endpoints with `server.test_server.post("/api/v1/…")` and
+  database in a shared Postgres or MySQL container for a build with only that
+  feature, which needs Docker; a server that already listens on 55002 or 55003
+  (`root` without password; MariaDB works too) is used instead). Call endpoints with `server.test_server.post("/api/v1/…")` and
   assert on status and JSON. Handler-level tests call the handler directly with
   `State(app_state())` and `Extension(user)`.
 * Build test data with the builders in `podfetch-web/src/test_utils/test_builder`
@@ -394,6 +411,7 @@ Commands
 cargo fmt --all
 cargo clippy --workspace --all-targets --no-default-features --features sqlite -- -D warnings
 cargo clippy --workspace --all-targets -- -D warnings
+cargo clippy --workspace --all-targets --no-default-features --features mysql -- -D warnings  # database changes
 cargo test -p <crate> <filter>            # a focused run; the full suite is slow
 
 # Frontend (in ui/)

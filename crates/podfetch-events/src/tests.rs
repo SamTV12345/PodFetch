@@ -1,5 +1,6 @@
 //! Tests against a real database: SQLite (a fresh file per test) or, with
-//! only the `postgresql` feature, a fresh Postgres database per test.
+//! only the `postgresql` or only the `mysql` feature, a fresh database per
+//! test on a server.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -130,6 +131,68 @@ async fn ensure_postgres() {
                 }
             }
             panic!("Could not start the postgres test container: {last_error}");
+        })
+        .await;
+}
+
+#[cfg(all(
+    feature = "mysql",
+    not(any(feature = "sqlite", feature = "postgresql"))
+))]
+async fn test_database() -> Database {
+    use diesel::RunQueryDsl;
+
+    const SERVER: &str = "mysql://root@127.0.0.1:55003";
+    ensure_mysql().await;
+    let name = format!("pf_events_{}", uuid::Uuid::new_v4().simple());
+    let admin = Database::from_url(&format!("{SERVER}/mysql"), 2).expect("mysql admin");
+    diesel::sql_query(format!("CREATE DATABASE {name}"))
+        .execute(&mut *admin.connection().expect("admin connection"))
+        .expect("create test database");
+    let database = Database::from_url(&format!("{SERVER}/{name}"), 4).expect("mysql test db");
+    podfetch_persistence::migrate(&database);
+    database
+}
+
+/// Like the Postgres server above: uses what listens on 55003, a MySQL or a
+/// MariaDB whose `root` has no password, otherwise starts a MySQL.
+#[cfg(all(
+    feature = "mysql",
+    not(any(feature = "sqlite", feature = "postgresql"))
+))]
+async fn ensure_mysql() {
+    use testcontainers::ImageExt;
+    use testcontainers::runners::AsyncRunner;
+    use testcontainers_modules::mysql::Mysql;
+    static STARTED: tokio::sync::OnceCell<()> = tokio::sync::OnceCell::const_new();
+
+    STARTED
+        .get_or_init(|| async {
+            let mut last_error = String::new();
+            for _ in 0..60 {
+                if tokio::net::TcpStream::connect("127.0.0.1:55003")
+                    .await
+                    .is_ok()
+                {
+                    return;
+                }
+                match Mysql::default()
+                    .with_tag("8.4")
+                    .with_mapped_port(55003, 3306.into())
+                    .start()
+                    .await
+                {
+                    Ok(container) => {
+                        std::mem::forget(container);
+                        return;
+                    }
+                    Err(error) => {
+                        last_error = error.to_string();
+                        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+                    }
+                }
+            }
+            panic!("Could not start the mysql test container: {last_error}");
         })
         .await;
 }

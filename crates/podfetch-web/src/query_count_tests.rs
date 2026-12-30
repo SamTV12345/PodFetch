@@ -116,6 +116,8 @@ async fn listing_queries(rows: usize) -> (usize, usize, usize) {
         insert_episode(&first, n);
     }
 
+    // The very first request creates the configured user.
+    queries_for(&server, "/api/v1/podcasts").await;
     (
         queries_for(&server, "/api/v1/podcasts").await,
         queries_for(&server, &format!("/api/v1/podcasts/{first}/episodes")).await,
@@ -159,4 +161,29 @@ async fn listings_do_not_run_more_queries_for_more_rows() {
         timeline_few <= 18,
         "timeline: {timeline_few} queries, budget 18"
     );
+}
+
+/// What `write_returning!` is for: MySQL has no `RETURNING` and pays for it
+/// with a second query, the others don't.
+#[tokio::test]
+async fn only_mysql_needs_a_second_query_for_the_row_it_wrote() {
+    count_queries();
+    let server = handle_test_startup().await;
+    let mysql = match &*test_connection() {
+        #[cfg(feature = "mysql")]
+        common_infrastructure::db::DBType::Mysql(_) => true,
+        #[cfg(any(feature = "sqlite", feature = "postgresql"))]
+        _ => false,
+    };
+
+    let before = queries_so_far(&server);
+    let invite = app_state()
+        .invite_service
+        .create_invite("user".to_string(), true)
+        .unwrap();
+    let queries = queries_so_far(&server) - before;
+
+    assert!(invite.explicit_consent);
+    // One of them is the pool checking the connection.
+    assert_eq!(queries, if mysql { 3 } else { 2 });
 }

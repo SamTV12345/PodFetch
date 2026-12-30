@@ -148,11 +148,14 @@ impl SettingRepository for DieselSettingsRepository {
         let mut conn = self.database.connection()?;
         let setting_to_update = settings.first::<SettingEntity>(&mut conn)?;
 
-        diesel::update(&setting_to_update)
-            .set(SettingEntity::from(setting))
-            .get_result::<SettingEntity>(&mut conn)
-            .map(Into::into)
-            .map_err(Into::into)
+        common_infrastructure::write_returning!(
+            conn,
+            diesel::update(&setting_to_update).set(SettingEntity::from(setting)),
+            diesel::QueryDsl::find(settings, setting_to_update.id),
+            SettingEntity
+        )
+        .map(Into::into)
+        .map_err(Into::into)
     }
 
     fn insert_default_settings(&self) -> Result<(), Self::Error> {

@@ -13,6 +13,7 @@ workspace = true
 default = []
 sqlite = ["common-infrastructure/sqlite", "podfetch-events/sqlite"]
 postgresql = ["common-infrastructure/postgresql", "podfetch-events/postgresql"]
+mysql = ["common-infrastructure/mysql", "podfetch-events/mysql"]
 
 [dependencies]
 common-infrastructure = { workspace = true }

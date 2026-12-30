@@ -18,8 +18,9 @@ workspace = true
 built = { workspace = true }
 
 [features]
-default = ["sqlite", "postgresql"]
+default = ["sqlite", "postgresql", "mysql"]
 postgresql = ["common-infrastructure/postgresql", "podfetch-persistence/postgresql", "podfetch-web/postgresql"]
+mysql = ["common-infrastructure/mysql", "podfetch-persistence/mysql", "podfetch-web/mysql"]
 sqlite = ["common-infrastructure/sqlite", "podfetch-persistence/sqlite", "podfetch-web/sqlite"]
 
 [dependencies]
@@ -73,9 +74,9 @@ debug = false
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
-# No `unsafe` in this code base. The only exceptions are tests that set
-# environment variables (`std::env::set_var` is unsafe since edition 2024);
-# each of them carries `#[allow(unsafe_code)]` and a SAFETY comment.
+# No `unsafe` in this code base. The only exceptions are tests, and the start
+# of `main`, that set environment variables (`std::env::set_var` is unsafe since
+# edition 2024); each of them carries `#[allow(unsafe_code)]` and a SAFETY comment.
 unsafe_code = "deny"
 
 [workspace.lints.clippy]
@@ -174,7 +175,7 @@ socketioxide = "0.18.3"
 strfmt = "0.2.5"
 sysinfo = { version = "0.40.1", default-features = false, features = ["disk", "system"] }
 testcontainers = { version = "0.27.3" }
-testcontainers-modules = { version = "0.15.0", features = ["postgres", "blocking"] }
+testcontainers-modules = { version = "0.15.0", features = ["postgres", "mysql", "blocking"] }
 thiserror = { version = "2.0.18", features = ["std"] }
 mdns-sd = { version = "0.22" }
 rust_cast = { version = "0.21", features = ["thread_safe"] }

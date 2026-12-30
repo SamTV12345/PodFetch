@@ -11,8 +11,29 @@ use std::sync::Arc;
 mod agent;
 mod command_line_runner;
 
+fn main() -> std::io::Result<()> {
+    #[cfg(feature = "mysql")]
+    allow_mysql_without_certificate();
+    run()
+}
+
+/// MariaDB's client library refuses every server without a certificate it can
+/// verify: a MySQL or a MariaDB before 11.4 as it is installed. Without
+/// `ssl_ca` in the URL PodFetch accepts these, as it does for Postgres; with
+/// `ssl_ca` the connection is encrypted and the certificate verified.
+#[cfg(feature = "mysql")]
+#[allow(unsafe_code)]
+fn allow_mysql_without_certificate() {
+    let verify = env::var("DATABASE_URL").is_ok_and(|url| url.contains("ssl_ca="));
+    if !verify {
+        // The library offers this as an option too, but diesel can't set it.
+        // SAFETY: called first in `main`, before any other thread exists.
+        unsafe { env::set_var("MARIADB_TLS_DISABLE_PEER_VERIFICATION", "1") };
+    }
+}
+
 #[tokio::main]
-async fn main() -> std::io::Result<()> {
+async fn run() -> std::io::Result<()> {
     println!(
         "Debug file located at location {}",
         concat!(env!("OUT_DIR"), "/built.rs")

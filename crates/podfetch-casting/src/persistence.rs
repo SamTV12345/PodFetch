@@ -95,11 +95,14 @@ impl CastDeviceRepository for DieselCastDeviceRepository {
         let device_entity: DeviceEntity = device.into();
         let mut conn = self.database.connection()?;
 
-        diesel::insert_into(devices)
-            .values(device_entity)
-            .get_result::<DeviceEntity>(&mut conn)
-            .map(Into::into)
-            .map_err(Into::into)
+        common_infrastructure::write_returning!(
+            conn,
+            diesel::insert_into(devices).values(&device_entity),
+            devices.filter(id.eq(&device_entity.id)),
+            DeviceEntity
+        )
+        .map(Into::into)
+        .map_err(Into::into)
     }
 
     fn delete_owned_by(&self, owner: Uuid) -> Result<usize, Self::Error> {
@@ -189,11 +192,14 @@ impl CastDeviceRepository for DieselCastDeviceRepository {
                     ip: ip_value.map(ToString::to_string),
                     base_url: None,
                 };
-                diesel::insert_into(devices)
-                    .values(&entity)
-                    .get_result::<DeviceEntity>(&mut conn)
-                    .map(Into::into)
-                    .map_err(Into::into)
+                common_infrastructure::write_returning!(
+                    conn,
+                    diesel::insert_into(devices).values(&entity),
+                    devices.filter(id.eq(&entity.id)),
+                    DeviceEntity
+                )
+                .map(Into::into)
+                .map_err(Into::into)
             }
         }
     }

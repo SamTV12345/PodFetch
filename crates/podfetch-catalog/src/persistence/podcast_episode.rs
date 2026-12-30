@@ -203,6 +203,12 @@ impl DieselPodcastEpisodeRepository {
     }
 }
 
+#[derive(diesel::QueryableByName)]
+struct EpisodeId {
+    #[diesel(sql_type = diesel::sql_types::Text)]
+    id: String,
+}
+
 impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
     type Error = PersistenceError;
 
@@ -407,6 +413,26 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
                 ))
                 .limit(limit)
                 .load::<EpisodeRow>(conn)?,
+            #[cfg(feature = "mysql")]
+            DBType::Mysql(conn) => {
+                diesel::define_sql_function!(fn lower(x: diesel::sql_types::Text) -> diesel::sql_types::Text);
+                // The columns are compared by their bytes.
+                let pattern = pattern.to_lowercase();
+                podcast_episodes::table
+                    .select(podcast_episodes::all_columns)
+                    .filter(podcast_episodes::hidden_reason.is_null())
+                    .filter(
+                        lower(podcast_episodes::name)
+                            .like(pattern.clone())
+                            .or(lower(podcast_episodes::description).like(pattern.clone())),
+                    )
+                    .order((
+                        lower(podcast_episodes::name).like(pattern).desc(),
+                        podcast_episodes::date_of_recording.desc(),
+                    ))
+                    .limit(limit)
+                    .load::<EpisodeRow>(conn)?
+            }
         };
         Ok(rows.into_iter().map(Into::into).collect())
     }
@@ -662,26 +688,20 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
     }
 
     fn get_episodes_by_podcast_to_k(&self, top_k: i64) -> Result<Vec<PodcastEpisode>, Self::Error> {
-        let (pe1, pe2) = diesel::alias!(podcast_episodes as pe1, podcast_episodes as pe2);
         let mut conn = self.database.connection()?;
 
-        // The newest `top_k` episodes of every podcast ...
-        let ids: Vec<String> = pe1
-            .select(pe1.field(podcast_episodes::id))
-            .inner_join(
-                podcasts::table.on(podcasts::id.eq(pe1.field(podcast_episodes::podcast_id))),
-            )
-            .filter(pe1.field(podcast_episodes::hidden_reason).is_null())
-            .filter(
-                pe1.field(podcast_episodes::date_of_recording).eq_any(
-                    pe2.select(pe2.field(podcast_episodes::date_of_recording))
-                        .filter(pe2.field(podcast_episodes::podcast_id).eq(podcasts::id))
-                        .filter(pe2.field(podcast_episodes::hidden_reason).is_null())
-                        .order(pe2.field(podcast_episodes::date_of_recording).desc())
-                        .limit(top_k),
-                ),
-            )
-            .load::<String>(&mut conn)?;
+        // The newest `top_k` episodes of every podcast ... (as a window: MySQL
+        // allows no LIMIT in the subquery of an IN)
+        let ids: Vec<String> = diesel::sql_query(format!(
+            "SELECT id FROM (SELECT id, RANK() OVER (\
+             PARTITION BY podcast_id ORDER BY date_of_recording DESC) AS place \
+             FROM podcast_episodes WHERE hidden_reason IS NULL) ranked \
+             WHERE place <= {top_k}"
+        ))
+        .load::<EpisodeId>(&mut conn)?
+        .into_iter()
+        .map(|row| row.id)
+        .collect();
         // ... with their file state.
         let mut found = Vec::new();
         for chunk in ids.chunks(500) {

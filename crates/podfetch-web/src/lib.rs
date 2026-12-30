@@ -104,5 +104,10 @@ fn init_test_env() {
             "DATABASE_URL",
             "postgres://postgres:postgres@127.0.0.1:55002/postgres",
         );
+        #[cfg(all(
+            feature = "mysql",
+            not(any(feature = "sqlite", feature = "postgresql"))
+        ))]
+        std::env::set_var("DATABASE_URL", "mysql://root@127.0.0.1:55003/mysql");
     }
 }

@@ -73,6 +73,23 @@ docker compose start podfetch
 `dropdb` deletes the current database, so make a dump of it first if there is
 anything in it you may still need.
 
+## MySQL and MariaDB
+
+With the names from the [installation page](Installation.md), for MySQL with
+`mysqldump` and `mysql` as the commands:
+
+```bash
+docker compose exec -T mariadb mariadb-dump -u podfetch -pchangeme --single-transaction podfetch > podfetch-$(date +%F).sql
+```
+
+The dump replaces the tables that exist, so restoring needs no empty database:
+
+```bash
+docker compose stop podfetch
+docker compose exec -T mariadb mariadb -u podfetch -pchangeme podfetch < podfetch-….sql
+docker compose start podfetch
+```
+
 ## Episodes
 
 Copy the `podcasts` folder with any tool, for example

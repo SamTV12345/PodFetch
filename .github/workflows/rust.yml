@@ -46,6 +46,15 @@ jobs:
           toolchain: stable
           components: clippy, rustfmt
 
+      # Linked statically, so nobody has to install the library to run PodFetch.
+      - name: MariaDB client library
+        run: |
+          vcpkg="$VCPKG_INSTALLATION_ROOT"
+          "$vcpkg/vcpkg" install libmariadb --triplet x64-linux
+          echo "PKG_CONFIG_PATH=$vcpkg/installed/x64-linux/lib/pkgconfig" >> "$GITHUB_ENV"
+          echo "LIBMARIADB_STATIC=1" >> "$GITHUB_ENV"
+          # The runner's own MySQL library would be linked dynamically.
+          echo "MYSQLCLIENT_NO_PKG_CONFIG=1" >> "$GITHUB_ENV"
       - name: Build
         run: cargo build --all --release && strip target/release/podfetch && mv target/release/podfetch target/release/podfetch_amd64
       - name: Copy to root
@@ -113,6 +122,14 @@ jobs:
           toolchain: stable
           components: clippy, rustfmt
 
+      # Linked statically, so nobody has to install the library to run PodFetch.
+      - name: MariaDB client library
+        run: |
+          $vcpkg = $env:VCPKG_INSTALLATION_ROOT
+          & "$vcpkg/vcpkg" install libmariadb --triplet x64-windows-static-md
+          $version = (Get-Content "$vcpkg/ports/libmariadb/vcpkg.json" | ConvertFrom-Json).'version-semver'
+          "VCPKG_ROOT=$vcpkg" >> $env:GITHUB_ENV
+          "MYSQLCLIENT_VERSION=$version" >> $env:GITHUB_ENV
       - name: Build
         run: cargo build --all --release
       - name: Copy to root
@@ -171,6 +188,15 @@ jobs:
       - name: Install dependencies
         run: |
           brew install postgresql
+      # Linked statically, so nobody has to install the library to run PodFetch.
+      - name: MariaDB client library
+        run: |
+          vcpkg="$VCPKG_INSTALLATION_ROOT"
+          "$vcpkg/vcpkg" install libmariadb --triplet arm64-osx
+          echo "PKG_CONFIG_PATH=$vcpkg/installed/arm64-osx/lib/pkgconfig" >> "$GITHUB_ENV"
+          echo "LIBMARIADB_STATIC=1" >> "$GITHUB_ENV"
+          # The runner's own MySQL library would be linked dynamically.
+          echo "MYSQLCLIENT_NO_PKG_CONFIG=1" >> "$GITHUB_ENV"
       - name: Build for mac
         run: cargo build --all --release && strip target/release/podfetch && mv target/release/podfetch target/release/podfetch_darwin
       - name: Copy to root

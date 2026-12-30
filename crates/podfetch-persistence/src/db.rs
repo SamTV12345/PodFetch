@@ -8,6 +8,9 @@ pub const SQLITE_MIGRATIONS: EmbeddedMigrations = embed_migrations!("../../migra
 #[cfg(feature = "postgresql")]
 pub const POSTGRES_MIGRATIONS: EmbeddedMigrations = embed_migrations!("../../migrations/postgres");
 
+#[cfg(feature = "mysql")]
+pub const MYSQL_MIGRATIONS: EmbeddedMigrations = embed_migrations!("../../migrations/mysql");
+
 /// Runs all pending migrations on `database`.
 ///
 /// # Panics
@@ -26,6 +29,11 @@ pub fn migrate(database: &Database) {
         DBType::Sqlite(conn) => {
             conn.run_pending_migrations(SQLITE_MIGRATIONS)
                 .expect("Could not run sqlite migrations");
+        }
+        #[cfg(feature = "mysql")]
+        DBType::Mysql(conn) => {
+            conn.run_pending_migrations(MYSQL_MIGRATIONS)
+                .expect("Could not run mysql migrations");
         }
     }
 }
