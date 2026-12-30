@@ -64,9 +64,10 @@ impl NotificationRepository for DieselNotificationRepository {
         use self::notifications::dsl::*;
 
         let new_id = Uuid::now_v7().to_string();
-        let conn = &mut self.database.connection()?;
-        diesel::insert_into(notifications)
-            .values((
+        let mut conn = self.database.connection()?;
+        common_infrastructure::write_returning!(
+            conn,
+            diesel::insert_into(notifications).values((
                 id.eq(&new_id),
                 type_of_message.eq(notification.type_of_message),
                 message.eq(notification.message),
@@ -75,13 +76,12 @@ impl NotificationRepository for DieselNotificationRepository {
                 episode_id.eq(notification.episode_id),
                 podcast_id.eq(notification.podcast_id),
                 detail.eq(notification.detail),
-            ))
-            .execute(conn)?;
-        notifications
-            .find(&new_id)
-            .first::<NotificationEntity>(conn)
-            .map(Into::into)
-            .map_err(Into::into)
+            )),
+            notifications.find(&new_id),
+            NotificationEntity
+        )
+        .map(Into::into)
+        .map_err(Into::into)
     }
 
     fn get_unread_notifications(&self) -> Result<Vec<Notification>, Self::Error> {

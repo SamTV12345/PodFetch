@@ -107,13 +107,13 @@ pub fn create_on(conn: &mut DBType, episode: NewEpisode) -> QueryResult<Episode>
         position: episode.position,
         total: episode.total,
     };
-    diesel::insert_into(episodes::table)
-        .values(&row)
-        .execute(conn)?;
-    episodes::table
-        .find(&row.id)
-        .first::<EpisodeRow>(conn)
-        .map(|row| row.into_domain(&episode.listener))
+    common_infrastructure::write_returning!(
+        *conn,
+        diesel::insert_into(episodes::table).values(&row),
+        episodes::table.find(&row.id),
+        EpisodeRow
+    )
+    .map(|row| row.into_domain(&episode.listener))
 }
 
 /// [`EpisodeRepository::update_position`] on `conn`.

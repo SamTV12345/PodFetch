@@ -281,8 +281,8 @@ default that keeps old installations working. Tests use
   workflow links it statically with vcpkg). Check a database change with
   `--no-default-features --features mysql` as well.
   What MySQL can't do, and shared code therefore must not use: `RETURNING`
-  (`get_result` on an insert or update does not compile; write, then read the
-  row back), `LIMIT` in the subquery of an `IN`, an update of a table that its
+  (`get_result` on an insert or update does not compile; use
+  `common_infrastructure::write_returning!`), `LIMIT` in the subquery of an `IN`, an update of a table that its
   own subquery reads, `$n` placeholders, and an index or unique key on text of
   unknown length.
 * A new schema change is a migration with the same directory name in

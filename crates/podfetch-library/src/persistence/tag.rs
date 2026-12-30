@@ -96,15 +96,15 @@ impl TagRepository for DieselTagRepository {
 
     fn create(&self, tag: Tag) -> Result<Tag, Self::Error> {
         let entity = TagEntity::from(tag);
-        let conn = &mut self.database.connection()?;
-        diesel::insert_into(tags::table)
-            .values(&entity)
-            .execute(conn)?;
-        tags::table
-            .find(&entity.id)
-            .first::<TagEntity>(conn)
-            .map(Into::into)
-            .map_err(Into::into)
+        let mut conn = self.database.connection()?;
+        common_infrastructure::write_returning!(
+            conn,
+            diesel::insert_into(tags::table).values(&entity),
+            tags::table.find(&entity.id),
+            TagEntity
+        )
+        .map(Into::into)
+        .map_err(Into::into)
     }
 
     fn get_tags(&self, user_id_to_find: Uuid) -> Result<Vec<Tag>, Self::Error> {
@@ -184,19 +184,19 @@ impl TagRepository for DieselTagRepository {
     fn update(&self, tag_id: &str, update: TagUpdate) -> Result<Tag, Self::Error> {
         use self::tags::dsl as tags_dsl;
 
-        let conn = &mut self.database.connection()?;
-        diesel::update(tags_dsl::tags.filter(tags_dsl::id.eq(tag_id)))
-            .set((
+        let mut conn = self.database.connection()?;
+        common_infrastructure::write_returning!(
+            conn,
+            diesel::update(tags_dsl::tags.filter(tags_dsl::id.eq(tag_id))).set((
                 tags_dsl::name.eq(update.name),
                 tags_dsl::description.eq(update.description),
                 tags_dsl::color.eq(update.color),
-            ))
-            .execute(conn)?;
-        tags_dsl::tags
-            .find(tag_id)
-            .first::<TagEntity>(conn)
-            .map(Into::into)
-            .map_err(Into::into)
+            )),
+            tags_dsl::tags.find(tag_id),
+            TagEntity
+        )
+        .map(Into::into)
+        .map_err(Into::into)
     }
 
     fn delete(&self, tag_id: &str) -> Result<(), Self::Error> {

@@ -126,13 +126,15 @@ impl PlaylistRepository for DieselPlaylistRepository {
         use self::playlists::table as p_table;
 
         let entity = PlaylistInsertEntity::from(playlist);
-        let conn = &mut self.database.connection()?;
-        diesel::insert_into(p_table).values(&entity).execute(conn)?;
-        p_table
-            .find(&entity.id)
-            .first::<PlaylistEntity>(conn)
-            .map(Into::into)
-            .map_err(Into::into)
+        let mut conn = self.database.connection()?;
+        common_infrastructure::write_returning!(
+            conn,
+            diesel::insert_into(p_table).values(&entity),
+            p_table.find(&entity.id),
+            PlaylistEntity
+        )
+        .map(Into::into)
+        .map_err(Into::into)
     }
 
     fn find_by_id(&self, playlist_id_to_search: &str) -> Result<Option<Playlist>, Self::Error> {
@@ -245,15 +247,15 @@ impl PlaylistRepository for DieselPlaylistRepository {
         }
 
         let entity = PlaylistItemInsertEntity::from(item);
-        let conn = &mut self.database.connection()?;
-        diesel::insert_into(pi_table)
-            .values(&entity)
-            .execute(conn)?;
-        pi_table
-            .find((&entity.playlist_id, &entity.episode))
-            .first::<PlaylistItemEntity>(conn)
-            .map(Into::into)
-            .map_err(Into::into)
+        let mut conn = self.database.connection()?;
+        common_infrastructure::write_returning!(
+            conn,
+            diesel::insert_into(pi_table).values(&entity),
+            pi_table.find((&entity.playlist_id, &entity.episode)),
+            PlaylistItemEntity
+        )
+        .map(Into::into)
+        .map_err(Into::into)
     }
 
     fn list_items_by_playlist_id(

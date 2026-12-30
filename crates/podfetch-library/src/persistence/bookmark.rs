@@ -71,15 +71,15 @@ impl BookmarkRepository for DieselBookmarkRepository {
 
     fn create(&self, bookmark: Bookmark) -> Result<Bookmark, Self::Error> {
         let entity = BookmarkEntity::from(bookmark);
-        let conn = &mut self.database.connection()?;
-        diesel::insert_into(bookmarks::table)
-            .values(&entity)
-            .execute(conn)?;
-        bookmarks::table
-            .find(&entity.id)
-            .first::<BookmarkEntity>(conn)
-            .map(Into::into)
-            .map_err(Into::into)
+        let mut conn = self.database.connection()?;
+        common_infrastructure::write_returning!(
+            conn,
+            diesel::insert_into(bookmarks::table).values(&entity),
+            bookmarks::table.find(&entity.id),
+            BookmarkEntity
+        )
+        .map(Into::into)
+        .map_err(Into::into)
     }
 
     fn list(&self, user_id: Uuid, episode_id: Uuid) -> Result<Vec<Bookmark>, Self::Error> {

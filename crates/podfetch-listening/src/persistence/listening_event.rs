@@ -102,15 +102,15 @@ impl ListeningEventRepository for DieselListeningEventRepository {
         use self::listening_events::dsl::listening_events;
 
         let entity = NewListeningEventEntity::from(event);
-        let conn = &mut self.database.connection()?;
-        diesel::insert_into(listening_events)
-            .values(&entity)
-            .execute(conn)?;
-        listening_events
-            .find(&entity.id)
-            .first::<ListeningEventEntity>(conn)
-            .map(Into::into)
-            .map_err(Into::into)
+        let mut conn = self.database.connection()?;
+        common_infrastructure::write_returning!(
+            conn,
+            diesel::insert_into(listening_events).values(&entity),
+            listening_events.find(&entity.id),
+            ListeningEventEntity
+        )
+        .map(Into::into)
+        .map_err(Into::into)
     }
 
     fn get_by_user_and_range(

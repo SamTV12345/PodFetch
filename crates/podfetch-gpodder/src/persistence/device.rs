@@ -93,14 +93,14 @@ impl DeviceRepository for DieselDeviceRepository {
         let device_entity: DeviceEntity = device.into();
         let mut conn = self.database.connection()?;
 
-        diesel::insert_into(devices)
-            .values(&device_entity)
-            .execute(&mut conn)?;
-        devices
-            .filter(id.eq(&device_entity.id))
-            .first::<DeviceEntity>(&mut conn)
-            .map(Into::into)
-            .map_err(Into::into)
+        common_infrastructure::write_returning!(
+            conn,
+            diesel::insert_into(devices).values(&device_entity),
+            devices.filter(id.eq(&device_entity.id)),
+            DeviceEntity
+        )
+        .map(Into::into)
+        .map_err(Into::into)
     }
 
     fn get_devices_of_user(&self, user_id_to_find: Uuid) -> Result<Vec<Device>, Self::Error> {

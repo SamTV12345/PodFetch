@@ -82,8 +82,9 @@ impl UserAdminRepository for DieselUserAdminRepository {
 
         let mut conn = self.database.connection()?;
         let new_id = uuid::Uuid::now_v7().to_string();
-        diesel::insert_into(users)
-            .values((
+        common_infrastructure::write_returning!(
+            conn,
+            diesel::insert_into(users).values((
                 id.eq(&new_id),
                 username.eq(user.username),
                 role.eq(user.role),
@@ -93,13 +94,12 @@ impl UserAdminRepository for DieselUserAdminRepository {
                 api_key.eq(user.api_key),
                 country.eq(user.country),
                 language.eq(user.language),
-            ))
-            .execute(&mut conn)?;
-        users
-            .find(&new_id)
-            .first::<UserEntity>(&mut conn)
-            .map(Into::into)
-            .map_err(Into::into)
+            )),
+            users.find(&new_id),
+            UserEntity
+        )
+        .map(Into::into)
+        .map_err(Into::into)
     }
 
     fn find_by_id(&self, id_to_find: Uuid) -> Result<Option<ManagedUser>, Self::Error> {
@@ -144,14 +144,14 @@ impl UserAdminRepository for DieselUserAdminRepository {
             return Ok(existing.into());
         }
 
-        diesel::insert_into(users)
-            .values(&entity)
-            .execute(&mut conn)?;
-        users
-            .find(&entity.id)
-            .first::<UserEntity>(&mut conn)
-            .map(Into::into)
-            .map_err(Into::into)
+        common_infrastructure::write_returning!(
+            conn,
+            diesel::insert_into(users).values(&entity),
+            users.find(&entity.id),
+            UserEntity
+        )
+        .map(Into::into)
+        .map_err(Into::into)
     }
 
     fn find_by_api_key(&self, api_key_to_find: &str) -> Result<Option<ManagedUser>, Self::Error> {
@@ -181,14 +181,14 @@ impl UserAdminRepository for DieselUserAdminRepository {
 
         let mut conn = self.database.connection()?;
         let entity = UserEntity::from(user.clone());
-        diesel::update(users.filter(id.eq(user.id.to_string())))
-            .set(entity)
-            .execute(&mut conn)?;
-        users
-            .find(user.id.to_string())
-            .first::<UserEntity>(&mut conn)
-            .map(Into::into)
-            .map_err(Into::into)
+        common_infrastructure::write_returning!(
+            conn,
+            diesel::update(users.filter(id.eq(user.id.to_string()))).set(entity),
+            users.find(user.id.to_string()),
+            UserEntity
+        )
+        .map(Into::into)
+        .map_err(Into::into)
     }
 
     fn delete_by_username(&self, username_to_delete: &str) -> Result<(), Self::Error> {

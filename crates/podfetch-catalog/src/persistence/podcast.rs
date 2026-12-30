@@ -194,15 +194,15 @@ impl PodcastRepository for DieselPodcastRepository {
 
     fn create(&self, podcast: NewPodcast) -> Result<Podcast, Self::Error> {
         let entity = NewPodcastEntity::from(podcast);
-        let conn = &mut self.database.connection()?;
-        diesel::insert_into(podcasts::table)
-            .values(&entity)
-            .execute(conn)?;
-        podcasts::table
-            .find(&entity.id)
-            .first::<PodcastEntity>(conn)
-            .map(Into::into)
-            .map_err(Into::into)
+        let mut conn = self.database.connection()?;
+        common_infrastructure::write_returning!(
+            conn,
+            diesel::insert_into(podcasts::table).values(&entity),
+            podcasts::table.find(&entity.id),
+            PodcastEntity
+        )
+        .map(Into::into)
+        .map_err(Into::into)
     }
 
     fn find_by_id(&self, id: Uuid) -> Result<Option<Podcast>, Self::Error> {

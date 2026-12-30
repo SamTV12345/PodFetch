@@ -20,6 +20,30 @@ pub enum DBType {
     Mysql(diesel::MysqlConnection),
 }
 
+/// Runs an insert or update and gives back the row as the database stored it:
+/// `write_returning!(conn, write, read, Entity)`.
+///
+/// SQLite and PostgreSQL do this in one query with `RETURNING`. MySQL doesn't
+/// have it, so there `read` fetches the row after `write`. This has to be a
+/// macro: `get_result` on a write compiles only for the connection of a
+/// single database, not for [`DBType`].
+#[macro_export]
+macro_rules! write_returning {
+    ($conn:expr, $write:expr, $read:expr, $entity:ty $(,)?) => {{
+        let conn: &mut $crate::db::DBType = &mut $conn;
+        match conn {
+            #[cfg(feature = "postgresql")]
+            $crate::db::DBType::Postgresql(conn) => $write.get_result::<$entity>(conn),
+            #[cfg(feature = "sqlite")]
+            $crate::db::DBType::Sqlite(conn) => $write.get_result::<$entity>(conn),
+            #[cfg(feature = "mysql")]
+            $crate::db::DBType::Mysql(conn) => $write
+                .execute(conn)
+                .and_then(|_| $read.first::<$entity>(conn)),
+        }
+    }};
+}
+
 #[derive(Clone)]
 pub struct Database {
     pool: DbPool,
