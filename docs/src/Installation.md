@@ -93,7 +93,7 @@ volumes:
 - The connection is not encrypted by default. For a server that is not on the same machine or in the same Docker network, give its CA certificate: `mysql://…/podfetch?ssl_ca=/path/in/the/container/ca.pem`. The connection is then encrypted, and the certificate has to be valid for the host name.
 - `DB_CONNECTIONS` sets the number of connections, as for Postgres.
 - There is no way to move an existing SQLite or Postgres database to MySQL.
-- The programs on the release page support SQLite and Postgres only. To build one with MySQL, install the MariaDB or MySQL client library with its headers (`libmariadb-dev` on Debian) and run `cargo build --release --features mysql`.
+- To build PodFetch yourself, install the MariaDB client library with its headers (`libmariadb-dev` on Debian, `mariadb-connector-c` with Homebrew), or leave MySQL out with `cargo build --release --no-default-features --features sqlite,postgresql`.
 
 
 ## Installation without Docker

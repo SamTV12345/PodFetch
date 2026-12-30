@@ -269,7 +269,7 @@ default that keeps old installations working. Tests use
 
 * `common_infrastructure::db::Database` wraps an r2d2 pool of
   `DBType`, a `diesel::MultiConnection` over SQLite, PostgreSQL and MySQL.
-* The Cargo features `sqlite` and `postgresql` (both on by default) pick the
+* The Cargo features `sqlite`, `postgresql` and `mysql` (all on by default) pick the
   supported databases. **Every change should compile and pass with each of
   `--no-default-features --features sqlite` and the default features.** CI
   only runs `cargo build --release`, so this is on you: run clippy and the
@@ -277,9 +277,9 @@ default that keeps old installations working. Tests use
   Write portable SQL and portable Diesel; do not use a feature of one database
   without a counterpart for the others. If you need `#[cfg(feature = …)]`, look
   at how `db.rs` does it first.
-* `mysql` is a third feature, **not** on by default: it needs a client library
-  at link time (`libmariadb-dev`). The Docker image is built with it. Check a
-  database change with `--no-default-features --features mysql` as well.
+* `mysql` needs a client library at link time (`libmariadb-dev`; the release
+  workflow links it statically with vcpkg). Check a database change with
+  `--no-default-features --features mysql` as well.
   What MySQL can't do, and shared code therefore must not use: `RETURNING`
   (`get_result` on an insert or update does not compile; write, then read the
   row back), `LIMIT` in the subquery of an `IN`, an update of a table that its

@@ -108,7 +108,7 @@ fn establish_mysql(database_url: &str) -> Result<DBType, diesel::ConnectionError
 #[cfg(not(feature = "mysql"))]
 fn establish_mysql(_database_url: &str) -> Result<DBType, diesel::ConnectionError> {
     Err(diesel::ConnectionError::BadConnection(
-        "this build of PodFetch does not support MySQL, the Docker image does".to_owned(),
+        "this build of PodFetch does not support MySQL".to_owned(),
     ))
 }
 
