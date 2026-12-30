@@ -135,7 +135,7 @@ jobs:
         run: |
           $vcpkg = $env:VCPKG_INSTALLATION_ROOT
           & "$vcpkg/vcpkg" install libmariadb --triplet x64-windows-static-md
-          $version = (Get-Content "$vcpkg/ports/libmariadb/vcpkg.json" | ConvertFrom-Json).version
+          $version = (Get-Content "$vcpkg/ports/libmariadb/vcpkg.json" | ConvertFrom-Json).'version-semver'
           "VCPKG_ROOT=$vcpkg" >> $env:GITHUB_ENV
           "MYSQLCLIENT_VERSION=$version" >> $env:GITHUB_ENV
       - name: Build
