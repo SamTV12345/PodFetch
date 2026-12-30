@@ -236,8 +236,24 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_waiting_list"];
-        put?: never;
+        put: operations["arrange_waiting_list"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/episodes/waiting-list/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["clear_waiting_list"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2371,6 +2387,13 @@ export interface components {
             time: string;
             version: string;
         };
+        WaitingListOrder: {
+            /**
+             * @description The ids of the episodes, first to play first. Queued episodes that are
+             *     missing here follow at the end; ids that are not queued are ignored.
+             */
+            episodeIds: string[];
+        };
         WeekdayStats: {
             /** Format: int32 */
             dayIndex: number;
@@ -2812,6 +2835,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PodcastEpisodeWithHistory"][];
+                };
+            };
+        };
+    };
+    arrange_waiting_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaitingListOrder"];
+            };
+        };
+        responses: {
+            /** @description Puts the waiting list into the given order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    clear_waiting_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Takes every episode off the waiting list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearInboxResponse"];
                 };
             };
         };

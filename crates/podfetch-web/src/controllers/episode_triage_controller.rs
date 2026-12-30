@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
+use uuid::Uuid;
 
 const MAX_PAGE_SIZE: i64 = 100;
 
@@ -41,6 +42,15 @@ impl TriageListQuery {
 pub struct TriageStatusPut {
     /// One of `queued`, `archived` or `dismissed`.
     pub status: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct WaitingListOrder {
+    /// The ids of the episodes, first to play first. Queued episodes that are
+    /// missing here follow at the end; ids that are not queued are ignored.
+    #[schema(value_type = Vec<String>)]
+    pub episode_ids: Vec<Uuid>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -113,6 +123,39 @@ pub async fn get_waiting_list(
         &server_url,
     )?;
     Ok(Json(items))
+}
+
+#[utoipa::path(
+    put,
+    path = "/episodes/waiting-list",
+    responses((status = 200, description = "Puts the waiting list into the given order.")),
+    tag = "podcast_episodes"
+)]
+pub async fn arrange_waiting_list(
+    State(state): State<AppState>,
+    Extension(requester): Extension<Principal>,
+    Json(body): Json<WaitingListOrder>,
+) -> Result<StatusCode, CustomError> {
+    state
+        .episode_triage_service
+        .arrange_waiting_list(&requester, &body.episode_ids)?;
+    Ok(StatusCode::OK)
+}
+
+#[utoipa::path(
+    post,
+    path = "/episodes/waiting-list/clear",
+    responses((status = 200, description = "Takes every episode off the waiting list.", body = ClearInboxResponse)),
+    tag = "podcast_episodes"
+)]
+pub async fn clear_waiting_list(
+    State(state): State<AppState>,
+    Extension(requester): Extension<Principal>,
+) -> Result<Json<ClearInboxResponse>, CustomError> {
+    let dismissed = state
+        .episode_triage_service
+        .clear_waiting_list(&requester)?;
+    Ok(Json(ClearInboxResponse { dismissed }))
 }
 
 #[utoipa::path(
@@ -206,7 +249,8 @@ pub fn get_episode_triage_router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(get_inbox))
         .routes(routes!(get_inbox_count))
-        .routes(routes!(get_waiting_list))
+        .routes(routes!(get_waiting_list, arrange_waiting_list))
+        .routes(routes!(clear_waiting_list))
         .routes(routes!(get_archive))
         .routes(routes!(clear_inbox))
         .routes(routes!(set_episode_triage))
@@ -229,6 +273,7 @@ mod tests {
     use diesel::RunQueryDsl;
     use podfetch_identity::api::Principal;
     use podfetch_identity::domain::user::User;
+    use podfetch_library::domain::episode_triage::TriageStatus;
     use podfetch_persistence::schema::podcast_episodes::dsl as pe_dsl;
     use serde_json::{Value, json};
     use uuid::Uuid;
@@ -528,6 +573,132 @@ mod tests {
             !inbox.iter().any(|i| i.podcast_episode.id == episode.id),
             "queued episode should no longer be in the inbox"
         );
+    }
+
+    /// A user with `count` queued episodes, in the order they were queued.
+    fn waiting_list_of(count: usize) -> (Principal, Vec<Uuid>) {
+        let user = Principal::from(&non_admin_user());
+        let unique = Uuid::new_v4();
+        let podcast = add_podcast(&format!("waiting-podcast-{unique}"));
+        let ids: Vec<Uuid> = (0..count)
+            .map(|n| {
+                let key = format!("waiting-{n}-{unique}");
+                Uuid::parse_str(&insert_episode(&podcast.id, &key, &key).id).unwrap()
+            })
+            .collect();
+        for id in &ids {
+            app_state()
+                .episode_triage_service
+                .set_status(user.id.into(), *id, TriageStatus::Queued)
+                .unwrap();
+        }
+        (user, ids)
+    }
+
+    fn waiting_ids(user: &Principal) -> Vec<Uuid> {
+        app_state()
+            .episode_triage_service
+            .get_waiting_list(user, None, "")
+            .unwrap()
+            .iter()
+            .map(|item| Uuid::parse_str(&item.podcast_episode.id).unwrap())
+            .collect()
+    }
+
+    async fn arrange(user: &Principal, episode_ids: Vec<Uuid>) {
+        let status = super::arrange_waiting_list(
+            State(app_state()),
+            Extension(user.clone()),
+            Json(super::WaitingListOrder { episode_ids }),
+        )
+        .await
+        .unwrap();
+        assert_eq!(status, 200);
+    }
+
+    #[tokio::test]
+    async fn the_waiting_list_keeps_the_order_the_user_gave_it() {
+        let _server = handle_test_startup().await;
+        let (user, ids) = waiting_list_of(3);
+        let (other, other_ids) = waiting_list_of(2);
+        assert_eq!(waiting_ids(&user), ids, "picked episodes line up");
+
+        arrange(&user, vec![ids[2], ids[0], ids[1]]).await;
+
+        assert_eq!(waiting_ids(&user), [ids[2], ids[0], ids[1]]);
+        assert_eq!(
+            waiting_ids(&other),
+            other_ids,
+            "other lists stay as they are"
+        );
+    }
+
+    #[tokio::test]
+    async fn queueing_an_episode_again_keeps_its_place_until_it_was_off_the_list() {
+        let _server = handle_test_startup().await;
+        let (user, ids) = waiting_list_of(3);
+        let set = |id: Uuid, status: TriageStatus| {
+            app_state()
+                .episode_triage_service
+                .set_status(user.id.into(), id, status)
+                .unwrap();
+        };
+
+        set(ids[0], TriageStatus::Queued);
+        assert_eq!(waiting_ids(&user), ids);
+
+        set(ids[0], TriageStatus::Archived);
+        set(ids[0], TriageStatus::Queued);
+        assert_eq!(waiting_ids(&user), [ids[1], ids[2], ids[0]]);
+    }
+
+    #[tokio::test]
+    async fn an_order_cannot_put_an_episode_on_the_list() {
+        let _server = handle_test_startup().await;
+        let (user, ids) = waiting_list_of(2);
+        let (_, foreign) = waiting_list_of(1);
+
+        arrange(&user, vec![foreign[0], ids[1]]).await;
+
+        assert_eq!(waiting_ids(&user), [ids[1], ids[0]]);
+    }
+
+    #[tokio::test]
+    async fn clearing_the_waiting_list_empties_only_the_own_one() {
+        let _server = handle_test_startup().await;
+        let (user, ids) = waiting_list_of(2);
+        let (other, other_ids) = waiting_list_of(1);
+
+        let Json(cleared) = super::clear_waiting_list(State(app_state()), Extension(user.clone()))
+            .await
+            .unwrap();
+
+        assert_eq!(cleared.dismissed, 2);
+        assert!(waiting_ids(&user).is_empty());
+        assert_eq!(waiting_ids(&other), other_ids);
+        let inbox = app_state()
+            .episode_triage_service
+            .get_inbox(&user, None, None, 100_000, "")
+            .unwrap();
+        assert!(
+            !inbox
+                .iter()
+                .any(|item| item.podcast_episode.id == ids[0].to_string()),
+            "cleared episodes don't come back as new ones"
+        );
+    }
+
+    #[tokio::test]
+    async fn the_waiting_list_can_be_arranged_over_http() {
+        let server = handle_test_startup().await;
+        let order = |ids: Value| {
+            server
+                .test_server
+                .put("/api/v1/episodes/waiting-list")
+                .json(&json!({ "episodeIds": ids }))
+        };
+        assert_eq!(order(json!([Uuid::new_v4()])).await.status_code(), 200);
+        assert_eq!(order(json!(["not-an-id"])).await.status_code(), 422);
     }
 
     #[tokio::test]

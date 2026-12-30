@@ -6,7 +6,7 @@ use chrono::Utc;
 use common_infrastructure::error::{CustomError, CustomErrorInner, ErrorSeverity};
 use podfetch_identity::api::Principal;
 use podfetch_library::domain::episode_triage::{
-    EpisodeTriage, EpisodeTriageRepository, TriageStatus,
+    EpisodeTriage, EpisodeTriageRepository, TriageStatus, arrange,
 };
 use std::sync::Arc;
 use uuid::Uuid;
@@ -89,19 +89,17 @@ impl EpisodeTriageService {
         self.episodes.count_inbox_episodes(&triaged)
     }
 
-    /// Waiting list: episodes the user picked (`queued`), newest first. Includes
-    /// not-yet-finished downloads so the user sees what they selected.
+    /// Waiting list: episodes the user picked (`queued`), in the user's order.
+    /// Includes not-yet-finished downloads so the user sees what they selected.
     pub fn get_waiting_list(
         &self,
         user: &Principal,
         api_key: Option<&str>,
         server_url: &str,
     ) -> Result<Vec<PodcastEpisodeWithHistory>, CustomError> {
-        let ids = self
+        Ok(self
             .repository
-            .list_episode_ids_by_status(user.id.into(), TriageStatus::Queued)?;
-
-        let mut episodes: Vec<PodcastEpisode> = ids
+            .list_waiting(user.id.into())?
             .into_iter()
             .filter_map(|id| {
                 self.episodes
@@ -109,13 +107,25 @@ impl EpisodeTriageService {
                     .ok()
                     .flatten()
             })
-            .collect();
-        episodes.sort_by(|a, b| b.date_of_recording.cmp(&a.date_of_recording));
-
-        Ok(episodes
-            .into_iter()
             .map(|episode| self.to_item(episode, user, api_key, server_url))
             .collect())
+    }
+
+    /// Puts the waiting list into the order of `wanted`.
+    pub fn arrange_waiting_list(
+        &self,
+        user: &Principal,
+        wanted: &[Uuid],
+    ) -> Result<(), CustomError> {
+        let current = self.repository.list_waiting(user.id.into())?;
+        self.repository
+            .set_waiting_order(user.id.into(), &arrange(&current, wanted))
+    }
+
+    /// Takes every episode off the waiting list, like dismissing each one.
+    pub fn clear_waiting_list(&self, user: &Principal) -> Result<usize, CustomError> {
+        self.repository
+            .leave_waiting_list(user.id.into(), None, TriageStatus::Dismissed)
     }
 
     /// Archive: every downloaded, non-deleted episode, newest first.

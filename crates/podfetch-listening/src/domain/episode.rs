@@ -74,6 +74,23 @@ pub struct NewEpisode {
     pub total: Option<i32>,
 }
 
+impl From<Episode> for NewEpisode {
+    fn from(episode: Episode) -> Self {
+        Self {
+            listener: Listener::new(episode.user_id, episode.username),
+            device: episode.device,
+            podcast: episode.podcast,
+            episode: episode.episode,
+            timestamp: episode.timestamp,
+            guid: episode.guid,
+            action: episode.action,
+            started: episode.started,
+            position: episode.position,
+            total: episode.total,
+        }
+    }
+}
+
 /// Which part of the last played episodes to read.
 #[derive(Debug, Clone)]
 pub struct LastPlayedPage {

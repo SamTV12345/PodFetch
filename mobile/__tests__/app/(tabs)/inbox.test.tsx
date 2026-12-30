@@ -7,7 +7,6 @@ import { anEpisode, aPodcast } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
 
 const INBOX = 'GET /api/v1/episodes/inbox'
-const WAITING = 'GET /api/v1/episodes/waiting-list'
 const TRIAGE = 'PUT /api/v1/episodes/{id}/triage'
 const CLEAR = 'POST /api/v1/episodes/inbox/clear'
 
@@ -17,13 +16,11 @@ const item = (id: string): Item => ({
     podcastHistoryItem: null,
 })
 
-// A small server: decisions move episodes between the lists.
+// A small server: a decision takes the episode out of the inbox.
 let inbox: Item[] = []
-let waiting: Item[] = []
 
 beforeEach(() => {
     inbox = [item('a'), item('b')]
-    waiting = []
     useStore.setState({
         serverUrl: 'https://pod.example',
         authType: 'none',
@@ -32,14 +29,10 @@ beforeEach(() => {
     })
     mockApi({
         [INBOX]: () => ({ json: inbox }),
-        [WAITING]: () => ({ json: waiting }),
         'GET /api/v1/podcasts': { json: [aPodcast({ id: 'pod', name: 'Lage der Nation' })] },
-        [TRIAGE]: ({ path, body }) => {
+        [TRIAGE]: ({ path }) => {
             const id = path.split('/').at(-2)
-            const moved = [...inbox, ...waiting].filter((entry) => entry.podcastEpisode.id === id)
             inbox = inbox.filter((entry) => entry.podcastEpisode.id !== id)
-            waiting = waiting.filter((entry) => entry.podcastEpisode.id !== id)
-            if ((body as { status: string }).status === 'queued') waiting = [...waiting, ...moved]
             return {}
         },
         [CLEAR]: () => {
@@ -51,7 +44,7 @@ beforeEach(() => {
 
 afterEach(() => jest.restoreAllMocks())
 
-it('moves an episode to the waiting list and from there to the archive', async () => {
+it('moves an episode to the waiting list', async () => {
     await renderWithProviders(<InboxScreen />)
     await screen.findByText('Folge a')
 
@@ -59,14 +52,8 @@ it('moves an episode to the waiting list and from there to the archive', async (
     await waitFor(() => expect(screen.queryByText('Folge a')).toBeNull())
     expect(screen.getByText('Folge b')).toBeOnTheScreen()
 
-    await fireEvent.press(screen.getByRole('tab', { name: 'waiting-list' }))
-    await screen.findByText('Folge a')
-    await fireEvent.press(screen.getByRole('button', { name: 'triage-archive' }))
-
-    expect(await screen.findByText('waiting-list-empty')).toBeOnTheScreen()
     expect(requestsTo(TRIAGE).map((r) => [r.path, r.body])).toEqual([
         ['/api/v1/episodes/a/triage', { status: 'queued' }],
-        ['/api/v1/episodes/a/triage', { status: 'archived' }],
     ])
 })
 

@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Check, GripVertical, Plus, Search, X } from 'lucide-react'
-import { type DragEvent, type FormEvent, useState } from 'react'
+import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Artwork } from '@/components/Artwork'
 import { CustomButtonPrimary } from '@/components/CustomButtonPrimary'
@@ -9,6 +9,7 @@ import { Spinner } from '@/components/Spinner'
 import { TabButtons } from '@/components/TabButtons'
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
+import { useReorder } from '@/hooks/useReorder'
 import { $api } from '@/lib/http'
 import { formatTime } from '@/lib/time'
 import { cn } from '@/lib/utils'
@@ -183,15 +184,7 @@ type DraftListProps = {
 /** The playlist as it will be saved: drag or use the arrows to reorder. */
 const DraftList = ({ items, onChange }: DraftListProps) => {
     const { t } = useTranslation()
-    const [dragged, setDragged] = useState<number>()
-
-    const move = (from: number, to: number) => {
-        if (to < 0 || to >= items.length || from === to) return
-        const next = [...items]
-        const [item] = next.splice(from, 1)
-        if (item) next.splice(to, 0, item)
-        onChange(next)
-    }
+    const { move, dragProps, dragged } = useReorder(items, onChange)
 
     return (
         <section aria-labelledby="playlist-draft" className="flex flex-col gap-3 md:min-h-0">
@@ -212,23 +205,9 @@ const DraftList = ({ items, onChange }: DraftListProps) => {
                 ) : (
                     <ol aria-label={t('playlist-in-playlist')}>
                         {items.map((item, index) => (
-                            // biome-ignore lint/a11y/noNoninteractiveElementInteractions: dragging is a mouse shortcut for the arrow buttons
                             <li
                                 key={item.podcastEpisode.id}
-                                draggable
-                                onDragStart={(event: DragEvent) => {
-                                    event.dataTransfer.effectAllowed = 'move'
-                                    setDragged(index)
-                                }}
-                                onDragOver={(event) => {
-                                    if (dragged !== undefined && dragged !== index) event.preventDefault()
-                                }}
-                                onDrop={(event) => {
-                                    event.preventDefault()
-                                    if (dragged !== undefined) move(dragged, index)
-                                    setDragged(undefined)
-                                }}
-                                onDragEnd={() => setDragged(undefined)}
+                                {...dragProps(index)}
                                 className={cn(
                                     'flex items-center gap-2 border-b border-border py-2 pl-1.5 pr-2 last:border-b-0',
                                     dragged === index && 'opacity-40',

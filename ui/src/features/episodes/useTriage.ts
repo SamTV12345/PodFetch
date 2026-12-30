@@ -65,3 +65,35 @@ export const useClearInbox = () => {
         },
     })
 }
+
+/** Puts the waiting list in a new order; the page shows it before the server has stored it. */
+export const useArrangeWaitingList = () => {
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        // One after the other, so the order chosen last is the one that stays.
+        scope: { id: 'waiting-list-order' },
+        mutationFn: (items: EpisodeWithHistory[]) =>
+            client.PUT('/api/v1/episodes/waiting-list', {
+                body: { episodeIds: items.map((item) => item.podcastEpisode.id) },
+            }),
+        onMutate: async (items) => {
+            await queryClient.cancelQueries({ queryKey: WAITING_LIST_KEY })
+            queryClient.setQueryData<EpisodeWithHistory[]>(WAITING_LIST_KEY, items)
+        },
+        onError: () => queryClient.invalidateQueries({ queryKey: WAITING_LIST_KEY }),
+    })
+}
+
+export const useClearWaitingList = () => {
+    const { t } = useTranslation()
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: () => client.POST('/api/v1/episodes/waiting-list/clear'),
+        onSuccess: () => {
+            queryClient.setQueryData<EpisodeWithHistory[]>(WAITING_LIST_KEY, [])
+            enqueueSnackbar(t('waiting-list-cleared'), { variant: 'success' })
+        },
+    })
+}

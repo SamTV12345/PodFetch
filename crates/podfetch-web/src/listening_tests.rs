@@ -10,6 +10,7 @@ mod tests {
     use diesel::{ExpressionMethods, RunQueryDsl};
     use podfetch_identity::events::UserDeleted;
     use podfetch_kernel::UserId;
+    use podfetch_library::domain::episode_triage::TriageStatus;
     use podfetch_listening::domain::episode::{EpisodeRepository, Listener};
     use podfetch_listening::handlers::CLEANUP_ON_USER_DELETED;
     use podfetch_persistence::schema::podcast_episodes::dsl as pe;
@@ -343,6 +344,145 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
+    }
+
+    fn catalog_id(key: &str) -> Uuid {
+        let episode = crate::test_support::tests::episode_by_feed_id(key);
+        Uuid::parse_str(&episode.id).unwrap()
+    }
+
+    fn queue(user_id: Uuid, key: &str) {
+        app_state()
+            .episode_triage_service
+            .set_status(user_id, catalog_id(key), TriageStatus::Queued)
+            .unwrap();
+    }
+
+    async fn waiting(server: &axum_test::TestServer) -> Vec<String> {
+        let items = server
+            .get("/api/v1/episodes/waiting-list")
+            .await
+            .json::<Vec<Value>>();
+        keys(&items, "/podcastEpisode/episode_id")
+    }
+
+    /// Handles every event that is stored right now.
+    async fn handle_events() {
+        let bus = app_state().event_bus.clone();
+        let processor = bus.spawn_processor();
+        for _ in 0..100 {
+            if bus
+                .deliveries(None, 100)
+                .unwrap()
+                .iter()
+                .all(|delivery| delivery.status == "done")
+            {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        processor.stop(Duration::from_secs(1)).await;
+    }
+
+    #[tokio::test]
+    async fn a_finished_episode_leaves_the_waiting_list() {
+        let ts = handle_test_startup().await;
+        let server = &ts.test_server;
+        let (admin_id, _) = admin();
+        let podcast_id = podcast("Queue");
+        episode(&podcast_id, "first", "2026-03-02T00:00:00Z");
+        episode(&podcast_id, "second", "2026-03-01T00:00:00Z");
+        queue(admin_id, "first");
+        queue(admin_id, "second");
+
+        listen(server, "first", 97).await;
+        handle_events().await;
+        assert_eq!(waiting(server).await, ["first", "second"]);
+
+        listen(server, "first", 98).await;
+        handle_events().await;
+        assert_eq!(waiting(server).await, ["second"]);
+
+        // Picked again on purpose: it stays until it was played once more.
+        queue(admin_id, "first");
+        listen(server, "first", 100).await;
+        handle_events().await;
+        assert_eq!(waiting(server).await, ["second", "first"]);
+        listen(server, "first", 5).await;
+        listen(server, "first", 99).await;
+        handle_events().await;
+        assert_eq!(waiting(server).await, ["second"]);
+    }
+
+    #[tokio::test]
+    async fn episodes_marked_as_played_leave_the_waiting_list() {
+        let ts = handle_test_startup().await;
+        let server = &ts.test_server;
+        let (admin_id, admin_name) = admin();
+        let podcast_id = podcast("Marked");
+        for key in ["one", "two", "three"] {
+            episode(&podcast_id, key, "2026-03-01T00:00:00Z");
+            queue(admin_id, key);
+        }
+        let watchtime = app_state().watchtime_service;
+
+        watchtime
+            .set_episode_played("two", &admin_name, true)
+            .unwrap();
+        handle_events().await;
+        assert_eq!(waiting(server).await, ["one", "three"]);
+
+        watchtime
+            .set_episode_played("one", &admin_name, false)
+            .unwrap();
+        handle_events().await;
+        assert_eq!(waiting(server).await, ["one", "three"]);
+
+        watchtime
+            .set_podcast_episodes_played(Uuid::parse_str(&podcast_id).unwrap(), &admin_name, true)
+            .unwrap();
+        handle_events().await;
+        assert!(waiting(server).await.is_empty());
+    }
+
+    #[tokio::test]
+    async fn an_episode_finished_in_a_gpodder_client_leaves_the_waiting_list() {
+        let ts = handle_test_startup().await;
+        let server = &ts.test_server;
+        let (admin_id, admin_name) = admin();
+        let podcast_id = podcast("Client");
+        episode(&podcast_id, "new", "2026-03-02T00:00:00Z");
+        episode(&podcast_id, "known", "2026-03-01T00:00:00Z");
+        queue(admin_id, "new");
+        queue(admin_id, "known");
+        let upload = |key: &str, action: &str, position: i32| {
+            app_state()
+                .watchtime_service
+                .upsert_episode_by_guid(podfetch_listening::domain::episode::Episode {
+                    id: Uuid::now_v7(),
+                    user_id: admin_id,
+                    username: admin_name.clone(),
+                    device: "phone".to_string(),
+                    podcast: "https://example.com/Client.xml".to_string(),
+                    episode: format!("https://example.com/{key}.mp3"),
+                    timestamp: chrono::Utc::now().naive_utc(),
+                    guid: Some(format!("guid-{key}")),
+                    action: action.to_string(),
+                    started: Some(0),
+                    position: Some(position),
+                    total: Some(100),
+                })
+                .unwrap();
+        };
+
+        upload("known", "play", 50);
+        upload("new", "download", 100);
+        handle_events().await;
+        assert_eq!(waiting(server).await, ["new", "known"]);
+
+        upload("known", "play", 100);
+        handle_events().await;
+        assert_eq!(waiting(server).await, ["new"]);
     }
 
     /// `(unplayed, newest episode)` of a podcast in the overview.

@@ -245,6 +245,7 @@ impl AppState {
             podcasts.clone(),
             database.clone(),
             urls.clone(),
+            event_bus.clone(),
         ));
         let bookmarks = Arc::new(BookmarkRepositoryImpl::new(database.clone()));
         let bookmark_service = Arc::new(BookmarkService::new(bookmarks.clone()));
@@ -364,9 +365,10 @@ impl AppState {
             &event_bus,
             favorites.clone(),
             bookmarks,
-            episode_triages,
+            episode_triages.clone(),
             playlists,
         );
+        podfetch_library::handlers::subscribe_waiting_list(&event_bus, episode_triages);
         podfetch_library::handlers::subscribe_favorite_sync(
             &event_bus,
             favorites,

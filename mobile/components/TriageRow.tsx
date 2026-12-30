@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { AppText } from '@/components/ui/AppText'
@@ -16,12 +17,16 @@ export type TriageAction = { icon: IconName; label: string; onPress: () => void 
 type TriageRowProps = {
     item: components['schemas']['PodcastEpisodeWithHistory']
     podcast?: components['schemas']['PodcastDto']
+    /** At the start of the row, e.g. the grip to move it. */
+    leading?: ReactNode
+    /** Plays the episode; by default only this one. */
+    onPlay?: () => void
     actions: TriageAction[]
     disabled?: boolean
 }
 
 /** One episode in the inbox or on the waiting list: tap to play, buttons to decide. */
-export const TriageRow = ({ item, podcast, actions, disabled }: TriageRowProps) => {
+export const TriageRow = ({ item, podcast, leading, onPlay, actions, disabled }: TriageRowProps) => {
     const { t, i18n } = useTranslation()
     const { colors } = useTheme()
     const playEpisode = useStore((state) => state.playEpisode)
@@ -35,11 +40,12 @@ export const TriageRow = ({ item, podcast, actions, disabled }: TriageRowProps) 
     ]
 
     return (
-        <View style={styles.row}>
+        <View style={[styles.row, !!leading && { paddingLeft: 0 }]}>
+            {leading}
             <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${t('play')} ${episode.name}`}
-                onPress={() => playEpisode(episode, podcast, item.podcastHistoryItem)}
+                onPress={onPlay ?? (() => playEpisode(episode, podcast, item.podcastHistoryItem))}
                 style={({ pressed }) => [styles.episode, pressed && { opacity: 0.7 }]}
             >
                 <Cover
