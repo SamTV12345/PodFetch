@@ -93,7 +93,15 @@ volumes:
 - The connection is not encrypted by default. For a server that is not on the same machine or in the same Docker network, give its CA certificate: `mysql://…/podfetch?ssl_ca=/path/in/the/container/ca.pem`. The connection is then encrypted, and the certificate has to be valid for the host name.
 - `DB_CONNECTIONS` sets the number of connections, as for Postgres.
 - There is no way to move an existing SQLite or Postgres database to MySQL.
-- To build PodFetch yourself, install the MariaDB client library with its headers (`libmariadb-dev` on Debian, `mariadb-connector-c` with Homebrew), or leave MySQL out with `cargo build --release --no-default-features --features sqlite,postgresql`.
+- To build PodFetch yourself, install the MariaDB client library with its headers (`libmariadb-dev` on Debian, `mariadb-connector-c` with Homebrew), or leave MySQL out with `cargo build --release --no-default-features --features sqlite,postgresql`. On Windows, vcpkg builds the library (PowerShell; open a new terminal afterwards):
+
+  ```powershell
+  git clone https://github.com/microsoft/vcpkg $HOME\vcpkg
+  & $HOME\vcpkg\bootstrap-vcpkg.bat
+  & $HOME\vcpkg\vcpkg.exe install libmariadb --triplet x64-windows-static-md
+  setx VCPKG_ROOT $HOME\vcpkg
+  setx MYSQLCLIENT_VERSION 3.4
+  ```
 
 
 ## Installation without Docker
