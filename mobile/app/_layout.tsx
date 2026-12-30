@@ -99,7 +99,7 @@ export default function RootLayout() {
 
     // Native headers of the settings sub-pages: flat, on the page background, serif title.
     const subPageOptions = {
-        headerBackTitle: t('settings'),
+        headerBackTitle: t('more'),
         headerStyle: { backgroundColor: colors.background },
         // Expo Router 58 lets the content run under the header on iOS 26 and later.
         headerTransparent: false,
@@ -129,6 +129,7 @@ export default function RootLayout() {
                         <Stack.Screen name="playlists/[id]" options={{ headerShown: false }} />
                         <Stack.Screen name="player" options={{ headerShown: false, presentation: 'modal' }} />
                         <Stack.Screen name="search" options={{ headerShown: false }} />
+                        <Stack.Screen name="downloads" options={{ headerShown: false }} />
                         <Stack.Screen name="users" options={{ ...subPageOptions, title: t('users') }} />
                         <Stack.Screen name="invites" options={{ ...subPageOptions, title: t('invites') }} />
                         <Stack.Screen name="add-podcast" options={{ ...subPageOptions, title: t('add-podcast') }} />

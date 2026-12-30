@@ -3,11 +3,13 @@ import * as SQLite from 'expo-sqlite'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import type { components } from '@/schema'
+import type { LibrarySort } from '@/utils/library'
 import { log } from '@/utils/log'
 import { listenedFraction } from '@/utils/progress'
 
 export type AuthType = 'none' | 'basic' | 'oidc'
 export type ThemePreference = 'system' | 'light' | 'dark'
+export type LibraryView = { sort: LibrarySort; showTitles: boolean }
 
 type EpisodeRecord = components['schemas']['PodcastWatchedEpisodeModelWithPodcastEpisode']
 
@@ -99,6 +101,9 @@ type ZustandStore = {
     toggleOfflineMode: () => void
     // Appearance
     themePreference: ThemePreference
+    /** How the library shows the podcasts. */
+    libraryView: LibraryView
+    setLibraryView: (change: Partial<LibraryView>) => void
     setThemePreference: (preference: ThemePreference) => void
     // Cast session
     castSession: components['schemas']['CastSessionResponse'] | null
@@ -264,6 +269,8 @@ export const useStore = create<ZustandStore>()(
             toggleOfflineMode: () => set((state) => ({ offlineMode: !state.offlineMode })),
             // Appearance
             themePreference: 'system',
+            libraryView: { sort: 'name', showTitles: true },
+            setLibraryView: (change) => set((state) => ({ libraryView: { ...state.libraryView, ...change } })),
             setThemePreference: (preference) => set({ themePreference: preference }),
             // Cast session
             castSession: null,
@@ -293,6 +300,7 @@ export const useStore = create<ZustandStore>()(
                 serverUrl: state.serverUrl,
                 offlineMode: state.offlineMode,
                 themePreference: state.themePreference,
+                libraryView: state.libraryView,
                 playbackRate: state.playbackRate,
                 authType: state.authType,
                 basicAuthUsername: state.basicAuthUsername,

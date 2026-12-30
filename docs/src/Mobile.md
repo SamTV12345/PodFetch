@@ -16,6 +16,10 @@ On iOS you can use the official Audiobookshelf app instead: PodFetch speaks its 
 
 Episodes you pick from the inbox line up in the **Waiting list** tab and play one after the other. Drag an episode by its grip to move it, or sort the whole list from the `…` menu. The order is stored on the server, so the web UI shows the same list. An episode leaves the list once you have played it to the end, in any app that syncs with PodFetch.
 
+## Library
+
+The **Library** tab shows all your podcasts as covers. The number on a cover is how many of its episodes you have not played to the end. The button at the top right sorts them by name, newest episode or unplayed episodes, and hides the titles. Downloads and settings are in the **More** tab.
+
 ## Android Auto
 
 The Android app shows up in Android Auto as a media app. In the car you get four tabs:

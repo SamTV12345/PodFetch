@@ -790,6 +790,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/podcasts/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_podcast_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/podcasts/podindex": {
         parameters: {
             query?: never;
@@ -2021,6 +2037,16 @@ export interface components {
         PodcastFavorUpdateModel: {
             favored: boolean;
             id: string;
+        };
+        PodcastOverview: {
+            /** @description When the newest episode was published. */
+            newestEpisode?: string | null;
+            podcastId: string;
+            /**
+             * Format: int64
+             * @description Episodes the user has not played to the end.
+             */
+            unplayed: number;
         };
         PodcastRSSAddModel: {
             rssFeedUrl: string;
@@ -3280,6 +3306,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PodcastDto"][];
+                };
+            };
+        };
+    };
+    get_podcast_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unplayed episodes and the newest episode of every podcast that has episodes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PodcastOverview"][];
                 };
             };
         };

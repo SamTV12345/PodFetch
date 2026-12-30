@@ -1,3 +1,4 @@
+import { router } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet } from 'react-native'
 import { AccountSection } from '@/components/settings/AccountSection'
@@ -7,13 +8,15 @@ import { OfflineSection } from '@/components/settings/OfflineSection'
 import { ServerSection } from '@/components/settings/ServerSection'
 import { SkipSection } from '@/components/settings/SkipSection'
 import { AppText } from '@/components/ui/AppText'
+import { ListCard, ListRow } from '@/components/ui/Card'
 import { Screen } from '@/components/ui/Screen'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { SCREEN_PADDING } from '@/constants/theme'
 import { useAudioPlayerPadding } from '@/hooks/useAudioPlayerPadding'
 import { type ThemePreference, useStore } from '@/store/store'
 
-export default function SettingsScreen() {
+/** The downloads, and below them the settings of the app and the account. */
+export default function MoreScreen() {
     const { t } = useTranslation()
     const { contentPaddingBottom } = useAudioPlayerPadding()
     const authType = useStore((state) => state.authType)
@@ -29,8 +32,17 @@ export default function SettingsScreen() {
         <Screen>
             <ScrollView contentContainerStyle={[styles.content, { paddingBottom: contentPaddingBottom }]}>
                 <AppText variant="display" accessibilityRole="header">
-                    {t('settings')}
+                    {t('more')}
                 </AppText>
+
+                <ListCard>
+                    <ListRow
+                        icon="arrow-down-circle-outline"
+                        title={t('downloads')}
+                        subtitle={t('downloads-on-device')}
+                        onPress={() => router.push('/downloads')}
+                    />
+                </ListCard>
 
                 {account && <AccountSection profile={account} apiKey={userApiKey} />}
 

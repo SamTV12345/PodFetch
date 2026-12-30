@@ -1,5 +1,5 @@
 use crate::domain::podcast_episode::{
-    EpisodeFilter, NewPodcastEpisode, PodcastEpisode, PodcastEpisodeRepository,
+    EpisodeFilter, EpisodeSummary, NewPodcastEpisode, PodcastEpisode, PodcastEpisodeRepository,
 };
 use crate::domain::visibility::HiddenReason;
 use common_infrastructure::db::{DBType, Database, PersistenceError};
@@ -336,6 +336,35 @@ impl PodcastEpisodeRepository for DieselPodcastEpisodeRepository {
         }
         query
             .get_result::<i64>(&mut self.database.connection()?)
+            .map_err(Into::into)
+    }
+
+    fn summarize(&self, guids: Option<&[String]>) -> Result<Vec<EpisodeSummary>, Self::Error> {
+        let mut query = podcast_episodes::table
+            .filter(podcast_episodes::hidden_reason.is_null())
+            .group_by(podcast_episodes::podcast_id)
+            .select((
+                podcast_episodes::podcast_id,
+                diesel::dsl::count_star(),
+                diesel::dsl::max(podcast_episodes::date_of_recording),
+            ))
+            .into_boxed();
+        if let Some(guids) = guids {
+            query = query.filter(podcast_episodes::guid.eq_any(guids));
+        }
+        query
+            .load::<(String, i64, Option<String>)>(&mut self.database.connection()?)
+            .map(|rows| {
+                rows.into_iter()
+                    .filter_map(|(podcast_id, episodes, newest)| {
+                        Some(EpisodeSummary {
+                            podcast_id: Uuid::parse_str(&podcast_id).ok()?,
+                            episodes,
+                            newest,
+                        })
+                    })
+                    .collect()
+            })
             .map_err(Into::into)
     }
 

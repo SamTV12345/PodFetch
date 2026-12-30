@@ -3,6 +3,7 @@ use crate::auth_middleware::FeedApiKey;
 use crate::background::spawn_detached;
 use crate::controllers::id_resolver::{ResolvedId, parse_resolved_id};
 use crate::services::podcast::service::PodcastService;
+use crate::usecases::podcast_overview::{PodcastOverview, podcast_overview};
 use axum::body::Body;
 use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
@@ -209,6 +210,21 @@ pub async fn find_all_podcasts(
         .get_podcasts(&requester, api_key.as_deref(), &server_url)?;
 
     Ok(Json(podcasts))
+}
+
+#[utoipa::path(
+get,
+path="/podcasts/overview",
+responses(
+(status = 200, description = "Unplayed episodes and the newest episode of every podcast that has episodes", body = [PodcastOverview])
+),
+tag="podcasts"
+)]
+pub async fn get_podcast_overview(
+    State(state): State<AppState>,
+    Extension(requester): Extension<Principal>,
+) -> Result<Json<Vec<PodcastOverview>>, CustomError> {
+    podcast_overview(&state.database, &requester).map(Json)
 }
 
 #[utoipa::path(
@@ -837,6 +853,7 @@ pub fn get_podcast_router() -> OpenApiRouter<AppState> {
         .routes(routes!(search_podcasts))
         .routes(routes!(find_podcast_by_id))
         .routes(routes!(find_all_podcasts))
+        .routes(routes!(get_podcast_overview))
         .routes(routes!(find_podcast))
         .routes(routes!(add_podcast))
         .routes(routes!(add_podcast_by_feed))

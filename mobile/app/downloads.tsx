@@ -5,7 +5,7 @@ import { OfflineIndicator } from '@/components/OfflineIndicator'
 import { AppText } from '@/components/ui/AppText'
 import { IconButton } from '@/components/ui/Button'
 import { EmptyState, Notice } from '@/components/ui/Feedback'
-import { Screen } from '@/components/ui/Screen'
+import { Screen, ScreenHeader } from '@/components/ui/Screen'
 import { radius, SCREEN_PADDING, type Theme } from '@/constants/theme'
 import { useAudioPlayerPadding } from '@/hooks/useAudioPlayerPadding'
 import { formatBytes, useDownloadedEpisodes } from '@/hooks/useDownloads'
@@ -92,29 +92,26 @@ export default function DownloadsScreen() {
 
     return (
         <Screen>
-            <View style={styles.header}>
-                <View style={{ flex: 1, gap: 4 }}>
-                    <AppText variant="display" accessibilityRole="header">
-                        {t('downloads')}
-                    </AppText>
-                    <AppText variant="caption">
-                        {t('downloads-count', {
-                            count: episodes.length,
-                            itemLabel: episodes.length === 1 ? t('episode-singular') : t('episode-plural'),
-                        })}{' '}
-                        · {formatBytes(totalSize)}
-                    </AppText>
-                </View>
-
-                {episodes.length > 0 && (
-                    <IconButton
-                        icon="trash-bin-outline"
-                        color={colors.destructive}
-                        accessibilityLabel={t('delete-all')}
-                        onPress={handleClearAll}
-                    />
-                )}
-            </View>
+            <ScreenHeader
+                title={t('downloads')}
+                trailing={
+                    episodes.length > 0 && (
+                        <IconButton
+                            icon="trash-bin-outline"
+                            color={colors.destructive}
+                            accessibilityLabel={t('delete-all')}
+                            onPress={handleClearAll}
+                        />
+                    )
+                }
+            />
+            <AppText variant="caption" align="center" style={styles.summary}>
+                {t('downloads-count', {
+                    count: episodes.length,
+                    itemLabel: episodes.length === 1 ? t('episode-singular') : t('episode-plural'),
+                })}{' '}
+                · {formatBytes(totalSize)}
+            </AppText>
 
             <View style={styles.banners}>
                 {offlineMode && (
@@ -156,14 +153,7 @@ export default function DownloadsScreen() {
 
 const makeStyles = ({ colors }: Theme) =>
     StyleSheet.create({
-        header: {
-            flexDirection: 'row',
-            alignItems: 'flex-end',
-            gap: 12,
-            paddingHorizontal: SCREEN_PADDING,
-            paddingTop: 16,
-            paddingBottom: 16,
-        },
+        summary: { paddingHorizontal: SCREEN_PADDING, paddingBottom: 16 },
         banners: {
             paddingHorizontal: SCREEN_PADDING,
             gap: 10,

@@ -97,7 +97,7 @@ const CastDevicesScreen = () => {
                             if (userApiKey) {
                                 handleCopyApiKey()
                             } else {
-                                router.push('/(tabs)/settings')
+                                router.push('/(tabs)/more')
                             }
                         }}
                         style={{ paddingHorizontal: 0 }}

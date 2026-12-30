@@ -128,7 +128,11 @@ const OnlineHome = () => {
                 </ListCard>
 
                 <View>
-                    <SectionHeader title={t('your-podcasts')} />
+                    <SectionHeader
+                        title={t('your-podcasts')}
+                        actionLabel={podcasts.data?.length ? t('see-all') : undefined}
+                        onAction={() => router.push('/(tabs)/library')}
+                    />
                     {!podcasts.isLoading && podcasts.data?.length === 0 ? (
                         <EmptyState icon="mic-outline" title={t('no-podcasts-title')} message={t('no-podcasts-body')} />
                     ) : podcasts.isLoading ? (
