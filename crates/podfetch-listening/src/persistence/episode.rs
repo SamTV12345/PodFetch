@@ -90,6 +90,64 @@ fn last_played(
     }
 }
 
+/// Stores an action on `conn`, e.g. together with an event.
+pub fn create_on(conn: &mut DBType, episode: NewEpisode) -> QueryResult<Episode> {
+    let row = EpisodeRow {
+        id: Uuid::now_v7().to_string(),
+        user_id: episode.listener.id.to_string(),
+        device: episode.device,
+        podcast: episode.podcast,
+        episode: episode.episode,
+        timestamp: episode.timestamp,
+        guid: episode.guid,
+        action: episode.action,
+        started: episode.started,
+        position: episode.position,
+        total: episode.total,
+    };
+    diesel::insert_into(episodes::table)
+        .values(row)
+        .get_result::<EpisodeRow>(conn)
+        .map(|row| row.into_domain(&episode.listener))
+}
+
+/// [`EpisodeRepository::update_position`] on `conn`.
+pub fn update_position_on(
+    conn: &mut DBType,
+    id: Uuid,
+    position: i32,
+    timestamp: NaiveDateTime,
+) -> QueryResult<()> {
+    diesel::update(episodes::table.filter(episodes::id.eq(id.to_string())))
+        .set((
+            episodes::started.eq(position),
+            episodes::position.eq(position),
+            episodes::timestamp.eq(timestamp),
+        ))
+        .execute(conn)
+        .map(|_| ())
+}
+
+/// [`EpisodeRepository::update_progress`] on `conn`.
+pub fn update_progress_on(
+    conn: &mut DBType,
+    id: Uuid,
+    position: i32,
+    total: Option<i32>,
+    timestamp: NaiveDateTime,
+) -> QueryResult<()> {
+    diesel::update(episodes::table.filter(episodes::id.eq(id.to_string())))
+        .set((
+            episodes::action.eq("play"),
+            episodes::started.eq(position),
+            episodes::position.eq(position),
+            total.map(|total| episodes::total.eq(total)),
+            episodes::timestamp.eq(timestamp),
+        ))
+        .execute(conn)
+        .map(|_| ())
+}
+
 pub struct DieselEpisodeRepository {
     database: Database,
 }
@@ -104,24 +162,7 @@ impl EpisodeRepository for DieselEpisodeRepository {
     type Error = PersistenceError;
 
     fn create(&self, episode: NewEpisode) -> Result<Episode, Self::Error> {
-        let row = EpisodeRow {
-            id: Uuid::now_v7().to_string(),
-            user_id: episode.listener.id.to_string(),
-            device: episode.device,
-            podcast: episode.podcast,
-            episode: episode.episode,
-            timestamp: episode.timestamp,
-            guid: episode.guid,
-            action: episode.action,
-            started: episode.started,
-            position: episode.position,
-            total: episode.total,
-        };
-        diesel::insert_into(episodes::table)
-            .values(row)
-            .get_result::<EpisodeRow>(&mut self.database.connection()?)
-            .map(|row| row.into_domain(&episode.listener))
-            .map_err(Into::into)
+        create_on(&mut *self.database.connection()?, episode).map_err(Into::into)
     }
 
     fn find_duplicate_action(&self, episode: &Episode) -> Result<Option<Episode>, Self::Error> {
@@ -144,18 +185,7 @@ impl EpisodeRepository for DieselEpisodeRepository {
         if let Some(existing) = self.find_duplicate_action(episode)? {
             return Ok(existing);
         }
-        self.create(NewEpisode {
-            listener: listener_of(episode),
-            device: episode.device.clone(),
-            podcast: episode.podcast.clone(),
-            episode: episode.episode.clone(),
-            timestamp: episode.timestamp,
-            guid: episode.guid.clone(),
-            action: episode.action.clone(),
-            started: episode.started,
-            position: episode.position,
-            total: episode.total,
-        })
+        self.create(NewEpisode::from(episode.clone()))
     }
 
     fn find_by_device_and_guid(
@@ -314,14 +344,7 @@ impl EpisodeRepository for DieselEpisodeRepository {
         position: i32,
         timestamp: NaiveDateTime,
     ) -> Result<(), Self::Error> {
-        diesel::update(episodes::table.filter(episodes::id.eq(id.to_string())))
-            .set((
-                episodes::started.eq(position),
-                episodes::position.eq(position),
-                episodes::timestamp.eq(timestamp),
-            ))
-            .execute(&mut self.database.connection()?)
-            .map(|_| ())
+        update_position_on(&mut *self.database.connection()?, id, position, timestamp)
             .map_err(Into::into)
     }
 
@@ -332,17 +355,14 @@ impl EpisodeRepository for DieselEpisodeRepository {
         total: Option<i32>,
         timestamp: NaiveDateTime,
     ) -> Result<(), Self::Error> {
-        diesel::update(episodes::table.filter(episodes::id.eq(id.to_string())))
-            .set((
-                episodes::action.eq("play"),
-                episodes::started.eq(position),
-                episodes::position.eq(position),
-                total.map(|total| episodes::total.eq(total)),
-                episodes::timestamp.eq(timestamp),
-            ))
-            .execute(&mut self.database.connection()?)
-            .map(|_| ())
-            .map_err(Into::into)
+        update_progress_on(
+            &mut *self.database.connection()?,
+            id,
+            position,
+            total,
+            timestamp,
+        )
+        .map_err(Into::into)
     }
 
     fn delete_by_user(&self, user_id: Uuid) -> Result<usize, Self::Error> {

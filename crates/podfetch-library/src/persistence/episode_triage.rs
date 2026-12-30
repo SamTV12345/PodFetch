@@ -1,8 +1,10 @@
 use crate::domain::episode_triage::{EpisodeTriage, EpisodeTriageRepository, TriageStatus};
-use chrono::NaiveDateTime;
-use common_infrastructure::db::{Database, PersistenceError};
-use diesel::prelude::{Insertable, Queryable, Selectable};
-use diesel::{ExpressionMethods, OptionalExtension, QueryDsl, RunQueryDsl};
+use chrono::{NaiveDateTime, Utc};
+use common_infrastructure::db::{DBType, Database, PersistenceError};
+use diesel::prelude::{Insertable, Queryable, Selectable, SelectableHelper};
+use diesel::{
+    Connection, ExpressionMethods, OptionalExtension, QueryDsl, QueryResult, RunQueryDsl,
+};
 use uuid::Uuid;
 
 diesel::table! {
@@ -11,6 +13,7 @@ diesel::table! {
         episode_id -> Text,
         status -> Text,
         updated_at -> Timestamp,
+        position -> Nullable<Integer>,
     }
 }
 
@@ -30,6 +33,7 @@ struct EpisodeTriageInsertEntity {
     episode_id: String,
     status: String,
     updated_at: NaiveDateTime,
+    position: Option<i32>,
 }
 
 impl From<EpisodeTriageEntity> for EpisodeTriage {
@@ -46,15 +50,14 @@ impl From<EpisodeTriageEntity> for EpisodeTriage {
     }
 }
 
-impl From<EpisodeTriage> for EpisodeTriageInsertEntity {
-    fn from(value: EpisodeTriage) -> Self {
-        Self {
-            user_id: value.user_id.to_string(),
-            episode_id: value.episode_id.to_string(),
-            status: value.status.as_str().to_string(),
-            updated_at: value.updated_at,
-        }
-    }
+/// The place behind the last queued episode of the user.
+fn end_of_waiting_list(conn: &mut DBType, user_id: &str) -> QueryResult<i32> {
+    episode_triages::table
+        .filter(episode_triages::user_id.eq(user_id))
+        .filter(episode_triages::status.eq(TriageStatus::Queued.as_str()))
+        .select(diesel::dsl::max(episode_triages::position))
+        .first::<Option<i32>>(conn)
+        .map(|last| last.map_or(0, |last| last.saturating_add(1)))
 }
 
 pub struct DieselEpisodeTriageRepository {
@@ -77,6 +80,7 @@ impl EpisodeTriageRepository for DieselEpisodeTriageRepository {
         et_table
             .filter(et_dsl::user_id.eq(user_id.to_string()))
             .filter(et_dsl::episode_id.eq(episode_id.to_string()))
+            .select(EpisodeTriageEntity::as_select())
             .first::<EpisodeTriageEntity>(&mut self.database.connection()?)
             .optional()
             .map(|triage| triage.map(Into::into))
@@ -84,36 +88,47 @@ impl EpisodeTriageRepository for DieselEpisodeTriageRepository {
     }
 
     fn upsert(&self, triage: EpisodeTriage) -> Result<(), Self::Error> {
-        use self::episode_triages::dsl as et_dsl;
-        use self::episode_triages::table as et_table;
-
         let user_id = triage.user_id.to_string();
         let episode_id = triage.episode_id.to_string();
-        let existing = et_table
-            .filter(et_dsl::user_id.eq(user_id.clone()))
-            .filter(et_dsl::episode_id.eq(episode_id.clone()))
-            .first::<EpisodeTriageEntity>(&mut self.database.connection()?)
-            .optional()?;
+        let conn = &mut self.database.connection()?;
 
-        match existing {
-            Some(_) => diesel::update(
-                et_table
-                    .filter(et_dsl::user_id.eq(user_id.clone()))
-                    .filter(et_dsl::episode_id.eq(episode_id.clone())),
-            )
-            .set((
-                et_dsl::status.eq(triage.status.as_str()),
-                et_dsl::updated_at.eq(triage.updated_at),
-            ))
-            .execute(&mut self.database.connection()?)
-            .map(|_| ())
-            .map_err(Into::into),
-            None => diesel::insert_into(et_table)
-                .values(EpisodeTriageInsertEntity::from(triage))
-                .execute(&mut self.database.connection()?)
-                .map(|_| ())
-                .map_err(Into::into),
+        let row = episode_triages::table.find((&user_id, &episode_id));
+        let existing = row
+            .select((episode_triages::status, episode_triages::position))
+            .first::<(String, Option<i32>)>(conn)
+            .optional()?;
+        // Two episodes queued at the very same moment may get the same place;
+        // `list_waiting` still has a fixed order for them.
+        let place = match (triage.status, &existing) {
+            (TriageStatus::Queued, Some((status, Some(place))))
+                if status == TriageStatus::Queued.as_str() =>
+            {
+                Some(*place)
+            }
+            (TriageStatus::Queued, _) => Some(end_of_waiting_list(conn, &user_id)?),
+            _ => None,
+        };
+        if existing.is_some() {
+            diesel::update(row)
+                .set((
+                    episode_triages::status.eq(triage.status.as_str()),
+                    episode_triages::updated_at.eq(triage.updated_at),
+                    episode_triages::position.eq(place),
+                ))
+                .execute(conn)
+        } else {
+            diesel::insert_into(episode_triages::table)
+                .values(EpisodeTriageInsertEntity {
+                    user_id: user_id.clone(),
+                    episode_id: episode_id.clone(),
+                    status: triage.status.as_str().to_string(),
+                    updated_at: triage.updated_at,
+                    position: place,
+                })
+                .execute(conn)
         }
+        .map(|_| ())
+        .map_err(Into::into)
     }
 
     fn delete(&self, user_id: Uuid, episode_id: Uuid) -> Result<usize, Self::Error> {
@@ -147,18 +162,16 @@ impl EpisodeTriageRepository for DieselEpisodeTriageRepository {
             .map_err(Into::into)
     }
 
-    fn list_episode_ids_by_status(
-        &self,
-        user_id: Uuid,
-        status: TriageStatus,
-    ) -> Result<Vec<Uuid>, Self::Error> {
-        use self::episode_triages::dsl as et_dsl;
-        use self::episode_triages::table as et_table;
-
-        et_table
-            .filter(et_dsl::user_id.eq(user_id.to_string()))
-            .filter(et_dsl::status.eq(status.as_str()))
-            .select(et_dsl::episode_id)
+    fn list_waiting(&self, user_id: Uuid) -> Result<Vec<Uuid>, Self::Error> {
+        episode_triages::table
+            .filter(episode_triages::user_id.eq(user_id.to_string()))
+            .filter(episode_triages::status.eq(TriageStatus::Queued.as_str()))
+            // The id only settles ties, so the order never changes by itself.
+            .order_by((
+                episode_triages::position.asc(),
+                episode_triages::episode_id.asc(),
+            ))
+            .select(episode_triages::episode_id)
             .load::<String>(&mut self.database.connection()?)
             .map(|ids| {
                 ids.into_iter()
@@ -166,6 +179,62 @@ impl EpisodeTriageRepository for DieselEpisodeTriageRepository {
                     .collect()
             })
             .map_err(Into::into)
+    }
+
+    fn set_waiting_order(&self, user_id: Uuid, order: &[Uuid]) -> Result<(), Self::Error> {
+        let user_id = user_id.to_string();
+        let conn = &mut self.database.connection()?;
+        conn.transaction(|conn| {
+            for (place, episode_id) in (0i32..).zip(order) {
+                diesel::update(
+                    episode_triages::table
+                        .find((&user_id, episode_id.to_string()))
+                        .filter(episode_triages::status.eq(TriageStatus::Queued.as_str())),
+                )
+                .set(episode_triages::position.eq(place))
+                .execute(conn)?;
+            }
+            Ok(())
+        })
+        .map_err(|error: diesel::result::Error| error.into())
+    }
+
+    fn leave_waiting_list(
+        &self,
+        user_id: Uuid,
+        only: Option<&[Uuid]>,
+        status: TriageStatus,
+    ) -> Result<usize, Self::Error> {
+        let user_id = user_id.to_string();
+        let conn = &mut self.database.connection()?;
+        let queued = || {
+            episode_triages::table
+                .filter(episode_triages::user_id.eq(&user_id))
+                .filter(episode_triages::status.eq(TriageStatus::Queued.as_str()))
+        };
+        let changes = (
+            episode_triages::status.eq(status.as_str()),
+            episode_triages::updated_at.eq(Utc::now().naive_utc()),
+            episode_triages::position.eq(None::<i32>),
+        );
+        let Some(only) = only else {
+            return diesel::update(queued())
+                .set(changes)
+                .execute(conn)
+                .map_err(Into::into);
+        };
+        conn.transaction(|conn| {
+            let mut left = 0;
+            // Chunked to stay below the bind parameter limit.
+            for chunk in only.chunks(500) {
+                let ids: Vec<String> = chunk.iter().map(Uuid::to_string).collect();
+                left += diesel::update(queued().filter(episode_triages::episode_id.eq_any(ids)))
+                    .set(changes)
+                    .execute(conn)?;
+            }
+            Ok(left)
+        })
+        .map_err(|error: diesel::result::Error| error.into())
     }
 
     fn list_triaged_episode_ids(&self, user_id: Uuid) -> Result<Vec<Uuid>, Self::Error> {

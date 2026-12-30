@@ -53,6 +53,13 @@ impl Episode {
     }
 }
 
+/// Whether a position counts as the end: the last 2 % are usually credits,
+/// and players rarely report the very last second. The UI and the app measure
+/// the same way.
+pub fn is_finished(position: i32, total: i32) -> bool {
+    total > 0 && i64::from(position) * 100 >= i64::from(total) * 98
+}
+
 #[derive(Debug, Clone)]
 pub struct NewEpisode {
     pub listener: Listener,
@@ -65,6 +72,23 @@ pub struct NewEpisode {
     pub started: Option<i32>,
     pub position: Option<i32>,
     pub total: Option<i32>,
+}
+
+impl From<Episode> for NewEpisode {
+    fn from(episode: Episode) -> Self {
+        Self {
+            listener: Listener::new(episode.user_id, episode.username),
+            device: episode.device,
+            podcast: episode.podcast,
+            episode: episode.episode,
+            timestamp: episode.timestamp,
+            guid: episode.guid,
+            action: episode.action,
+            started: episode.started,
+            position: episode.position,
+            total: episode.total,
+        }
+    }
 }
 
 /// Which part of the last played episodes to read.

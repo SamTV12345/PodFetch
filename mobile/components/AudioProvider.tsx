@@ -101,5 +101,17 @@ export const AudioProvider = ({ children }: { children: ReactNode }) => {
         syncService.saveWatchProgress(episode, status.currentTime * 1000, status.duration * 1000).catch(log.error)
     }, [status, episode, setAudioProgress])
 
+    // The last regular save is up to ten seconds old. The end itself counts:
+    // it takes the episode off the waiting list.
+    const saveEnd = useEffectEvent(() => {
+        if (!episode || !status || status.duration <= 0) return
+        const end = status.duration * 1000
+        syncService.saveWatchProgress(episode, end, end).catch(log.error)
+    })
+    const finished = status?.didJustFinish ?? false
+    useEffect(() => {
+        if (finished) saveEnd()
+    }, [finished])
+
     return <>{children}</>
 }

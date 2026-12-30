@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, FlatList, StyleSheet, View } from 'react-native'
 import { $api } from '@/client'
@@ -7,30 +6,25 @@ import { AppText } from '@/components/ui/AppText'
 import { Button } from '@/components/ui/Button'
 import { EmptyState, LoadingView, Notice } from '@/components/ui/Feedback'
 import { Screen } from '@/components/ui/Screen'
-import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { radius, SCREEN_PADDING } from '@/constants/theme'
 import { useAudioPlayerPadding } from '@/hooks/useAudioPlayerPadding'
 import { useTheme } from '@/hooks/useTheme'
 import { useInbox, useTriage } from '@/hooks/useTriage'
 import { useStore } from '@/store/store'
 
-/** New episodes to decide about, and the waiting list of those that were picked. */
+/** New episodes to decide about. */
 export default function InboxScreen() {
     const { t } = useTranslation()
     const { colors } = useTheme()
     const { listPaddingBottom } = useAudioPlayerPadding()
     const online = useStore((state) => Boolean(state.serverUrl) && !state.offlineMode)
-    const [list, setList] = useState<'inbox' | 'waiting-list'>('inbox')
-    const showsInbox = list === 'inbox'
 
     const inbox = useInbox(online)
-    const waitingList = $api.useQuery('get', '/api/v1/episodes/waiting-list', {}, { enabled: online && !showsInbox })
     // The episodes only name their podcast's id.
     const podcasts = $api.useQuery('get', '/api/v1/podcasts', {}, { enabled: online })
     const { decide, clearInbox, isPending } = useTriage()
 
-    const query = showsInbox ? inbox : waitingList
-    const items = (showsInbox ? inbox.data?.pages.flat() : waitingList.data) ?? []
+    const items = (online && inbox.data?.pages.flat()) || []
 
     const confirmClear = () =>
         Alert.alert(t('clear-inbox'), t('clear-inbox-confirm'), [
@@ -39,29 +33,24 @@ export default function InboxScreen() {
         ])
 
     const actionsFor = (id: string) => [
-        showsInbox
-            ? { icon: 'add-circle-outline' as const, label: t('triage-queue'), onPress: () => decide(id, 'queued') }
-            : { icon: 'archive-outline' as const, label: t('triage-archive'), onPress: () => decide(id, 'archived') },
+        { icon: 'add-circle-outline' as const, label: t('triage-queue'), onPress: () => decide(id, 'queued') },
         { icon: 'close' as const, label: t('triage-dismiss'), onPress: () => decide(id, 'dismissed') },
     ]
 
     const empty = !online ? (
         <EmptyState icon="cloud-offline-outline" title={t('inbox-offline')} />
-    ) : query.isError ? (
-        <Notice tone="destructive" message={t('inbox-load-failed')} onPress={() => query.refetch()} />
-    ) : query.isLoading ? (
+    ) : inbox.isError ? (
+        <Notice tone="destructive" message={t('inbox-load-failed')} onPress={() => inbox.refetch()} />
+    ) : inbox.isLoading ? (
         <LoadingView />
     ) : (
-        <EmptyState
-            icon={showsInbox ? 'mail-open-outline' : 'time-outline'}
-            title={t(showsInbox ? 'inbox-empty' : 'waiting-list-empty')}
-        />
+        <EmptyState icon="mail-open-outline" title={t('inbox-empty')} />
     )
 
     return (
         <Screen>
             <FlatList
-                data={online ? items : []}
+                data={items}
                 keyExtractor={(item) => item.podcastEpisode.id}
                 renderItem={({ item, index }) => (
                     <View
@@ -85,15 +74,7 @@ export default function InboxScreen() {
                         <AppText variant="display" accessibilityRole="header">
                             {t('inbox')}
                         </AppText>
-                        <SegmentedControl
-                            segments={[
-                                { value: 'inbox', label: t('inbox'), icon: 'mail-outline' },
-                                { value: 'waiting-list', label: t('waiting-list'), icon: 'time-outline' },
-                            ]}
-                            value={list}
-                            onChange={setList}
-                        />
-                        {showsInbox && online && items.length > 0 && (
+                        {items.length > 0 && (
                             <Button
                                 variant="secondary"
                                 size="sm"
@@ -106,10 +87,10 @@ export default function InboxScreen() {
                     </View>
                 }
                 ListEmptyComponent={empty}
-                refreshing={query.isRefetching}
-                onRefresh={() => query.refetch()}
+                refreshing={inbox.isRefetching}
+                onRefresh={() => inbox.refetch()}
                 onEndReached={() => {
-                    if (showsInbox && inbox.hasNextPage && !inbox.isFetchingNextPage) inbox.fetchNextPage()
+                    if (inbox.hasNextPage && !inbox.isFetchingNextPage) inbox.fetchNextPage()
                 }}
                 overScrollMode="never"
                 contentContainerStyle={[styles.content, { paddingBottom: listPaddingBottom }]}

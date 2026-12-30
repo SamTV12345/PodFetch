@@ -316,3 +316,22 @@ it('goes on with the next episode of the list when one ends', async () => {
     expect(mockPlayer.play).toHaveBeenCalledTimes(2)
     expect(useStore.getState().upNext).toEqual([])
 })
+
+it('saves the very end when an episode finishes, however short ago the last save was', async () => {
+    await renderWithProviders(<AudioProvider>{null}</AudioProvider>)
+    await play(anEpisode({ episode_id: 'a', local_url: '/a.mp3' }))
+    await started()
+    await report(1200)
+    const before = requestsTo(SAVE).length
+
+    await act(async () => {
+        mockAudio.setStatus({ currentTime: 1799, duration: 1800, playing: false, didJustFinish: true })
+        await flush()
+    })
+
+    expect(
+        requestsTo(SAVE)
+            .slice(before)
+            .map((request) => request.body),
+    ).toEqual([{ podcastEpisodeId: 'a', time: 1800 }])
+})

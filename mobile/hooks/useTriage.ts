@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Alert } from 'react-native'
 import { $api } from '@/client'
 import { useStore } from '@/store/store'
+import type { QueuedEpisode } from '@/utils/waitingList'
 
 export type TriageStatus = 'queued' | 'dismissed' | 'archived'
 
@@ -30,6 +31,37 @@ export const useInbox = (enabled: boolean) =>
                 lastPage.length < PAGE_SIZE ? undefined : lastPage.at(-1)?.podcastEpisode.date_of_recording,
         },
     )
+
+const WAITING_LIST_KEY = ['get', '/api/v1/episodes/waiting-list']
+
+/** The waiting list, and putting it in order or emptying it. */
+export const useWaitingList = (enabled: boolean) => {
+    const { t } = useTranslation()
+    const queryClient = useQueryClient()
+    const query = $api.useQuery('get', '/api/v1/episodes/waiting-list', {}, { enabled })
+    const reload = () => queryClient.invalidateQueries({ queryKey: WAITING_LIST_KEY })
+    const onError = () => {
+        Alert.alert(t('triage-failed'))
+        return reload()
+    }
+    const arrange = $api.useMutation('put', '/api/v1/episodes/waiting-list', {
+        // One after the other, so the order chosen last is the one that stays.
+        scope: { id: 'waiting-list-order' },
+        onError,
+    })
+    const clear = $api.useMutation('post', '/api/v1/episodes/waiting-list/clear', { onSuccess: reload, onError })
+
+    return {
+        query,
+        /** Shows the new order right away and stores it. */
+        arrange: async (items: QueuedEpisode[]) => {
+            await queryClient.cancelQueries({ queryKey: WAITING_LIST_KEY })
+            queryClient.setQueriesData({ queryKey: WAITING_LIST_KEY }, items)
+            arrange.mutate({ body: { episodeIds: items.map((item) => item.podcastEpisode.id) } })
+        },
+        clear: () => clear.mutate({}),
+    }
+}
 
 /** How many episodes are in the inbox. */
 export const useInboxCount = () => {

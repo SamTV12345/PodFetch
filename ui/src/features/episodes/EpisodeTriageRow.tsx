@@ -10,6 +10,10 @@ import { listenedFraction } from './progress'
 
 type EpisodeTriageRowProps = {
     item: components['schemas']['PodcastEpisodeWithHistory']
+    /** Shown before the play button, e.g. to move the episode. */
+    leading?: ReactNode
+    /** Plays the episode; by default only this one. */
+    onPlay?: () => void
     /** Add the episode to the waiting list (inbox view). Downloads it first if needed. */
     onQueue?: () => void
     /** Dismiss the episode / remove it from the list. */
@@ -32,7 +36,14 @@ const Action = ({ label, onClick, children }: { label: string; onClick: () => vo
 )
 
 /** One episode in the inbox, the waiting list or the archive. Use it inside a ListCard. */
-export const EpisodeTriageRow: FC<EpisodeTriageRowProps> = ({ item, onQueue, onDismiss, onArchive }) => {
+export const EpisodeTriageRow: FC<EpisodeTriageRowProps> = ({
+    item,
+    leading,
+    onPlay,
+    onQueue,
+    onDismiss,
+    onArchive,
+}) => {
     const { t } = useTranslation()
     const episode = item.podcastEpisode
     const percent = listenedFraction(item.podcastHistoryItem) * 100
@@ -41,11 +52,12 @@ export const EpisodeTriageRow: FC<EpisodeTriageRowProps> = ({ item, onQueue, onD
 
     return (
         <div className="flex items-center gap-4 border-b border-border px-4 py-3.5 transition-colors last:border-b-0 hover:bg-accent/40 sm:px-4.5">
+            {leading}
             <IconButton
                 label={t('play')}
                 className="grid h-11 w-11 flex-none place-items-center rounded-full border border-input bg-card text-foreground transition-colors hover:border-primary hover:text-primary active:scale-95"
                 // Finished episodes start over right away: triage is about listening, not asking.
-                onClick={() => void playEpisode(item, 'resume-or-restart')}
+                onClick={onPlay ?? (() => void playEpisode(item, 'resume-or-restart'))}
             >
                 <Play size={16} fill="currentColor" className="translate-x-px" aria-hidden="true" />
             </IconButton>

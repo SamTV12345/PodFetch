@@ -37,3 +37,18 @@ impl Event for SubscriptionsChanged {
         self.user_id.to_string()
     }
 }
+
+/// Read side of the listening context's `listening.episodes_finished`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EpisodesFinished {
+    pub user_id: Uuid,
+    pub episode_ids: Vec<Uuid>,
+}
+
+impl Event for EpisodesFinished {
+    const TYPE: &'static str = "listening.episodes_finished";
+
+    fn aggregate_id(&self) -> String {
+        self.user_id.to_string()
+    }
+}
