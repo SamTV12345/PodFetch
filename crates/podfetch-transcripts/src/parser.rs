@@ -318,9 +318,21 @@ fn parse_srt(raw: &[u8]) -> Vec<TranscriptSegment> {
 // HTML
 // ---------------------------------------------------------------------------
 
+/// A `<p>` with the `<cite>` (1) and `<time>` (2) that stand directly before it.
+/// Only whitespace may come between them: a `<cite>` or `<time>` elsewhere on
+/// the page is a title or a date, not a label. Of a repeated tag, the group
+/// holds the last one.
 fn p_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"(?is)<p[^>]*>(.*?)</p>").expect("a valid regex"))
+    RE.get_or_init(|| {
+        Regex::new(
+            r"(?isx)
+            (?: <cite(?:\s[^<>]*)?> ([^<]*) </cite> \s*
+              | <time(?:\s[^<>]*)?> ([^<]*) </time> \s* )*
+            <p[^>]*> (.*?) </p>",
+        )
+        .expect("a valid regex")
+    })
 }
 
 fn cite_regex() -> &'static Regex {
@@ -367,28 +379,41 @@ fn decode_entities(s: &str) -> String {
         .replace("&amp;", "&")
 }
 
+fn parse_html_speaker(s: &str) -> Option<String> {
+    let speaker = decode_entities(s.trim().trim_end_matches(':').trim());
+    (!speaker.is_empty()).then_some(speaker)
+}
+
+/// The Podcasting 2.0 format puts `<cite>` and `<time>` before the `<p>` they
+/// belong to; without them there, the first ones inside it are used. A paragraph
+/// with neither gets no speaker and no time: the format does not say that it
+/// continues the previous one.
 fn parse_html(raw: &[u8]) -> Vec<TranscriptSegment> {
     let text = String::from_utf8_lossy(raw);
     let mut segments = Vec::new();
 
     for caps in p_regex().captures_iter(&text) {
-        let inner = &caps[1];
+        let inner = &caps[3];
+        let mut remainder = inner.to_string();
 
-        let speaker = cite_regex().captures(inner).and_then(|c| {
-            let raw_speaker = decode_entities(c[1].trim().trim_end_matches(':').trim());
-            if raw_speaker.is_empty() {
-                None
-            } else {
-                Some(raw_speaker)
-            }
-        });
+        let speaker = if let Some(cite) = caps.get(1) {
+            parse_html_speaker(cite.as_str())
+        } else {
+            remainder = cite_regex().replace(&remainder, "").into_owned();
+            cite_regex()
+                .captures(inner)
+                .and_then(|c| parse_html_speaker(&c[1]))
+        };
 
-        let start_ms = time_regex()
-            .captures(inner)
-            .and_then(|c| parse_html_time(c[1].trim()));
+        let start_ms = if let Some(time) = caps.get(2) {
+            parse_html_time(time.as_str())
+        } else {
+            remainder = time_regex().replace(&remainder, "").into_owned();
+            time_regex()
+                .captures(inner)
+                .and_then(|c| parse_html_time(&c[1]))
+        };
 
-        let mut remainder = cite_regex().replace(inner, "").to_string();
-        remainder = time_regex().replace(&remainder, "").to_string();
         remainder = tag_regex().replace_all(&remainder, "").to_string();
         let text_val = decode_entities(remainder.trim());
         if text_val.is_empty() {
@@ -603,6 +628,148 @@ mod tests {
         assert_eq!(segments[2].start_ms, None);
         assert_eq!(segments[2].speaker, None);
         assert_eq!(segments[2].text, "No time here, just narration.");
+    }
+
+    /// Speaker, start time and text of every segment.
+    fn html_segments(raw: &str) -> Vec<(Option<String>, Option<i32>, String)> {
+        parse(TranscriptFormat::Html, raw.as_bytes())
+            .expect("should parse")
+            .into_iter()
+            .map(|segment| (segment.speaker, segment.start_ms, segment.text))
+            .collect()
+    }
+
+    fn segment(
+        speaker: Option<&str>,
+        start_ms: Option<i32>,
+        text: &str,
+    ) -> (Option<String>, Option<i32>, String) {
+        (speaker.map(str::to_string), start_ms, text.to_string())
+    }
+
+    #[test]
+    fn html_speaker_and_time_before_the_paragraph_are_read() {
+        // The snippet of the Podcasting 2.0 transcript documentation.
+        let raw = b"<cite>Kevin:</cite>
+<time>0:00</time>
+<p>
+  We have an update planned where we would like to give the ability to upload an
+  artwork file for these videos
+</p>
+<cite>Alban :</cite>
+<time>0:09</time>
+<p>You're triggering Tom right now with a hey, here's a cool feature.</p>";
+        let segments = parse(TranscriptFormat::Html, raw).expect("should parse");
+
+        assert_eq!(segments.len(), 2);
+
+        assert_eq!(segments[0].speaker, Some("Kevin".to_string()));
+        assert_eq!(segments[0].start_ms, Some(0));
+        assert_eq!(segments[0].end_ms, None);
+        assert!(segments[0].text.starts_with("We have an update planned"));
+
+        assert_eq!(segments[1].speaker, Some("Alban".to_string()));
+        assert_eq!(segments[1].start_ms, Some(9000));
+        assert_eq!(
+            segments[1].text,
+            "You're triggering Tom right now with a hey, here's a cool feature."
+        );
+    }
+
+    #[test]
+    fn html_label_is_read_with_attributes_uppercase_and_hours() {
+        assert_eq!(
+            html_segments(
+                "<CITE class=\"a\">\n Kevin:\n</CITE><TIME\nid=\"t\"> 1:02:03 </TIME><P>Hi</P>"
+            ),
+            [segment(Some("Kevin"), Some(3_723_000), "Hi")]
+        );
+    }
+
+    #[test]
+    fn html_paragraph_without_a_label_does_not_inherit_one() {
+        assert_eq!(
+            html_segments("<cite>Kevin:</cite><time>0:05</time><p>One</p><p>Two</p>"),
+            [
+                segment(Some("Kevin"), Some(5000), "One"),
+                segment(None, None, "Two")
+            ]
+        );
+    }
+
+    #[test]
+    fn html_cite_and_time_that_do_not_touch_the_paragraph_are_no_label() {
+        for before in [
+            "<h1>Transcript of <cite>The Daily</cite></h1>",
+            "<header>Published <time>12:30</time></header>",
+            "<blockquote>To be <cite>Hamlet</cite></blockquote>",
+            "<cite>Kevin:</cite><time>0:05</time><div>One</div>",
+            "<cite>Kevin:</cite><time>0:05</time> and then",
+            "<!-- <cite>Old</cite><time>0:01</time> -->",
+        ] {
+            assert_eq!(
+                html_segments(&format!("{before}\n<p>Hi</p>")),
+                [segment(None, None, "Hi")],
+                "{before}"
+            );
+        }
+    }
+
+    #[test]
+    fn html_label_is_not_completed_from_the_page_header() {
+        assert_eq!(
+            html_segments("<header><time>12:30</time></header><cite>Kevin</cite><p>Hi</p>"),
+            [segment(Some("Kevin"), None, "Hi")]
+        );
+        assert_eq!(
+            html_segments("<h1><cite>The Daily</cite></h1><time>0:05</time><p>Hi</p>"),
+            [segment(None, Some(5000), "Hi")]
+        );
+    }
+
+    #[test]
+    fn html_cite_and_time_in_a_labelled_paragraph_are_part_of_the_text() {
+        assert_eq!(
+            html_segments(
+                "<cite>Kevin:</cite><time>0:05</time><p>At <time>12:30</time> I read <cite>Dune</cite> again</p>"
+            ),
+            [segment(
+                Some("Kevin"),
+                Some(5000),
+                "At 12:30 I read Dune again"
+            )]
+        );
+    }
+
+    #[test]
+    fn html_label_can_be_split_between_before_and_inside_the_paragraph() {
+        assert_eq!(
+            html_segments("<time>0:05</time><p><cite>Kevin:</cite> Hi</p>"),
+            [segment(Some("Kevin"), Some(5000), "Hi")]
+        );
+    }
+
+    #[test]
+    fn html_repeated_label_uses_the_one_closest_to_the_paragraph() {
+        assert_eq!(
+            html_segments(
+                "<cite>A</cite><time>0:01</time>\n<cite>B</cite><time>0:02</time>\n<p>Hi</p>"
+            ),
+            [segment(Some("B"), Some(2000), "Hi")]
+        );
+    }
+
+    #[test]
+    fn html_label_that_is_not_closed_or_not_a_time_is_ignored() {
+        assert_eq!(
+            html_segments(
+                "<cite>Kevin <time>0:05</time><p>One</p><cite>Alban</cite><time>soon</time><p>Two</p>"
+            ),
+            [
+                segment(None, Some(5000), "One"),
+                segment(Some("Alban"), None, "Two")
+            ]
+        );
     }
 
     // -- Overflow safety (checked arithmetic for adversarial timestamps) --------
