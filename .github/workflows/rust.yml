@@ -2,6 +2,7 @@ name: Rust
 
 on:
   push:
+    branches: [feat/mysql]
     tags:
       - "v*.*.*"
 
@@ -59,6 +60,13 @@ jobs:
         run: cargo build --all --release && strip target/release/podfetch && mv target/release/podfetch target/release/podfetch_amd64
       - name: Copy to root
         run: cp target/release/podfetch_amd64 .
+      - name: Smoke test (temporary)
+        shell: bash
+        run: |
+          ls -l podfetch_amd64
+          ldd podfetch_amd64 || true
+          DATABASE_URL=mysql://root@127.0.0.1:1/x ./podfetch_amd64 2>&1 | tee out.txt || true
+          grep "could not open the database" out.txt | grep -v "does not support"
       - name: zip
         run: zip -r podfetch-linux.zip podfetch_amd64 db static migrations LICENSE README.md build.rs
       - name: Release
@@ -134,6 +142,13 @@ jobs:
         run: cargo build --all --release
       - name: Copy to root
         run: cp target/release/podfetch.exe .
+      - name: Smoke test (temporary)
+        shell: bash
+        run: |
+          ls -l podfetch.exe
+          ldd podfetch.exe || true
+          DATABASE_URL=mysql://root@127.0.0.1:1/x ./podfetch.exe 2>&1 | tee out.txt || true
+          grep "could not open the database" out.txt | grep -v "does not support"
       - name: Zip
         run: Compress-Archive -Path podfetch.exe,db,static,migrations,LICENSE,README.md,build.rs -DestinationPath podfetch-win.zip
       - name: Release
@@ -201,6 +216,13 @@ jobs:
         run: cargo build --all --release && strip target/release/podfetch && mv target/release/podfetch target/release/podfetch_darwin
       - name: Copy to root
         run: cp target/release/podfetch_darwin .
+      - name: Smoke test (temporary)
+        shell: bash
+        run: |
+          ls -l podfetch_darwin
+          otool -L podfetch_darwin || true
+          DATABASE_URL=mysql://root@127.0.0.1:1/x ./podfetch_darwin 2>&1 | tee out.txt || true
+          grep "could not open the database" out.txt | grep -v "does not support"
       - name: Zip
         run: zip -r podfetch-apple.zip podfetch_darwin db static migrations LICENSE README.md build.rs
       - name: Release
