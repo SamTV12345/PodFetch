@@ -15,7 +15,8 @@ test('the waiting list keeps its order and drops finished episodes', async ({ pa
     }
 
     await page.goto('/ui/waiting-list')
-    const rows = page.getByText(new RegExp(`^(${first.name}|${second.name})$`))
+    // By exact text: other suites leave names like "Episode [attempt 0]" behind.
+    const rows = page.getByText(first.name, { exact: true }).or(page.getByText(second.name, { exact: true }))
     await expect(rows).toHaveText([first.name, second.name])
 
     const stored = page.waitForResponse((response) => response.request().method() === 'PUT')
