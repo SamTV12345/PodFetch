@@ -201,10 +201,17 @@ pub fn segments_to_vtt(segments: &[TranscriptSegment]) -> String {
         out.push_str(" --> ");
         out.push_str(&format_vtt_timestamp(end_ms));
         out.push('\n');
-        out.push_str(&segment.text);
+        out.push_str(&escape_vtt(&segment.text));
         out.push_str("\n\n");
     }
     out
+}
+
+/// Escapes the characters that have a meaning in the text of a WebVTT cue.
+fn escape_vtt(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
 }
 
 /// Formats milliseconds as `HH:MM:SS.mmm`. Negative input (which should never
@@ -282,6 +289,18 @@ mod tests {
             assert_eq!(reparsed.speaker, None, "whisper never emits speakers");
             assert_eq!(reparsed.text, original.text);
         }
+    }
+
+    #[test]
+    fn segments_to_vtt_escapes_text_so_that_reparsing_keeps_it() {
+        let mut segments = two_segments();
+        segments[0].text = "R&B, 1 < 2 --> write &lt; or &nbsp;".to_string();
+        let vtt = segments_to_vtt(&segments);
+        assert!(vtt.contains("\nR&amp;B, 1 &lt; 2 --&gt; write &amp;lt; or &amp;nbsp;\n"));
+
+        let parsed =
+            parser::parse(TranscriptFormat::Vtt, vtt.as_bytes()).expect("generated vtt must parse");
+        assert_eq!(parsed[0].text, segments[0].text);
     }
 
     #[test]
