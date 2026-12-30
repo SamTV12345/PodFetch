@@ -285,6 +285,10 @@ default that keeps old installations working. Tests use
   `common_infrastructure::write_returning!`), `LIMIT` in the subquery of an `IN`, an update of a table that its
   own subquery reads, `$n` placeholders, and an index or unique key on text of
   unknown length.
+* **No database pays for what another one can't do.** One shared query is fine
+  as long as it is as fast on every database. Otherwise each database gets its
+  own branch: `write_returning!` for writes, a `match` on `DBType` for the rest
+  (see `search_by_text` in `podcast_episode.rs`).
 * A new schema change is a migration with the same directory name in
   `migrations/sqlite/`, `migrations/postgres/` and `migrations/mysql/`
   (`migration_directories.rs` checks it; the older ones are not identical):
