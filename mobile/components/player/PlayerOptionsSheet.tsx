@@ -1,4 +1,3 @@
-import { router } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, Share, View } from 'react-native'
 import WebView from 'react-native-webview'
@@ -12,6 +11,7 @@ import { useTheme } from '@/hooks/useTheme'
 import type { components } from '@/schema'
 import { publishedDay } from '@/utils/episode'
 import { log } from '@/utils/log'
+import { openPodcastFromPlayer } from '@/utils/openPodcast'
 import { formatTime } from '@/utils/progress'
 
 type Episode = components['schemas']['PodcastEpisodeDto']
@@ -59,8 +59,7 @@ export const PlayerOptionsSheet = ({ visible, onClose, episode, podcast }: Props
 
     const goToPodcast = () => {
         onClose()
-        router.back()
-        router.push({ pathname: '/podcasts/[id]/details', params: { id: episode.podcast_id } })
+        openPodcastFromPlayer(episode.podcast_id)
     }
 
     return (

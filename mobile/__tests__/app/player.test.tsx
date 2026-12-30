@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { router } from 'expo-router'
 import { Share } from 'react-native'
 import PlayerScreen from '@/app/player'
 import { useSleepTimer } from '@/hooks/useSleepTimer'
@@ -373,4 +374,32 @@ it('shares the episode from the options', async () => {
     await fireEvent.press(await screen.findByText('share'))
 
     expect(share).toHaveBeenCalledWith({ message: 'share-podcast' })
+})
+
+it.each([
+    ['in the header', 0],
+    ['below the title', 1],
+])('opens the podcast from its name %s, without leaving the player behind', async (_place, index) => {
+    playing()
+    await renderWithProviders(<PlayerScreen />)
+
+    await fireEvent.press(screen.getAllByRole('link', { name: 'go-to-podcast: Der Podcast' })[index])
+
+    const { podcast_id } = useStore.getState().podcastEpisodeRecord!.podcastEpisode
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/podcasts/[id]/details', params: { id: podcast_id } })
+    // The player closes first, so Back from the podcast doesn't open it again.
+    expect(jest.mocked(router.back).mock.invocationCallOrder[0]).toBeLessThan(
+        jest.mocked(router.push).mock.invocationCallOrder[0],
+    )
+})
+
+it('has no link when the podcast is not known', async () => {
+    playing()
+    useStore.setState((state) => ({
+        podcastEpisodeRecord: { ...state.podcastEpisodeRecord!, podcast: undefined as never },
+    }))
+
+    await renderWithProviders(<PlayerScreen />)
+
+    expect(screen.queryByRole('link')).toBeNull()
 })

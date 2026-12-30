@@ -26,6 +26,7 @@ import { usePlayingSkipSegments } from '@/hooks/useSkipSegments'
 import { useTheme } from '@/hooks/useTheme'
 import { useStore } from '@/store/store'
 import { chapterIndexAt } from '@/utils/episodeContents'
+import { openPodcastFromPlayer } from '@/utils/openPodcast'
 import { segmentRanges } from '@/utils/skipSegments'
 
 const SKIP_BACK = 15
@@ -69,6 +70,9 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
 
     const episode = episodeRecord.podcastEpisode
     const podcastName = episodeRecord.podcast?.name || ''
+    const podcastLink = podcastName
+        ? { label: `${t('go-to-podcast')}: ${podcastName}`, onPress: () => openPodcastFromPlayer(episode.podcast_id) }
+        : undefined
     const isShortScreen = screenHeight < 700
     const coverSize = Math.min(screenWidth - SCREEN_PADDING * 2, isShortScreen ? 260 : 360)
 
@@ -78,6 +82,7 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
                 leading="close"
                 eyebrow={t('now-playing')}
                 title={podcastName}
+                titleLink={podcastLink}
                 trailing={
                     <>
                         {(chapters.length > 0 || hasTranscript) && (
@@ -157,9 +162,20 @@ const PlayerView = ({ status }: { status: AudioStatus | null }) => {
                         </AppText>
                         <DownloadStatusIcon episodeId={episode.episode_id} size={18} />
                     </View>
-                    <AppText tone="muted" numberOfLines={1}>
-                        {[podcastName, chapter?.title].filter(Boolean).join(' · ')}
-                    </AppText>
+                    <Pressable
+                        accessibilityRole={podcastLink ? 'link' : undefined}
+                        accessibilityLabel={
+                            podcastLink && [podcastLink.label, chapter?.title].filter(Boolean).join(' · ')
+                        }
+                        disabled={!podcastLink}
+                        onPress={podcastLink?.onPress}
+                        hitSlop={8}
+                        style={({ pressed }) => pressed && { opacity: 0.6 }}
+                    >
+                        <AppText tone="muted" numberOfLines={1}>
+                            {[podcastName, chapter?.title].filter(Boolean).join(' · ')}
+                        </AppText>
+                    </Pressable>
                 </View>
 
                 <View>

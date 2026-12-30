@@ -28,6 +28,8 @@ type ScreenHeaderProps = {
     title?: string
     /** Small line above the title (e.g. "Now playing"). */
     eyebrow?: string
+    /** Makes the title a link; `label` tells screen readers where it goes. */
+    titleLink?: { label: string; onPress: () => void }
     /** Leading icon: back chevron by default, a down chevron for modals. */
     leading?: 'back' | 'close' | 'none'
     onBack?: () => void
@@ -35,8 +37,13 @@ type ScreenHeaderProps = {
 }
 
 /** Back button, centered title and actions for screens without a native header. */
-export const ScreenHeader = ({ title, eyebrow, leading = 'back', onBack, trailing }: ScreenHeaderProps) => {
+export const ScreenHeader = ({ title, eyebrow, titleLink, leading = 'back', onBack, trailing }: ScreenHeaderProps) => {
     const { t } = useTranslation()
+    const titleText = title && (
+        <AppText variant="label" align="center" numberOfLines={1}>
+            {title}
+        </AppText>
+    )
     return (
         <View style={styles.header}>
             <View style={styles.side}>
@@ -54,10 +61,18 @@ export const ScreenHeader = ({ title, eyebrow, leading = 'back', onBack, trailin
                         {eyebrow}
                     </AppText>
                 )}
-                {title && (
-                    <AppText variant="label" align="center" numberOfLines={1}>
-                        {title}
-                    </AppText>
+                {titleText && titleLink ? (
+                    <Pressable
+                        accessibilityRole="link"
+                        accessibilityLabel={titleLink.label}
+                        onPress={titleLink.onPress}
+                        hitSlop={10}
+                        style={({ pressed }) => pressed && { opacity: 0.6 }}
+                    >
+                        {titleText}
+                    </Pressable>
+                ) : (
+                    titleText
                 )}
             </View>
             <View style={[styles.side, styles.trailing]}>{trailing}</View>
