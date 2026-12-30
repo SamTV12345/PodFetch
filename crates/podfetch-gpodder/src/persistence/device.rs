@@ -94,8 +94,11 @@ impl DeviceRepository for DieselDeviceRepository {
         let mut conn = self.database.connection()?;
 
         diesel::insert_into(devices)
-            .values(device_entity)
-            .get_result::<DeviceEntity>(&mut conn)
+            .values(&device_entity)
+            .execute(&mut conn)?;
+        devices
+            .filter(id.eq(&device_entity.id))
+            .first::<DeviceEntity>(&mut conn)
             .map(Into::into)
             .map_err(Into::into)
     }

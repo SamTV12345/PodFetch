@@ -70,9 +70,14 @@ impl BookmarkRepository for DieselBookmarkRepository {
     type Error = PersistenceError;
 
     fn create(&self, bookmark: Bookmark) -> Result<Bookmark, Self::Error> {
+        let entity = BookmarkEntity::from(bookmark);
+        let conn = &mut self.database.connection()?;
         diesel::insert_into(bookmarks::table)
-            .values(BookmarkEntity::from(bookmark))
-            .get_result::<BookmarkEntity>(&mut self.database.connection()?)
+            .values(&entity)
+            .execute(conn)?;
+        bookmarks::table
+            .find(&entity.id)
+            .first::<BookmarkEntity>(conn)
             .map(Into::into)
             .map_err(Into::into)
     }

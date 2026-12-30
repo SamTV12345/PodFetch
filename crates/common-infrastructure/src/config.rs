@@ -56,7 +56,7 @@ pub const YT_DLP_PATH: &str = "YT_DLP_PATH";
 pub const SPONSORBLOCK_API_URL: &str = "SPONSORBLOCK_API_URL";
 /// A cookies.txt for YouTube, for servers YouTube asks to sign in ("not a bot").
 pub const YT_DLP_COOKIES: &str = "YT_DLP_COOKIES";
-#[cfg(feature = "postgresql")]
+#[cfg(any(feature = "postgresql", feature = "mysql"))]
 pub const CONNECTION_NUMBERS: &str = "DB_CONNECTIONS";
 pub const S3_URL: &str = "S3_URL";
 pub const S3_REGION: &str = "S3_REGION";
@@ -262,7 +262,7 @@ pub struct EnvironmentService {
     pub yt_dlp_path: String,
     /// A cookies.txt yt-dlp passes to YouTube.
     pub yt_dlp_cookies: Option<String>,
-    #[cfg(feature = "postgresql")]
+    #[cfg(any(feature = "postgresql", feature = "mysql"))]
     pub conn_number: i16,
     pub api_key_admin: Option<String>,
     pub default_file_handler: FileHandlerType,
@@ -380,11 +380,11 @@ impl EnvironmentService {
     }
 
     pub fn max_database_connections(&self) -> u32 {
-        #[cfg(feature = "postgresql")]
+        #[cfg(any(feature = "postgresql", feature = "mysql"))]
         {
             self.conn_number as u32
         }
-        #[cfg(not(feature = "postgresql"))]
+        #[cfg(not(any(feature = "postgresql", feature = "mysql")))]
         {
             16
         }
@@ -486,7 +486,7 @@ impl EnvironmentService {
             any_auth_enabled: is_env_var_present_and_true(BASIC_AUTH)
                 || is_env_var_present_and_true(OIDC_AUTH)
                 || is_env_var_present_and_true(REVERSE_PROXY),
-            #[cfg(feature = "postgresql")]
+            #[cfg(any(feature = "postgresql", feature = "mysql"))]
             conn_number: var(CONNECTION_NUMBERS)
                 .unwrap_or("10".to_string())
                 .parse::<i16>()

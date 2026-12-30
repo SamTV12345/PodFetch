@@ -64,15 +64,19 @@ impl InviteRepository for DieselInviteRepository {
         let now = Utc::now().naive_utc();
         let mut conn = self.database.connection()?;
 
+        let new_id = Uuid::new_v4().to_string();
         diesel::insert_into(invites)
             .values((
-                id.eq(Uuid::new_v4().to_string()),
+                id.eq(&new_id),
                 role.eq(role_to_insert.to_string()),
                 explicit_consent.eq(explicit_consent_to_insert),
                 created_at.eq(now),
                 expires_at.eq(now + Duration::days(7)),
             ))
-            .get_result::<InviteEntity>(&mut conn)
+            .execute(&mut conn)?;
+        invites
+            .find(&new_id)
+            .first::<InviteEntity>(&mut conn)
             .map(Into::into)
             .map_err(Into::into)
     }

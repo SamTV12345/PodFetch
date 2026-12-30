@@ -1,7 +1,9 @@
 //! The `episode_files` migration moves the file state of episodes out of
 //! `podcast_episodes` without losing any of it, and its down migration puts
 //! everything back. Runs on SQLite, and on Postgres with the `postgresql`
-//! feature alone (server on 127.0.0.1:55002, as in CI).
+//! feature alone (server on 127.0.0.1:55002, as in CI). MySQL starts with the
+//! result of this migration.
+#![cfg(any(feature = "sqlite", feature = "postgresql"))]
 
 use diesel::sql_types::{Bool, Nullable, Text};
 use diesel::{QueryableByName, RunQueryDsl};

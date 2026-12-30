@@ -116,6 +116,8 @@ async fn listing_queries(rows: usize) -> (usize, usize, usize) {
         insert_episode(&first, n);
     }
 
+    // The very first request creates the configured user.
+    queries_for(&server, "/api/v1/podcasts").await;
     (
         queries_for(&server, "/api/v1/podcasts").await,
         queries_for(&server, &format!("/api/v1/podcasts/{first}/episodes")).await,

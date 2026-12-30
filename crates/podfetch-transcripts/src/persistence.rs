@@ -221,6 +221,55 @@ fn sanitize_sqlite_match_query(query: &str) -> String {
         .join(" ")
 }
 
+/// The words of a search, in lower case and without any punctuation: the
+/// characters that mean something in MySQL's boolean mode are none of them.
+#[cfg(feature = "mysql")]
+fn search_words(query: &str) -> Vec<String> {
+    query
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .map(str::to_lowercase)
+        .collect()
+}
+
+/// Every word has to occur, at least as the beginning of a longer one, like
+/// in the SQLite search. InnoDB doesn't index words of less than three
+/// characters (`innodb_ft_min_token_size`), so requiring one finds nothing.
+#[cfg(feature = "mysql")]
+fn mysql_match_query(words: &[String]) -> String {
+    words
+        .iter()
+        .filter(|word| word.chars().count() >= 3)
+        .map(|word| format!("+{word}*"))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Puts `<b>` around the words of `text` that start with one of `words`:
+/// SQLite and PostgreSQL do this themselves, MySQL can't.
+#[cfg(feature = "mysql")]
+fn highlight(text: &str, words: &[String]) -> String {
+    let mut marked = String::with_capacity(text.len());
+    let mut rest = text;
+    while !rest.is_empty() {
+        let in_word = rest.starts_with(char::is_alphanumeric);
+        let end = rest
+            .find(|c: char| c.is_alphanumeric() != in_word)
+            .unwrap_or(rest.len());
+        let (part, after) = rest.split_at(end);
+        let lower = part.to_lowercase();
+        if in_word && words.iter().any(|word| lower.starts_with(word)) {
+            marked.push_str("<b>");
+            marked.push_str(part);
+            marked.push_str("</b>");
+        } else {
+            marked.push_str(part);
+        }
+        rest = after;
+    }
+    marked
+}
+
 // ── PodcastEpisodeTranscript repository ─────────────────────────────────
 
 pub struct DieselPodcastEpisodeTranscriptRepository {
@@ -536,6 +585,46 @@ impl PodcastEpisodeTranscriptRepository for DieselPodcastEpisodeTranscriptReposi
                 .bind::<BigInt, _>(page_size)
                 .bind::<BigInt, _>(offset)
                 .load::<SearchHitRow>(conn)?
+            }
+            #[cfg(feature = "mysql")]
+            DBType::Mysql(conn) => {
+                let words = search_words(query);
+                if words.is_empty() {
+                    return Ok(Vec::new());
+                }
+                let match_query = mysql_match_query(&words);
+                // Without a word long enough for the index, the text itself
+                // is searched for the words as they were typed.
+                let pattern = if match_query.is_empty() {
+                    format!("%{}%", words.join("%"))
+                } else {
+                    "%".to_owned()
+                };
+                let mut rows = diesel::sql_query(
+                    "SELECT t.episode_id AS episode_id, s.transcript_id AS transcript_id, \
+                     s.start_ms AS start_ms, s.text AS snippet, \
+                     CAST(MATCH (s.text) AGAINST (? IN BOOLEAN MODE) AS DOUBLE) AS `rank` \
+                     FROM podcast_episode_transcript_segments s \
+                     JOIN podcast_episode_transcripts t ON t.id = s.transcript_id \
+                     JOIN podcast_episodes e ON e.id = t.episode_id \
+                     WHERE (? = '' OR MATCH (s.text) AGAINST (? IN BOOLEAN MODE)) \
+                       AND s.text LIKE ? \
+                       AND (? IS NULL OR e.podcast_id = ?) \
+                     ORDER BY `rank` DESC LIMIT ? OFFSET ?",
+                )
+                .bind::<Text, _>(&match_query)
+                .bind::<Text, _>(&match_query)
+                .bind::<Text, _>(&match_query)
+                .bind::<Text, _>(pattern)
+                .bind::<Nullable<Text>, _>(podcast_id_str.clone())
+                .bind::<Nullable<Text>, _>(podcast_id_str)
+                .bind::<BigInt, _>(page_size)
+                .bind::<BigInt, _>(offset)
+                .load::<SearchHitRow>(conn)?;
+                for row in &mut rows {
+                    row.snippet = highlight(&row.snippet, &words);
+                }
+                rows
             }
         };
 
@@ -1669,5 +1758,33 @@ mod tests {
                 .expect("get_by_episode_id")
                 .is_none()
         );
+    }
+}
+
+#[cfg(all(test, feature = "mysql"))]
+mod mysql_tests {
+    use super::{highlight, mysql_match_query, search_words};
+
+    #[test]
+    fn a_search_has_no_boolean_operators_left() {
+        let words = search_words(r#"+Quick -fox* ("brown")  @5 "#);
+        assert_eq!(words, ["quick", "fox", "brown", "5"]);
+        assert_eq!(mysql_match_query(&words), "+quick* +fox* +brown*");
+    }
+
+    #[test]
+    fn a_search_of_short_words_only_does_not_use_the_index() {
+        assert_eq!(mysql_match_query(&search_words("AI is")), "");
+        assert!(search_words(" - ").is_empty());
+    }
+
+    #[test]
+    fn words_that_start_like_the_search_are_highlighted() {
+        let words = search_words("fox über");
+        assert_eq!(
+            highlight("The Fox, foxes: outfox Übermut.", &words),
+            "The <b>Fox</b>, <b>foxes</b>: outfox <b>Übermut</b>."
+        );
+        assert_eq!(highlight("", &words), "");
     }
 }

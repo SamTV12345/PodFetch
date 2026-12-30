@@ -125,9 +125,12 @@ impl PlaylistRepository for DieselPlaylistRepository {
     fn insert_playlist(&self, playlist: Playlist) -> Result<Playlist, Self::Error> {
         use self::playlists::table as p_table;
 
-        diesel::insert_into(p_table)
-            .values(PlaylistInsertEntity::from(playlist))
-            .get_result::<PlaylistEntity>(&mut self.database.connection()?)
+        let entity = PlaylistInsertEntity::from(playlist);
+        let conn = &mut self.database.connection()?;
+        diesel::insert_into(p_table).values(&entity).execute(conn)?;
+        p_table
+            .find(&entity.id)
+            .first::<PlaylistEntity>(conn)
             .map(Into::into)
             .map_err(Into::into)
     }
@@ -241,9 +244,14 @@ impl PlaylistRepository for DieselPlaylistRepository {
             return Ok(existing.into());
         }
 
+        let entity = PlaylistItemInsertEntity::from(item);
+        let conn = &mut self.database.connection()?;
         diesel::insert_into(pi_table)
-            .values(PlaylistItemInsertEntity::from(item))
-            .get_result::<PlaylistItemEntity>(&mut self.database.connection()?)
+            .values(&entity)
+            .execute(conn)?;
+        pi_table
+            .find((&entity.playlist_id, &entity.episode))
+            .first::<PlaylistItemEntity>(conn)
             .map(Into::into)
             .map_err(Into::into)
     }

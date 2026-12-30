@@ -1,0 +1,2 @@
+# MySQL commits every CREATE TABLE by itself.
+run_in_transaction = false

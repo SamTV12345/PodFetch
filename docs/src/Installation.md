@@ -57,6 +57,44 @@ To use postgres you need to set the following environment variables:
 - DATABASE_URL=postgres://postgres:postgres@postgres:5432/podfetch
 ```
 
+## Installation with Docker (MySQL or MariaDB)
+
+PodFetch needs MySQL 8.0.13 or newer, or MariaDB 10.6 or newer, and an empty database that its user may create tables in:
+
+```yaml
+services:
+  podfetch:
+    image: samuel19982/podfetch:latest
+    # ports and volumes as above, without podfetch-db
+    environment:
+      - DATABASE_URL=mysql://podfetch:changeme@mariadb:3306/podfetch
+    depends_on:
+      mariadb:
+        condition: service_healthy
+  mariadb:
+    image: mariadb:11.4
+    environment:
+      - MARIADB_DATABASE=podfetch
+      - MARIADB_USER=podfetch
+      - MARIADB_PASSWORD=changeme
+      - MARIADB_RANDOM_ROOT_PASSWORD=yes
+    volumes:
+      - podfetch-mariadb:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 20
+
+volumes:
+  podfetch-mariadb:
+```
+
+- The URL starts with `mysql://` for MariaDB as well. Special characters in the password have to be percent-encoded (`@` is `%40`).
+- The connection is not encrypted by default. For a server that is not on the same machine or in the same Docker network, give its CA certificate: `mysql://…/podfetch?ssl_ca=/path/in/the/container/ca.pem`. The connection is then encrypted, and the certificate has to be valid for the host name.
+- `DB_CONNECTIONS` sets the number of connections, as for Postgres.
+- There is no way to move an existing SQLite or Postgres database to MySQL.
+- The programs on the release page support SQLite and Postgres only. To build one with MySQL, install the MariaDB or MySQL client library with its headers (`libmariadb-dev` on Debian) and run `cargo build --release --features mysql`.
+
 
 ## Installation without Docker
 

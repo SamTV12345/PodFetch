@@ -108,8 +108,11 @@ pub fn create_on(conn: &mut DBType, episode: NewEpisode) -> QueryResult<Episode>
         total: episode.total,
     };
     diesel::insert_into(episodes::table)
-        .values(row)
-        .get_result::<EpisodeRow>(conn)
+        .values(&row)
+        .execute(conn)?;
+    episodes::table
+        .find(&row.id)
+        .first::<EpisodeRow>(conn)
         .map(|row| row.into_domain(&episode.listener))
 }
 

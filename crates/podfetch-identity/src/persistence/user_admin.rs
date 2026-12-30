@@ -81,9 +81,10 @@ impl UserAdminRepository for DieselUserAdminRepository {
         use self::users::dsl::*;
 
         let mut conn = self.database.connection()?;
+        let new_id = uuid::Uuid::now_v7().to_string();
         diesel::insert_into(users)
             .values((
-                id.eq(uuid::Uuid::now_v7().to_string()),
+                id.eq(&new_id),
                 username.eq(user.username),
                 role.eq(user.role),
                 password.eq(user.password),
@@ -93,7 +94,10 @@ impl UserAdminRepository for DieselUserAdminRepository {
                 country.eq(user.country),
                 language.eq(user.language),
             ))
-            .get_result::<UserEntity>(&mut conn)
+            .execute(&mut conn)?;
+        users
+            .find(&new_id)
+            .first::<UserEntity>(&mut conn)
             .map(Into::into)
             .map_err(Into::into)
     }
@@ -142,7 +146,10 @@ impl UserAdminRepository for DieselUserAdminRepository {
 
         diesel::insert_into(users)
             .values(&entity)
-            .get_result::<UserEntity>(&mut conn)
+            .execute(&mut conn)?;
+        users
+            .find(&entity.id)
+            .first::<UserEntity>(&mut conn)
             .map(Into::into)
             .map_err(Into::into)
     }
@@ -176,7 +183,10 @@ impl UserAdminRepository for DieselUserAdminRepository {
         let entity = UserEntity::from(user.clone());
         diesel::update(users.filter(id.eq(user.id.to_string())))
             .set(entity)
-            .get_result::<UserEntity>(&mut conn)
+            .execute(&mut conn)?;
+        users
+            .find(user.id.to_string())
+            .first::<UserEntity>(&mut conn)
             .map(Into::into)
             .map_err(Into::into)
     }

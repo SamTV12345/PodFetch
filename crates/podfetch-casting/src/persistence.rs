@@ -96,8 +96,11 @@ impl CastDeviceRepository for DieselCastDeviceRepository {
         let mut conn = self.database.connection()?;
 
         diesel::insert_into(devices)
-            .values(device_entity)
-            .get_result::<DeviceEntity>(&mut conn)
+            .values(&device_entity)
+            .execute(&mut conn)?;
+        devices
+            .filter(id.eq(&device_entity.id))
+            .first::<DeviceEntity>(&mut conn)
             .map(Into::into)
             .map_err(Into::into)
     }
@@ -191,7 +194,10 @@ impl CastDeviceRepository for DieselCastDeviceRepository {
                 };
                 diesel::insert_into(devices)
                     .values(&entity)
-                    .get_result::<DeviceEntity>(&mut conn)
+                    .execute(&mut conn)?;
+                devices
+                    .filter(id.eq(&entity.id))
+                    .first::<DeviceEntity>(&mut conn)
                     .map(Into::into)
                     .map_err(Into::into)
             }

@@ -57,8 +57,52 @@ pub mod tests {
             .await;
     }
 
+    #[cfg(all(
+        feature = "mysql",
+        not(any(feature = "sqlite", feature = "postgresql"))
+    ))]
+    async fn ensure_shared_mysql_container() {
+        use testcontainers::ImageExt;
+        use testcontainers::runners::AsyncRunner;
+        use testcontainers_modules::mysql::Mysql;
+        static STARTED: tokio::sync::OnceCell<()> = tokio::sync::OnceCell::const_new();
+
+        // Uses what listens on the port, a MySQL or a MariaDB whose `root`
+        // has no password, otherwise starts a MySQL. Retried for the same
+        // reason as for Postgres above.
+        STARTED
+            .get_or_init(|| async {
+                let mut last_error = String::new();
+                for _ in 0..60 {
+                    if tokio::net::TcpStream::connect("127.0.0.1:55003")
+                        .await
+                        .is_ok()
+                    {
+                        return;
+                    }
+                    let start = Mysql::default()
+                        .with_tag("8.4")
+                        .with_cmd(["--max-connections=1000"])
+                        .with_mapped_port(55003, 3306.into())
+                        .start();
+                    match start.await {
+                        Ok(container) => {
+                            std::mem::forget(container);
+                            return;
+                        }
+                        Err(error) => {
+                            last_error = error.to_string();
+                            tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+                        }
+                    }
+                }
+                panic!("Could not start shared mysql test container: {last_error}");
+            })
+            .await;
+    }
+
     /// A database of its own for one test: a temporary SQLite file, or a
-    /// database of its own in the shared Postgres container. Migrated on
+    /// database of its own in the shared Postgres or MySQL container. Migrated on
     /// creation, removed when dropped.
     pub struct TestDatabase {
         /// Unique per test; part of the database's file name or name.
@@ -67,6 +111,11 @@ pub mod tests {
         #[cfg(feature = "sqlite")]
         path: std::path::PathBuf,
         #[cfg(all(feature = "postgresql", not(feature = "sqlite")))]
+        name: String,
+        #[cfg(all(
+            feature = "mysql",
+            not(any(feature = "sqlite", feature = "postgresql"))
+        ))]
         name: String,
     }
 
@@ -104,6 +153,29 @@ pub mod tests {
             Self { id, database, name }
         }
 
+        #[cfg(all(
+            feature = "mysql",
+            not(any(feature = "sqlite", feature = "postgresql"))
+        ))]
+        pub async fn create() -> Self {
+            use diesel::{Connection, RunQueryDsl};
+            ensure_shared_mysql_container().await;
+            let id = uuid::Uuid::new_v4().simple().to_string();
+            let name = format!("test_{id}");
+            let mut admin = diesel::MysqlConnection::establish(MYSQL_ADMIN_URL)
+                .expect("connects to the test mysql");
+            diesel::sql_query(format!("CREATE DATABASE {name}"))
+                .execute(&mut admin)
+                .expect("creates the test database");
+            let database = common_infrastructure::db::Database::from_url(
+                &format!("mysql://root@127.0.0.1:55003/{name}"),
+                4,
+            )
+            .expect("test database opens");
+            podfetch_persistence::migrate(&database);
+            Self { id, database, name }
+        }
+
         /// Unique per test; appears in the database's connection URL.
         pub fn id(&self) -> &str {
             &self.id
@@ -116,6 +188,22 @@ pub mod tests {
 
     #[cfg(all(feature = "postgresql", not(feature = "sqlite")))]
     const POSTGRES_ADMIN_URL: &str = "postgres://postgres:postgres@127.0.0.1:55002/postgres";
+
+    #[cfg(all(
+        feature = "mysql",
+        not(any(feature = "sqlite", feature = "postgresql"))
+    ))]
+    #[derive(diesel::QueryableByName)]
+    struct OpenConnection {
+        #[diesel(sql_type = diesel::sql_types::BigInt)]
+        id: i64,
+    }
+
+    #[cfg(all(
+        feature = "mysql",
+        not(any(feature = "sqlite", feature = "postgresql"))
+    ))]
+    const MYSQL_ADMIN_URL: &str = "mysql://root@127.0.0.1:55003/mysql";
 
     impl Drop for TestDatabase {
         #[cfg(feature = "sqlite")]
@@ -134,6 +222,31 @@ pub mod tests {
                     self.name
                 ))
                 .execute(&mut admin);
+            }
+        }
+
+        #[cfg(all(
+            feature = "mysql",
+            not(any(feature = "sqlite", feature = "postgresql"))
+        ))]
+        fn drop(&mut self) {
+            use diesel::{Connection, RunQueryDsl};
+            if let Ok(mut admin) = diesel::MysqlConnection::establish(MYSQL_ADMIN_URL) {
+                // Background work of the test may still hold connections;
+                // Postgres closes them with FORCE.
+                let open: Vec<OpenConnection> = diesel::sql_query(format!(
+                    "SELECT CAST(id AS SIGNED) AS id FROM information_schema.processlist \
+                     WHERE db = '{}'",
+                    self.name
+                ))
+                .load(&mut admin)
+                .unwrap_or_default();
+                for connection in open {
+                    let _ =
+                        diesel::sql_query(format!("KILL {}", connection.id)).execute(&mut admin);
+                }
+                let _ = diesel::sql_query(format!("DROP DATABASE IF EXISTS {}", self.name))
+                    .execute(&mut admin);
             }
         }
     }
@@ -188,6 +301,11 @@ pub mod tests {
                 "DATABASE_URL",
                 "postgres://postgres:postgres@127.0.0.1:55002/postgres",
             );
+            #[cfg(all(
+                feature = "mysql",
+                not(any(feature = "sqlite", feature = "postgresql"))
+            ))]
+            std::env::set_var("DATABASE_URL", MYSQL_ADMIN_URL);
         });
     }
 

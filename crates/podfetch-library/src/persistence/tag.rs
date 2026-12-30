@@ -95,9 +95,14 @@ impl TagRepository for DieselTagRepository {
     type Error = PersistenceError;
 
     fn create(&self, tag: Tag) -> Result<Tag, Self::Error> {
+        let entity = TagEntity::from(tag);
+        let conn = &mut self.database.connection()?;
         diesel::insert_into(tags::table)
-            .values(TagEntity::from(tag))
-            .get_result::<TagEntity>(&mut self.database.connection()?)
+            .values(&entity)
+            .execute(conn)?;
+        tags::table
+            .find(&entity.id)
+            .first::<TagEntity>(conn)
             .map(Into::into)
             .map_err(Into::into)
     }
@@ -179,13 +184,17 @@ impl TagRepository for DieselTagRepository {
     fn update(&self, tag_id: &str, update: TagUpdate) -> Result<Tag, Self::Error> {
         use self::tags::dsl as tags_dsl;
 
+        let conn = &mut self.database.connection()?;
         diesel::update(tags_dsl::tags.filter(tags_dsl::id.eq(tag_id)))
             .set((
                 tags_dsl::name.eq(update.name),
                 tags_dsl::description.eq(update.description),
                 tags_dsl::color.eq(update.color),
             ))
-            .get_result::<TagEntity>(&mut self.database.connection()?)
+            .execute(conn)?;
+        tags_dsl::tags
+            .find(tag_id)
+            .first::<TagEntity>(conn)
             .map(Into::into)
             .map_err(Into::into)
     }
@@ -204,14 +213,14 @@ impl TagRepository for DieselTagRepository {
         tag_id_to_insert: String,
         podcast_id_to_insert: Uuid,
     ) -> Result<TagsPodcast, Self::Error> {
+        let entity = TagsPodcastEntity {
+            tag_id: tag_id_to_insert,
+            podcast_id: podcast_id_to_insert.to_string(),
+        };
         diesel::insert_into(tags_podcasts::table)
-            .values(TagsPodcastEntity {
-                tag_id: tag_id_to_insert,
-                podcast_id: podcast_id_to_insert.to_string(),
-            })
-            .get_result::<TagsPodcastEntity>(&mut self.database.connection()?)
-            .map(Into::into)
-            .map_err(Into::into)
+            .values(&entity)
+            .execute(&mut self.database.connection()?)?;
+        Ok(entity.into())
     }
 
     fn delete_tag_podcasts(&self, tag_id: &str) -> Result<(), Self::Error> {

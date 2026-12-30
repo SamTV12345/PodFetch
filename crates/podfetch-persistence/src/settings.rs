@@ -1,7 +1,7 @@
 use crate::db::{Database, PersistenceError};
 use diesel::insert_into;
 use diesel::prelude::{AsChangeset, Identifiable, Insertable, Queryable};
-use diesel::{ExpressionMethods, OptionalExtension, RunQueryDsl};
+use diesel::{ExpressionMethods, OptionalExtension, QueryDsl, RunQueryDsl};
 use podfetch_domain::settings::{Setting, SettingRepository};
 use uuid::Uuid;
 
@@ -150,7 +150,10 @@ impl SettingRepository for DieselSettingsRepository {
 
         diesel::update(&setting_to_update)
             .set(SettingEntity::from(setting))
-            .get_result::<SettingEntity>(&mut conn)
+            .execute(&mut conn)?;
+        settings
+            .find(setting_to_update.id)
+            .first::<SettingEntity>(&mut conn)
             .map(Into::into)
             .map_err(Into::into)
     }

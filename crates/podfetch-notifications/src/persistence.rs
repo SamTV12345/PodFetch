@@ -63,9 +63,11 @@ impl NotificationRepository for DieselNotificationRepository {
     fn create(&self, notification: Notification) -> Result<Notification, Self::Error> {
         use self::notifications::dsl::*;
 
+        let new_id = Uuid::now_v7().to_string();
+        let conn = &mut self.database.connection()?;
         diesel::insert_into(notifications)
             .values((
-                id.eq(Uuid::now_v7().to_string()),
+                id.eq(&new_id),
                 type_of_message.eq(notification.type_of_message),
                 message.eq(notification.message),
                 created_at.eq(notification.created_at),
@@ -74,7 +76,10 @@ impl NotificationRepository for DieselNotificationRepository {
                 podcast_id.eq(notification.podcast_id),
                 detail.eq(notification.detail),
             ))
-            .get_result::<NotificationEntity>(&mut self.database.connection()?)
+            .execute(conn)?;
+        notifications
+            .find(&new_id)
+            .first::<NotificationEntity>(conn)
             .map(Into::into)
             .map_err(Into::into)
     }

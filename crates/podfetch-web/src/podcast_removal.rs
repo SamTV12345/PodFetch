@@ -147,6 +147,12 @@ mod tests {
                ON tc.constraint_name = ccu.constraint_name \
              WHERE tc.constraint_type = 'FOREIGN KEY' \
                AND ccu.table_name IN ('podcasts', 'podcast_episodes')";
+        #[cfg(feature = "mysql")]
+        const MYSQL: &str = "SELECT table_name AS table_name, column_name AS column_name, \
+             referenced_table_name AS target \
+             FROM information_schema.key_column_usage \
+             WHERE table_schema = DATABASE() \
+               AND referenced_table_name IN ('podcasts', 'podcast_episodes')";
         // The backend in use, not the compiled features: builds with both
         // features run against whichever database is configured.
         let mut conn = get_connection();
@@ -155,6 +161,8 @@ mod tests {
             common_infrastructure::db::DBType::Sqlite(_) => SQLITE,
             #[cfg(feature = "postgresql")]
             common_infrastructure::db::DBType::Postgresql(_) => POSTGRES,
+            #[cfg(feature = "mysql")]
+            common_infrastructure::db::DBType::Mysql(_) => MYSQL,
         };
         let mut found: Vec<(String, String, String)> = diesel::sql_query(sql)
             .load::<Reference>(&mut conn)

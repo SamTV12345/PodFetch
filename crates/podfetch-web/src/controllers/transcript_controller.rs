@@ -582,7 +582,7 @@ pub fn get_transcript_router() -> OpenApiRouter<AppState> {
 
 // Test code: a panic fails the test. (Clippy does not see `cfg(all(test, ..))`
 // modules as tests, so the lint is allowed here explicitly.)
-#[cfg(all(test, feature = "sqlite"))]
+#[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
     use crate::test_support::tests::handle_test_startup;
@@ -917,6 +917,35 @@ mod tests {
         let hits = groups[0]["hits"].as_array().unwrap();
         assert_eq!(hits.len(), 1);
         assert!(hits[0]["snippet"].as_str().unwrap().contains("zzyzx"));
+
+        let _ = std::fs::remove_file(&archive_path);
+    }
+
+    /// The same on every database: case and the length of a word don't
+    /// matter, every word has to occur, and operators mean nothing.
+    #[tokio::test]
+    async fn search_finds_words_in_any_case_and_length() {
+        let server = handle_test_startup().await;
+        let episode_id = seed_episode();
+        let (_transcript_id, archive_path) =
+            seed_parsed_transcript_with_file(episode_id, "Who wrote the AI Überblick?");
+
+        for (text, found) in [
+            ("ai", 1),
+            ("WHO", 1),
+            ("überblick wrote", 1),
+            ("wrote nonsense", 0),
+        ] {
+            let response = server
+                .test_server
+                .get("/api/v1/transcripts/search")
+                .add_query_param("q", text)
+                .add_query_param("page", 0)
+                .await;
+            assert_eq!(response.status_code(), 200, "{text}");
+            let groups = response.json::<Value>();
+            assert_eq!(groups.as_array().unwrap().len(), found, "{text}");
+        }
 
         let _ = std::fs::remove_file(&archive_path);
     }

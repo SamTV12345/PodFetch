@@ -193,9 +193,14 @@ impl PodcastRepository for DieselPodcastRepository {
     type Error = PersistenceError;
 
     fn create(&self, podcast: NewPodcast) -> Result<Podcast, Self::Error> {
+        let entity = NewPodcastEntity::from(podcast);
+        let conn = &mut self.database.connection()?;
         diesel::insert_into(podcasts::table)
-            .values(NewPodcastEntity::from(podcast))
-            .get_result::<PodcastEntity>(&mut self.database.connection()?)
+            .values(&entity)
+            .execute(conn)?;
+        podcasts::table
+            .find(&entity.id)
+            .first::<PodcastEntity>(conn)
             .map(Into::into)
             .map_err(Into::into)
     }

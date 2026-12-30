@@ -61,9 +61,14 @@ impl SessionRepository for DieselSessionRepository {
     fn create(&self, session: Session) -> Result<Session, Self::Error> {
         use self::sessions::dsl::*;
 
+        let entity = SessionEntity::from(session);
+        let conn = &mut self.database.connection()?;
         diesel::insert_into(sessions)
-            .values(SessionEntity::from(session))
-            .get_result::<SessionEntity>(&mut self.database.connection()?)
+            .values(&entity)
+            .execute(conn)?;
+        sessions
+            .find((&entity.user_id, &entity.session_id))
+            .first::<SessionEntity>(conn)
             .map(Into::into)
             .map_err(Into::into)
     }
