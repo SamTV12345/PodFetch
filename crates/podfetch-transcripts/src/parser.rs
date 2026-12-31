@@ -208,7 +208,7 @@ fn voice_tag_regex() -> &'static Regex {
 /// Extracts a `<v Speaker>` voice tag prefix and strips it (and any closing `</v>`) from the text.
 fn extract_voice(text: &str) -> (Option<String>, String) {
     if let Some(caps) = voice_tag_regex().captures(text) {
-        let speaker = caps[1].trim().to_string();
+        let speaker = decode_entities(&caps[1]).trim().to_string();
         let stripped = voice_tag_regex().replace(text, "").replace("</v>", "");
         (Some(speaker), stripped)
     } else {
@@ -248,7 +248,7 @@ fn parse_vtt(raw: &[u8]) -> Vec<TranscriptSegment> {
         let text_lines: Vec<&str> = lines.collect();
         let raw_text = text_lines.join(" ");
         let (speaker, text) = extract_voice(raw_text.trim());
-        let text = text.trim().to_string();
+        let text = decode_entities(&text).trim().to_string();
         if text.is_empty() {
             continue;
         }
@@ -376,12 +376,14 @@ fn decode_entities(s: &str) -> String {
         .replace("&quot;", "\"")
         .replace("&#39;", "'")
         .replace("&apos;", "'")
+        .replace("&nbsp;", " ")
         .replace("&amp;", "&")
 }
 
 fn parse_html_speaker(s: &str) -> Option<String> {
-    let speaker = decode_entities(s.trim().trim_end_matches(':').trim());
-    (!speaker.is_empty()).then_some(speaker)
+    let speaker = decode_entities(s);
+    let speaker = speaker.trim().trim_end_matches(':').trim();
+    (!speaker.is_empty()).then(|| speaker.to_string())
 }
 
 /// The Podcasting 2.0 format puts `<cite>` and `<time>` before the `<p>` they
@@ -415,7 +417,7 @@ fn parse_html(raw: &[u8]) -> Vec<TranscriptSegment> {
         };
 
         remainder = tag_regex().replace_all(&remainder, "").to_string();
-        let text_val = decode_entities(remainder.trim());
+        let text_val = decode_entities(&remainder).trim().to_string();
         if text_val.is_empty() {
             continue;
         }
@@ -575,6 +577,19 @@ mod tests {
         assert!(result.is_err());
     }
 
+    #[test]
+    fn vtt_entities_are_decoded_in_text_and_speaker() {
+        let raw = b"WEBVTT\n\n00:01.000 --> 00:02.000\n<v Q&amp;A&nbsp;>Number one on the R&amp;B chart\n\n00:02.000 --> 00:03.000\n&nbsp;\n\n00:03.000 --> 00:04.000\nR&B, 1 &lt; 2, write &amp;lt;\n";
+        let segments = parse(TranscriptFormat::Vtt, raw).expect("should parse");
+
+        assert_eq!(segments.len(), 2);
+        assert_eq!(segments[0].speaker, Some("Q&A".to_string()));
+        assert_eq!(segments[0].text, "Number one on the R&B chart");
+        assert_eq!(segments[1].idx, 1);
+        assert_eq!(segments[1].speaker, None);
+        assert_eq!(segments[1].text, "R&B, 1 < 2, write &lt;");
+    }
+
     // -- SRT -------------------------------------------------------------------
 
     #[test]
@@ -628,6 +643,21 @@ mod tests {
         assert_eq!(segments[2].start_ms, None);
         assert_eq!(segments[2].speaker, None);
         assert_eq!(segments[2].text, "No time here, just narration.");
+    }
+
+    #[test]
+    fn html_non_breaking_spaces_become_spaces() {
+        assert_eq!(
+            html_segments("<p>&nbsp;The <b>bottle</b>neck&nbsp;is</p><p>&nbsp;</p>"),
+            [segment(None, None, "The bottleneck is")]
+        );
+        assert_eq!(
+            html_segments("<cite>Meg:&nbsp;</cite><p>Hi.</p><cite>&nbsp;</cite><p>Bye.</p>"),
+            [
+                segment(Some("Meg"), None, "Hi."),
+                segment(None, None, "Bye.")
+            ]
+        );
     }
 
     /// Speaker, start time and text of every segment.
