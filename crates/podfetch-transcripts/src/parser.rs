@@ -345,6 +345,11 @@ fn time_regex() -> &'static Regex {
     RE.get_or_init(|| Regex::new(r"(?is)<time[^>]*>(.*?)</time>").expect("a valid regex"))
 }
 
+fn line_break_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"(?i)<br(?:[\s/][^<>]*)?>").expect("a valid regex"))
+}
+
 fn tag_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r"(?is)<[^>]+>").expect("a valid regex"))
@@ -416,6 +421,7 @@ fn parse_html(raw: &[u8]) -> Vec<TranscriptSegment> {
                 .and_then(|c| parse_html_time(&c[1]))
         };
 
+        remainder = line_break_regex().replace_all(&remainder, " ").to_string();
         remainder = tag_regex().replace_all(&remainder, "").to_string();
         let text_val = decode_entities(&remainder).trim().to_string();
         if text_val.is_empty() {
@@ -657,6 +663,16 @@ mod tests {
                 segment(Some("Meg"), None, "Hi."),
                 segment(None, None, "Bye.")
             ]
+        );
+    }
+
+    #[test]
+    fn html_line_breaks_become_spaces() {
+        assert_eq!(
+            html_segments(
+                "<p>I can't.<br>Everett:<BR />\nThe <b>bottle</b>neck<br-x> is</p><p><br></p>"
+            ),
+            [segment(None, None, "I can't. Everett: \nThe bottleneck is")]
         );
     }
 
