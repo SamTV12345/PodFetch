@@ -14,9 +14,9 @@ use common_infrastructure::db::Database;
 use common_infrastructure::error::{
     CustomError, CustomErrorInner, ErrorSeverity, map_reqwest_error,
 };
-use common_infrastructure::http::{COMMON_USER_AGENT, get_sync_client};
+use common_infrastructure::http::get_sync_client;
 use common_infrastructure::runtime::is_default_image_url;
-use reqwest::header::{AUTHORIZATION, HeaderMap, HeaderValue, USER_AGENT};
+use reqwest::header::{AUTHORIZATION, HeaderMap, HeaderValue};
 use rss::Channel;
 use serde_json::Value;
 use sha1::{Digest, Sha1};
@@ -338,7 +338,6 @@ pub fn podindex_headers(environment: &EnvironmentService) -> HeaderMap {
     let hashed: String = digest.iter().map(|b| format!("{b:02x}")).collect();
 
     let mut headers = HeaderMap::new();
-    headers.insert(USER_AGENT, HeaderValue::from_static(COMMON_USER_AGENT));
     headers.insert("X-Auth-Date", HeaderValue::from(seconds));
     // A hex digest is always a valid header value; only a misconfigured
     // API key can be rejected.

@@ -20,6 +20,7 @@ use crate::whisper_client;
 use common_infrastructure::error::{
     CustomError, CustomErrorInner, ErrorSeverity, map_reqwest_error,
 };
+use common_infrastructure::http::UserAgentSource;
 use podfetch_storage::FileHandleWrapper;
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
@@ -83,6 +84,7 @@ pub struct TranscriptService {
     /// The storage transcripts are archived to.
     storage: FileHandleWrapper,
     languages: Arc<dyn PodcastLanguages>,
+    user_agent: Arc<dyn UserAgentSource>,
 }
 
 impl TranscriptService {
@@ -91,12 +93,14 @@ impl TranscriptService {
         job_repo: Arc<dyn TranscriptionJobRepository<Error = CustomError>>,
         storage: FileHandleWrapper,
         languages: Arc<dyn PodcastLanguages>,
+        user_agent: Arc<dyn UserAgentSource>,
     ) -> Self {
         Self {
             transcript_repo,
             job_repo,
             storage,
             languages,
+            user_agent,
         }
     }
 
@@ -202,7 +206,7 @@ impl TranscriptService {
             ))
         })?;
 
-        let bytes = download_bytes(url)?;
+        let bytes = download_bytes(url, self.user_agent.user_agent())?;
 
         let format = TranscriptFormat::detect(&transcript.mime_type, Some(url));
         let extension = archive_extension(format, &transcript.mime_type, Some(url));
@@ -537,8 +541,9 @@ fn primary_language_subtag_matches(a: &str, b: &str) -> bool {
 /// Blocking GET with a hard timeout and a hard size cap. Reads at most
 /// `MAX_TRANSCRIPT_BYTES + 1` bytes so an oversized body is detected without
 /// buffering an unbounded response into memory.
-fn download_bytes(url: &str) -> Result<Vec<u8>, CustomError> {
+fn download_bytes(url: &str, user_agent: String) -> Result<Vec<u8>, CustomError> {
     let client = reqwest::blocking::Client::builder()
+        .user_agent(user_agent)
         .timeout(DOWNLOAD_TIMEOUT)
         .build()
         .map_err(map_reqwest_error)?;
@@ -817,6 +822,7 @@ mod tests {
             Arc::new(TranscriptionJobRepositoryImpl::new(database())),
             podfetch_storage::FileHandleWrapper::local(),
             Arc::new(SeededLanguages),
+            Arc::new("Test/1".to_string()),
         )
     }
 
@@ -1087,7 +1093,10 @@ mod tests {
 
         let app = Router::new().route(
             "/sample.vtt",
-            get(|| async { ([("content-type", "text/vtt")], SAMPLE_VTT) }),
+            get(|headers: axum::http::HeaderMap| async move {
+                assert_eq!(headers["user-agent"], "Test/1");
+                ([("content-type", "text/vtt")], SAMPLE_VTT)
+            }),
         );
         let base_url = spawn_mock_server(app);
 
@@ -1498,6 +1507,7 @@ mod tests {
             Arc::new(StubJobRepo),
             podfetch_storage::FileHandleWrapper::local(),
             Arc::new(SeededLanguages),
+            Arc::new("Test/1".to_string()),
         );
 
         let groups = svc.search("whatever", None, 0).unwrap();

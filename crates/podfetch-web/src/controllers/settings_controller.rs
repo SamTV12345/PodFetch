@@ -601,6 +601,45 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn the_user_agent_is_a_browsers_until_one_is_set() {
+        use common_infrastructure::http::browser_user_agent;
+
+        let server = handle_test_startup().await;
+        let in_effect = || app_state().settings_service.user_agent();
+        let save = async |name: serde_json::Value| {
+            let mut settings: serde_json::Value =
+                server.test_server.get("/api/v1/settings").await.json();
+            settings["userAgent"] = name;
+            server
+                .test_server
+                .put("/api/v1/settings")
+                .json(&settings)
+                .await
+        };
+        let stored = async || {
+            let read = server.test_server.get("/api/v1/settings").await;
+            read.json::<Setting>().user_agent
+        };
+
+        assert_eq!(stored().await, None);
+        assert_eq!(in_effect(), browser_user_agent());
+
+        assert_eq!(save(json!(" PodFetch/6 ")).await.status_code(), 200);
+        assert_eq!(stored().await.as_deref(), Some("PodFetch/6"));
+        assert_eq!(in_effect(), "PodFetch/6");
+
+        // Can't be sent as a header: refused, the old one stays.
+        for broken in ["a\r\nX-Admin: 1", "Käse"] {
+            assert_eq!(save(json!(broken)).await.status_code(), 400, "{broken}");
+        }
+        assert_eq!(stored().await.as_deref(), Some("PodFetch/6"));
+
+        assert_eq!(save(json!("  ")).await.status_code(), 200);
+        assert_eq!(stored().await, None);
+        assert_eq!(in_effect(), browser_user_agent());
+    }
+
+    #[tokio::test]
     async fn test_update_settings_rejects_invalid_payload() {
         let server = handle_test_startup().await;
 
@@ -723,6 +762,7 @@ mod tests {
                 polling_interval: None,
                 normalize_loudness: false,
                 first_episode_number: 0,
+                user_agent: None,
             }),
         )
         .await;

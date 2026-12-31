@@ -2,7 +2,6 @@
 //! format into Opus.
 
 use common_infrastructure::error::{CustomError, CustomErrorInner, ErrorSeverity};
-use common_infrastructure::http::COMMON_USER_AGENT;
 
 /// True when the downloaded body is an HLS playlist (`#EXTM3U`) instead of
 /// audio — some hosts (e.g. podtoo.com, issue #1402) serve HLS behind a
@@ -31,12 +30,13 @@ fn hls_muxer(suffix: &str) -> &'static str {
 /// everything else (usually ADTS AAC) goes into M4A; returns the suffix.
 pub fn download_hls_episode_to_path(
     url: &str,
+    user_agent: &str,
     destination: &std::path::Path,
 ) -> Result<String, CustomError> {
     let codec = std::process::Command::new("ffprobe")
         .args([
             "-user_agent",
-            COMMON_USER_AGENT,
+            user_agent,
             "-v",
             "error",
             "-select_streams",
@@ -63,7 +63,7 @@ pub fn download_hls_episode_to_path(
     let output = std::process::Command::new("ffmpeg")
         .args([
             "-user_agent",
-            COMMON_USER_AGENT,
+            user_agent,
             "-i",
             url,
             "-c",
@@ -187,7 +187,7 @@ mod tests {
         let staging =
             std::env::temp_dir().join(format!("podfetch-download-{}", uuid::Uuid::new_v4()));
         let url = serve(std::fs::read(source).unwrap());
-        let suffix = download_hls_episode_to_path(&url, &staging).unwrap();
+        let suffix = download_hls_episode_to_path(&url, "Test/1", &staging).unwrap();
         Some((suffix, staging))
     }
 

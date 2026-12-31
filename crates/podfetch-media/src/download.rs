@@ -10,14 +10,14 @@ use crate::settings::{MediaSettings, MediaSettingsSource};
 use crate::sponsorblock::{EpisodeToCheck, SponsorblockService};
 use common_infrastructure::config::{EnvironmentService, FileHandlerType};
 use common_infrastructure::error::{CustomError, map_reqwest_error};
-use common_infrastructure::http::{COMMON_USER_AGENT, get_sync_client};
+use common_infrastructure::http::get_sync_client;
 use common_infrastructure::mutex::LockResultExt;
 use common_infrastructure::runtime::{PODCAST_FILENAME, is_default_image_url};
 use podfetch_storage::{
     FileHandleWrapper, FileRequest, FileType, FilenameBuilder, FilenameBuilderReturn,
     create_available_directory, determine_file_extension, resolve_file_handler_type,
 };
-use reqwest::header::{ACCEPT_ENCODING, HeaderMap, HeaderValue, USER_AGENT};
+use reqwest::header::{ACCEPT_ENCODING, HeaderMap, HeaderValue};
 use std::collections::HashSet;
 use std::io::Read;
 use std::path::Path;
@@ -294,10 +294,11 @@ impl Downloader {
         episode: &MediaEpisode,
         podcast: &MediaPodcast,
     ) -> Result<(), CustomError> {
+        let settings = self.settings.for_podcast(&podcast.id)?;
         let mut header_map = HeaderMap::new();
-        header_map.insert(USER_AGENT, HeaderValue::from_static(COMMON_USER_AGENT));
         header_map.insert(ACCEPT_ENCODING, HeaderValue::from_static("identity"));
         let client = get_sync_client(&self.environment)
+            .user_agent(&settings.user_agent)
             .default_headers(header_map)
             .no_gzip()
             .no_brotli()
@@ -310,7 +311,6 @@ impl Downloader {
             FileHandlerType::Local => std::path::PathBuf::from(&podcast.directory_name),
             FileHandlerType::S3 => std::env::temp_dir(),
         })?;
-        let settings = self.settings.for_podcast(&podcast.id)?;
         let is_youtube = crate::youtube::is_youtube_episode(&episode.url);
         // Only a YouTube watch page offers a choice; a feed's enclosure is
         // downloaded as it is.
@@ -325,6 +325,7 @@ impl Downloader {
         } else {
             crate::images::stream_to_path(
                 &self.environment,
+                &settings.user_agent,
                 &episode.url,
                 FileType::Audio,
                 staging.path(),
@@ -335,8 +336,11 @@ impl Downloader {
                 "Episode {} is served as an HLS playlist, downloading via ffmpeg",
                 episode.episode_id
             );
-            suffix =
-                crate::audio::convert::download_hls_episode_to_path(&episode.url, staging.path())?;
+            suffix = crate::audio::convert::download_hls_episode_to_path(
+                &episode.url,
+                &settings.user_agent,
+                staging.path(),
+            )?;
         }
         // On S3 the transcode step below has no local file to work on.
         let becomes_opus = settings.auto_transcode_opus
@@ -376,6 +380,7 @@ impl Downloader {
             match image_url {
                 Some(url) => Some(crate::images::fetch_with_suffix(
                     &self.environment,
+                    &settings.user_agent,
                     determine_file_extension(url, &client, FileType::Image),
                     url,
                 )?),

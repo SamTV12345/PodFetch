@@ -52,6 +52,10 @@ pub struct Setting {
     /// tags and NFO files. Defaulted so older clients keep working.
     #[serde(default)]
     pub first_episode_number: i32,
+    /// The `User-Agent` podcast hosts get to see for feeds, episodes and
+    /// images; null: the one of a current browser.
+    #[serde(default)]
+    pub user_agent: Option<String>,
 }
 
 fn default_max_parallel_downloads() -> i32 {
@@ -95,6 +99,7 @@ impl From<podfetch_domain::settings::Setting> for Setting {
             polling_interval: value.polling_interval,
             normalize_loudness: value.normalize_loudness,
             first_episode_number: value.first_episode_number,
+            user_agent: value.user_agent,
         }
     }
 }
@@ -124,6 +129,7 @@ impl From<Setting> for podfetch_domain::settings::Setting {
             polling_interval: value.polling_interval,
             normalize_loudness: value.normalize_loudness,
             first_episode_number: value.first_episode_number,
+            user_agent: value.user_agent,
         }
     }
 }

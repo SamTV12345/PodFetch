@@ -1,5 +1,6 @@
 use crate::settings::{Setting, SettingsApplicationService, UpdateNameSettings};
-use common_infrastructure::error::CustomError;
+use common_infrastructure::error::{CustomError, CustomErrorInner, ErrorSeverity};
+use common_infrastructure::http::{UserAgentSource, is_valid_user_agent, user_agent_or_browser};
 use common_infrastructure::rss::PodcastParsed;
 use podfetch_domain::settings::SettingRepository;
 use podfetch_media::naming::{EpisodeNaming, NamingRules, Replacement};
@@ -21,7 +22,33 @@ impl SettingsService {
             .map(|settings| settings.map(Into::into))
     }
 
-    pub fn update_settings(&self, settings: Setting) -> Result<Setting, CustomError> {
+    /// The `User-Agent` podcast hosts get to see. Settings that can't be read
+    /// must not stop a feed or a download: it is the browser's then.
+    pub fn user_agent(&self) -> String {
+        let custom = self
+            .get_settings()
+            .unwrap_or_else(|error| {
+                tracing::warn!("Could not read the user agent from the settings: {error}");
+                None
+            })
+            .and_then(|settings| settings.user_agent);
+        user_agent_or_browser(custom.as_deref())
+    }
+
+    pub fn update_settings(&self, mut settings: Setting) -> Result<Setting, CustomError> {
+        settings.user_agent = settings
+            .user_agent
+            .map(|name| name.trim().to_string())
+            .filter(|name| !name.is_empty());
+        if let Some(name) = &settings.user_agent
+            && !is_valid_user_agent(name)
+        {
+            return Err(CustomErrorInner::BadRequest(
+                "The user agent may only contain printable ASCII characters".to_string(),
+                ErrorSeverity::Info,
+            )
+            .into());
+        }
         self.repository
             .update_settings(settings.into())
             .map(Into::into)
@@ -36,9 +63,9 @@ impl SettingsService {
 
     pub fn update_name(&self, update_model: UpdateNameSettings) -> Result<Setting, CustomError> {
         let settings = self.get_settings()?.ok_or_else(|| {
-            common_infrastructure::error::CustomErrorInner::Conflict(
+            CustomErrorInner::Conflict(
                 "Settings have not been created yet".to_string(),
-                common_infrastructure::error::ErrorSeverity::Warning,
+                ErrorSeverity::Warning,
             )
         })?;
         Self::validate_settings(update_model.clone())?;
@@ -79,6 +106,12 @@ impl SettingsService {
         podfetch_media::naming::podcast_directory_name(&rules, &sample_podcast)?;
         podfetch_media::naming::episode_file_stem(&rules, &sample_episode, 1, None)?;
         Ok(update_settings)
+    }
+}
+
+impl UserAgentSource for SettingsService {
+    fn user_agent(&self) -> String {
+        self.user_agent()
     }
 }
 

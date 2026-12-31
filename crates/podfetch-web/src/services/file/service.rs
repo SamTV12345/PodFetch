@@ -5,6 +5,7 @@ use std::path::Path;
 use crate::podcast_settings::PodcastSetting;
 use crate::services::settings::service::SettingsService;
 use common_infrastructure::error::{CustomError, CustomErrorInner, ErrorSeverity};
+use common_infrastructure::http::get_sync_client;
 use common_infrastructure::rss::RSSFeedParser;
 use podfetch_media::naming::{NamingRules, Replacement};
 use podfetch_storage::FileHandleWrapper;
@@ -106,6 +107,7 @@ impl FileService {
     /// which is what the image URL is stored by - not the podcast UUID.
     pub async fn download_podcast_image(
         environment: &common_infrastructure::config::EnvironmentService,
+        user_agent: &str,
         podcasts: &crate::services::podcast::service::PodcastService,
         podcast_path: &str,
         image_url: String,
@@ -116,10 +118,12 @@ impl FileService {
             podfetch_media::images::default_image()
         } else {
             let image_url_cloned = image_url.clone();
+            let client = get_sync_client(environment).user_agent(user_agent);
             podfetch_media::images::fetch_with_suffix_async(
                 environment,
+                user_agent,
                 spawn_blocking(move || {
-                    let client = reqwest::blocking::Client::new();
+                    let client = client.build().unwrap_or_default();
                     determine_file_extension(&image_url_cloned, &client, FileType::Image)
                 })
                 .await
