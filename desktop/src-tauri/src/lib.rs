@@ -8,6 +8,7 @@ mod update;
 use settings::{Settings, SettingsFile};
 use tauri::menu::{CheckMenuItem, CheckMenuItemBuilder, MenuBuilder, MenuItemBuilder};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::webview::NewWindowResponse;
 use tauri::{
     AppHandle, Manager, State, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
@@ -70,6 +71,12 @@ fn current_server(settings: State<'_, SettingsFile>) -> Option<String> {
     settings.load().server_url
 }
 
+/// Whether a link that wants a new tab may be handed to the system. Show notes come from the
+/// internet, so only web and mail addresses go there, never a file or another program's scheme.
+fn opens_outside(url: &Url) -> bool {
+    matches!(url.scheme(), "http" | "https" | "mailto")
+}
+
 fn create_main_window(app: &AppHandle, start_minimized: bool) -> tauri::Result<WebviewWindow> {
     let saved = app.state::<SettingsFile>().load().server_url;
     let start = saved
@@ -77,11 +84,19 @@ fn create_main_window(app: &AppHandle, start_minimized: bool) -> tauri::Result<W
         .map(|server| WebviewUrl::External(server::ui_url(&server)))
         .unwrap_or_else(|| WebviewUrl::App("index.html".into()));
 
+    let links = app.clone();
     let window = WebviewWindowBuilder::new(app, MAIN_WINDOW, start)
         .title("PodFetch")
         .inner_size(1280.0, 820.0)
         .min_inner_size(420.0, 560.0)
         .visible(!start_minimized)
+        // The app has only one window, so such links go to the browser.
+        .on_new_window(move |url, _features| {
+            if opens_outside(&url) {
+                let _ = links.opener().open_url(url.as_str(), None::<&str>);
+            }
+            NewWindowResponse::Deny
+        })
         .build()?;
 
     // Closing keeps PodFetch in the tray, so playback goes on; "Quit" ends it.
@@ -196,7 +211,13 @@ pub fn run() {
             Some(vec![MINIMIZED_FLAG]),
         ))
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init())
+        // Its own script would catch the clicks on links first and then fail, as pages from the
+        // server may not call the plugin.
+        .plugin(
+            tauri_plugin_opener::Builder::new()
+                .open_js_links_on_click(false)
+                .build(),
+        )
         .invoke_handler(tauri::generate_handler![connect, current_server])
         .setup(|app| {
             let config_dir = app.path().app_config_dir()?;
@@ -210,4 +231,20 @@ pub fn run() {
         })
         .run(tauri::generate_context!())
         .expect("error while running PodFetch Desktop");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_web_and_mail_addresses_leave_the_app() {
+        let outside = |url: &str| opens_outside(&Url::parse(url).unwrap());
+        assert!(outside("https://example.com/show"));
+        assert!(outside("http://example.com/show"));
+        assert!(outside("mailto:show@example.com"));
+        assert!(!outside("file:///etc/passwd"));
+        assert!(!outside("steam://run/1"));
+        assert!(!outside("javascript:alert(1)"));
+    }
 }
