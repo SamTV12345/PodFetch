@@ -17,9 +17,9 @@ use common_infrastructure::db::Database;
 use common_infrastructure::error::{
     CustomError, CustomErrorInner, ErrorSeverity, map_reqwest_error,
 };
-use common_infrastructure::http::{COMMON_USER_AGENT, get_sync_client};
+use common_infrastructure::http::{UserAgentSource, get_sync_client};
 use common_infrastructure::runtime::is_default_image_url;
-use reqwest::header::{ACCEPT, HeaderMap, HeaderValue, USER_AGENT};
+use reqwest::header::{ACCEPT, HeaderMap, HeaderValue};
 use rss::{Channel, Guid, Item};
 use std::sync::Arc;
 use uuid::Uuid;
@@ -60,11 +60,15 @@ pub trait FeedFetcher: Send + Sync {
 /// Fetches feeds over HTTP, following redirects.
 pub struct HttpFeedFetcher {
     environment: Arc<EnvironmentService>,
+    user_agent: Arc<dyn UserAgentSource>,
 }
 
 impl HttpFeedFetcher {
-    pub fn new(environment: Arc<EnvironmentService>) -> Self {
-        Self { environment }
+    pub fn new(environment: Arc<EnvironmentService>, user_agent: Arc<dyn UserAgentSource>) -> Self {
+        Self {
+            environment,
+            user_agent,
+        }
     }
 }
 
@@ -75,6 +79,7 @@ impl FeedFetcher for HttpFeedFetcher {
         let hops = Arc::new(std::sync::Mutex::new(Vec::new()));
         let seen = hops.clone();
         let client = get_sync_client(&self.environment)
+            .user_agent(self.user_agent.user_agent())
             .redirect(reqwest::redirect::Policy::custom(move |attempt| {
                 if let Ok(mut seen) = seen.lock() {
                     seen.push(attempt.status());
@@ -88,7 +93,6 @@ impl FeedFetcher for HttpFeedFetcher {
             ACCEPT,
             HeaderValue::from_static("application/rss+xml,application/xml"),
         );
-        headers.append(USER_AGENT, HeaderValue::from_static(COMMON_USER_AGENT));
         let response = client
             .get(feed_url)
             .headers(headers)
@@ -144,12 +148,12 @@ impl FeedFetcher for HttpFeedFetcher {
 
 impl HttpFeedFetcher {
     /// A YouTube page's HTML, past the cookie consent wall EU visitors get.
+    /// Always asked for as a browser: the page is read as a browser gets it.
     fn youtube_page(&self, url: &str) -> Result<String, CustomError> {
         let client = get_sync_client(&self.environment)
             .build()
             .map_err(map_reqwest_error)?;
         let mut headers = HeaderMap::new();
-        headers.append(USER_AGENT, HeaderValue::from_static(COMMON_USER_AGENT));
         headers.append(
             reqwest::header::COOKIE,
             HeaderValue::from_static("SOCS=CAI; CONSENT=YES+cb"),
@@ -520,6 +524,12 @@ mod tests {
                 let app = axum::Router::new()
                     .route("/feed.xml", axum::routing::get(|| async { "<rss/>" }))
                     .route(
+                        "/agent",
+                        axum::routing::get(|headers: axum::http::HeaderMap| async move {
+                            headers["user-agent"].to_str().unwrap().to_string()
+                        }),
+                    )
+                    .route(
                         "/moved",
                         axum::routing::get(to(S::MOVED_PERMANENTLY, "/feed.xml")),
                     )
@@ -543,7 +553,7 @@ mod tests {
     fn fetcher() -> HttpFeedFetcher {
         let mut environment = EnvironmentService::new();
         environment.proxy_url = None;
-        HttpFeedFetcher::new(Arc::new(environment))
+        HttpFeedFetcher::new(Arc::new(environment), Arc::new("Test/1".to_string()))
     }
 
     #[test]
@@ -564,6 +574,12 @@ mod tests {
         let tracked = fetch("/tracked");
         assert_eq!(tracked.url, format!("{base}/feed.xml"));
         assert!(!tracked.moved_permanently);
+    }
+
+    #[test]
+    fn a_feed_is_asked_for_with_the_configured_user_agent() {
+        let seen = fetcher().fetch(&format!("{}/agent", serve())).unwrap();
+        assert_eq!(seen.content, "Test/1");
     }
 
     #[test]

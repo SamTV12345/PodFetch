@@ -2783,6 +2783,11 @@ export interface components {
             sponsorblockEnabled?: boolean;
             useExistingFilename: boolean;
             useOneCoverForAllEpisodes: boolean;
+            /**
+             * @description The `User-Agent` podcast hosts get to see for feeds, episodes and
+             *     images; null: the one of a current browser.
+             */
+            userAgent?: string | null;
         };
         SimplifiedDisk: {
             /** Format: int64 */

@@ -32,15 +32,18 @@ const TCP_KEEPALIVE: StdDuration = StdDuration::from_secs(60);
 /// Downloads take as long as they need; only connecting is bounded.
 fn binary_sync_client(
     environment: &EnvironmentService,
+    user_agent: &str,
 ) -> Result<reqwest::blocking::Client, CustomError> {
-    binary_sync_client_with_timeout(environment, None)
+    binary_sync_client_with_timeout(environment, user_agent, None)
 }
 
 fn binary_sync_client_with_timeout(
     environment: &EnvironmentService,
+    user_agent: &str,
     total_timeout: Option<StdDuration>,
 ) -> Result<reqwest::blocking::Client, CustomError> {
     get_sync_client(environment)
+        .user_agent(user_agent)
         .no_gzip()
         .no_brotli()
         .no_deflate()
@@ -52,8 +55,12 @@ fn binary_sync_client_with_timeout(
         .map_err(map_reqwest_error)
 }
 
-fn binary_async_client(environment: &EnvironmentService) -> Result<reqwest::Client, CustomError> {
+fn binary_async_client(
+    environment: &EnvironmentService,
+    user_agent: &str,
+) -> Result<reqwest::Client, CustomError> {
     get_async_sync_client(environment)
+        .user_agent(user_agent)
         .no_gzip()
         .no_brotli()
         .no_deflate()
@@ -64,9 +71,10 @@ fn binary_async_client(environment: &EnvironmentService) -> Result<reqwest::Clie
 
 fn fetch_bytes_with_retries(
     environment: &EnvironmentService,
+    user_agent: &str,
     url: &str,
 ) -> Result<Vec<u8>, CustomError> {
-    fetch_bytes_with_retries_using(&binary_sync_client(environment)?, url)
+    fetch_bytes_with_retries_using(&binary_sync_client(environment, user_agent)?, url)
 }
 
 fn fetch_bytes_with_retries_using(
@@ -107,11 +115,12 @@ fn fetch_bytes_with_retries_using(
 
 async fn fetch_bytes_with_retries_async(
     environment: &EnvironmentService,
+    user_agent: &str,
     url: &str,
 ) -> Result<Vec<u8>, CustomError> {
     const MAX_RETRIES: usize = 3;
     for attempt in 1..=MAX_RETRIES {
-        let client = binary_async_client(environment)?;
+        let client = binary_async_client(environment, user_agent)?;
         let result = match client
             .get(url)
             .header(ACCEPT_ENCODING, "identity")
@@ -152,13 +161,14 @@ async fn fetch_bytes_with_retries_async(
 /// downloading it unless the type check already fetched it.
 pub fn fetch_with_suffix(
     environment: &EnvironmentService,
+    user_agent: &str,
     dt: DetermineFileExtensionReturn,
     podcast_episode_url: &str,
 ) -> Result<(String, Vec<u8>), CustomError> {
     match dt {
         DetermineFileExtensionReturn::FileExtension(suffix, bytes) => Ok((suffix, bytes)),
         DetermineFileExtensionReturn::String(suffix) => {
-            let resp = fetch_bytes_with_retries(environment, podcast_episode_url)?;
+            let resp = fetch_bytes_with_retries(environment, user_agent, podcast_episode_url)?;
             Ok((suffix, resp))
         }
     }
@@ -183,11 +193,12 @@ enum Attempt {
 /// the file over. An error status fails without storing the error page.
 pub fn stream_to_path(
     environment: &EnvironmentService,
+    user_agent: &str,
     url: &str,
     file_type: FileType,
     path: &Path,
 ) -> Result<String, CustomError> {
-    let client = binary_sync_client(environment)?;
+    let client = binary_sync_client(environment, user_agent)?;
     // A failed download leaves no partial file behind, whatever attempt failed.
     let give_up = |error: CustomError| {
         let _ = std::fs::remove_file(path);
@@ -288,13 +299,15 @@ fn suffix_of(url: &str, response: &reqwest::blocking::Response, file_type: &File
 /// [`fetch_with_suffix`] for async callers.
 pub async fn fetch_with_suffix_async(
     environment: &EnvironmentService,
+    user_agent: &str,
     dt: DetermineFileExtensionReturn,
     podcast_episode_url: &str,
 ) -> Result<(String, Vec<u8>), CustomError> {
     match dt {
         DetermineFileExtensionReturn::FileExtension(suffix, bytes) => Ok((suffix, bytes)),
         DetermineFileExtensionReturn::String(suffix) => {
-            let resp = fetch_bytes_with_retries_async(environment, podcast_episode_url).await?;
+            let resp = fetch_bytes_with_retries_async(environment, user_agent, podcast_episode_url)
+                .await?;
             Ok((suffix, resp))
         }
     }
@@ -341,6 +354,49 @@ mod tests {
         format!("http://{address}/episode.mp3")
     }
 
+    /// Answers one request and hands over its head.
+    fn serve_once() -> (String, std::sync::mpsc::Receiver<String>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/file.jpg", listener.local_addr().unwrap());
+        let (sender, head) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut request = [0u8; 2048];
+            let read = stream.read(&mut request).unwrap();
+            let _ = stream
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 1\r\nConnection: close\r\n\r\nx");
+            let _ = sender.send(String::from_utf8_lossy(&request[..read]).to_lowercase());
+        });
+        (url, head)
+    }
+
+    #[test]
+    fn episodes_and_images_are_asked_for_with_the_given_user_agent() {
+        let unknown = || DetermineFileExtensionReturn::String("jpg".to_string());
+        let path = std::env::temp_dir().join(format!("podfetch-agent-{}", std::process::id()));
+
+        let (url, head) = serve_once();
+        stream_to_path(&environment(), "Test/1", &url, FileType::Audio, &path).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        assert!(head.recv().unwrap().contains("user-agent: test/1\r\n"));
+
+        let (url, head) = serve_once();
+        fetch_with_suffix(&environment(), "Test/1", unknown(), &url).unwrap();
+        assert!(head.recv().unwrap().contains("user-agent: test/1\r\n"));
+
+        let (url, head) = serve_once();
+        tokio::runtime::Runtime::new()
+            .unwrap()
+            .block_on(fetch_with_suffix_async(
+                &environment(),
+                "Test/1",
+                unknown(),
+                &url,
+            ))
+            .unwrap();
+        assert!(head.recv().unwrap().contains("user-agent: test/1\r\n"));
+    }
+
     fn environment() -> EnvironmentService {
         let mut environment = EnvironmentService::new();
         environment.proxy_url = None;
@@ -356,9 +412,12 @@ mod tests {
         // What #2438 reported: the response starts, but the body takes longer
         // than the request timeout and reqwest gives up while reading it.
         let url = serve_slowly(chunks(), StdDuration::from_millis(300));
-        let client =
-            binary_sync_client_with_timeout(&environment(), Some(StdDuration::from_millis(500)))
-                .unwrap();
+        let client = binary_sync_client_with_timeout(
+            &environment(),
+            "Test/1",
+            Some(StdDuration::from_millis(500)),
+        )
+        .unwrap();
 
         let error = client
             .get(&url)
@@ -376,7 +435,7 @@ mod tests {
     fn episode_downloads_take_as_long_as_the_body_needs() {
         let url = serve_slowly(chunks(), StdDuration::from_millis(300));
 
-        let bytes = fetch_bytes_with_retries(&environment(), &url).unwrap();
+        let bytes = fetch_bytes_with_retries(&environment(), "Test/1", &url).unwrap();
 
         assert_eq!(bytes, chunks().concat());
     }
@@ -425,7 +484,8 @@ mod tests {
         let url = serve_slowly(chunks(), StdDuration::from_millis(1));
         let path = staged_path();
 
-        let suffix = stream_to_path(&environment(), &url, FileType::Audio, &path).unwrap();
+        let suffix =
+            stream_to_path(&environment(), "Test/1", &url, FileType::Audio, &path).unwrap();
 
         assert_eq!(suffix, "mp3");
         assert_eq!(std::fs::read(&path).unwrap(), chunks().concat());
@@ -441,7 +501,7 @@ mod tests {
         let (url, served) = serve_in_turn(vec![cut, ok_response(&body)]);
         let path = staged_path();
 
-        stream_to_path(&environment(), &url, FileType::Audio, &path).unwrap();
+        stream_to_path(&environment(), "Test/1", &url, FileType::Audio, &path).unwrap();
 
         assert_eq!(served.load(std::sync::atomic::Ordering::SeqCst), 2);
         assert_eq!(
@@ -458,7 +518,7 @@ mod tests {
         let (url, served) = serve_in_turn(vec![error]);
         let path = staged_path();
 
-        assert!(stream_to_path(&environment(), &url, FileType::Audio, &path).is_err());
+        assert!(stream_to_path(&environment(), "Test/1", &url, FileType::Audio, &path).is_err());
         assert_eq!(served.load(std::sync::atomic::Ordering::SeqCst), 3);
         let _ = std::fs::remove_file(path);
     }
@@ -469,7 +529,8 @@ mod tests {
         let (url, served) = serve_in_turn(vec![not_found]);
         let path = staged_path();
 
-        let error = stream_to_path(&environment(), &url, FileType::Audio, &path).unwrap_err();
+        let error =
+            stream_to_path(&environment(), "Test/1", &url, FileType::Audio, &path).unwrap_err();
 
         assert!(error.to_string().contains("404"), "{error}");
         assert_eq!(served.load(std::sync::atomic::Ordering::SeqCst), 1);
@@ -487,7 +548,7 @@ mod tests {
         let (url, served) = serve_in_turn(vec![cut, not_found]);
         let path = staged_path();
 
-        assert!(stream_to_path(&environment(), &url, FileType::Audio, &path).is_err());
+        assert!(stream_to_path(&environment(), "Test/1", &url, FileType::Audio, &path).is_err());
 
         assert_eq!(served.load(std::sync::atomic::Ordering::SeqCst), 2);
         assert!(

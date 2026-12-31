@@ -32,6 +32,8 @@ pub struct MediaSettings {
     pub prefill: i32,
     /// What of a YouTube video is downloaded.
     pub download_quality: DownloadQuality,
+    /// The `User-Agent` the podcast's host gets to see.
+    pub user_agent: String,
 }
 
 /// Port to the settings.

@@ -147,6 +147,14 @@ const SettingsForm = ({ initial }: { initial: Setting }) => {
                         onChange={(event) => update({ coverFilename: event.target.value })}
                     />
                 </SettingField>
+                <SettingField id="user-agent" withHelp>
+                    <CustomInput
+                        id="user-agent"
+                        placeholder={t('user-agent-default')}
+                        value={settings.userAgent ?? ''}
+                        onChange={(event) => update({ userAgent: event.target.value || null })}
+                    />
+                </SettingField>
             </div>
 
             <CustomButtonPrimary type="submit" className="float-right" loading={saveSettings.isPending}>

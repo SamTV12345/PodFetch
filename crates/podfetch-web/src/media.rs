@@ -16,6 +16,7 @@ use crate::services::settings::service::SettingsService;
 use common_infrastructure::config::EnvironmentService;
 use common_infrastructure::db::Database;
 use common_infrastructure::error::{CustomError, CustomErrorInner, ErrorSeverity};
+use common_infrastructure::http::user_agent_or_browser;
 use common_infrastructure::ytdlp::DownloadQuality;
 use podfetch_catalog::api::{CatalogApi, LocalCatalog};
 use podfetch_catalog::domain::podcast_episode::PodcastEpisode as PodcastEpisodeDomain;
@@ -396,6 +397,7 @@ pub fn resolve_media_settings(
         download_quality: activated.map_or(DownloadQuality::Audio, |s| {
             DownloadQuality::parse(&s.download_quality)
         }),
+        user_agent: user_agent_or_browser(global.user_agent.as_deref()),
     }
 }
 

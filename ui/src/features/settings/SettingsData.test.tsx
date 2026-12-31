@@ -74,6 +74,28 @@ describe('SettingsData', () => {
         await waitFor(() => expect(saved?.normalizeLoudness).toBe(true))
     })
 
+    it('sets the User-Agent, an emptied field meaning a browser', async () => {
+        let saved: Setting | undefined
+        server.use(
+            apiGet('/api/v1/settings', settings),
+            http.put(`${API}/api/v1/settings`, async ({ request }) => {
+                saved = (await request.json()) as Setting
+                return HttpResponse.json(saved)
+            }),
+        )
+        renderWithProviders(<SettingsData />)
+        const field = await screen.findByRole('textbox', { name: /User-Agent/ })
+        expect(field).toHaveAttribute('placeholder', 'Like a current Chrome')
+
+        await userEvent.type(field, 'PodFetch')
+        await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+        await waitFor(() => expect(saved?.userAgent).toBe('PodFetch'))
+
+        await userEvent.clear(field)
+        await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+        await waitFor(() => expect(saved?.userAgent).toBeNull())
+    })
+
     it('sets how often feeds are checked as a number and a unit, Standard meaning POLLING_INTERVAL', async () => {
         let saved: Setting | undefined
         server.use(

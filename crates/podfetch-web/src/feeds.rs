@@ -60,6 +60,7 @@ impl CoverStore {
     ) -> Result<(), CustomError> {
         FileService::download_podcast_image(
             &self.environment,
+            &self.settings.settings.user_agent(),
             &self.podcasts,
             directory_name,
             image_url,
@@ -123,7 +124,7 @@ impl FeedPipeline {
         settings: Arc<SettingsService>,
         podcast_settings: PodcastSettingsRepo,
     ) -> Self {
-        let fetcher = Arc::new(HttpFeedFetcher::new(environment.clone()));
+        let fetcher = Arc::new(HttpFeedFetcher::new(environment.clone(), settings.clone()));
         let duration_filter = DurationFilter {
             limits: Arc::new(SettingsLimits(podcast_settings.clone())),
             durations: Arc::new(YtDlpDurations(environment.clone())),

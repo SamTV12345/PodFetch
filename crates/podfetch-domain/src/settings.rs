@@ -39,6 +39,8 @@ pub struct Setting {
     pub normalize_loudness: bool,
     /// The number the oldest episode of a podcast gets.
     pub first_episode_number: i32,
+    /// The `User-Agent` sent to podcast hosts; None: a current browser's.
+    pub user_agent: Option<String>,
 }
 
 #[derive(Clone)]

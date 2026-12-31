@@ -409,6 +409,7 @@ mod tests {
             Arc::new(TranscriptionJobRepositoryImpl::new(database())),
             podfetch_storage::FileHandleWrapper::local(),
             Arc::new(NoLanguages),
+            Arc::new("Test/1".to_string()),
         )
     }
 

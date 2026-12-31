@@ -285,6 +285,7 @@ impl AppState {
             Arc::new(crate::services::transcript::service::CatalogLanguages(
                 podcasts.clone(),
             )),
+            settings_service.clone(),
         ));
         let transcription_backend =
             Arc::new(podfetch_transcripts::backend::TranscriptionBackend::new(

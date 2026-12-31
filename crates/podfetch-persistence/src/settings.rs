@@ -29,12 +29,14 @@ diesel::table! {
         polling_interval -> Nullable<Integer>,
         normalize_loudness -> Bool,
         first_episode_number -> Integer,
+        user_agent -> Nullable<Text>,
     }
 }
 
 #[derive(Queryable, Insertable, Identifiable, AsChangeset, Debug, Clone)]
 #[diesel(table_name = settings)]
-// "Standard" (None) must clear the interval, not leave it as it was.
+// "Standard" (None) must clear the interval and the user agent, not leave
+// them as they were.
 #[diesel(treat_none_as_null = true)]
 struct SettingEntity {
     id: String,
@@ -59,6 +61,7 @@ struct SettingEntity {
     polling_interval: Option<i32>,
     normalize_loudness: bool,
     first_episode_number: i32,
+    user_agent: Option<String>,
 }
 
 impl From<SettingEntity> for Setting {
@@ -86,6 +89,7 @@ impl From<SettingEntity> for Setting {
             polling_interval: value.polling_interval,
             normalize_loudness: value.normalize_loudness,
             first_episode_number: value.first_episode_number,
+            user_agent: value.user_agent,
         }
     }
 }
@@ -115,6 +119,7 @@ impl From<Setting> for SettingEntity {
             polling_interval: value.polling_interval,
             normalize_loudness: value.normalize_loudness,
             first_episode_number: value.first_episode_number,
+            user_agent: value.user_agent,
         }
     }
 }

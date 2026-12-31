@@ -4,7 +4,7 @@
 use common_infrastructure::error::{
     CustomError, CustomErrorInner, ErrorSeverity, map_reqwest_error,
 };
-use common_infrastructure::http::COMMON_USER_AGENT;
+use common_infrastructure::http::browser_user_agent;
 use reqwest::header::USER_AGENT;
 use serde::Deserialize;
 
@@ -135,7 +135,7 @@ impl SponsorblockClient {
             .http
             .get(&url)
             .timeout(std::time::Duration::from_secs(10))
-            .header(USER_AGENT, COMMON_USER_AGENT)
+            .header(USER_AGENT, browser_user_agent())
             .query(&[
                 ("categories", categories.as_str()),
                 ("actionTypes", "[\"skip\"]"),

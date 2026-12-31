@@ -16,7 +16,6 @@ use axum::extract::State;
 use chrono::DateTime;
 use common_infrastructure::error::ErrorSeverity::Error as ErrSeverityError;
 use common_infrastructure::error::{CustomError, CustomErrorInner, map_reqwest_error};
-use common_infrastructure::http::COMMON_USER_AGENT;
 use common_infrastructure::request::add_basic_auth_headers_conditionally;
 use podfetch_catalog::feed::read::recording_date;
 use podfetch_catalog::subscribe::SubscribeRequest;
@@ -60,7 +59,8 @@ pub async fn get_podcast_feed(
         .into());
     }
 
-    let channel = fetch_and_parse_feed(&state.http, &feed_url).await?;
+    let channel =
+        fetch_and_parse_feed(&state.http, &state.settings_service.user_agent(), &feed_url).await?;
     Ok(Json(json!({ "podcast": shape_feed(&channel, &feed_url) })))
 }
 
@@ -154,16 +154,14 @@ pub async fn create_podcast(
 
 async fn fetch_and_parse_feed(
     http: &reqwest::Client,
+    user_agent: &str,
     feed_url: &str,
 ) -> Result<Channel, CustomError> {
     let mut headers = ReqwestHeaderMap::new();
-    headers.insert(
-        "User-Agent",
-        reqwest::header::HeaderValue::from_static(COMMON_USER_AGENT),
-    );
     add_basic_auth_headers_conditionally(feed_url.to_string(), &mut headers);
     let response = http
         .get(feed_url)
+        .header(reqwest::header::USER_AGENT, user_agent)
         .headers(headers)
         .send()
         .await
