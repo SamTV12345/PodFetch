@@ -21,7 +21,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
-    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist": "^6.0.1",
     "@fontsource-variable/source-serif-4": "^5.3.2",
     "@tanstack/react-query": "^5.108.9",
     "class-variance-authority": "^0.7.1",
